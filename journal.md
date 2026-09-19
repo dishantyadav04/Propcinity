@@ -205,13 +205,14 @@ I was building a **full-stack real estate platform** that could:
 **What I was trying to do:** Fix the AI chat page (always returning canned responses) and update the AI model.
 
 - Upgraded AI model from gpt-4o/gpt-4o-mini to gpt-5.6-luna for both chat and ranking
-- Fixed AI chat scroll issue — removed `justify-end` from scroll container to restore proper overflow scrolling
+- Fixed AI chat scroll issue — removed `justify-end` and `mt-auto` from scroll container to restore proper overflow scrolling
 - Fixed the core `/ai-chat` bug: general Q&A was silently failing because the page sent a dummy all-zero UUID as `projectId`, which the API rejected with a 404 that the frontend swallowed
 - Made `projectId` optional in `/api/ai/ask` — when absent, uses a new general-purpose system prompt instead of requiring project data
 - Added `userContext` (location/budget/bhk) to the API schema so general questions can leverage buyer preferences already captured by the frontend
 - Added `buildGeneralSystemPrompt()` to `lib/prompts.ts` — instructs the AI to answer about Pune real estate generally without inventing specific project data
+- Wrapped POST handler in `try/catch` — unhandled errors now log `[api/ai/ask] POST failed:` with full stack trace to Vercel logs and return clean JSON 500 instead of crashing silently
 - Added development journal documenting the full 5-month build history
-- **Current HEAD:** `4a42c71` (model + journal)
+- **Current HEAD:** `5965061` (try/catch + scroll fix)
 
 ---
 
@@ -261,7 +262,7 @@ I was building a **full-stack real estate platform** that could:
 
 ## Commit Statistics
 
-- **Total commits:** 266
+- **Total commits:** 267
 - **First commit:** 20 April 2026
 - **Last commit:** 19 September 2026
 - **Active development:** ~5 months
