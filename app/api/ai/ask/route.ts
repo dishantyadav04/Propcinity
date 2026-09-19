@@ -85,8 +85,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => null)
     const parsed = schema.safeParse(body)
     if (!parsed.success) {
-      console.error('[api/ai/ask] Schema validation failed:', JSON.stringify(parsed.error.flatten()))
-      return NextResponse.json({ error: 'Invalid request', details: parsed.error.flatten() }, { status: 400 })
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
     }
 
     const { question, projectId, compareProjectIds, userContext } = parsed.data

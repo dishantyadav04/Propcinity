@@ -201,14 +201,15 @@ export default function AIChatPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question: userMsg,
-          projectId: '00000000-0000-0000-0000-000000000000',
-          userContext: userIntent
+          ...(userIntent
             ? {
-                location: userIntent.subLocations?.join(', ') || userIntent.city,
-                budget: typeof userIntent.budget === 'number' ? userIntent.budget : userIntent.budget?.max || undefined,
-                bhk: userIntent.bhkType,
+                userContext: {
+                  location: userIntent.subLocations?.join(', ') || userIntent.city || undefined,
+                  budget: typeof userIntent.budget === 'number' ? userIntent.budget : userIntent.budget?.max || undefined,
+                  bhk: userIntent.bhkType || undefined,
+                },
               }
-            : undefined,
+            : {}),
         }),
       });
 
@@ -224,10 +225,9 @@ export default function AIChatPage() {
       const data = await res.json();
 
       if (data.error && data.error !== 'Project not found') {
-        const detail = data.details?.fieldErrors ? Object.entries(data.details.fieldErrors).map(([k,v]) => `${k}: ${(v as string[]).join(', ')}`).join('; ') : ''
         const errorMsgs = [
           ...updatedUserMsgs,
-          { role: 'assistant' as const, content: detail ? `${data.error} — ${detail}` : (data.error || "I'm having trouble connecting right now. Please try again in a moment.") },
+          { role: 'assistant' as const, content: "I'm having trouble connecting right now. Please try again in a moment." },
         ];
         updateCache(errorMsgs, remaining);
         return;
