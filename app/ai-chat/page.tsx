@@ -227,7 +227,7 @@ export default function AIChatPage() {
       if (data.error && data.error !== 'Project not found') {
         const errorMsgs = [
           ...updatedUserMsgs,
-          { role: 'assistant' as const, content: "I'm having trouble connecting right now. Please try again in a moment." },
+          { role: 'assistant' as const, content: data.error },
         ];
         updateCache(errorMsgs, remaining);
         return;

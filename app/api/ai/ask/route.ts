@@ -74,7 +74,13 @@ export async function POST(request: NextRequest) {
     }
 
     const ip = getClientIp(request)
-    const rateResult = await checkRateLimit(aiAskLimiter, ip)
+    let rateResult: { limited: boolean; retryAfter?: number }
+    try {
+      rateResult = await checkRateLimit(aiAskLimiter, ip)
+    } catch (err) {
+      console.error('[api/ai/ask] Rate limit check failed:', err)
+      rateResult = { limited: false }
+    }
     if (rateResult.limited) {
       return NextResponse.json(
         { error: 'Too many requests.', retryAfter: rateResult.retryAfter },
@@ -94,7 +100,15 @@ export async function POST(request: NextRequest) {
     if (!supabase) {
       return NextResponse.json({ error: 'Service unavailable' }, { status: 503 })
     }
-    const { data: { user } } = await supabase.auth.getUser()
+
+    let user: { id: string } | null = null
+    try {
+      const { data: { user: authUser } } = await supabase.auth.getUser()
+      user = authUser
+    } catch (err) {
+      console.error('[api/ai/ask] Auth check failed:', err)
+      return NextResponse.json({ error: 'Authentication check failed' }, { status: 401 })
+    }
     if (!user) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
     }
