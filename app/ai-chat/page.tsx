@@ -205,7 +205,7 @@ export default function AIChatPage() {
           userContext: userIntent
             ? {
                 location: userIntent.subLocations?.join(', ') || userIntent.city,
-                budget: userIntent.budget,
+                budget: typeof userIntent.budget === 'number' ? userIntent.budget : userIntent.budget?.max || undefined,
                 bhk: userIntent.bhkType,
               }
             : undefined,
