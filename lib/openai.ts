@@ -11,7 +11,7 @@ function getClient() {
 
 export async function askOpenAI(prompt: string, systemPrompt: string): Promise<string> {
   const response = await getClient().chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-5.6-luna',
     temperature: 0.3,
     max_tokens: 400,
     messages: [
@@ -24,10 +24,10 @@ export async function askOpenAI(prompt: string, systemPrompt: string): Promise<s
 }
 
 // Cheaper model for structured JSON ranking tasks
-// gpt-4o-mini is 1/15th the cost and equally reliable for JSON-structured output
+// gpt-5.6-luna is ~20x cheaper than gpt-4o and fully supports response_format: json_object
 export async function rankWithOpenAI(prompt: string, systemPrompt: string): Promise<string> {
   const response = await getClient().chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: 'gpt-5.6-luna',
     temperature: 0.1,          // low temp = consistent JSON output
     max_tokens: 800,           // needs more tokens for 15 projects
     response_format: { type: 'json_object' },  // forces valid JSON, no markdown

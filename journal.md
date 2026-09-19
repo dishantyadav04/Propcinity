@@ -1,0 +1,261 @@
+# Propcinity - Development Journal
+
+**Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
+**Started:** 20 April 2026
+**Last Updated:** 13 September 2026
+**Total Commits:** 264
+**Duration:** ~5 months of active development
+
+---
+
+## What Is Propcinity?
+
+Propcinity is a **real estate decision intelligence platform** built for the Pune market. The core thesis: *we don't show more properties — we help you choose the right one*. It uses AI-driven matching, user intent scoring, and a comprehensive admin CMS to help homebuyers discover and compare projects that fit their specific needs.
+
+---
+
+## High-Level Intent: What Was I Trying To Build?
+
+I was building a **full-stack real estate platform** that could:
+
+1. **Capture buyer intent** — A multi-step onboarding flow where users specify their budget, location preferences, BHK requirements, and lifestyle priorities.
+2. **Intelligently match projects** — An AI-powered scoring engine that ranks properties against user intent using embeddings and weighted criteria.
+3. **Provide an admin CMS** — A comprehensive admin dashboard for managing projects, builders, leads, amenities, locations, and site configuration.
+4. **Offer an AI chat assistant** — A conversational interface where users can ask about properties, backed by RERA data and project information.
+5. **Enable property comparison** — Side-by-side project comparison with match scores, unit configurations, and interactive galleries.
+6. **Track analytics and conversions** — PostHog analytics, Google Analytics, Sentry error tracking, and lead qualification workflows.
+
+---
+
+## Development Phases
+
+### Phase 1: Foundation & First Version (20-23 April 2026)
+
+**What I was trying to do:** Set up the project skeleton, establish the tech stack, and get a basic working version.
+
+- Created the first version of Propcinity (originally considered "PropIQ")
+- Scaffolded the Next.js project with Supabase integration
+- Added PostHog lead tracking from day one
+- Built the initial landing page with responsive design and motion animations
+- Established the backend API foundation
+- Fixed admin auth flow and lead qualification data alignment
+
+**Key decisions:**
+- Chose Next.js 16 (App Router, Turbopack) for the framework
+- Supabase for database (Postgres + RLS + pgvector for embeddings)
+- Cloudflare R2 for file storage
+- Custom HMAC+TOTP admin auth (separate from Supabase Auth)
+
+---
+
+### Phase 2: Admin Dashboard & Location Intelligence (24-28 April 2026)
+
+**What I was trying to do:** Build the admin side of the platform and integrate real-world location data.
+
+- Implemented admin dashboard with sidebar navigation, leads management, and settings
+- Built Overpass API client to fetch and classify nearby location data (schools, hospitals, malls, etc.)
+- Implemented user onboarding flow with multi-step registration and project preference selection
+- Added location section and nearby places list components to project detail page
+- Built project comparison module and explore page
+- Rebranded from "PropIQ" to "Propfinity" (later "Propcinity")
+- Added user preference, privacy settings, and profile/dashboard navigation
+
+**Key decisions:**
+- Overpass API for real-time nearby amenity data
+- Multi-step onboarding form to capture structured buyer intent
+- Project comparison as a core feature from the start
+
+---
+
+### Phase 3: AI Matching Engine & Dashboard (29 April - 2 May 2026)
+
+**What I was trying to do:** Build the intelligent property matching system — the core differentiator.
+
+- Implemented AI-powered dashboard and explore pages with property matching logic
+- Built multi-step user onboarding intent form with project discovery dashboard
+- Created AI-powered project recommendation dashboard and matching engine
+- Implemented onboarding-matcher logic for user profile matching
+- Built dashboard and explore pages with AI-driven property ranking and selection management
+- Developed onboarding intent matching logic and dashboard interface
+
+**Key decisions:**
+- Two-pass matching algorithm (intent embedding → weighted scoring)
+- Client-side ranking with persistence logic
+- Match scores displayed prominently on project cards
+
+---
+
+### Phase 4: Property Management System (6-7 May 2026)
+
+**What I was trying to do:** Build a comprehensive property management system for admins.
+
+- Implemented comprehensive property management including admin dashboard, project details pages, unit configurations
+- Added AI-assisted inquiry integration
+- Established "Version1" milestone
+
+---
+
+### Phase 5: Conversion & Notifications (15 May 2026)
+
+**What I was trying to do:** Build lead qualification and notification pipelines.
+
+- Added conversion components and lead qualification logic
+- Integrated Resend for email notifications
+- Built the pipeline from visitor → lead → qualified lead → inquiry
+
+---
+
+### Phase 6: Database Schema & Authentication (26 May - 12 June 2026)
+
+**What I was trying to do:** Establish a solid data layer and proper authentication system.
+
+- Implemented core database schema with Supabase migrations
+- Built admin authentication middleware with TOTP support
+- Created comprehensive admin dashboard for managing leads, builders, projects, and site configurations
+- Implemented Supabase Auth with OAuth, email verification, and protected routes
+- Built password recovery flow
+- Added admin amenity library management API endpoints
+- Implemented cookie consent provider and self-verifying admin session auth utilities
+- Added PostHog analytics integration with consent-aware tracking
+- Installed Sentry error monitoring
+- Built blog content management system
+- Added responsive Footer component with navigation and legal links
+- Installed Vercel Speed Insights and Web Analytics
+
+**Key decisions:**
+- Custom admin auth (password + TOTP) separate from user auth
+- Supabase RLS policies for data security
+- Consent-aware analytics (PostHog respects cookie consent)
+- Sentry for production error tracking
+
+---
+
+### Phase 7: AI Chat Interface (30 August - 1 September 2026)
+
+**What I was trying to do:** Build a conversational AI assistant for property queries.
+
+- Implemented AI chat interface with guest-gating and local storage persistence
+- Added session-based daily usage limits
+- Built RERA-backed query handling
+- Created guest access lock screen
+- Implemented page transition handlers
+- Added AppChrome component for conditional layout rendering
+- Multiple iterations on caching strategy (localStorage → persistent → back to localStorage)
+
+**Key decisions:**
+- Guest users get limited free queries
+- Local storage for chat history (privacy-first approach)
+- RERA data backing for regulatory queries
+- Session-based rate limiting
+
+---
+
+### Phase 8: PWA & Infrastructure (1-4 September 2026)
+
+**What I was trying to do:** Make the platform installable and production-ready.
+
+- Integrated Serwist PWA support with custom icon generation
+- Implemented Progressive Web App with install prompts and offline fallback
+- Added Upstash Redis integration for rate limiting
+- Configured image optimization settings
+- Implemented health check endpoint
+- Added sticky navigation components to project details and admin forms
+- Implemented sticky section navigation with scroll-spy synchronization
+
+**Key decisions:**
+- Serwist for PWA (over Workbox)
+- Upstash Redis for edge-compatible rate limiting
+- Sticky nav for better UX on long project pages
+
+---
+
+### Phase 9: UI Polish & Design System (5-8 September 2026)
+
+**What I was trying to do:** Refine the UI, establish design tokens, and polish the admin experience.
+
+- Initialized global CSS with design system variables, utility classes, and mobile input optimizations
+- Implemented project creation and management form with dynamic location handling
+- Added AmenityLibraryManager component for tag-based amenity management with emoji support
+- Initialized root layout with metadata, SEO schema, and tracking providers
+- Implemented project and unit configuration management forms for admin dashboard
+
+---
+
+### Phase 10: Matching Algorithm Refinement (11 September 2026)
+
+**What I was trying to do:** Improve the matching engine with better scoring and intent-based ranking.
+
+- Implemented project matching and ranking logic based on user intent scoring
+- Built project matching engine with intent-based scoring and dashboard integration
+- Reworked the match-score algorithm for better accuracy
+
+---
+
+### Phase 11: Final Fixes & Analytics (13 September 2026)
+
+**What I was trying to do:** Fix bugs and complete analytics integration.
+
+- Fixed parking and supermart amenity display issues
+- Resolved supermart classification bug
+- Integrated Google Tag Manager
+- Added Google Analytics
+- **Current HEAD:** `b3e6fa7` (google analytics)
+
+---
+
+## Tech Stack Summary
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 16 (App Router, Turbopack) |
+| Database | Supabase (Postgres + RLS + pgvector) |
+| Auth | Supabase Auth (users) + Custom HMAC+TOTP (admin) |
+| AI | OpenAI (embeddings + chat) |
+| Storage | Cloudflare R2 |
+| Email | Resend |
+| Analytics | PostHog + Google Analytics + Google Tag Manager |
+| Error Tracking | Sentry |
+| Rate Limiting | Upstash Redis |
+| PWA | Serwist |
+| Deployment | Vercel |
+| Node.js | >=24.0.0 |
+
+---
+
+## Recurring Themes & Struggles
+
+1. **AI Chat iterations** — I went through 10+ iterations on the AI chat interface,反复 switching between localStorage and persistent caching, guest gating strategies, and rate limiting approaches.
+
+2. **GallerySlider** — I built the GallerySlider component at least 8 times across August, trying to get touch gestures, swipe navigation, and fullscreen preview working perfectly.
+
+3. **Admin auth** — The admin authentication system went through multiple rewrites, from simple password auth to HMAC+TOTP with session management and IP allowlisting.
+
+4. **Matching algorithm** — The project matching engine was continuously refined, evolving from simple filter-based matching to intent-based scoring with embeddings.
+
+5. **Reverts** — Several features were built, reverted, and rebuilt (GallerySlider, auth flows, PWA support), indicating iterative development and quality standards.
+
+---
+
+## What Remains (As of 13 September 2026)
+
+- Google Analytics and Tag Manager just integrated (latest commits)
+- Parking and Supermart amenity issues recently fixed
+- The matching engine is functional but likely needs more tuning
+- Admin dashboard is comprehensive but may need UX refinement
+- No visible test coverage (vitest configured but test files not prominent)
+- No visible CI/CD pipeline beyond GitHub Actions for lint/build
+
+---
+
+## Commit Statistics
+
+- **Total commits:** 264
+- **First commit:** 20 April 2026
+- **Last commit:** 13 September 2026
+- **Active development:** ~5 months
+- **Most active period:** Late August - Early September 2026 (daily commits)
+- **Longest gap:** 15 May - 26 May 2026 (11 days)
+
+---
+
+*This journal was auto-generated from git commit history on 13 September 2026.*
