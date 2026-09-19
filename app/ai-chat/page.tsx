@@ -224,9 +224,10 @@ export default function AIChatPage() {
       const data = await res.json();
 
       if (data.error && data.error !== 'Project not found') {
+        const detail = data.details?.fieldErrors ? Object.entries(data.details.fieldErrors).map(([k,v]) => `${k}: ${(v as string[]).join(', ')}`).join('; ') : ''
         const errorMsgs = [
           ...updatedUserMsgs,
-          { role: 'assistant' as const, content: data.error || "I'm having trouble connecting right now. Please try again in a moment." },
+          { role: 'assistant' as const, content: detail ? `${data.error} — ${detail}` : (data.error || "I'm having trouble connecting right now. Please try again in a moment.") },
         ];
         updateCache(errorMsgs, remaining);
         return;
