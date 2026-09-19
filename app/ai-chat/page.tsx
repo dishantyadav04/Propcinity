@@ -199,18 +199,7 @@ export default function AIChatPage() {
       const res = await fetch('/api/ai/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: userMsg,
-          ...(userIntent
-            ? {
-                userContext: {
-                  location: userIntent.subLocations?.join(', ') || userIntent.city || undefined,
-                  budget: typeof userIntent.budget === 'number' ? userIntent.budget : userIntent.budget?.max || undefined,
-                  bhk: userIntent.bhkType || undefined,
-                },
-              }
-            : {}),
-        }),
+        body: JSON.stringify({ question: userMsg }),
       });
 
       if (res.status === 429) {
