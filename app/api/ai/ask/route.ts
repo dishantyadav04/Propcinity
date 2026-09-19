@@ -58,86 +58,91 @@ async function incrementUserChatCount(userId: string): Promise<number> {
 }
 
 export async function POST(request: NextRequest) {
-  if (process.env.NODE_ENV === 'production' && !process.env.UPSTASH_REDIS_REST_URL) {
-    console.error('[SECURITY] UPSTASH_REDIS_REST_URL is not set in production. Rate limiting is DISABLED.')
-  }
-
-  const ip = getClientIp(request)
-  const rateResult = await checkRateLimit(aiAskLimiter, ip)
-  if (rateResult.limited) {
-    return NextResponse.json(
-      { error: 'Too many requests.', retryAfter: rateResult.retryAfter },
-      { status: 429 }
-    )
-  }
-
-  const body = await request.json().catch(() => null)
-  const parsed = schema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
-  }
-
-  const { question, projectId, compareProjectIds, userContext } = parsed.data
-
-  const supabase = await createServerSupabaseClient()
-  if (!supabase) {
-    return NextResponse.json({ error: 'Service unavailable' }, { status: 503 })
-  }
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) {
-    return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
-  }
-
-  const newCount = await incrementUserChatCount(user.id)
-  if (newCount > DAILY_LIMIT) {
-    return NextResponse.json(
-      { error: `You've reached your ${DAILY_LIMIT} daily chat limit. Try again tomorrow.` },
-      { status: 429 }
-    )
-  }
-
-  const isGeneralChat = !projectId || projectId === '00000000-0000-0000-0000-000000000000'
-
-  // Check cache before hitting AI
-  const cacheKey = makeCacheKey(question, isGeneralChat ? 'general' : projectId!, user.id)
-  const cached = await getChatCache(cacheKey)
-  if (cached) {
-    return NextResponse.json({
-      answer: cached.answer,
-      provider: cached.provider,
-      cached: true,
-      remainingToday: DAILY_LIMIT - newCount,
-    })
-  }
-
-  let systemPrompt: string
-  if (isGeneralChat) {
-    systemPrompt = buildGeneralSystemPrompt(userContext)
-  } else {
-    const project = await getProjectsByIds([projectId!]).then((result) => result[0] || null)
-    if (!project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+  try {
+    if (process.env.NODE_ENV === 'production' && !process.env.UPSTASH_REDIS_REST_URL) {
+      console.error('[SECURITY] UPSTASH_REDIS_REST_URL is not set in production. Rate limiting is DISABLED.')
     }
-    const compareProjects = compareProjectIds?.length
-      ? await getProjectsByIds(compareProjectIds)
-      : undefined
-    systemPrompt = buildSystemPrompt(project, compareProjects)
+
+    const ip = getClientIp(request)
+    const rateResult = await checkRateLimit(aiAskLimiter, ip)
+    if (rateResult.limited) {
+      return NextResponse.json(
+        { error: 'Too many requests.', retryAfter: rateResult.retryAfter },
+        { status: 429 }
+      )
+    }
+
+    const body = await request.json().catch(() => null)
+    const parsed = schema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+    }
+
+    const { question, projectId, compareProjectIds, userContext } = parsed.data
+
+    const supabase = await createServerSupabaseClient()
+    if (!supabase) {
+      return NextResponse.json({ error: 'Service unavailable' }, { status: 503 })
+    }
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+    }
+
+    const newCount = await incrementUserChatCount(user.id)
+    if (newCount > DAILY_LIMIT) {
+      return NextResponse.json(
+        { error: `You've reached your ${DAILY_LIMIT} daily chat limit. Try again tomorrow.` },
+        { status: 429 }
+      )
+    }
+
+    const isGeneralChat = !projectId || projectId === '00000000-0000-0000-0000-000000000000'
+
+    // Check cache before hitting AI
+    const cacheKey = makeCacheKey(question, isGeneralChat ? 'general' : projectId!, user.id)
+    const cached = await getChatCache(cacheKey)
+    if (cached) {
+      return NextResponse.json({
+        answer: cached.answer,
+        provider: cached.provider,
+        cached: true,
+        remainingToday: DAILY_LIMIT - newCount,
+      })
+    }
+
+    let systemPrompt: string
+    if (isGeneralChat) {
+      systemPrompt = buildGeneralSystemPrompt(userContext)
+    } else {
+      const project = await getProjectsByIds([projectId!]).then((result) => result[0] || null)
+      if (!project) {
+        return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+      }
+      const compareProjects = compareProjectIds?.length
+        ? await getProjectsByIds(compareProjectIds)
+        : undefined
+      systemPrompt = buildSystemPrompt(project, compareProjects)
+    }
+    const { answer, provider } = await askAI(question, systemPrompt)
+
+    // Cache the response for future identical questions
+    await setChatCache(cacheKey, answer, provider)
+
+    // Persist to chat history — best-effort, never blocks the response.
+    const { error: historyError } = await supabase.from('ai_chat_messages').insert([
+      { user_id: user.id, role: 'user', content: question },
+      { user_id: user.id, role: 'assistant', content: answer },
+    ])
+    if (historyError) {
+      console.error('[ai_chat_messages] insert failed:', historyError)
+    }
+
+    return NextResponse.json({ answer, provider, remainingToday: DAILY_LIMIT - newCount })
+  } catch (err) {
+    console.error('[api/ai/ask] POST failed:', err)
+    return NextResponse.json({ error: 'AI chat temporarily unavailable' }, { status: 500 })
   }
-  const { answer, provider } = await askAI(question, systemPrompt)
-
-  // Cache the response for future identical questions
-  await setChatCache(cacheKey, answer, provider)
-
-  // Persist to chat history — best-effort, never blocks the response.
-  const { error: historyError } = await supabase.from('ai_chat_messages').insert([
-    { user_id: user.id, role: 'user', content: question },
-    { user_id: user.id, role: 'assistant', content: answer },
-  ])
-  if (historyError) {
-    console.error('[ai_chat_messages] insert failed:', historyError)
-  }
-
-  return NextResponse.json({ answer, provider, remainingToday: DAILY_LIMIT - newCount })
 }
 
 export async function PUT(request: NextRequest) {

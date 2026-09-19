@@ -345,7 +345,7 @@ export default function AIChatPage() {
             onScroll={handleScroll}
             className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[var(--background)] px-4 py-3 sm:px-6 flex flex-col"
           >
-            <SectionContainer wide className="p-0 max-w-4xl mx-auto space-y-3.5 w-full mt-auto">
+            <SectionContainer wide className="p-0 max-w-4xl mx-auto space-y-3.5 w-full">
               {messages.map((m, i) => (
                 <motion.div
                   initial={hasCheckedOnce.current ? { opacity: 0, y: 8 } : false}
