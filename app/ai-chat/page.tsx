@@ -343,7 +343,7 @@ export default function AIChatPage() {
           <div
             ref={scrollRef}
             onScroll={handleScroll}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[var(--background)] px-4 py-3 sm:px-6 flex flex-col justify-end"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[var(--background)] px-4 py-3 sm:px-6 flex flex-col"
           >
             <SectionContainer wide className="p-0 max-w-4xl mx-auto space-y-3.5 w-full mt-auto">
               {messages.map((m, i) => (

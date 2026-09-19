@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { askAI } from '@/lib/ai-fallback'
-import { buildSystemPrompt } from '@/lib/prompts'
+import { buildSystemPrompt, buildGeneralSystemPrompt } from '@/lib/prompts'
 import { getProjectsByIds } from '@/services/projects'
 import { getChatCache, setChatCache, makeCacheKey } from '@/lib/chat-cache'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
@@ -11,8 +11,13 @@ import { getRedis } from '@/lib/redis'
 
 const schema = z.object({
   question: z.string().trim().min(1).max(500),
-  projectId: z.string().uuid(),
+  projectId: z.string().uuid().optional(),
   compareProjectIds: z.array(z.string().uuid()).max(5).optional(),
+  userContext: z.object({
+    location: z.string().max(200).optional(),
+    budget: z.number().min(0).max(1000000000).optional(),
+    bhk: z.string().max(50).optional(),
+  }).optional(),
 })
 
 const PutBodySchema = z.object({
@@ -72,7 +77,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
   }
 
-  const { question, projectId, compareProjectIds } = parsed.data
+  const { question, projectId, compareProjectIds, userContext } = parsed.data
 
   const supabase = await createServerSupabaseClient()
   if (!supabase) {
@@ -91,8 +96,10 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  const isGeneralChat = !projectId || projectId === '00000000-0000-0000-0000-000000000000'
+
   // Check cache before hitting AI
-  const cacheKey = makeCacheKey(question, projectId, user.id)
+  const cacheKey = makeCacheKey(question, isGeneralChat ? 'general' : projectId!, user.id)
   const cached = await getChatCache(cacheKey)
   if (cached) {
     return NextResponse.json({
@@ -103,17 +110,19 @@ export async function POST(request: NextRequest) {
     })
   }
 
-  const project = await getProjectsByIds([projectId]).then((result) => result[0] || null)
-
-  if (!project) {
-    return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+  let systemPrompt: string
+  if (isGeneralChat) {
+    systemPrompt = buildGeneralSystemPrompt(userContext)
+  } else {
+    const project = await getProjectsByIds([projectId!]).then((result) => result[0] || null)
+    if (!project) {
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+    }
+    const compareProjects = compareProjectIds?.length
+      ? await getProjectsByIds(compareProjectIds)
+      : undefined
+    systemPrompt = buildSystemPrompt(project, compareProjects)
   }
-
-  const compareProjects = compareProjectIds?.length
-    ? await getProjectsByIds(compareProjectIds)
-    : undefined
-
-  const systemPrompt = buildSystemPrompt(project, compareProjects)
   const { answer, provider } = await askAI(question, systemPrompt)
 
   // Cache the response for future identical questions

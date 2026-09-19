@@ -199,7 +199,19 @@ I was building a **full-stack real estate platform** that could:
 - Resolved supermart classification bug
 - Integrated Google Tag Manager
 - Added Google Analytics
-- **Current HEAD:** `b3e6fa7` (google analytics)
+
+### Phase 12: AI Chat Fix & Model Update (19 September 2026)
+
+**What I was trying to do:** Fix the AI chat page (always returning canned responses) and update the AI model.
+
+- Upgraded AI model from gpt-4o/gpt-4o-mini to gpt-5.6-luna for both chat and ranking
+- Fixed AI chat scroll issue — removed `justify-end` from scroll container to restore proper overflow scrolling
+- Fixed the core `/ai-chat` bug: general Q&A was silently failing because the page sent a dummy all-zero UUID as `projectId`, which the API rejected with a 404 that the frontend swallowed
+- Made `projectId` optional in `/api/ai/ask` — when absent, uses a new general-purpose system prompt instead of requiring project data
+- Added `userContext` (location/budget/bhk) to the API schema so general questions can leverage buyer preferences already captured by the frontend
+- Added `buildGeneralSystemPrompt()` to `lib/prompts.ts` — instructs the AI to answer about Pune real estate generally without inventing specific project data
+- Added development journal documenting the full 5-month build history
+- **Current HEAD:** `4a42c71` (model + journal)
 
 ---
 
@@ -236,10 +248,10 @@ I was building a **full-stack real estate platform** that could:
 
 ---
 
-## What Remains (As of 13 September 2026)
+## What Remains (As of 19 September 2026)
 
-- Google Analytics and Tag Manager just integrated (latest commits)
-- Parking and Supermart amenity issues recently fixed
+- AI chat general Q&A now functional — needs real-world testing and prompt tuning
+- gpt-5.6-luna model deployed — monitor quality vs cost vs previous gpt-4o
 - The matching engine is functional but likely needs more tuning
 - Admin dashboard is comprehensive but may need UX refinement
 - No visible test coverage (vitest configured but test files not prominent)
@@ -249,13 +261,13 @@ I was building a **full-stack real estate platform** that could:
 
 ## Commit Statistics
 
-- **Total commits:** 264
+- **Total commits:** 266
 - **First commit:** 20 April 2026
-- **Last commit:** 13 September 2026
+- **Last commit:** 19 September 2026
 - **Active development:** ~5 months
 - **Most active period:** Late August - Early September 2026 (daily commits)
 - **Longest gap:** 15 May - 26 May 2026 (11 days)
 
 ---
 
-*This journal was auto-generated from git commit history on 13 September 2026.*
+*Last updated: 19 September 2026.*
