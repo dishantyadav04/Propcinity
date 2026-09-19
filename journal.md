@@ -204,15 +204,18 @@ I was building a **full-stack real estate platform** that could:
 
 **What I was trying to do:** Fix the AI chat page (always returning canned responses) and update the AI model.
 
-- Upgraded AI model from gpt-4o/gpt-4o-mini to gpt-5.6-luna for both chat and ranking
+- Upgraded AI model from gpt-4o/gpt-4o-mini to gpt-5.6-luna — reverted back to gpt-4o/gpt-4o-mini when discovered it was not a real OpenAI model
 - Fixed AI chat scroll issue — removed `justify-end` and `mt-auto` from scroll container to restore proper overflow scrolling
 - Fixed the core `/ai-chat` bug: general Q&A was silently failing because the page sent a dummy all-zero UUID as `projectId`, which the API rejected with a 404 that the frontend swallowed
 - Made `projectId` optional in `/api/ai/ask` — when absent, uses a new general-purpose system prompt instead of requiring project data
-- Added `userContext` (location/budget/bhk) to the API schema so general questions can leverage buyer preferences already captured by the frontend
-- Added `buildGeneralSystemPrompt()` to `lib/prompts.ts` — instructs the AI to answer about Pune real estate generally without inventing specific project data
-- Wrapped POST handler in `try/catch` — unhandled errors now log `[api/ai/ask] POST failed:` with full stack trace to Vercel logs and return clean JSON 500 instead of crashing silently
+- Added `buildGeneralSystemPrompt()` to `lib/prompts.ts` for general Pune real estate Q&A without project context
+- Wrapped POST handler in `try/catch` with descriptive error logging
+- Made Redis calls (`incrementUserChatCount`, `getUserChatCount`) resilient with individual try/catch blocks
+- Wrapped `checkRateLimit` and `supabase.auth.getUser()` in try/catch to prevent silent crashes
+- Surfaced real API error messages in the chat UI instead of generic fallback strings
+- Stripped `userContext` from the chat request after discovering `userIntent.budget.max = Infinity` (from `isOpenMax: true`) serializes to `null` in JSON, failing Zod validation — this was the root cause of repeated "Invalid request" errors
 - Added development journal documenting the full 5-month build history
-- **Current HEAD:** `5965061` (try/catch + scroll fix)
+- **Current HEAD:** `ce42e44` (working AI chat)
 
 ---
 
@@ -251,8 +254,7 @@ I was building a **full-stack real estate platform** that could:
 
 ## What Remains (As of 19 September 2026)
 
-- AI chat general Q&A now functional — needs real-world testing and prompt tuning
-- gpt-5.6-luna model deployed — monitor quality vs cost vs previous gpt-4o
+- AI chat general Q&A now fully functional — monitor quality and tune prompts over time
 - The matching engine is functional but likely needs more tuning
 - Admin dashboard is comprehensive but may need UX refinement
 - No visible test coverage (vitest configured but test files not prominent)
@@ -262,7 +264,7 @@ I was building a **full-stack real estate platform** that could:
 
 ## Commit Statistics
 
-- **Total commits:** 267
+- **Total commits:** 272
 - **First commit:** 20 April 2026
 - **Last commit:** 19 September 2026
 - **Active development:** ~5 months
