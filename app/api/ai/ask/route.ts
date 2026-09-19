@@ -39,22 +39,32 @@ const PutBodySchema = z.object({
 const DAILY_LIMIT = 5
 
 async function getUserChatCount(userId: string): Promise<number> {
-  const redis = getRedis()
-  if (!redis) return 0
-  const key = `ai_chats:${userId}:${new Date().toISOString().slice(0, 10)}`
-  const count = await redis.get<number>(key)
-  return count ?? 0
+  try {
+    const redis = getRedis()
+    if (!redis) return 0
+    const key = `ai_chats:${userId}:${new Date().toISOString().slice(0, 10)}`
+    const count = await redis.get<number>(key)
+    return count ?? 0
+  } catch (err) {
+    console.error('[ai/ask] Redis get count failed:', err)
+    return 0
+  }
 }
 
 async function incrementUserChatCount(userId: string): Promise<number> {
-  const redis = getRedis()
-  if (!redis) return 1
-  const key = `ai_chats:${userId}:${new Date().toISOString().slice(0, 10)}`
-  const newCount = await redis.incr(key)
-  if (newCount === 1) {
-    await redis.expire(key, 25 * 60 * 60)
+  try {
+    const redis = getRedis()
+    if (!redis) return 1
+    const key = `ai_chats:${userId}:${new Date().toISOString().slice(0, 10)}`
+    const newCount = await redis.incr(key)
+    if (newCount === 1) {
+      await redis.expire(key, 25 * 60 * 60)
+    }
+    return newCount
+  } catch (err) {
+    console.error('[ai/ask] Redis increment failed:', err)
+    return 1
   }
-  return newCount
 }
 
 export async function POST(request: NextRequest) {
@@ -141,7 +151,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ answer, provider, remainingToday: DAILY_LIMIT - newCount })
   } catch (err) {
     console.error('[api/ai/ask] POST failed:', err)
-    return NextResponse.json({ error: 'AI chat temporarily unavailable' }, { status: 500 })
+    const message = err instanceof Error ? err.message : 'AI chat temporarily unavailable'
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 }
 
