@@ -11,7 +11,8 @@ import Link from 'next/link';
 import Skeleton from '@/components/ui/Skeleton';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getMatchPercent, getMatchDetails, TIER_FAIR } from '@/lib/match-score';
+import { getMatchPercent, getMatchDetails, getWeightedMatchDetails, smartRankWeighted, TIER_FAIR } from '@/lib/match-score';
+import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { useGuestMode } from '@/hooks/useGuestMode';
 import PersonalizedWelcome from '@/components/onboarding/PersonalizedWelcome';
@@ -63,6 +64,16 @@ function smartRankProjects(projects: Project[], intent: any) {
     .sort((a, b) => b.percent - a.percent);
 }
 
+function smartRankWeightedProjects(projects: Project[], intent: any) {
+  return projects
+    .map(p => {
+      const breakdown = getWeightedMatchDetails(p, intent)
+      return { id: p.id, percent: breakdown.totalScore, breakdown }
+    })
+    .filter(s => s.percent >= TIER_FAIR)
+    .sort((a, b) => b.percent - a.percent);
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const { isGuest, isChecking } = useGuestMode();
@@ -82,9 +93,13 @@ export default function DashboardPage() {
   const [aiRankDone, setAiRankDone] = useState(false)
   const [aiRankSource, setAiRankSource] = useState<'js' | 'ai' | 'cache'>('js')
 
-  const aiScoreMap = useMemo(() => {
-    if (!userIntent) return new Map<string, number>();
-    return new Map(smartRankProjects(projects, userIntent).map(s => [s.id, s.percent]));
+  const { aiScoreMap, scoreBreakdownMap } = useMemo(() => {
+    if (!userIntent) return { aiScoreMap: new Map<string, number>(), scoreBreakdownMap: new Map<string, WeightedMatchBreakdown>() };
+    const weighted = smartRankWeightedProjects(projects, userIntent);
+    const scoreMap = new Map<string, number>();
+    const breakdownMap = new Map<string, WeightedMatchBreakdown>();
+    weighted.forEach(s => { scoreMap.set(s.id, s.percent); breakdownMap.set(s.id, s.breakdown); });
+    return { aiScoreMap: scoreMap, scoreBreakdownMap: breakdownMap };
   }, [projects, userIntent]);
 
   useEffect(() => {
@@ -198,14 +213,14 @@ export default function DashboardPage() {
     };
   }, []);
 
-  // Pass 1: JS scorer — runs instantly on every load
+  // Pass 1: JS scorer — runs instantly on every load using weighted decision matrix
   useEffect(() => {
     if (!storageReady || !userIntent || projects.length === 0) return
     if (aiRecommended.length > 0) return
 
     setAiLoading(true)
     try {
-      const scored = smartRankProjects(projects, userIntent)
+      const scored = smartRankWeightedProjects(projects, userIntent)
       const scoredIds = scored.map(s => s.id)
       setAiRecommended(scoredIds)
       storage.set(STORAGE_KEYS.RECO_CACHE, scoredIds)
@@ -459,7 +474,15 @@ export default function DashboardPage() {
                     transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                     className="relative group"
                   >
-                    <ProjectCard project={project} index={index} hideRiskBadge={true} hideCuratedButton={true} priority={index === 0} matchScore={userIntent ? getMatchPercent(project, userIntent) : undefined} />
+                    <ProjectCard
+                      project={project}
+                      index={index}
+                      hideRiskBadge={true}
+                      hideCuratedButton={true}
+                      priority={index === 0}
+                      matchScore={userIntent ? (aiScoreMap.get(project.id) ?? getMatchPercent(project, userIntent)) : undefined}
+                      matchBreakdown={userIntent ? (scoreBreakdownMap.get(project.id) ?? null) : null}
+                    />
 
                     {userIntent && (() => {
                       const fallbackLabel = getSmartMatchLabel(project, userIntent);

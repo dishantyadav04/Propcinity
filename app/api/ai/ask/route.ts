@@ -39,6 +39,28 @@ const PutBodySchema = z.object({
 
 const DAILY_LIMIT = 5
 
+const LOCATION_KEYWORDS = [
+  'hinjewadi', 'kharadi', 'wakad', 'bavdhan', 'baner', 'pimple nilakh',
+  'punawale', 'tathawade', 'mahalunge', 'sus', 'balewadi', 'aundh',
+  'kothrud', 'deccan', 'swargate', 'katraj', 'undri', 'bibwewadi',
+  'hadapsar', 'viman nagar', 'kalyani nagar', 'yewalewadi', 'wagholi',
+  'dhayari', 'fursungi', 'talegaon', 'chakan', 'moshi', 'alandi',
+  'sangamwadi', 'shivaji nagar', 'koregaon park', 'camp', 'sinhagad road',
+  'narhe', 'ambegaon', 'ravet', 'akurdi', 'nigdi', 'pradhikaran',
+  'bhosari', 'chikhali', 'dighi', 'charholi', 'manjri', 'handewadi',
+]
+
+function formatProjectsForPrompt(projects: any[]): string {
+  return projects.map(p => {
+    const prices = p.unitConfigs?.map((u: any) => u.price).filter(Boolean) || []
+    const priceRange = prices.length
+      ? `Rs.${Math.round(Math.min(...prices) / 100000)}L - Rs.${Math.round(Math.max(...prices) / 100000)}L`
+      : 'Price on request'
+    const unitTypes = p.unitConfigs?.map((u: any) => u.type).join(', ') || 'N/A'
+    return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${p.reraStatus}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName} (Score: ${p.builderScore}/100), Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
+  }).join('\n')
+}
+
 async function getUserChatCount(userId: string): Promise<number> {
   try {
     const redis = getRedis()
@@ -139,74 +161,82 @@ export async function POST(request: NextRequest) {
     let systemPrompt: string
     if (isGeneralChat) {
       const questionLower = question.toLowerCase()
-      let nearbyProjects: string | undefined
 
-      // 1. Try location-specific search first
-      const locationKeywords = ['hinjewadi', 'kharadi', 'wakad', 'bavdhan', 'baner', 'pimple nilakh', 'punawale', 'tathawade', 'mahalunge', 'sus', 'balewadi', 'aundh', 'kothrud', 'deccan', 'swargate', 'katraj', 'undri', 'bibwewadi', 'hadapsar', 'viman nagar', 'kalyani nagar', 'yewalewadi']
-      for (const keyword of locationKeywords) {
-        if (questionLower.includes(keyword)) {
-          const projects = await getProjectsByLocation(keyword)
-          if (projects.length > 0) {
-            nearbyProjects = projects.map(p => {
-              const prices = p.unitConfigs?.map(u => u.price).filter(Boolean) || []
-              const priceRange = prices.length
-                ? `₹${Math.round(Math.min(...prices) / 100000)}L – ₹${Math.round(Math.max(...prices) / 100000)}L`
-                : 'Price on request'
-              const unitTypes = p.unitConfigs?.map(u => u.type).join(', ') || 'N/A'
-              return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${p.reraStatus}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName} (Score: ${p.builderScore}/100), Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
-            }).join('\n')
-            break
-          }
-        }
+      // Run ALL search strategies in parallel for speed and reliability
+      const searchPromises: Promise<any[]>[] = []
+
+      // 1. Location keyword search
+      const matchedKeyword = LOCATION_KEYWORDS.find(kw => questionLower.includes(kw))
+      if (matchedKeyword) {
+        searchPromises.push(getProjectsByLocation(matchedKeyword))
       }
 
-      // 2. If no location match, fetch projects based on user's onboarding intent
-      if (!nearbyProjects && userContext) {
-        const intentProjects = await getProjectsForIntent({
-          location: userContext.location,
-          budget: userContext.budget,
-          bhk: userContext.bhk,
-        })
-        if (intentProjects.length > 0) {
-          nearbyProjects = intentProjects.map(p => {
-            const prices = p.unitConfigs?.map(u => u.price).filter(Boolean) || []
-            const priceRange = prices.length
-              ? `₹${Math.round(Math.min(...prices) / 100000)}L – ₹${Math.round(Math.max(...prices) / 100000)}L`
-              : 'Price on request'
-            const unitTypes = p.unitConfigs?.map(u => u.type).join(', ') || 'N/A'
-            return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${p.reraStatus}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName} (Score: ${p.builderScore}/100), Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
-          }).join('\n')
-        }
+      // 2. Intent-based search from user onboarding
+      if (userContext) {
+        searchPromises.push(
+          getProjectsForIntent({
+            location: userContext.location,
+            budget: userContext.budget,
+            bhk: userContext.bhk,
+          })
+        )
       }
 
-      // 3. Last resort: vector similarity search using embeddings
-      if (!nearbyProjects) {
-        try {
-          const questionEmbedding = await generateEmbedding(question)
-          if (questionEmbedding) {
+      // 3. Vector similarity search (always run as parallel fallback)
+      searchPromises.push(
+        (async () => {
+          try {
+            const questionEmbedding = await generateEmbedding(question)
+            if (!questionEmbedding) return []
             const { data: matches } = await supabase.rpc('match_projects', {
               query_embedding: questionEmbedding,
               match_count: 10,
             })
-            if (matches?.length) {
-              const matchIds = matches.map((m: any) => m.id)
-              const vectorProjects = await getProjectsByIds(matchIds)
-              if (vectorProjects.length > 0) {
-                nearbyProjects = vectorProjects.map(p => {
-                  const prices = p.unitConfigs?.map(u => u.price).filter(Boolean) || []
-                  const priceRange = prices.length
-                    ? `₹${Math.round(Math.min(...prices) / 100000)}L – ₹${Math.round(Math.max(...prices) / 100000)}L`
-                    : 'Price on request'
-                  const unitTypes = p.unitConfigs?.map(u => u.type).join(', ') || 'N/A'
-                  const matchScore = matches.find((m: any) => m.id === p.id)
-                  return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${p.reraStatus}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName} (Score: ${p.builderScore}/100), Match: ${matchScore ? Math.round(matchScore.similarity * 100) : '?'}%, Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
-                }).join('\n')
-              }
+            if (!matches?.length) return []
+            return getProjectsByIds(matches.map((m: any) => m.id))
+          } catch (err) {
+            console.warn('[ai/ask] Vector search failed:', err)
+            return []
+          }
+        })()
+      )
+
+      // 4. Direct ILIKE search on name + location as catch-all
+      searchPromises.push(
+        (async () => {
+          try {
+            const { data } = await supabase
+              .from('projects_public')
+              .select('id')
+              .eq('is_published', true)
+              .or(`name.ilike.%${question}%,location.ilike.%${question}%`)
+              .limit(5)
+            if (!data?.length) return []
+            return getProjectsByIds(data.map((d: any) => d.id))
+          } catch {
+            return []
+          }
+        })()
+      )
+
+      // Execute all searches in parallel and deduplicate by ID
+      const results = await Promise.allSettled(searchPromises)
+      const seenIds = new Set<string>()
+      const mergedProjects: any[] = []
+      for (const result of results) {
+        if (result.status === 'fulfilled') {
+          for (const p of result.value) {
+            if (!seenIds.has(p.id)) {
+              seenIds.add(p.id)
+              mergedProjects.push(p)
             }
           }
-        } catch (err) {
-          console.warn('[ai/ask] Vector search fallback failed:', err)
         }
+      }
+
+      let nearbyProjects: string | undefined
+      if (mergedProjects.length > 0) {
+        nearbyProjects = formatProjectsForPrompt(mergedProjects.slice(0, 15))
       }
 
       systemPrompt = buildGeneralSystemPrompt({

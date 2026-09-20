@@ -11,7 +11,7 @@ function getClient() {
 
 export async function askOpenAI(prompt: string, systemPrompt: string): Promise<string> {
   const response = await getClient().chat.completions.create({
-    model: 'gpt-4o',
+    model: 'gpt-5.6-luna',
     temperature: 0.3,
     max_tokens: 400,
     messages: [

@@ -16,6 +16,8 @@ import { toast } from "sonner";
 import { useGuestMode } from "@/hooks/useGuestMode";
 import { useRouter } from "next/navigation";
 
+import { WeightedMatchBreakdown } from "@/lib/match-score";
+
 interface ProjectCardProps {
   project: Project;
   matchedUnit?: UnitConfig;
@@ -24,6 +26,7 @@ interface ProjectCardProps {
   hideCuratedButton?: boolean;
   priority?: boolean;
   matchScore?: number;
+  matchBreakdown?: WeightedMatchBreakdown | null;
   isComparing?: boolean;
   onCompare?: () => void;
 }
@@ -53,7 +56,7 @@ function ConfigTooltip() {
 }
 
 export default function ProjectCard({
-  project, matchedUnit, index = 0, hideCuratedButton, priority = false, matchScore, isComparing: isComparingProp, onCompare
+  project, matchedUnit, index = 0, hideCuratedButton, priority = false, matchScore, matchBreakdown, isComparing: isComparingProp, onCompare
 }: ProjectCardProps) {
   const displayUnit = matchedUnit || project.unitConfigs[0];
   const minPrice = project.unitConfigs.length > 0
@@ -207,7 +210,7 @@ export default function ProjectCard({
       {/* Match + Builder row */}
       {typeof matchScore === 'number' && matchScore >= 0 && (
         <div className="flex items-center justify-between px-4 pt-3">
-          <PropertyFitBadge score={matchScore} />
+          <PropertyFitBadge score={matchScore} breakdown={matchBreakdown} />
           {project.builderName && (
             <div className="flex items-center gap-1.5">
               <div className="w-4 h-4 rounded-full bg-[var(--surface-raised)] border border-[var(--border)] flex items-center justify-center shrink-0">

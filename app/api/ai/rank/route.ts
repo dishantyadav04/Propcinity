@@ -23,6 +23,14 @@ const RankRequestSchema = z.object({
     timeline: z.string(),
     preferences: z.array(z.string()),
     workLocation: z.string().optional(),
+    importanceRatings: z.object({
+      location: z.number().min(1).max(5),
+      budget: z.number().min(1).max(5),
+      bhk: z.number().min(1).max(5),
+      timeline: z.number().min(1).max(5),
+      propertyType: z.number().min(1).max(5),
+      preferences: z.number().min(1).max(5),
+    }).optional(),
   }),
   projects: z.array(z.object({
     id: z.string(),
@@ -116,6 +124,11 @@ OUTPUT: Return ONLY valid JSON, no markdown, no extra text:
   "excludedReason": { "id_x": "why excluded" }
 }`
 
+  // Build importance weights for prompt
+  const importanceLine = intent.importanceRatings
+    ? `\n- PRIORITY WEIGHTS (user-rated importance 1-5): Location=${intent.importanceRatings.location}, Budget=${intent.importanceRatings.budget}, BHK=${intent.importanceRatings.bhk}, Timeline=${intent.importanceRatings.timeline}, PropertyType=${intent.importanceRatings.propertyType}, Amenities=${intent.importanceRatings.preferences}`
+    : ''
+
   const userPrompt = `BUYER PROFILE:
 - Location: ${intent.subLocations.join(', ') || intent.city}
 - Purpose: ${intent.purpose}
@@ -124,7 +137,7 @@ OUTPUT: Return ONLY valid JSON, no markdown, no extra text:
 - Budget: ${budgetLabel}
 - Timeline: ${timelineLabel[intent.timeline] || intent.timeline}
 - Preferences: ${intent.preferences.join(', ') || 'none stated'}
-- Work location: ${intent.workLocation || 'not specified'}
+- Work location: ${intent.workLocation || 'not specified'}${importanceLine}
 
 PROPERTIES TO RE-RANK (already JS pre-screened):
 ${JSON.stringify(projects, null, 2)}

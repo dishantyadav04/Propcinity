@@ -118,7 +118,7 @@ export default function AIChatPage() {
   const [messages, setMessages] = useState<Message[]>(initialDataRef.current.messages);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [remaining, setRemaining] = useState(initialDataRef.current.remaining);
+  const [remaining, setRemaining] = useState(MAX_MESSAGES);
   const [hasStartedChat, setHasStartedChat] = useState(initialDataRef.current.hasStartedChat);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [showCallbackSheet, setShowCallbackSheet] = useState(false);
@@ -141,6 +141,22 @@ export default function AIChatPage() {
     aiChatResourceCache.set(cacheData);
     storage.set(CHAT_STORAGE_KEY, cacheData);
   }, []);
+
+  // Immediately fetch remaining count from server to stay in sync across devices
+  useEffect(() => {
+    if (isGuest) return;
+    let cancelled = false;
+    fetch('/api/ai/ask')
+      .then(r => r.json())
+      .then(data => {
+        if (cancelled) return;
+        if (typeof data.remainingToday === 'number') {
+          setRemaining(data.remainingToday);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [isGuest]);
 
   // Background fetch for logged-in users to sync latest messages and limits
   useEffect(() => {

@@ -1,3 +1,12 @@
+export interface ImportanceRatings {
+  location: number       // 1-5 scale
+  budget: number
+  bhk: number
+  timeline: number
+  propertyType: number
+  preferences: number
+}
+
 export interface UserIntent {
   // Personal info
   name: string
@@ -15,6 +24,8 @@ export interface UserIntent {
   timeline: 'under_1_year' | '1_to_2_years' | '3_to_5_years' | '5_plus'
   // Optional preferences
   preferences: string[]           // e.g. ["Gated community", "Near school"]
+  // Personalized scoring (new)
+  importanceRatings?: ImportanceRatings
   // Legacy (keep for compatibility)
   location: string
   rejectedProjects: { id: string; reason: string }[]

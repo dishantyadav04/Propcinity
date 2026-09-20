@@ -1,5 +1,14 @@
 import { Project, UnitConfig } from '@/types/project'
-import { UserIntent } from '@/types/user'
+import { UserIntent, ImportanceRatings } from '@/types/user'
+import {
+  getEffectiveWeights,
+  WeightedMatchBreakdown,
+  CriterionScore,
+  CriterionKey,
+  PersonalizedWeights,
+} from '@/lib/weight-calculator'
+
+export type { WeightedMatchBreakdown, CriterionScore, CriterionKey, PersonalizedWeights }
 
 const CORE_WEIGHTS = { location: 25, propertyType: 10, bhk: 20, budget: 25, timeline: 10 } // sums to 90
 const PREFERENCES_BONUS = 10 // additive, on top of the 90
@@ -125,4 +134,199 @@ export function scoreMatchedUnit(project: Project, unit: UnitConfig, intent: Use
   const uMax = intent.budget?.isOpenMax ? Infinity : (intent.budget?.max || Infinity)
   const budgetFit: MatchedUnitScore['budgetFit'] = unit.price < uMin ? 'under' : unit.price <= uMax ? 'within' : 'over'
   return { percent: base.percent, budgetFit }
+}
+
+// ─── Weighted Decision Matrix Scoring ─────────────────────────────────────────
+
+function scoreLocation(project: Project, intent: any): { score: number; reason: string } {
+  if (!intent.subLocations?.length) return { score: 50, reason: 'No location preference specified' }
+  const pLoc = (project.location || '').toLowerCase()
+  const exact = intent.subLocations.some((sl: string) => pLoc.includes(sl.toLowerCase()))
+  if (exact) return { score: 100, reason: `Located in ${intent.subLocations.find((sl: string) => pLoc.includes(sl.toLowerCase()))}` }
+  const partial = intent.subLocations.some((sl: string) => sl.toLowerCase().includes(pLoc) || pLoc.includes(sl.toLowerCase().split(' ')[0]))
+  if (partial) return { score: 70, reason: `Near your preferred area` }
+  const sameCity = (project.city || '').toLowerCase() === (intent.city || 'pune').toLowerCase()
+  return sameCity
+    ? { score: 30, reason: `In ${intent.city || 'Pune'} but not your preferred area` }
+    : { score: 0, reason: `Different city` }
+}
+
+function scoreBudget(project: Project, intent: any): { score: number; reason: string } {
+  const uMin = intent.budget?.min || 0
+  const uMax = intent.budget?.isOpenMax ? Infinity : (intent.budget?.max || Infinity)
+  if (!uMin && !uMax) return { score: 50, reason: 'No budget specified' }
+  const prices = (project.unitConfigs || []).map((u: any) => u.price).filter(Boolean)
+  if (!prices.length) return { score: 50, reason: 'Price data unavailable' }
+  const pMin = Math.min(...prices)
+  const pMax = Math.max(...prices)
+  if (pMax <= uMin && uMin > 0) return { score: 100, reason: `₹${Math.round(pMin / 100000)}L — well under your budget` }
+  if (pMin <= uMax) {
+    const fit = pMin >= (uMin || 0) && pMax <= uMax
+    return fit
+      ? { score: 100, reason: `₹${Math.round(pMin / 100000)}L – ₹${Math.round(pMax / 100000)}L — within budget` }
+      : { score: 85, reason: `Starting at ₹${Math.round(pMin / 100000)}L — partially within budget` }
+  }
+  const overBy = pMin - uMax
+  const tolerance = (uMax === Infinity ? pMin : uMax) * 0.2
+  const ratio = Math.max(0, 1 - overBy / (tolerance || 1))
+  if (ratio > 0.5) return { score: Math.round(60 + ratio * 20), reason: `₹${Math.round(pMin / 100000)}L — slightly above budget` }
+  return { score: Math.round(ratio * 50), reason: `₹${Math.round(pMin / 100000)}L — significantly above budget` }
+}
+
+function scoreBHK(project: Project, intent: any): { score: number; reason: string } {
+  if (!intent.bhkType?.length) return { score: 50, reason: 'No BHK preference specified' }
+  const types = (project.unitConfigs || []).map(u => (u.type || '').toLowerCase())
+  const BHK_ORDER = ['1bhk', '2bhk', '3bhk', '4bhk', '5bhk']
+  const exact = intent.bhkType.some((bhk: string) => types.some(t => t === bhk.toLowerCase() || t.includes(bhk.toLowerCase())))
+  if (exact) {
+    const matched = intent.bhkType.find((bhk: string) => types.some(t => t === bhk.toLowerCase() || t.includes(bhk.toLowerCase())))
+    return { score: 100, reason: `${matched} available` }
+  }
+  const adjacent = intent.bhkType.some((bhk: string) => {
+    const idx = BHK_ORDER.indexOf(bhk.toLowerCase())
+    return [BHK_ORDER[idx - 1], BHK_ORDER[idx + 1]].filter(Boolean).some(ab => types.some(t => t.includes(ab)))
+  })
+  if (adjacent) return { score: 50, reason: `Similar BHK options available` }
+  return { score: 0, reason: `No matching BHK configuration` }
+}
+
+function scoreTimeline(project: Project, intent: any): { score: number; reason: string } {
+  if (!intent.timeline) return { score: 50, reason: 'No timeline specified' }
+  let yearsOut = 2
+  if (project.constructionStatus === 'ready_to_move') yearsOut = 0
+  else if (project.possessionDate) {
+    const target = new Date(project.possessionDate).getTime()
+    if (!isNaN(target)) yearsOut = Math.max(0, (target - Date.now()) / (365 * 24 * 3600 * 1000))
+  } else {
+    yearsOut = { pre_launch: 4, new_launch: 2.5, under_construction: 1.5, ready_to_move: 0 }[project.constructionStatus] ?? 2
+  }
+  const ranges: Record<string, [number, number]> = {
+    under_1_year: [0, 1], '1_to_2_years': [1, 2], '3_to_5_years': [3, 5], '5_plus': [5, 99],
+  }
+  const labels: Record<string, string> = {
+    under_1_year: 'within 1 year', '1_to_2_years': '1–2 years', '3_to_5_years': '3–5 years', '5_plus': '5+ years',
+  }
+  const [lo, hi] = ranges[intent.timeline] ?? [0, 99]
+  if (yearsOut <= hi) {
+    const posLabel = project.possessionDate ? `Possession ${new Date(project.possessionDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}` : project.constructionStatus === 'ready_to_move' ? 'Ready to move' : 'Under construction'
+    return { score: 100, reason: `${posLabel} — fits your ${labels[intent.timeline] || intent.timeline} timeline` }
+  }
+  const late = yearsOut - hi
+  if (late <= 1) return { score: 70, reason: `Possession ~${Math.round(yearsOut)} years out — slightly late for your timeline` }
+  if (late <= 2) return { score: 40, reason: `Possession ~${Math.round(yearsOut)} years out — late for your timeline` }
+  return { score: 15, reason: `Possession ~${Math.round(yearsOut)} years out — significantly late` }
+}
+
+function scorePropertyType(project: Project, intent: any): { score: number; reason: string } {
+  if (!intent.propertyType?.length) return { score: 50, reason: 'No property type preference' }
+  const types = (project.unitConfigs || []).map(u => (u.type || '').toLowerCase())
+  const match = intent.propertyType.some((sel: string) => {
+    const s = sel.toLowerCase()
+    if (s === 'apartment') return types.some(t => /^\d/.test(t) || t.includes('bhk') || t.includes('studio') || t.includes('rk'))
+    if (s === 'villa') return types.some(t => t.includes('villa') || t.includes('row house'))
+    if (s === 'plot') return types.some(t => t.includes('plot'))
+    return false
+  })
+  if (match) {
+    const matched = intent.propertyType.find((sel: string) => {
+      const s = sel.toLowerCase()
+      if (s === 'apartment') return types.some(t => /^\d/.test(t) || t.includes('bhk') || t.includes('studio'))
+      if (s === 'villa') return types.some(t => t.includes('villa') || t.includes('row house'))
+      if (s === 'plot') return types.some(t => t.includes('plot'))
+      return false
+    })
+    return { score: 100, reason: `${matched} available` }
+  }
+  return { score: 20, reason: `No matching property type` }
+}
+
+function scorePreferences(project: Project, intent: any): { score: number; reason: string } {
+  if (!intent.preferences?.length) return { score: 50, reason: 'No amenity preferences' }
+  const haystack = [...(project.amenities || []), ...(project.internalAmenities || []), ...(project.externalAmenities || []), ...(project.pros || [])]
+    .join(' ').toLowerCase()
+  const hits = intent.preferences.filter((p: string) => haystack.includes(p.toLowerCase()))
+  const ratio = hits.length / intent.preferences.length
+  if (ratio >= 0.8) return { score: 100, reason: `${hits.length}/${intent.preferences.length} preferences matched` }
+  if (ratio >= 0.5) return { score: Math.round(60 + ratio * 40), reason: `${hits.length}/${intent.preferences.length} preferences matched` }
+  if (hits.length > 0) return { score: Math.round(ratio * 60), reason: `${hits.length}/${intent.preferences.length} preferences matched` }
+  return { score: 10, reason: `Few preferences matched` }
+}
+
+const SCORE_FUNCTIONS: Record<CriterionKey, (project: Project, intent: any) => { score: number; reason: string }> = {
+  location: scoreLocation,
+  budget: scoreBudget,
+  bhk: scoreBHK,
+  timeline: scoreTimeline,
+  propertyType: scorePropertyType,
+  preferences: scorePreferences,
+}
+
+export function getWeightedMatchDetails(project: Project, intent: any): WeightedMatchBreakdown {
+  const { hasRatings, ...weights } = getEffectiveWeights(intent?.importanceRatings)
+
+  if (!intent) {
+    return {
+      totalScore: 0, weights, hasRatings, qualityMultiplier: 1,
+      criteria: {
+        location: { score: 0, weight: weights.location, contribution: 0, reason: 'No intent data' },
+        budget: { score: 0, weight: weights.budget, contribution: 0, reason: 'No intent data' },
+        bhk: { score: 0, weight: weights.bhk, contribution: 0, reason: 'No intent data' },
+        timeline: { score: 0, weight: weights.timeline, contribution: 0, reason: 'No intent data' },
+        propertyType: { score: 0, weight: weights.propertyType, contribution: 0, reason: 'No intent data' },
+        preferences: { score: 0, weight: weights.preferences, contribution: 0, reason: 'No intent data' },
+      },
+    }
+  }
+
+  // Hard filter: city must match
+  if ((project.city || '').toLowerCase() !== (intent.city || 'pune').toLowerCase()) {
+    return {
+      totalScore: 0, weights, hasRatings, qualityMultiplier: 1,
+      criteria: {
+        location: { score: 0, weight: weights.location, contribution: 0, reason: 'Different city' },
+        budget: { score: 0, weight: weights.budget, contribution: 0, reason: 'Different city' },
+        bhk: { score: 0, weight: weights.bhk, contribution: 0, reason: 'Different city' },
+        timeline: { score: 0, weight: weights.timeline, contribution: 0, reason: 'Different city' },
+        propertyType: { score: 0, weight: weights.propertyType, contribution: 0, reason: 'Different city' },
+        preferences: { score: 0, weight: weights.preferences, contribution: 0, reason: 'Different city' },
+      },
+    }
+  }
+
+  const criteria = {} as Record<CriterionKey, CriterionScore>
+  let totalScore = 0
+
+  for (const key of Object.keys(weights) as CriterionKey[]) {
+    const { score, reason } = SCORE_FUNCTIONS[key](project, intent)
+    const weight = weights[key]
+    const contribution = (weight * score) / 100
+    criteria[key] = { score, weight, contribution, reason }
+    totalScore += contribution
+  }
+
+  // Quality adjustment (RERA + litigation)
+  const qm = qualityMultiplier(project)
+  totalScore = Math.round(Math.min(100, totalScore * qm))
+
+  // Adjust individual contributions proportionally
+  const factor = totalScore > 0 ? totalScore / Object.values(criteria).reduce((s, c) => s + c.contribution, 0) : 0
+  for (const key of Object.keys(criteria) as CriterionKey[]) {
+    criteria[key].contribution = Math.round(criteria[key].contribution * factor * 10) / 10
+  }
+
+  return { totalScore, weights, criteria, hasRatings, qualityMultiplier: qm }
+}
+
+export function getWeightedMatchPercent(project: Project, intent: any): number {
+  return getWeightedMatchDetails(project, intent).totalScore
+}
+
+export function smartRankWeighted(projects: Project[], intent: any): Array<{ id: string; percent: number; breakdown: WeightedMatchBreakdown }> {
+  return projects
+    .map(p => {
+      const breakdown = getWeightedMatchDetails(p, intent)
+      return { id: p.id, percent: breakdown.totalScore, breakdown }
+    })
+    .filter(s => s.percent >= TIER_FAIR)
+    .sort((a, b) => b.percent - a.percent)
 }

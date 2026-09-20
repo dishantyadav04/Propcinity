@@ -1,5 +1,6 @@
 import { Project, UnitConfig } from '@/types/project'
 import { UserIntent } from '@/types/user'
+import { getWeightedMatchDetails, WeightedMatchBreakdown } from '@/lib/match-score'
 
 export interface FitReason {
   icon: string
@@ -70,4 +71,50 @@ export function isLocationMatch(project: Project, intent: UserIntent): boolean {
     (loc: string) => project.location.toLowerCase().includes(loc.toLowerCase())
       || loc.toLowerCase().includes(project.location.toLowerCase())
   ) ?? false;
+}
+
+export function generateWeightedFitReasons(
+  project: Project,
+  intent: UserIntent
+): { score: number; breakdown: WeightedMatchBreakdown; reasons: FitReason[] } {
+  const breakdown = getWeightedMatchDetails(project, intent)
+  const reasons: FitReason[] = []
+
+  // Convert weighted criteria into human-readable reasons
+  const criteriaLabels: Record<string, string> = {
+    location: 'Location',
+    budget: 'Budget',
+    bhk: 'BHK/Size',
+    timeline: 'Timeline',
+    propertyType: 'Property Type',
+    preferences: 'Amenities',
+  }
+
+  for (const [key, detail] of Object.entries(breakdown.criteria)) {
+    if (detail.score >= 80) {
+      reasons.push({
+        icon: key === 'budget' ? 'IndianRupee' : key === 'location' ? 'MapPin' : 'Check',
+        text: detail.reason,
+        strength: 'strong',
+      })
+    } else if (detail.score >= 50) {
+      reasons.push({
+        icon: 'Check',
+        text: detail.reason,
+        strength: 'moderate',
+      })
+    } else if (detail.score < 30 && detail.weight > 15) {
+      reasons.push({
+        icon: 'AlertTriangle',
+        text: detail.reason,
+        strength: 'weak',
+      })
+    }
+  }
+
+  return {
+    score: breakdown.totalScore,
+    breakdown,
+    reasons,
+  }
 }

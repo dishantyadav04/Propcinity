@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight, ArrowLeft, Sparkles, Loader2, Plus, X, Check,
-  ChevronRight
+  ChevronRight, MapPin, IndianRupee, Home, Clock, Building2, Star
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
@@ -24,6 +24,7 @@ interface FormData {
   purpose: string; propertyType: string[]; bhkType: string[];
   budgetMin: number; budgetMax: number; isOpenMax: boolean;
   timeline: string; preferences: string[];
+  importanceRatings: { location: number; budget: number; bhk: number; timeline: number; propertyType: number; preferences: number };
 }
 
 const BHK_OPTIONS_LIST = ['1BHK', '2BHK', '3BHK', '4BHK', '4BHK+', 'Studio']
@@ -44,7 +45,16 @@ const TIMELINE_OPTIONS_LIST = [
   { id: '5_plus',        label: '5+ Years' },
 ]
 
-const TOTAL_STEPS = 7;
+const IMPORTANCE_CRITERIA = [
+  { key: 'location' as const, label: 'Location', icon: MapPin, description: 'Preferred areas and neighborhoods' },
+  { key: 'budget' as const, label: 'Budget', icon: IndianRupee, description: 'Price range flexibility' },
+  { key: 'bhk' as const, label: 'BHK / Size', icon: Home, description: 'Number of bedrooms' },
+  { key: 'timeline' as const, label: 'Timeline', icon: Clock, description: 'When you need to move in' },
+  { key: 'propertyType' as const, label: 'Property Type', icon: Building2, description: 'Apartment, villa, plot' },
+  { key: 'preferences' as const, label: 'Amenities', icon: Star, description: 'Gym, pool, school nearby' },
+]
+
+const TOTAL_STEPS = 8;
 
 export default function UserIntentForm() {
   const router = useRouter();
@@ -72,7 +82,8 @@ export default function UserIntentForm() {
     city: '', subLocations: [],
     purpose: '', propertyType: [], bhkType: [],
     budgetMin: 0, budgetMax: 0, isOpenMax: false,
-    timeline: '', preferences: []
+    timeline: '', preferences: [],
+    importanceRatings: { location: 3, budget: 3, bhk: 3, timeline: 3, propertyType: 3, preferences: 3 }
   });
 
   const [cities, setCities] = useState<City[]>([]);
@@ -155,6 +166,7 @@ export default function UserIntentForm() {
     if (step === 5) return true;
     if (step === 6) return !!form.timeline;
     if (step === 7) return consentGiven;
+    if (step === 8) return true; // importance ratings have defaults
     return true;
   };
 
@@ -183,6 +195,7 @@ export default function UserIntentForm() {
       budget: { min: form.budgetMin, max: form.budgetMax, isOpenMax: form.isOpenMax },
       timeline: form.timeline,
       preferences: form.preferences,
+      importanceRatings: form.importanceRatings,
       rejectedProjects: [], savedProjects: []
     };
     storage.set(STORAGE_KEYS.USER_INTENT, intent);
@@ -219,6 +232,7 @@ export default function UserIntentForm() {
             subLocations: form.subLocations,
             propertyType: form.propertyType,
             preferences: form.preferences,
+            importanceRatings: form.importanceRatings,
           },
           raw_answers: {
             city: form.city,
@@ -826,12 +840,71 @@ export default function UserIntentForm() {
               </div>
             )}
 
+            {/* ── STEP 8: Importance Ratings ─────────── */}
+            {step === 8 && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-2xl font-black text-[var(--text-primary)]"
+                    style={{ fontFamily: 'var(--font-display)' }}>
+                    What matters most to you?
+                  </h2>
+                  <p className="text-sm text-[var(--text-secondary)] mt-1">
+                    Rate each criterion from 1 (not important) to 5 (must have). This helps us personalize your matches.
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  {IMPORTANCE_CRITERIA.map(({ key, label, icon: Icon, description }) => (
+                    <div key={key} className="bg-white border border-[var(--border)] rounded-xl p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-lg bg-[var(--primary-light)] flex items-center justify-center">
+                            <Icon className="w-4 h-4 text-[var(--primary)]" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-[var(--text-primary)]">{label}</p>
+                            <p className="text-[11px] text-[var(--text-muted)]">{description}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map(val => (
+                            <button
+                              key={val}
+                              type="button"
+                              onClick={() => setForm(prev => ({
+                                ...prev,
+                                importanceRatings: { ...prev.importanceRatings, [key]: val }
+                              }))}
+                              className={cn(
+                                "w-9 h-9 rounded-lg text-xs font-bold transition-all",
+                                form.importanceRatings[key] >= val
+                                  ? "bg-[var(--primary)] text-white shadow-sm"
+                                  : "bg-[var(--surface-raised)] text-[var(--text-muted)] border border-[var(--border)]"
+                              )}
+                            >
+                              {val}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="bg-[var(--primary-light)] border border-[var(--primary)]/20 rounded-xl p-4">
+                  <p className="text-xs text-[var(--primary)] font-bold">
+                    How it works: Projects that score high on your top priorities will rank first.
+                  </p>
+                </div>
+              </div>
+            )}
+
           </motion.div>
         </AnimatePresence>
 
         {/* Navigation buttons */}
         <div className="mt-8 space-y-3">
-          {step === 7 ? (
+          {step === 8 ? (
             <button
               onClick={handleFinish}
               disabled={!canNext() || isLoading}
