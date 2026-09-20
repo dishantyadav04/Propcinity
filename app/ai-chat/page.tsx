@@ -34,6 +34,16 @@ const PRESET_QUESTIONS = [
   { icon: Sparkles, text: "Compare Hinjewadi vs Kharadi for long-term appreciation" },
 ];
 
+function parseBold(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={i} className="font-bold">{part.slice(2, -2)}</strong>;
+    }
+    return part;
+  });
+}
+
 function getInitialChatData(welcomeMsg: Message): AIChatCacheData {
   const cached = aiChatResourceCache.get();
   if (cached && Array.isArray(cached.messages) && cached.messages.length > 0) {
@@ -401,13 +411,13 @@ export default function AIChatPage() {
                     </div>
 
                     <div
-                      className={`px-4 py-3 text-sm leading-relaxed ${
+                      className={`px-3 py-2 text-sm leading-snug ${
                         m.role === 'user'
                           ? 'bg-[var(--primary)] text-white shadow-sm rounded-2xl rounded-tr-sm font-medium'
                           : 'bg-white border border-[var(--border)] text-[var(--text-primary)] shadow-xs rounded-2xl rounded-tl-sm'
                       }`}
                     >
-                      <div className="whitespace-pre-wrap">{m.content}</div>
+                      <div className="whitespace-pre-wrap">{m.role === 'user' ? m.content : parseBold(m.content)}</div>
                     </div>
                   </div>
                 </motion.div>
