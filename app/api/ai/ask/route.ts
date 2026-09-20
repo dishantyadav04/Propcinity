@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { askAI } from '@/lib/ai-fallback'
 import { buildSystemPrompt, buildGeneralSystemPrompt } from '@/lib/prompts'
 import { getProjectsByIds, getProjectsByLocation, getProjectsForIntent } from '@/services/projects'
+import { generateEmbedding } from '@/services/recommendations'
 import { getChatCache, setChatCache, makeCacheKey } from '@/lib/chat-cache'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { aiAskLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
@@ -178,18 +179,33 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // 3. Last resort: fetch top published projects by construction progress
+      // 3. Last resort: vector similarity search using embeddings
       if (!nearbyProjects) {
-        const topProjects = await getProjectsForIntent({})
-        if (topProjects.length > 0) {
-          nearbyProjects = topProjects.map(p => {
-            const prices = p.unitConfigs?.map(u => u.price).filter(Boolean) || []
-            const priceRange = prices.length
-              ? `₹${Math.round(Math.min(...prices) / 100000)}L – ₹${Math.round(Math.max(...prices) / 100000)}L`
-              : 'Price on request'
-            const unitTypes = p.unitConfigs?.map(u => u.type).join(', ') || 'N/A'
-            return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${p.reraStatus}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName} (Score: ${p.builderScore}/100), Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
-          }).join('\n')
+        try {
+          const questionEmbedding = await generateEmbedding(question)
+          if (questionEmbedding) {
+            const { data: matches } = await supabase.rpc('match_projects', {
+              query_embedding: questionEmbedding,
+              match_count: 10,
+            })
+            if (matches?.length) {
+              const matchIds = matches.map((m: any) => m.id)
+              const vectorProjects = await getProjectsByIds(matchIds)
+              if (vectorProjects.length > 0) {
+                nearbyProjects = vectorProjects.map(p => {
+                  const prices = p.unitConfigs?.map(u => u.price).filter(Boolean) || []
+                  const priceRange = prices.length
+                    ? `₹${Math.round(Math.min(...prices) / 100000)}L – ₹${Math.round(Math.max(...prices) / 100000)}L`
+                    : 'Price on request'
+                  const unitTypes = p.unitConfigs?.map(u => u.type).join(', ') || 'N/A'
+                  const matchScore = matches.find((m: any) => m.id === p.id)
+                  return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${p.reraStatus}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName} (Score: ${p.builderScore}/100), Match: ${matchScore ? Math.round(matchScore.similarity * 100) : '?'}%, Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
+                }).join('\n')
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('[ai/ask] Vector search fallback failed:', err)
         }
       }
 
