@@ -96,7 +96,7 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const cleanPhone = phone.replace(/^\+91[\s-]?/, '').replace(/[\s-]/g, '');
+    const cleanPhone = phone.replace(/\+91/g, '').replace(/\D/g, '').slice(-10);
     setIsLoading(true);
 
     const savedIds   = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
@@ -146,7 +146,7 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
       toast.error('Please fill name and phone');
       return;
     }
-    const cleanPhone = phone.replace(/^\+91[\s-]?/, '').replace(/[\s-]/g, '');
+    const cleanPhone = phone.replace(/\+91/g, '').replace(/\D/g, '').slice(-10);
     if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
       toast.error('Please enter a valid 10-digit Indian mobile number');
       return;

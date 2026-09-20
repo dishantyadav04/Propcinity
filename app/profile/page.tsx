@@ -108,7 +108,7 @@ export default function ProfilePage() {
               {intent?.name || profile?.display_name || 'Your Profile'}
             </h1>
             <p className="text-[var(--text-secondary)] font-medium">
-              {intent?.phone ? `+91 ${intent.phone}` : profile?.phone || profile?.email || 'Setup your profile'}
+              {intent?.phone ? `+91 ${intent.phone.replace(/^\+91/, '')}` : profile?.phone || profile?.email || 'Setup your profile'}
             </p>
           </div>
         </SectionContainer>

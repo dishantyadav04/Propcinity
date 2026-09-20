@@ -6,17 +6,16 @@ import SectionContainer from '@/components/layout/SectionContainer';
 import ProjectCard from '@/components/property/ProjectCard';
 import { Project, UnitConfig } from '@/types/project';
 import { UserIntent } from '@/types/user';
-import { Sparkles, X, ArrowRight, Plus, Loader2 } from 'lucide-react';
+import { Sparkles, X, ArrowRight, Plus } from 'lucide-react';
 import Link from 'next/link';
 import Skeleton from '@/components/ui/Skeleton';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getMatchPercent, getMatchDetails, getWeightedMatchDetails, smartRankWeighted, TIER_FAIR } from '@/lib/match-score';
+import { getMatchPercent, getWeightedMatchDetails, TIER_FAIR } from '@/lib/match-score';
 import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { useGuestMode } from '@/hooks/useGuestMode';
 import PersonalizedWelcome from '@/components/onboarding/PersonalizedWelcome';
-import { hashIntent, getLocalAIRank, setLocalAIRank } from '@/lib/ai-rank-cache';
 import { syncIntentToSupabase, fetchIntentFromSupabase } from '@/lib/intent-sync';
 import { createResourceCache } from '@/lib/client-cache';
 
@@ -57,21 +56,24 @@ function getSmartMatchLabel(project: Project, intent: any): string | null {
   return null;
 }
 
-function smartRankProjects(projects: Project[], intent: any) {
-  return projects
-    .map(p => ({ id: p.id, ...getMatchDetails(p, intent) }))
-    .filter(s => !s.excluded)
-    .sort((a, b) => b.percent - a.percent);
-}
-
 function smartRankWeightedProjects(projects: Project[], intent: any) {
   return projects
     .map(p => {
       const breakdown = getWeightedMatchDetails(p, intent)
-      return { id: p.id, percent: breakdown.totalScore, breakdown }
+      return { id: p.id, percent: breakdown.totalScore, breakdown, project: p }
     })
     .filter(s => s.percent >= TIER_FAIR)
-    .sort((a, b) => b.percent - a.percent);
+    .sort((a, b) => {
+      if (b.percent !== a.percent) return b.percent - a.percent
+      // Tie-breaker 1: sooner possession = higher rank
+      const aPos = new Date(a.project.possessionDate || '2099-12-31').getTime()
+      const bPos = new Date(b.project.possessionDate || '2099-12-31').getTime()
+      if (aPos !== bPos) return aPos - bPos
+      // Tie-breaker 2: lower starting price = higher rank
+      const aPrice = a.project.unitConfigs?.[0]?.price ?? Infinity
+      const bPrice = b.project.unitConfigs?.[0]?.price ?? Infinity
+      return aPrice - bPrice
+    });
 }
 
 export default function DashboardPage() {
@@ -81,25 +83,19 @@ export default function DashboardPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [userIntent, setUserIntent] = useState<UserIntent | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [aiLoading, setAiLoading] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
 
-  const [aiRecommended, setAiRecommended] = useState<string[]>([]);
   const [curatedIds, setCuratedIds] = useState<string[]>([]);
   const [rejectedIds, setRejectedIds] = useState<string[]>([]);
   const [userName, setUserName] = useState<string>('');
 
-  const [reasoning, setReasoning] = useState<Record<string, string>>({})
-  const [aiRankDone, setAiRankDone] = useState(false)
-  const [aiRankSource, setAiRankSource] = useState<'js' | 'ai' | 'cache'>('js')
-
-  const { aiScoreMap, scoreBreakdownMap } = useMemo(() => {
-    if (!userIntent) return { aiScoreMap: new Map<string, number>(), scoreBreakdownMap: new Map<string, WeightedMatchBreakdown>() };
+  const { aiScoreMap, scoreBreakdownMap, rankedIds } = useMemo(() => {
+    if (!userIntent) return { aiScoreMap: new Map<string, number>(), scoreBreakdownMap: new Map<string, WeightedMatchBreakdown>(), rankedIds: [] as string[] };
     const weighted = smartRankWeightedProjects(projects, userIntent);
     const scoreMap = new Map<string, number>();
     const breakdownMap = new Map<string, WeightedMatchBreakdown>();
     weighted.forEach(s => { scoreMap.set(s.id, s.percent); breakdownMap.set(s.id, s.breakdown); });
-    return { aiScoreMap: scoreMap, scoreBreakdownMap: breakdownMap };
+    return { aiScoreMap: scoreMap, scoreBreakdownMap: breakdownMap, rankedIds: weighted.map(s => s.id) };
   }, [projects, userIntent]);
 
   useEffect(() => {
@@ -108,13 +104,11 @@ export default function DashboardPage() {
       const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
       const rejected = storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, []);
       const name = (intent as any)?.name?.split(' ')[0] || '';
-      const cachedReco = storage.get<string[]>(STORAGE_KEYS.RECO_CACHE, []);
 
       setUserIntent(intent);
       setCuratedIds(curated);
       setRejectedIds(rejected);
       setUserName(name);
-      if (cachedReco.length > 0) setAiRecommended(cachedReco);
       setStorageReady(true);
 
       // If no local intent, try to pull from Supabase (cross-device fallback)
@@ -213,133 +207,12 @@ export default function DashboardPage() {
     };
   }, []);
 
-  // Pass 1: JS scorer — runs instantly on every load using weighted decision matrix
+  // No AI ranker — weighted scoring runs atomically in the useMemo above.
+  // Push intent to Supabase for cross-device persistence once projects are loaded.
   useEffect(() => {
-    if (!storageReady || !userIntent || projects.length === 0) return
-    if (aiRecommended.length > 0) return
-
-    setAiLoading(true)
-    try {
-      const scored = smartRankWeightedProjects(projects, userIntent)
-      const scoredIds = scored.map(s => s.id)
-      setAiRecommended(scoredIds)
-      storage.set(STORAGE_KEYS.RECO_CACHE, scoredIds)
-
-      // Push intent to Supabase for cross-device persistence
-      if (userIntent) {
-        syncIntentToSupabase(userIntent as any);
-      }
-    } finally {
-      setAiLoading(false)
-    }
-  }, [storageReady, userIntent, projects, aiRecommended.length])
-
-  // Pass 2: AI ranker — runs once after onboarding to rank top 15 projects.
-  // After first run, result is cached. User add/remove reorders from cache without re-calling AI.
-  useEffect(() => {
-    if (!storageReady || !userIntent || projects.length === 0) return
-    if (aiRankDone) return
-    if (aiRecommended.length === 0) return // Wait for JS pass to finish first
-
-    // Check if we already have a cached AI ranking for this intent
-    const intentHash = hashIntent(userIntent)
-    const storedHash = storage.get<string>(STORAGE_KEYS.AI_RANK_HASH, '')
-    const localCache = getLocalAIRank()
-
-    if (localCache && storedHash === intentHash && localCache.ranked?.length > 0) {
-      // Use cached AI ranking — no API call
-      setAiRecommended(localCache.ranked)
-      setReasoning(localCache.reasoning)
-      setAiRankSource('cache')
-      setAiRankDone(true)
-      return
-    }
-
-    // Only call AI on first onboarding (when there's no cached hash yet)
-    const isFirstOnboarding = !storedHash || storedHash !== intentHash
-    if (!isFirstOnboarding) {
-      // User changed preferences — just re-run weighted scoring, skip AI
-      setAiRankDone(true)
-      return
-    }
-
-    const runAIRanker = async () => {
-      // Only send top 15 to AI — minimizes token cost
-      const top15Ids = aiRecommended.slice(0, 15)
-      const top15Projects = top15Ids
-        .map(id => projects.find(p => p.id === id))
-        .filter(Boolean)
-        .map(p => ({
-          id: p!.id,
-          name: p!.name,
-          location: p!.location || '',
-          unitTypes: (p!.unitConfigs || []).map((u) => u.type).join(', '),
-          priceMin: p!.unitConfigs?.[0]?.price ?? 0,
-          priceMax: p!.unitConfigs?.length
-            ? Math.max(...p!.unitConfigs.map((u) => u.price ?? 0))
-            : 0,
-          possessionDate: (p as any).possessionDate || null,
-          constructionStatus: (p as any).constructionStatus || '',
-          constructionPercent: (p as any).constructionPercent || 0,
-          reraStatus: (p as any).reraStatus || 'not_registered',
-          amenities: (p as any).amenities || [],
-          pros: (p as any).pros || [],
-          cons: (p as any).cons || [],
-        }))
-
-      if (top15Projects.length === 0) {
-        setAiRankDone(true)
-        return
-      }
-
-      try {
-        const res = await fetch('/api/ai/rank', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            intentHash,
-            intent: userIntent,
-            projects: top15Projects,
-          }),
-        })
-
-        if (!res.ok) {
-          setAiRankDone(true)
-          return
-        }
-
-        const data = await res.json()
-        if (!data.ranked?.length) {
-          setAiRankDone(true)
-          return
-        }
-
-        // Merge: AI-ranked at front, any remaining JS-ranked after
-        const aiRankedSet = new Set<string>(data.ranked)
-        const remaining = aiRecommended.filter(id => !aiRankedSet.has(id))
-        const finalRanked = [...data.ranked, ...remaining]
-
-        setAiRecommended(finalRanked)
-        setReasoning(data.reasoning || {})
-        setAiRankSource('ai')
-        setAiRankDone(true)
-
-        // Cache for future loads
-        setLocalAIRank({
-          ranked: finalRanked,
-          reasoning: data.reasoning || {},
-          excluded: data.excluded || [],
-          excludedReason: data.excludedReason || {},
-        })
-        storage.set(STORAGE_KEYS.AI_RANK_HASH, intentHash)
-
-      } catch {
-        setAiRankDone(true)
-      }
-    }
-
-    runAIRanker()
-  }, [storageReady, userIntent, projects, aiRecommended, aiRankDone])
+    if (!storageReady || !userIntent || projects.length === 0) return;
+    syncIntentToSupabase(userIntent as any);
+  }, [storageReady, userIntent, projects]);
 
   const handleRemove = (id: string) => {
     const nextRejected = [...rejectedIds, id];
@@ -371,19 +244,19 @@ export default function DashboardPage() {
 
     const TOP_N = 10;
 
-    if (aiRecommended.length > 0) {
-      const ranked = aiRecommended
+    if (rankedIds.length > 0) {
+      const ranked = rankedIds
         .map(id => available.find(p => p.id === id))
         .filter((p): p is Project => !!p)
-        .filter(p => (aiScoreMap.get(p.id) ?? 0) >= TIER_FAIR); // real floor, not a default pass
+        .filter(p => (aiScoreMap.get(p.id) ?? 0) >= TIER_FAIR);
 
-      return ranked.slice(0, TOP_N); // no backfill with non-matches — a shorter list is correct here
+      return ranked.slice(0, TOP_N);
     }
 
     return [...available]
       .sort((a, b) => (b.constructionPercent || 0) - (a.constructionPercent || 0))
       .slice(0, TOP_N);
-  }, [projects, aiRecommended, curatedIds, rejectedIds, storageReady, aiScoreMap]);
+  }, [projects, rankedIds, curatedIds, rejectedIds, storageReady, aiScoreMap]);
 
   const showSkeleton =
     isChecking ||
@@ -423,8 +296,7 @@ export default function DashboardPage() {
           <div className="space-y-2">
               <div className="flex items-center gap-2 text-[var(--primary)] text-xs font-bold uppercase tracking-wider">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>{aiLoading ? 'Finding your matches...' : 'Your Matches'}</span>
-                {aiLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Your Matches</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)]"
                 style={{ fontFamily: 'var(--font-display)' }}>

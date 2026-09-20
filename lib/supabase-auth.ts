@@ -31,7 +31,8 @@ export async function signInWithGoogle(redirectAfter = '/dashboard') {
  */
 export async function updateUserPhone(phone: string) {
   const supabase = createClient()
-  const formattedPhone = phone ? `+91${phone.replace(/\D/g, '').slice(0, 10)}` : ''
+  const digits = phone.replace(/\D/g, '').replace(/^91/, '').slice(-10)
+  const formattedPhone = digits ? `+91${digits}` : ''
 
   // Write to auth metadata
   const { error: authError } = await supabase.auth.updateUser({
@@ -82,7 +83,7 @@ export async function signUpWithEmail(
     options: {
       data: {
         full_name: metadata.name,
-        phone: metadata.phone ? `+91${metadata.phone}` : '',
+        phone: metadata.phone ? `+91${metadata.phone.replace(/\D/g, '').replace(/^91/, '').slice(-10)}` : '',
       },
       emailRedirectTo: `${window.location.origin}/auth/confirm`,
     },

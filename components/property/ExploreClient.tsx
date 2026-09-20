@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState, useCallback, useRef } from 'react';
+import { Suspense, useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { Project } from '@/types/project';
@@ -10,7 +10,8 @@ import ProjectCard from '@/components/property/ProjectCard';
 import { useGuestMode } from '@/hooks/useGuestMode';
 import { GUEST_LIMITS } from '@/lib/guest-config';
 import GuestGate from '@/components/ui/GuestGate';
-import { scoreByIntent, getMatchPercent } from '@/lib/match-score';
+import { getWeightedMatchDetails, getMatchPercent, TIER_FAIR } from '@/lib/match-score';
+import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
 import {
   Search, SlidersHorizontal, X, LayoutGrid, List,
   Building2, MapPin, Star, LayoutDashboard,
@@ -89,6 +90,19 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const [userIntent, setUserIntent] = useState<any>(null);
   const [hasPreferences, setHasPreferences] = useState(false);
   const [showAllProjects, setShowAllProjects] = useState(false);
+
+  // Weighted score maps — computed from projects + user intent
+  const { scoreMap, breakdownMap } = useMemo(() => {
+    if (!userIntent) return { scoreMap: new Map<string, number>(), breakdownMap: new Map<string, WeightedMatchBreakdown>() };
+    const sm = new Map<string, number>();
+    const bm = new Map<string, WeightedMatchBreakdown>();
+    projects.forEach(p => {
+      const breakdown = getWeightedMatchDetails(p, userIntent);
+      sm.set(p.id, breakdown.totalScore);
+      bm.set(p.id, breakdown);
+    });
+    return { scoreMap: sm, breakdownMap: bm };
+  }, [projects, userIntent]);
 
   const sortRef = useRef<HTMLDivElement>(null);
   const sortButtonRef = useRef<HTMLButtonElement>(null);
@@ -208,14 +222,14 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     // Preference-based filtering (if user has intent and hasn't chosen "show all")
     if (!showAllProjects && userIntent) {
       const scored = result
-        .map(p => ({ project: p, score: scoreByIntent(p, userIntent) }))
-        .filter(x => x.score >= 0);
+        .map(p => ({ project: p, score: scoreMap.get(p.id) ?? 0 }))
+        .filter(x => x.score >= TIER_FAIR);
       result = scored.map(x => x.project);
 
       // Default sort for relevance mode
       if (sortBy === 'relevance') {
-        const scoreMap = new Map(scored.map(x => [x.project.id, x.score]));
-        result.sort((a, b) => (scoreMap.get(b.id) || 0) - (scoreMap.get(a.id) || 0));
+        const sMap = new Map(scored.map(x => [x.project.id, x.score]));
+        result.sort((a, b) => (sMap.get(b.id) || 0) - (sMap.get(a.id) || 0));
       }
     }
 
@@ -241,7 +255,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
       setSelectedProject(result[0]);
     }
   }, [projects, debouncedSearchQuery, sortBy, typeFilter, budgetFilter, statusFilter, bhkFilter,
-    userIntent, showAllProjects, selectedProject?.id]);
+    userIntent, showAllProjects, selectedProject?.id, scoreMap]);
 
   useEffect(() => { applyFilters(); }, [applyFilters]);
 
@@ -632,7 +646,8 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   index={index}
                   hideCuratedButton={true}
                   priority={index === 0}
-                  matchScore={userIntent ? getMatchPercent(project, userIntent) : undefined}
+                  matchScore={userIntent ? (scoreMap.get(project.id) ?? getMatchPercent(project, userIntent)) : undefined}
+                  matchBreakdown={userIntent ? (breakdownMap.get(project.id) ?? null) : null}
                   isComparing={compareIds.includes(project.id)}
                   onCompare={() => {
                     addToCompare(project);

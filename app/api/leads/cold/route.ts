@@ -62,9 +62,10 @@ export async function POST(request: NextRequest) {
 
   // Strip +91 / 0 prefix and any spaces or dashes — normalise to 10 bare digits
   const phone = parsed.data.phone
-    .replace(/^\+91[\s-]?/, '')
+    .replace(/\+91/g, '')
     .replace(/^0/, '')
-    .replace(/[\s-]/g, '')
+    .replace(/\D/g, '')
+    .slice(-10)
 
   // Validate the cleaned phone
   if (!/^[6-9]\d{9}$/.test(phone)) {

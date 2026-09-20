@@ -152,23 +152,8 @@ export default function AIChatPage() {
     storage.set(CHAT_STORAGE_KEY, cacheData);
   }, []);
 
-  // Immediately fetch remaining count from server to stay in sync across devices
-  useEffect(() => {
-    if (isGuest) return;
-    let cancelled = false;
-    fetch('/api/ai/ask')
-      .then(r => r.json())
-      .then(data => {
-        if (cancelled) return;
-        if (typeof data.remainingToday === 'number') {
-          setRemaining(data.remainingToday);
-        }
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [isGuest]);
-
-  // Background fetch for logged-in users to sync latest messages and limits
+  // Single sync effect — fetches remaining count + messages from server on mount.
+  // This keeps the daily limit in sync across devices (Redis is server-side).
   useEffect(() => {
     if (isChecking || isGuest) {
       setIsSyncing(false);
@@ -182,17 +167,16 @@ export default function AIChatPage() {
         const data = await res.json();
         if (cancelled) return;
 
-        let serverMsgs = initialDataRef.current?.messages || [WELCOME_MESSAGE];
-        let serverRem = initialDataRef.current?.remaining ?? MAX_MESSAGES;
-
-        if (Array.isArray(data.messages) && data.messages.length > 0) {
-          serverMsgs = data.messages.map((m: any) => ({ role: m.role, content: m.content }));
-        }
+        // Always prefer server remaining count — it's the cross-device source of truth (Redis)
         if (typeof data.remainingToday === 'number') {
-          serverRem = data.remainingToday;
+          setRemaining(data.remainingToday);
         }
 
-        updateCache(serverMsgs, serverRem);
+        // Sync messages from DB if available
+        if (Array.isArray(data.messages) && data.messages.length > 0) {
+          const serverMsgs = data.messages.map((m: any) => ({ role: m.role, content: m.content }));
+          updateCache(serverMsgs, typeof data.remainingToday === 'number' ? data.remainingToday : MAX_MESSAGES);
+        }
       } catch {
         // Network hiccup — cached state remains visible smoothly
       } finally {
@@ -415,6 +399,16 @@ export default function AIChatPage() {
                   </div>
                 </motion.div>
               ))}
+
+              {/* Syncing indicator — shows briefly while loading server data */}
+              {isSyncing && !isLoading && messages.length <= 1 && (
+                <div className="flex justify-center py-2">
+                  <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>Syncing your chat...</span>
+                  </div>
+                </div>
+              )}
 
               {/* Loading / Typing indicator */}
               {isLoading && (

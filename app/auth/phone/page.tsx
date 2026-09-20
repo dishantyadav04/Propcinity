@@ -25,7 +25,7 @@ function PhoneContent() {
     }
     setIsLoading(true)
     try {
-      await updateUserPhone(`+91${phone}`)
+      await updateUserPhone(phone)
       router.push(next.startsWith('/') ? next : '/onboarding')
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Failed to save phone number.')

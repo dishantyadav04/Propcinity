@@ -289,7 +289,7 @@ export default function UserIntentForm() {
     //    Fire-and-forget. Never block the user. Never show this error in UI.
     if (user) {
       // Strip +91 prefix before sending — API expects 10 bare digits
-      const cleanPhone = phone.replace(/^\+91[\s-]?/, '').replace(/^0/, '').replace(/[\s-]/g, '')
+      const cleanPhone = phone.replace(/\+91/g, '').replace(/^0/, '').replace(/\D/g, '').slice(-10)
 
       fetch('/api/leads/cold', {
         method: 'POST',
