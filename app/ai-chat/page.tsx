@@ -340,43 +340,43 @@ export default function AIChatPage() {
       ) : (
         <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden">
           {/* Sub-Header Bar (Fixed at top of chat container) */}
-          <div className="flex-shrink-0 bg-white border-b border-[var(--border)] px-4 py-2.5 sm:px-6 z-10">
+          <div className="flex-shrink-0 bg-white border-b border-[var(--border)] px-3 py-1.5 sm:px-5 z-10">
             <SectionContainer wide className="p-0">
               <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[var(--primary-light)] border border-[var(--primary)]/20 flex items-center justify-center text-[var(--primary)] flex-shrink-0">
-                    <Sparkles className="w-4 h-4" />
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-6 h-6 rounded-md bg-[var(--primary-light)] border border-[var(--primary)]/20 flex items-center justify-center text-[var(--primary)] flex-shrink-0">
+                    <Sparkles className="w-3 h-3" />
                   </div>
                   <div className="min-w-0">
-                    <h1 className="text-sm sm:text-base font-bold text-[var(--text-primary)] truncate leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
+                    <h1 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
                       Propcinity AI Advisor
                     </h1>
-                    <p className="text-[11px] text-[var(--text-muted)] truncate hidden sm:block">
+                    <p className="text-[10px] text-[var(--text-muted)] truncate hidden sm:block leading-tight">
                       Pune Real Estate Intelligence • RERA Verified
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 flex-shrink-0">
+                <div className="flex items-center gap-1.5 flex-shrink-0">
                   {hasStartedChat && (
                     <button
                       onClick={() => setShowClearConfirm(true)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--primary)] hover:bg-[var(--surface-raised)] rounded-lg transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--primary)] hover:bg-[var(--surface-raised)] rounded-lg transition-colors"
                       title="Clear chat history"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
+                      <RotateCcw className="w-3 h-3" />
                       <span className="hidden xs:inline">New chat</span>
                     </button>
                   )}
 
                   <div
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ${
+                    className={`flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold ${
                       remaining <= 1 ? 'bg-red-50 text-red-600 border border-red-200' : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border border-[var(--border)]'
                     }`}
                     role="status"
                     aria-live="polite"
                   >
-                    <MessageSquare className="w-3.5 h-3.5" />
+                    <MessageSquare className="w-3 h-3" />
                     <span>{isLimitReached ? 'Limit reached' : `${remaining} left today`}</span>
                   </div>
                 </div>
@@ -444,15 +444,15 @@ export default function AIChatPage() {
 
               {/* Limit reached banner */}
               {isLimitReached && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-center px-2 py-3">
-                  <div className="w-full max-w-md bg-orange-50/80 border border-orange-200 rounded-2xl p-4 text-center shadow-xs">
-                    <p className="text-sm font-bold text-orange-900">Daily limit reached</p>
-                    <p className="text-xs text-orange-700 mt-1">
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-center px-2 py-2">
+                  <div className="w-full max-w-sm bg-orange-50/80 border border-orange-200 rounded-xl p-3 text-center shadow-xs">
+                    <p className="text-xs font-bold text-orange-900">Daily limit reached</p>
+                    <p className="text-[11px] text-orange-700 mt-0.5">
                       You&apos;ve used today&apos;s {MAX_MESSAGES} AI questions. Limit resets tomorrow!
                     </p>
                     <button
                       onClick={() => setShowCallbackSheet(true)}
-                      className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-white text-xs font-bold rounded-xl shadow-sm hover:opacity-90 transition-opacity"
+                      className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--primary)] text-white text-[11px] font-bold rounded-lg shadow-sm hover:opacity-90 transition-opacity"
                     >
                       Talk to a Pune Expert
                     </button>
