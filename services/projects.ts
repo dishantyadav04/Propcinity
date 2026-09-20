@@ -702,6 +702,54 @@ export async function getProjectsByLocation(location: string): Promise<Project[]
   )
 }
 
+export async function getProjectsForIntent(intent: {
+  location?: string
+  budget?: number
+  bhk?: string
+}): Promise<Project[]> {
+  const supabase = await createServerSupabaseClient()
+  if (!supabase) return []
+
+  let query = supabase
+    .from('projects_public')
+    .select('*')
+    .eq('is_published', true)
+    .order('construction_percent', { ascending: false })
+    .limit(20)
+
+  if (intent.location) {
+    query = query.ilike('location', `%${intent.location}%`)
+  }
+
+  const { data: projects } = await query
+  if (!projects?.length) return []
+
+  const unitConfigMap = await fetchUnitConfigsByProjectIds(
+    (projects as SupabaseProjectRow[]).map((project) => project.id)
+  )
+
+  let results = (projects as SupabaseProjectRow[]).map((project) =>
+    mapProject(project, unitConfigMap.get(project.id) || [])
+  )
+
+  // Filter by budget if specified
+  if (intent.budget && intent.budget > 0) {
+    results = results.filter(p =>
+      p.unitConfigs?.some(u => u.price <= intent.budget! * 1.2) // 20% buffer
+    )
+  }
+
+  // Filter by BHK if specified
+  if (intent.bhk) {
+    const bhkTypes = intent.bhk.toLowerCase().split(',').map(s => s.trim())
+    results = results.filter(p =>
+      p.unitConfigs?.some(u => bhkTypes.some(b => u.type.toLowerCase().includes(b)))
+    )
+  }
+
+  return results.slice(0, 10)
+}
+
 export const getProjectBySlugCached = cache(async (slug: string) => {
   return cached(
     `projects:detail:${slug}`,

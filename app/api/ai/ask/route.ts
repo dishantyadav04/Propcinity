@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { askAI } from '@/lib/ai-fallback'
 import { buildSystemPrompt, buildGeneralSystemPrompt } from '@/lib/prompts'
-import { getProjectsByIds, getProjectsByLocation } from '@/services/projects'
+import { getProjectsByIds, getProjectsByLocation, getProjectsForIntent } from '@/services/projects'
 import { getChatCache, setChatCache, makeCacheKey } from '@/lib/chat-cache'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { aiAskLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
@@ -137,11 +137,11 @@ export async function POST(request: NextRequest) {
 
     let systemPrompt: string
     if (isGeneralChat) {
-      // Try to find projects matching any location mentioned in the question
-      const locationKeywords = ['hinjewadi', 'kharadi', 'wakad', 'bavdhan', 'baner', 'pimple nilakh', 'punawale', 'tathawade', 'mahalunge', 'sus', 'balewadi', 'aundh', 'kothrud', 'deccan', 'swargate', 'katraj', 'undri', 'bibwewadi', 'hadapsar', 'viman nagar', 'kalyani nagar', 'yewalewadi']
       const questionLower = question.toLowerCase()
       let nearbyProjects: string | undefined
 
+      // 1. Try location-specific search first
+      const locationKeywords = ['hinjewadi', 'kharadi', 'wakad', 'bavdhan', 'baner', 'pimple nilakh', 'punawale', 'tathawade', 'mahalunge', 'sus', 'balewadi', 'aundh', 'kothrud', 'deccan', 'swargate', 'katraj', 'undri', 'bibwewadi', 'hadapsar', 'viman nagar', 'kalyani nagar', 'yewalewadi']
       for (const keyword of locationKeywords) {
         if (questionLower.includes(keyword)) {
           const projects = await getProjectsByLocation(keyword)
@@ -156,6 +156,40 @@ export async function POST(request: NextRequest) {
             }).join('\n')
             break
           }
+        }
+      }
+
+      // 2. If no location match, fetch projects based on user's onboarding intent
+      if (!nearbyProjects && userContext) {
+        const intentProjects = await getProjectsForIntent({
+          location: userContext.location,
+          budget: userContext.budget,
+          bhk: userContext.bhk,
+        })
+        if (intentProjects.length > 0) {
+          nearbyProjects = intentProjects.map(p => {
+            const prices = p.unitConfigs?.map(u => u.price).filter(Boolean) || []
+            const priceRange = prices.length
+              ? `₹${Math.round(Math.min(...prices) / 100000)}L – ₹${Math.round(Math.max(...prices) / 100000)}L`
+              : 'Price on request'
+            const unitTypes = p.unitConfigs?.map(u => u.type).join(', ') || 'N/A'
+            return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${p.reraStatus}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName} (Score: ${p.builderScore}/100), Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
+          }).join('\n')
+        }
+      }
+
+      // 3. Last resort: fetch top published projects by construction progress
+      if (!nearbyProjects) {
+        const topProjects = await getProjectsForIntent({})
+        if (topProjects.length > 0) {
+          nearbyProjects = topProjects.map(p => {
+            const prices = p.unitConfigs?.map(u => u.price).filter(Boolean) || []
+            const priceRange = prices.length
+              ? `₹${Math.round(Math.min(...prices) / 100000)}L – ₹${Math.round(Math.max(...prices) / 100000)}L`
+              : 'Price on request'
+            const unitTypes = p.unitConfigs?.map(u => u.type).join(', ') || 'N/A'
+            return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${p.reraStatus}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName} (Score: ${p.builderScore}/100), Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
+          }).join('\n')
         }
       }
 
