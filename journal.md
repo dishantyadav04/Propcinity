@@ -2,8 +2,8 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 19 September 2026
-**Total Commits:** 272
+**Last Updated:** 20 September 2026
+**Total Commits:** 274
 **Duration:** ~5 months of active development
 
 ---
@@ -221,6 +221,53 @@ I was building a **full-stack real estate platform** that could:
 
 ---
 
+### Phase 13: Talk to Expert, AI Personalization & Onboarding Gate (20 September 2026)
+
+**What I was trying to do:** Fix the broken "Talk to Expert" button, make the AI chat recommend real projects, and restrict AI access to onboarded users.
+
+**Problem 1 — "Talk to Expert" button was dead:**
+The "Talk to a Pune Expert" button on the AI chat daily-limit banner was an `<a href="tel:+919999999999">` link that opened the phone dialer — useless on desktop and not a proper lead capture flow.
+
+- Created `CallbackRequestSheet` component (`components/conversion/CallbackRequestSheet.tsx`) — a two-step drawer form matching the project page's `LeadQualificationSheet` design (name, phone, preferred time → timeline, budget, finance, purpose)
+- Created `POST /api/leads/callback` endpoint (`app/api/leads/callback/route.ts`) — accepts general callback requests without requiring a specific `projectId`. Saves as a lead with `project_id: null` and `trigger_source: 'ai_chat_callback'`. Includes find-or-duplicate check, intent scoring, buyer confirmation email, and ops alert email
+- Updated the AI chat page to import `CallbackRequestSheet` and wire the "Talk to a Pune Expert" button to open the drawer instead of a dead tel: link
+- These callback leads now appear in the admin leads panel under "Active Consultations" with "No project yet — General Property Consultation"
+
+**Problem 2 — AI wouldn't answer property listing questions:**
+When users asked "Give me list of properties from Hinjewadi", the bot replied "I can't provide specific property listings" because the system prompt explicitly forbade it.
+
+- Updated `buildGeneralSystemPrompt()` in `lib/prompts.ts` to accept an optional `nearbyProjects` parameter — when project data is provided, the AI recommends specific projects with names, prices, locations, and highlights
+- Added `getProjectsByLocation()` to `services/projects.ts` — queries `projects_public` by location with ILIKE matching, returns up to 10 published projects with unit configs
+- Updated `POST /api/ai/ask` handler to scan the user's question for location keywords (hinjewadi, kharadi, wakad, baner, etc.), fetch matching projects via `getProjectsByLocation()`, and inject them into the system prompt as available project data
+- The AI now gives specific, actionable recommendations: "In Hinjewadi, I found these projects: Westgate (₹65L–₹95L, 2BHK/3BHK, RERA registered...)"
+
+**Problem 3 — Cross-device chat sync UX:**
+The existing server-side persistence (`ai_chat_messages` table) already worked for logged-in users, but the loading order caused a flash of stale localStorage data before server sync completed.
+
+- Added `isSyncing` state to the AI chat page for clearer loading UX during background server sync
+
+**Problem 4 — AI chat accessible without onboarding:**
+The `useGuestMode` hook only checked `supabase.auth.getUser()` — any authenticated user was treated as non-guest, even if they hadn't completed onboarding. This meant users could access the AI chat without providing budget, location, or BHK preferences, getting generic useless answers.
+
+- Updated `useGuestMode` hook to query `user_profiles.onboarding_complete` from Supabase. Authenticated users without completed onboarding are now treated as guests
+- Added `isOnboardingPending` return value to distinguish "not logged in" from "logged in but no onboarding"
+- Updated `GuestLockScreen` to show two variants: sign up/sign in for non-logged-in users, "Complete Onboarding" button for authenticated users without onboarding
+- AI chat now sends the user's onboarding data (city, budget, BHK) as `userContext` to the API, enabling personalized answers like "Based on your ₹80L budget and interest in Hinjewadi..."
+
+**Files changed:**
+- `app/api/leads/callback/route.ts` — new general callback API
+- `components/conversion/CallbackRequestSheet.tsx` — new callback drawer component
+- `app/ai-chat/page.tsx` — callback sheet, onboarding gate, userContext for AI
+- `app/api/ai/ask/route.ts` — location keyword scanning + project search
+- `hooks/useGuestMode.ts` — onboarding_complete DB check
+- `lib/prompts.ts` — updated system prompt for project recommendations
+- `services/projects.ts` — new getProjectsByLocation() function
+- `next-env.d.ts` — auto-generated Next.js path update
+
+**Commits:** `1363fb5` (feat), `5e15378` (chore)
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -242,7 +289,7 @@ I was building a **full-stack real estate platform** that could:
 
 ## Recurring Themes & Struggles
 
-1. **AI Chat iterations** — I went through 10+ iterations on the AI chat interface, switching between localStorage and persistent caching, guest gating strategies, and rate limiting approaches. The Phase 12 debugging session alone spanned 8 commits across a single evening — from a bogus model name (`gpt-5.6-luna`) to a silently failing all-zero UUID, to `Infinity` budget values poisoning JSON serialization.
+1. **AI Chat iterations** — I went through 12+ iterations on the AI chat interface, switching between localStorage and persistent caching, guest gating strategies, and rate limiting approaches. Phase 12 debugging alone spanned 8 commits across a single evening. Phase 13 added 4 more features to the same page.
 
 2. **GallerySlider** — I built the GallerySlider component at least 8 times across August, trying to get touch gestures, swipe navigation, and fullscreen preview working perfectly.
 
@@ -254,19 +301,22 @@ I was building a **full-stack real estate platform** that could:
 
 6. **Silent failures** — A recurring pattern: the frontend swallows API errors behind generic "I'm having trouble connecting" messages, hiding real issues. Phase 12 fixed this for the AI chat, but the pattern likely exists elsewhere in the codebase.
 
-7. **Serialization traps** — `Infinity`, `undefined`, and non-JSON-safe values silently corrupt request bodies. The `userIntent.budget.max = Infinity` bug wasted hours because `JSON.stringify` converts it to `null`, and Zod silently rejects it with a generic "Invalid request". Future code should validate data at the boundary before serializing.
+7. **Serialization traps** — `Infinity`, `undefined`, and non-JSON-safe values silently corrupt request bodies. The `userIntent.budget.max = Infinity` bug wasted hours because `JSON.stringify` converts it to `null`, and Zod silently rejects it with a generic "Invalid request". Phase 13 resolved this by filtering `Infinity` values before serialization.
+
+8. **Dead UI elements** — The "Talk to Expert" button was a `tel:` link that did nothing useful on desktop. A common pattern: CTA buttons get wired to placeholder implementations during development and never get replaced with proper flows.
 
 ---
 
-## What Remains (As of 19 September 2026)
+## What Remains (As of 20 September 2026)
 
-- AI chat general Q&A now fully functional — monitor quality and tune prompts over time
+- AI chat general Q&A now fully functional with location-based project recommendations — monitor quality and tune prompts over time
+- `userContext` (buyer preferences) is now sent to the AI for personalized answers — the Infinity/null serialization issue was resolved by filtering it at the API boundary
 - The matching engine is functional but likely needs more tuning
 - Admin dashboard is comprehensive but may need UX refinement
 - No visible test coverage (vitest configured but test files not prominent)
 - No visible CI/CD pipeline beyond GitHub Actions for lint/build
-- `userContext` (buyer preferences) is disabled in general chat until the `Infinity`/`null` serialization is fixed upstream in the onboarding form
 - The generic error messages throughout the app should be replaced with surfaced API errors (done for AI chat, pending for other routes)
+- Location keyword list for AI chat is hardcoded — could be replaced with a dynamic DB lookup or embeddings-based search
 
 ---
 
@@ -277,18 +327,20 @@ I was building a **full-stack real estate platform** that could:
 3. **Wrap async infrastructure in try/catch.** Redis, Supabase auth, and rate limiters can all throw. If one fails, the whole request shouldn't crash.
 4. **Validate at boundaries.** `Infinity` is a valid JavaScript number but invalid JSON. Catch these conversions before they hit `JSON.stringify`.
 5. **Simple is better.** The AI chat finally works after stripping `userContext` and `projectId` from the request. Sometimes the simplest payload is the right one.
+6. **CTAs need real implementations.** A "Talk to Expert" button that opens a phone dialer is worse than no button — it looks functional but fails silently on desktop. Always wire CTAs to proper forms or flows.
+7. **Gate features behind onboarding.** An AI chat without user context gives generic, useless answers. Restricting access to onboarded users ensures the AI always has budget/location/BHK data to work with.
 
 ---
 
 ## Commit Statistics
 
-- **Total commits:** 272
+- **Total commits:** 274
 - **First commit:** 20 April 2026
-- **Last commit:** 19 September 2026
+- **Last commit:** 20 September 2026
 - **Active development:** ~5 months
 - **Most active period:** Late August - Early September 2026 (daily commits)
 - **Longest gap:** 15 May - 26 May 2026 (11 days)
 
 ---
 
-*Last updated: 19 September 2026.*
+*Last updated: 20 September 2026.*
