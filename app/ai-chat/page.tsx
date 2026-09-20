@@ -340,44 +340,37 @@ export default function AIChatPage() {
       ) : (
         <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden">
           {/* Sub-Header Bar (Fixed at top of chat container) */}
-          <div className="flex-shrink-0 bg-white border-b border-[var(--border)] px-3 py-1.5 sm:px-5 z-10">
+          <div className="flex-shrink-0 bg-white border-b border-[var(--border)] px-2 py-1 sm:px-4 z-10">
             <SectionContainer wide className="p-0">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-6 h-6 rounded-md bg-[var(--primary-light)] border border-[var(--primary)]/20 flex items-center justify-center text-[var(--primary)] flex-shrink-0">
-                    <Sparkles className="w-3 h-3" />
-                  </div>
-                  <div className="min-w-0">
-                    <h1 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-                      Propcinity AI Advisor
-                    </h1>
-                    <p className="text-[10px] text-[var(--text-muted)] truncate hidden sm:block leading-tight">
-                      Pune Real Estate Intelligence • RERA Verified
-                    </p>
-                  </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--primary)] flex-shrink-0" />
+                  <span className="text-[11px] sm:text-xs font-bold text-[var(--text-primary)] truncate" style={{ fontFamily: 'var(--font-display)' }}>
+                    Propcinity AI Advisor
+                  </span>
+                  <span className="text-[9px] text-[var(--text-muted)] hidden sm:inline">• RERA Verified</span>
                 </div>
 
-                <div className="flex items-center gap-1.5 flex-shrink-0">
+                <div className="flex items-center gap-1 flex-shrink-0">
                   {hasStartedChat && (
                     <button
                       onClick={() => setShowClearConfirm(true)}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--primary)] hover:bg-[var(--surface-raised)] rounded-lg transition-colors"
+                      className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[var(--primary)] rounded transition-colors"
                       title="Clear chat history"
                     >
                       <RotateCcw className="w-3 h-3" />
-                      <span className="hidden xs:inline">New chat</span>
                     </button>
                   )}
 
                   <div
-                    className={`flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold ${
-                      remaining <= 1 ? 'bg-red-50 text-red-600 border border-red-200' : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border border-[var(--border)]'
+                    className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                      remaining <= 1 ? 'bg-red-50 text-red-600' : 'bg-[var(--surface-raised)] text-[var(--text-secondary)]'
                     }`}
                     role="status"
                     aria-live="polite"
                   >
-                    <MessageSquare className="w-3 h-3" />
-                    <span>{isLimitReached ? 'Limit reached' : `${remaining} left today`}</span>
+                    <MessageSquare className="w-2.5 h-2.5" />
+                    <span>{isLimitReached ? 'Limit reached' : `${remaining} left`}</span>
                   </div>
                 </div>
               </div>
