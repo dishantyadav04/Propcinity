@@ -1,6 +1,6 @@
 import { askOpenAI, rankWithOpenAI } from '@/lib/openai'
 
-const TIMEOUT_MS = 5000
+const TIMEOUT_MS = 30000
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout>
@@ -24,7 +24,7 @@ export async function askAI(
     )
     if (answer) return { answer, provider: 'openai' }
   } catch (error) {
-    console.error('OpenAI failed:', error)
+    console.error('OpenAI failed:', error instanceof Error ? error.message : error)
   }
 
   return {
@@ -41,7 +41,7 @@ export async function rankAI(
   try {
     const answer = await withTimeout(
       rankWithOpenAI(prompt, systemPrompt),
-      8000,           // 8s timeout — ranking prompt is larger than chat
+      30000,           // 30s timeout — RAG search + ranking prompt can be large
       'OpenAI Rank'
     )
     if (answer && answer !== '{}') return { answer, provider: 'openai' }
