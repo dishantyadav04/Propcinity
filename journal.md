@@ -2,8 +2,8 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 13 September 2026
-**Total Commits:** 264
+**Last Updated:** 19 September 2026
+**Total Commits:** 272
 **Duration:** ~5 months of active development
 
 ---
@@ -200,6 +200,8 @@ I was building a **full-stack real estate platform** that could:
 - Integrated Google Tag Manager
 - Added Google Analytics
 
+---
+
 ### Phase 12: AI Chat Fix & Model Update (19 September 2026)
 
 **What I was trying to do:** Fix the AI chat page (always returning canned responses) and update the AI model.
@@ -240,7 +242,7 @@ I was building a **full-stack real estate platform** that could:
 
 ## Recurring Themes & Struggles
 
-1. **AI Chat iterations** — I went through 10+ iterations on the AI chat interface,反复 switching between localStorage and persistent caching, guest gating strategies, and rate limiting approaches.
+1. **AI Chat iterations** — I went through 10+ iterations on the AI chat interface, switching between localStorage and persistent caching, guest gating strategies, and rate limiting approaches. The Phase 12 debugging session alone spanned 8 commits across a single evening — from a bogus model name (`gpt-5.6-luna`) to a silently failing all-zero UUID, to `Infinity` budget values poisoning JSON serialization.
 
 2. **GallerySlider** — I built the GallerySlider component at least 8 times across August, trying to get touch gestures, swipe navigation, and fullscreen preview working perfectly.
 
@@ -249,6 +251,10 @@ I was building a **full-stack real estate platform** that could:
 4. **Matching algorithm** — The project matching engine was continuously refined, evolving from simple filter-based matching to intent-based scoring with embeddings.
 
 5. **Reverts** — Several features were built, reverted, and rebuilt (GallerySlider, auth flows, PWA support), indicating iterative development and quality standards.
+
+6. **Silent failures** — A recurring pattern: the frontend swallows API errors behind generic "I'm having trouble connecting" messages, hiding real issues. Phase 12 fixed this for the AI chat, but the pattern likely exists elsewhere in the codebase.
+
+7. **Serialization traps** — `Infinity`, `undefined`, and non-JSON-safe values silently corrupt request bodies. The `userIntent.budget.max = Infinity` bug wasted hours because `JSON.stringify` converts it to `null`, and Zod silently rejects it with a generic "Invalid request". Future code should validate data at the boundary before serializing.
 
 ---
 
@@ -259,6 +265,18 @@ I was building a **full-stack real estate platform** that could:
 - Admin dashboard is comprehensive but may need UX refinement
 - No visible test coverage (vitest configured but test files not prominent)
 - No visible CI/CD pipeline beyond GitHub Actions for lint/build
+- `userContext` (buyer preferences) is disabled in general chat until the `Infinity`/`null` serialization is fixed upstream in the onboarding form
+- The generic error messages throughout the app should be replaced with surfaced API errors (done for AI chat, pending for other routes)
+
+---
+
+## Lessons Learned
+
+1. **Test with real data, not mock UUIDs.** The all-zero UUID hack (`00000000-...`) passed schema validation but caused a silent 404 that the frontend swallowed for weeks.
+2. **Don't suppress errors in the frontend.** Generic "something went wrong" messages hide real bugs. Surface the actual error — even if it's ugly, it's diagnosable.
+3. **Wrap async infrastructure in try/catch.** Redis, Supabase auth, and rate limiters can all throw. If one fails, the whole request shouldn't crash.
+4. **Validate at boundaries.** `Infinity` is a valid JavaScript number but invalid JSON. Catch these conversions before they hit `JSON.stringify`.
+5. **Simple is better.** The AI chat finally works after stripping `userContext` and `projectId` from the request. Sometimes the simplest payload is the right one.
 
 ---
 
