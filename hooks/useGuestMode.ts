@@ -20,13 +20,23 @@ export function useGuestMode() {
     const check = async () => {
       try {
         const supabase = createClient()
-        // Use getUser() — makes a server-validated network request
-        // Never use getSession() for security decisions (client-side JWT decode only)
         const { data: { user } } = await supabase.auth.getUser()
         if (user) {
-          // Only set localStorage AFTER server confirms valid session
-          storage.set(STORAGE_KEYS.ONBOARDING_DONE, true)
-          if (!cancelled) setIsGuest(false)
+          // Check if onboarding is actually complete in the database
+          const { data: profile } = await supabase
+            .from('user_profiles')
+            .select('onboarding_complete')
+            .eq('id', user.id)
+            .maybeSingle()
+
+          if (profile?.onboarding_complete) {
+            storage.set(STORAGE_KEYS.ONBOARDING_DONE, true)
+            if (!cancelled) setIsGuest(false)
+          } else {
+            // Authenticated but hasn't completed onboarding — treat as guest for AI
+            storage.set(STORAGE_KEYS.ONBOARDING_DONE, false)
+            if (!cancelled) setIsGuest(true)
+          }
           return
         }
       } catch {
@@ -46,5 +56,7 @@ export function useGuestMode() {
     isGuest: isGuest === true,
     isRegistered: isGuest === false,
     isChecking: isGuest === null,
+    isOnboardingPending: isGuest === true && typeof window !== 'undefined' &&
+      storage.get<boolean | null>(STORAGE_KEYS.ONBOARDING_DONE, null) === false,
   }
 }

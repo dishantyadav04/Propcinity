@@ -1,0 +1,133 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { generateBookingRef } from '@/lib/booking-ref'
+import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase-server'
+import { sendBuyerConfirmation, sendOpsAlert } from '@/lib/resend'
+import { calculateIntentScore } from '@/services/leads'
+import { leadsLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
+
+const schema = z.object({
+  name: z.string().trim().min(2).max(100),
+  phone: z.string().regex(/^[6-9]\d{9}$/, 'Invalid Indian mobile number'),
+  email: z.string().email().optional(),
+  preferredTime: z.string().optional(),
+  timeline: z.enum(['within_3_months', '3_6_months', '6_12_months', 'exploring']).optional().default('exploring'),
+  budgetReady: z.enum(['yes_full', 'yes_partial', 'no_still_planning', 'loan_approved']).optional().default('no_still_planning'),
+  financeType: z.enum(['self_funded', 'loan_approved', 'loan_not_applied', 'unsure']).optional().default('unsure'),
+  purpose: z.enum(['self_use', 'investment', 'both']).optional().default('self_use'),
+  triggerSource: z.string().trim().max(100).optional(),
+})
+
+export async function POST(request: NextRequest) {
+  const ip = getClientIp(request)
+  const leadsResult = await checkRateLimit(leadsLimiter, ip)
+  if (leadsResult.limited) {
+    return NextResponse.json({ error: 'Too many requests.' }, { status: 429 })
+  }
+
+  const body = await request.json().catch(() => null)
+  const parsed = schema.safeParse(body)
+  if (!parsed.success) {
+    console.warn('[leads/callback] Validation failed:', JSON.stringify(parsed.error.flatten()))
+    return NextResponse.json({ error: 'Invalid form data' }, { status: 400 })
+  }
+
+  const leadData = parsed.data
+  const leadWithScore = calculateIntentScore({
+    ...leadData,
+    projectId: '00000000-0000-0000-0000-000000000000',
+    decisionMaker: 'myself',
+    timeline: leadData.timeline,
+    budgetReady: leadData.budgetReady,
+    financeType: leadData.financeType,
+    purpose: leadData.purpose,
+  })
+
+  const supabase = createAdminSupabaseClient()
+  if (!supabase) {
+    return NextResponse.json({ error: 'Database connection failed' }, { status: 500 })
+  }
+
+  const serverClient = await createServerSupabaseClient()
+  let userId: string | null = null
+  if (serverClient) {
+    const { data: { user } } = await serverClient.auth.getUser()
+    userId = user?.id ?? null
+  }
+
+  const bookingRef = generateBookingRef()
+
+  // Check if user already has a general callback lead
+  if (userId) {
+    const { data: existingLead } = await supabase
+      .from('leads')
+      .select('id')
+      .eq('user_id', userId)
+      .is('project_id', null)
+      .eq('trigger_source', 'ai_chat_callback')
+      .maybeSingle()
+
+    if (existingLead) {
+      return NextResponse.json(
+        { error: "You've already requested a callback. Our team will contact you soon." },
+        { status: 409 }
+      )
+    }
+  }
+
+  const { data: newLead, error: insertError } = await supabase
+    .from('leads')
+    .insert({
+      project_id: null,
+      user_id: userId,
+      name: leadData.name,
+      phone: leadData.phone,
+      email: leadData.email,
+      timeline: leadData.timeline,
+      budget_ready: leadData.budgetReady,
+      finance_type: leadData.financeType,
+      decision_maker: 'myself',
+      purpose: leadData.purpose,
+      preferred_time: leadData.preferredTime,
+      intent_score: leadWithScore.intentScore,
+      intent_label: leadWithScore.intentLabel,
+      trigger_source: leadData.triggerSource || 'ai_chat_callback',
+      journey_stage: 'consultation_requested',
+      status: 'new',
+      booking_ref: bookingRef,
+    })
+    .select('id')
+    .single()
+
+  if (insertError || !newLead) {
+    console.error('[leads/callback] Insert error:', insertError)
+    return NextResponse.json({ error: 'Failed to save callback request' }, { status: 500 })
+  }
+
+  Promise.all([
+    sendBuyerConfirmation({
+      name: leadData.name,
+      email: leadData.email,
+      phone: leadData.phone,
+      projectName: 'General Property Consultation',
+      preferredDate: 'To be confirmed',
+      preferredTime: leadData.preferredTime || 'To be confirmed',
+      bookingRef,
+    }),
+    sendOpsAlert({
+      name: leadData.name,
+      phone: leadData.phone,
+      projectName: 'General Property Consultation',
+      intentLabel: leadWithScore.intentLabel,
+      intentScore: leadWithScore.intentScore,
+      timeline: leadData.timeline,
+      budgetReady: leadData.budgetReady,
+      financeType: leadData.financeType,
+      decisionMaker: 'myself',
+      preferredTime: leadData.preferredTime,
+      bookingRef,
+    }),
+  ]).catch((error) => console.error('Email error:', error))
+
+  return NextResponse.json({ success: true, bookingRef })
+}

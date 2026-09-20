@@ -8,6 +8,7 @@ import Link from "next/link";
 import { storage } from "@/lib/storage";
 import { useGuestMode } from "@/hooks/useGuestMode";
 import { createResourceCache } from "@/lib/client-cache";
+import CallbackRequestSheet from "@/components/conversion/CallbackRequestSheet";
 
 interface Message {
   role: 'user' | 'assistant';
@@ -51,7 +52,7 @@ function getInitialChatData(welcomeMsg: Message): AIChatCacheData {
 }
 
 // ─── Guest Lock Screen UI ──────────────────────────────────────────────────────
-function GuestLockScreen() {
+function GuestLockScreen({ isOnboardingPending }: { isOnboardingPending?: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center flex-1 px-6 py-12 text-center gap-5 my-auto">
       <div className="w-16 h-16 rounded-2xl bg-[var(--primary-light)] border border-[var(--primary)]/20 flex items-center justify-center shadow-sm">
@@ -62,25 +63,38 @@ function GuestLockScreen() {
           className="text-2xl font-black text-[var(--text-primary)]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          AI Advisor is for members
+          {isOnboardingPending ? 'Complete your profile first' : 'AI Advisor is for members'}
         </h2>
         <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-          Create a free account to unlock your daily AI consultations — personalized Pune real estate advice backed by RERA data, zero brokerage.
+          {isOnboardingPending
+            ? 'Finish your quick onboarding so we can personalize your AI property advice based on your budget, location, and preferences.'
+            : 'Create a free account to unlock your daily AI consultations — personalized Pune real estate advice backed by RERA data, zero brokerage.'}
         </p>
       </div>
       <div className="flex flex-col sm:flex-row gap-3 w-full max-w-xs pt-2">
-        <Link
-          href="/auth/signup"
-          className="flex-1 py-3 bg-[var(--primary)] text-white text-sm font-bold rounded-xl hover:opacity-90 transition-opacity shadow-[var(--shadow-primary)] text-center"
-        >
-          Get Started — Free
-        </Link>
-        <Link
-          href="/auth/signin"
-          className="flex-1 py-3 bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-secondary)] text-sm font-bold rounded-xl hover:border-[var(--primary)] transition-colors text-center"
-        >
-          Sign In
-        </Link>
+        {isOnboardingPending ? (
+          <Link
+            href="/onboarding"
+            className="flex-1 py-3 bg-[var(--primary)] text-white text-sm font-bold rounded-xl hover:opacity-90 transition-opacity shadow-[var(--shadow-primary)] text-center"
+          >
+            Complete Onboarding
+          </Link>
+        ) : (
+          <>
+            <Link
+              href="/auth/signup"
+              className="flex-1 py-3 bg-[var(--primary)] text-white text-sm font-bold rounded-xl hover:opacity-90 transition-opacity shadow-[var(--shadow-primary)] text-center"
+            >
+              Get Started — Free
+            </Link>
+            <Link
+              href="/auth/signin"
+              className="flex-1 py-3 bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-secondary)] text-sm font-bold rounded-xl hover:border-[var(--primary)] transition-colors text-center"
+            >
+              Sign In
+            </Link>
+          </>
+        )}
       </div>
     </div>
   );
@@ -88,7 +102,7 @@ function GuestLockScreen() {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function AIChatPage() {
-  const { isGuest, isChecking } = useGuestMode();
+  const { isGuest, isChecking, isOnboardingPending } = useGuestMode();
 
   const WELCOME_MESSAGE: Message = {
     role: 'assistant',
@@ -107,6 +121,8 @@ export default function AIChatPage() {
   const [remaining, setRemaining] = useState(initialDataRef.current.remaining);
   const [hasStartedChat, setHasStartedChat] = useState(initialDataRef.current.hasStartedChat);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [showCallbackSheet, setShowCallbackSheet] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const shouldAutoScroll = useRef(true);
@@ -128,7 +144,10 @@ export default function AIChatPage() {
 
   // Background fetch for logged-in users to sync latest messages and limits
   useEffect(() => {
-    if (isChecking || isGuest) return;
+    if (isChecking || isGuest) {
+      setIsSyncing(false);
+      return;
+    }
     let cancelled = false;
 
     (async () => {
@@ -150,6 +169,8 @@ export default function AIChatPage() {
         updateCache(serverMsgs, serverRem);
       } catch {
         // Network hiccup — cached state remains visible smoothly
+      } finally {
+        if (!cancelled) setIsSyncing(false);
       }
     })();
 
@@ -196,10 +217,16 @@ export default function AIChatPage() {
     try {
       const userIntent = storage.get<any>('userIntent', null);
 
+      const userContext = userIntent ? {
+        location: userIntent.city || userIntent.location || undefined,
+        budget: userIntent.budget?.max || userIntent.budgetMax || undefined,
+        bhk: Array.isArray(userIntent.bhkType) ? userIntent.bhkType.join(', ') : userIntent.bhkType || undefined,
+      } : undefined;
+
       const res = await fetch('/api/ai/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: userMsg }),
+        body: JSON.stringify({ question: userMsg, userContext }),
       });
 
       if (res.status === 429) {
@@ -280,7 +307,7 @@ export default function AIChatPage() {
               </div>
             </SectionContainer>
           </div>
-          <GuestLockScreen />
+          <GuestLockScreen isOnboardingPending={isOnboardingPending} />
         </div>
       ) : (
         <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden">
@@ -395,12 +422,12 @@ export default function AIChatPage() {
                     <p className="text-xs text-orange-700 mt-1">
                       You&apos;ve used today&apos;s {MAX_MESSAGES} AI questions. Limit resets tomorrow!
                     </p>
-                    <a
-                      href="tel:+919999999999"
+                    <button
+                      onClick={() => setShowCallbackSheet(true)}
                       className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-white text-xs font-bold rounded-xl shadow-sm hover:opacity-90 transition-opacity"
                     >
                       Talk to a Pune Expert
-                    </a>
+                    </button>
                   </div>
                 </motion.div>
               )}
@@ -516,6 +543,9 @@ export default function AIChatPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Callback Request Sheet */}
+      <CallbackRequestSheet isOpen={showCallbackSheet} onClose={() => setShowCallbackSheet(false)} />
     </div>
   );
 }

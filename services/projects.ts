@@ -679,6 +679,29 @@ export async function adminTogglePublished(id: string, isPublished: boolean): Pr
 // request (metadata + page body no longer double-hit Supabase). The Redis
 // cached() wrapper then de-dupes ACROSS requests/instances, same TTLs
 // already used by app/api/projects/[slug]/route.ts.
+export async function getProjectsByLocation(location: string): Promise<Project[]> {
+  const supabase = await createServerSupabaseClient()
+  if (!supabase) return []
+
+  const { data: projects } = await supabase
+    .from('projects_public')
+    .select('*')
+    .ilike('location', `%${location}%`)
+    .eq('is_published', true)
+    .order('construction_percent', { ascending: false })
+    .limit(10)
+
+  if (!projects?.length) return []
+
+  const unitConfigMap = await fetchUnitConfigsByProjectIds(
+    (projects as SupabaseProjectRow[]).map((project) => project.id)
+  )
+
+  return (projects as SupabaseProjectRow[]).map((project) =>
+    mapProject(project, unitConfigMap.get(project.id) || [])
+  )
+}
+
 export const getProjectBySlugCached = cache(async (slug: string) => {
   return cached(
     `projects:detail:${slug}`,

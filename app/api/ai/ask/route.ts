@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { askAI } from '@/lib/ai-fallback'
 import { buildSystemPrompt, buildGeneralSystemPrompt } from '@/lib/prompts'
-import { getProjectsByIds } from '@/services/projects'
+import { getProjectsByIds, getProjectsByLocation } from '@/services/projects'
 import { getChatCache, setChatCache, makeCacheKey } from '@/lib/chat-cache'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { aiAskLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
@@ -137,7 +137,32 @@ export async function POST(request: NextRequest) {
 
     let systemPrompt: string
     if (isGeneralChat) {
-      systemPrompt = buildGeneralSystemPrompt(userContext)
+      // Try to find projects matching any location mentioned in the question
+      const locationKeywords = ['hinjewadi', 'kharadi', 'wakad', 'bavdhan', 'baner', 'pimple nilakh', 'punawale', 'tathawade', 'mahalunge', 'sus', 'balewadi', 'aundh', 'kothrud', 'deccan', 'swargate', 'katraj', 'undri', 'bibwewadi', 'hadapsar', 'viman nagar', 'kalyani nagar', 'yewalewadi']
+      const questionLower = question.toLowerCase()
+      let nearbyProjects: string | undefined
+
+      for (const keyword of locationKeywords) {
+        if (questionLower.includes(keyword)) {
+          const projects = await getProjectsByLocation(keyword)
+          if (projects.length > 0) {
+            nearbyProjects = projects.map(p => {
+              const prices = p.unitConfigs?.map(u => u.price).filter(Boolean) || []
+              const priceRange = prices.length
+                ? `₹${Math.round(Math.min(...prices) / 100000)}L – ₹${Math.round(Math.max(...prices) / 100000)}L`
+                : 'Price on request'
+              const unitTypes = p.unitConfigs?.map(u => u.type).join(', ') || 'N/A'
+              return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${p.reraStatus}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName} (Score: ${p.builderScore}/100), Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
+            }).join('\n')
+            break
+          }
+        }
+      }
+
+      systemPrompt = buildGeneralSystemPrompt({
+        ...userContext,
+        nearbyProjects,
+      })
     } else {
       const project = await getProjectsByIds([projectId!]).then((result) => result[0] || null)
       if (!project) {
