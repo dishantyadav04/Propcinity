@@ -234,28 +234,37 @@ export default function DashboardPage() {
     }
   }, [storageReady, userIntent, projects, aiRecommended.length])
 
-  // Pass 2: AI ranker — runs async after JS scoring, re-ranks with GPT
+  // Pass 2: AI ranker — runs once after onboarding to rank top 15 projects.
+  // After first run, result is cached. User add/remove reorders from cache without re-calling AI.
   useEffect(() => {
     if (!storageReady || !userIntent || projects.length === 0) return
     if (aiRankDone) return
     if (aiRecommended.length === 0) return // Wait for JS pass to finish first
 
+    // Check if we already have a cached AI ranking for this intent
+    const intentHash = hashIntent(userIntent)
+    const storedHash = storage.get<string>(STORAGE_KEYS.AI_RANK_HASH, '')
+    const localCache = getLocalAIRank()
+
+    if (localCache && storedHash === intentHash && localCache.ranked?.length > 0) {
+      // Use cached AI ranking — no API call
+      setAiRecommended(localCache.ranked)
+      setReasoning(localCache.reasoning)
+      setAiRankSource('cache')
+      setAiRankDone(true)
+      return
+    }
+
+    // Only call AI on first onboarding (when there's no cached hash yet)
+    const isFirstOnboarding = !storedHash || storedHash !== intentHash
+    if (!isFirstOnboarding) {
+      // User changed preferences — just re-run weighted scoring, skip AI
+      setAiRankDone(true)
+      return
+    }
+
     const runAIRanker = async () => {
-      const intentHash = hashIntent(userIntent)
-
-      // Check localStorage cache — serves instantly if intent hasn't changed
-      const storedHash = storage.get<string>(STORAGE_KEYS.AI_RANK_HASH, '')
-      const localCache = getLocalAIRank()
-
-      if (localCache && storedHash === intentHash) {
-        setAiRecommended(localCache.ranked)
-        setReasoning(localCache.reasoning)
-        setAiRankSource('cache')
-        setAiRankDone(true)
-        return
-      }
-
-      // Build top 15 project summaries for GPT
+      // Only send top 15 to AI — minimizes token cost
       const top15Ids = aiRecommended.slice(0, 15)
       const top15Projects = top15Ids
         .map(id => projects.find(p => p.id === id))
@@ -296,7 +305,7 @@ export default function DashboardPage() {
 
         if (!res.ok) {
           setAiRankDone(true)
-          return // Silently keep JS ranking on any failure
+          return
         }
 
         const data = await res.json()
@@ -315,7 +324,7 @@ export default function DashboardPage() {
         setAiRankSource('ai')
         setAiRankDone(true)
 
-        // Persist to localStorage + save hash
+        // Cache for future loads
         setLocalAIRank({
           ranked: finalRanked,
           reasoning: data.reasoning || {},
@@ -325,7 +334,7 @@ export default function DashboardPage() {
         storage.set(STORAGE_KEYS.AI_RANK_HASH, intentHash)
 
       } catch {
-        setAiRankDone(true) // Silent fail — JS ranking stays
+        setAiRankDone(true)
       }
     }
 
@@ -426,17 +435,7 @@ export default function DashboardPage() {
                   ? `${displayResults.length} propert${displayResults.length === 1 ? 'y' : 'ies'} you added`
                   : (
                     <>
-                      {aiRankSource !== 'js' && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px]
-                          font-bold bg-[var(--primary-light)] text-[var(--primary)]">
-                          <Sparkles className="w-2.5 h-2.5" /> AI
-                        </span>
-                      )}
-                      {aiRankSource === 'cache'
-                        ? 'AI-ranked · from earlier session'
-                        : aiRankSource === 'ai'
-                        ? 'AI-ranked based on your full profile'
-                        : 'Smart-matched based on your preferences'}
+                      Smart-matched based on your preferences
                     </>
                   )
                 }
@@ -486,28 +485,15 @@ export default function DashboardPage() {
 
                     {userIntent && (() => {
                       const fallbackLabel = getSmartMatchLabel(project, userIntent);
-                      if (!fallbackLabel && !reasoning[project.id]) return null;
+                      if (!fallbackLabel) return null;
                       return (
                         <div className="absolute top-3 left-3 z-30 pointer-events-none flex flex-col gap-1">
-                          {fallbackLabel && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold whitespace-nowrap shadow-sm bg-blue-50 text-blue-700">
-                              {fallbackLabel}
-                            </span>
-                          )}
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold whitespace-nowrap shadow-sm bg-blue-50 text-blue-700">
+                            {fallbackLabel}
+                          </span>
                         </div>
                       );
                     })()}
-
-                    {reasoning[project.id] && (
-                      <div className="absolute bottom-3 left-3 right-3 z-30 pointer-events-none">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full
-                          text-[10px] font-medium bg-black/70 text-white backdrop-blur-sm
-                          max-w-full overflow-hidden">
-                          <Sparkles className="w-2.5 h-2.5 flex-shrink-0 text-[var(--primary)]" />
-                          <span className="truncate">{reasoning[project.id]}</span>
-                        </span>
-                      </div>
-                    )}
 
                     <button
                       onClick={() => handleRemove(project.id)}
