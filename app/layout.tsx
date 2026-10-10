@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { GoogleTagManager } from '@next/third-parties/google'
 import Script from 'next/script'
 import { Syne, Plus_Jakarta_Sans } from 'next/font/google'
 import { Suspense } from 'react'
@@ -106,14 +107,8 @@ export default function RootLayout({
 
   return (
     <html lang="en" className={`${syne.variable} ${jakarta.variable}`} suppressHydrationWarning data-scroll-behavior="smooth">
+      <GoogleTagManager gtmId="GTM-TGV9SXQR" />
       <head>
-        <Script id="gtm-script" strategy="beforeInteractive">
-          {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-TGV9SXQR');`}
-        </Script>
         <Script async src="https://www.googletagmanager.com/gtag/js?id=G-M9DYCV2WQ0" strategy="beforeInteractive" />
         <Script id="ga4-config" strategy="beforeInteractive">
           {`window.dataLayer = window.dataLayer || [];

@@ -2,7 +2,7 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 20 September 2026
+**Last Updated:** 10 October 2026
 **Total Commits:** 274
 **Duration:** ~5 months of active development
 
@@ -268,6 +268,29 @@ The `useGuestMode` hook only checked `supabase.auth.getUser()` — any authentic
 
 ---
 
+### Phase 14: Hydration Mismatch Fix in useGuestMode (10 October 2026)
+
+**What I was trying to do:** Eliminate the React hydration mismatch caused by reading `localStorage` during the first render, and re-verify GTM was installed.
+
+**Problem — hydration mismatch from localStorage in the useState initializer:**
+`useGuestMode` read `localStorage.onboarding_complete` inside the `useState` initializer. On the server `window` is undefined (returns `null`), but on the first client render the value could be `true`/`false`. That divergence broke hydration in `TopHeader`, `BottomNav`, and `app/dashboard/page.tsx` whenever `onboarding_complete === false`.
+
+**Fix — `useSyncExternalStore`:**
+- Replaced the lazy `useState` initializer with `useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)`.
+- Added a `StoredFlag` type (`'done' | 'pending' | 'none'`). `getServerSnapshot()` always returns `'none'` — matching what the server renders — while `getSnapshot()` reads `localStorage` and is only consulted after hydration, triggering a second render.
+- Renamed the state umbrella concept to `verified` (the result of the Supabase check). `isGuest = verified ?? fromStorage`, where `fromStorage` derives from the store flag.
+- Subscribed to the cross-tab `storage` event so the hook stays in sync if the key changes elsewhere.
+- `isOnboardingPending` now reads the already-derived `flag` instead of calling `storage.get()` during render (which also removed the direct localStorage read that affected `/ai-chat`).
+
+**GTM re-verification:** Confirmed Google Tag Manager (`GTM-TGV9SXQR`) and Google Analytics 4 (`G-M9DYCV2WQ0`) were already wired into `app/layout.tsx` via `next/script` (`beforeInteractive`) plus the `<noscript>` iframe fallback. No changes required.
+
+**Files changed:**
+- `hooks/useGuestMode.ts` — `useSyncExternalStore` rewrite; return shape unchanged so no consumer edits were needed
+
+**Verification:** `npx tsc --noEmit` passes clean.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -343,4 +366,4 @@ The `useGuestMode` hook only checked `supabase.auth.getUser()` — any authentic
 
 ---
 
-*Last updated: 20 September 2026.*
+*Last updated: 10 October 2026.*
