@@ -282,12 +282,32 @@ The `useGuestMode` hook only checked `supabase.auth.getUser()` — any authentic
 - Subscribed to the cross-tab `storage` event so the hook stays in sync if the key changes elsewhere.
 - `isOnboardingPending` now reads the already-derived `flag` instead of calling `storage.get()` during render (which also removed the direct localStorage read that affected `/ai-chat`).
 
-**GTM re-verification:** Confirmed Google Tag Manager (`GTM-TGV9SXQR`) and Google Analytics 4 (`G-M9DYCV2WQ0`) were already wired into `app/layout.tsx` via `next/script` (`beforeInteractive`) plus the `<noscript>` iframe fallback. No changes required.
+**GTM re-verification:** Confirmed Google Tag Manager (`GTM-TGV9SXQR`) and Google Analytics 4 (`G-M9DYCV2WQ0`) were wired into `app/layout.tsx` at the time. The later migration to `@next/third-parties` and GA4 consolidation is documented in Phase 15.
 
 **Files changed:**
 - `hooks/useGuestMode.ts` — `useSyncExternalStore` rewrite; return shape unchanged so no consumer edits were needed
 
 **Verification:** `npx tsc --noEmit` passes clean.
+
+---
+
+### Phase 15: GTM Migration to @next/third-parties & GA4 Consolidation (10 October 2026)
+
+**What I was trying to do:** Replace the hand-rolled GTM snippet with the official Next.js `@next/third-parties` component, then remove the duplicate direct GA4 scripts once the GTM container could own GA4 tracking.
+
+- Installed `@next/third-parties` (package.json + lockfile)
+- Replaced the manual `beforeInteractive` GTM inline script in `app/layout.tsx` with `<GoogleTagManager gtmId="GTM-TGV9SXQR" />`; kept the `<noscript>` iframe fallback
+- Reasoning on placement: the component uses `next/script` (`afterInteractive`), so GTM scripts are injected on the client after hydration — they do NOT appear in View Source (only a `<link rel="preload">`); verify via DevTools Network/Elements instead
+- Kept the direct GA4 scripts (`gtag/js` + `ga4-config`) initially to avoid losing analytics until the container had a published GA4 tag
+- Verified locally against the production build using headless Edge + a CDP probe: `gtm.js?id=GTM-TGV9SXQR` returns HTTP 200, `window.google_tag_manager['GTM-TGV9SXQR']` exists, `dataLayer` emits `gtm.js` / `gtm.dom` / `gtm.load`, and there are no CSP violations
+- After confirming the container has a published GA4 Configuration/Google tag for `G-M9DYCV2WQ0`, removed the two direct GA4 `<Script>` blocks plus the now-unused `next/script` import and empty `<head>` — prevents double-counting (GA4 firing twice)
+- Post-deploy caveats: add a **History Change** trigger to the container's page-view tag so SPA route changes register (GTM only fires on initial load otherwise)
+
+**Files changed:**
+- `package.json`, `package-lock.json` — added `@next/third-parties`
+- `app/layout.tsx` — GTM via `@next/third-parties`, removed direct GA4 scripts
+
+**Verification:** `npx tsc --noEmit` clean; `npm run build` succeeds; built HTML confirms `GTM-TGV9SXQR` present with no `gtag/js` or `ga4-config` remaining.
 
 ---
 

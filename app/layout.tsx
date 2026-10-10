@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import { GoogleTagManager } from '@next/third-parties/google'
-import Script from 'next/script'
 import { Syne, Plus_Jakarta_Sans } from 'next/font/google'
 import { Suspense } from 'react'
 import { Toaster } from 'sonner'
@@ -108,15 +107,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${syne.variable} ${jakarta.variable}`} suppressHydrationWarning data-scroll-behavior="smooth">
       <GoogleTagManager gtmId="GTM-TGV9SXQR" />
-      <head>
-        <Script async src="https://www.googletagmanager.com/gtag/js?id=G-M9DYCV2WQ0" strategy="beforeInteractive" />
-        <Script id="ga4-config" strategy="beforeInteractive">
-          {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-M9DYCV2WQ0');`}
-        </Script>
-      </head>
       <body className="font-sans bg-[var(--background)] text-[var(--text-primary)] antialiased">
         <noscript>
           <iframe
