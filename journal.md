@@ -2,7 +2,7 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 10 October 2026
+**Last Updated:** 11 October 2026
 **Total Commits:** 274
 **Duration:** ~5 months of active development
 
@@ -311,6 +311,23 @@ The `useGuestMode` hook only checked `supabase.auth.getUser()` — any authentic
 
 ---
 
+### Phase 16: Re-add Google Analytics Tag via @next/third-parties (11 October 2026)
+
+**What I was trying to do:** Install the Google tag (`G-M9DYCV2WQ0`) the client provided, ensuring it appears on every page.
+
+- Added `<GoogleAnalytics gaId="G-M9DYCV2WQ0" />` from `@next/third-parties/google` to `app/layout.tsx`, immediately after the existing `<GoogleTagManager gtmId="GTM-TGV9SXQR" />`
+- Placed in the App Router root layout so it is injected on every route; only one Google tag instance added
+- `@next/third-parties` was already a dependency from Phase 15, so the component renders the exact `gtag.js` snippet (`gtag/js?id=...` + `gtag('config', ...)`) with no manual `<head>` edits or duplicate loads
+
+**Double-counting caveat:** Phase 15 removed the direct GA4 scripts on the assumption the GTM container owns a published GA4 tag for `G-M9DYCV2WQ0`. Re-adding a direct GA4 tag here means GA4 may fire **twice** if the container still has its own GA4 Configuration/Google tag. Resolve one of: (a) remove the GA4 tag from the GTM container, or (b) remove this direct `GoogleAnalytics` component.
+
+**Files changed:**
+- `app/layout.tsx` — added `GoogleAnalytics` import + component
+
+**Verification:** `npm run typecheck` (`tsc --noEmit`) passes clean.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -386,4 +403,4 @@ The `useGuestMode` hook only checked `supabase.auth.getUser()` — any authentic
 
 ---
 
-*Last updated: 10 October 2026.*
+*Last updated: 11 October 2026.*

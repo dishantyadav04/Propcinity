@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { GoogleTagManager } from '@next/third-parties/google'
+import { GoogleTagManager, GoogleAnalytics } from '@next/third-parties/google'
 import { Syne, Plus_Jakarta_Sans } from 'next/font/google'
 import { Suspense } from 'react'
 import { Toaster } from 'sonner'
@@ -107,6 +107,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${syne.variable} ${jakarta.variable}`} suppressHydrationWarning data-scroll-behavior="smooth">
       <GoogleTagManager gtmId="GTM-TGV9SXQR" />
+      <GoogleAnalytics gaId="G-M9DYCV2WQ0" />
       <body className="font-sans bg-[var(--background)] text-[var(--text-primary)] antialiased">
         <noscript>
           <iframe
