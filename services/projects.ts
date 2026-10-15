@@ -2,6 +2,7 @@ import { cache } from 'react'
 import { createAdminSupabaseClient, createServerSupabaseClient, createStaticSupabaseClient } from '@/lib/supabase-server'
 import { cached } from '@/lib/server-cache'
 import { Project, UnitConfig, BuilderProject } from '@/types/project'
+import { bhkMatchLevel } from '@/lib/matched-units'
 import { MOCK_PROJECTS } from '@/lib/mock-data'
 import { deleteFromR2, cleanupRemovedR2Files } from '@/lib/r2'
 import { SANITIZE_CONFIG } from '@/lib/sanitize'
@@ -743,7 +744,7 @@ export async function getProjectsForIntent(intent: {
   if (intent.bhk) {
     const bhkTypes = intent.bhk.toLowerCase().split(',').map(s => s.trim())
     results = results.filter(p =>
-      p.unitConfigs?.some(u => bhkTypes.some(b => u.type.toLowerCase().includes(b)))
+      p.unitConfigs?.some(u => bhkTypes.some(b => bhkMatchLevel([u.type], [b]).level === 'exact'))
     )
   }
 

@@ -2,7 +2,7 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 11 October 2026
+**Last Updated:** 15 October 2026
 **Total Commits:** 274
 **Duration:** ~5 months of active development
 
@@ -328,6 +328,31 @@ The `useGuestMode` hook only checked `supabase.auth.getUser()` — any authentic
 
 ---
 
+### Phase 17: BHK Match Score Always Zero (15 October 2026)
+
+**What I was trying to do:** Fix the Match Breakdown showing `Bhk 0.0% (20%)` on projects that clearly offered the requested configuration (e.g. the Hinjewadi Everland card), silently dropping a 20% weighted criterion from every score.
+
+**Problem — string mismatch between intent and unit config labels:**
+Onboarding saves the BHK intent without spaces (`"3BHK"`), but admin-entered unit types contain spaces (`"3 BHK Apartment"` — the `UnitConfigForm` default). The matcher did a raw `includes()`: `"3 bhk apartment".includes("3bhk")` is `false`, so both the exact and adjacent checks failed and the BHK criterion scored 0. A secondary bug: `4BHK+` and `Studio` are valid onboarding options but were absent from `BHK_ORDER`, so `indexOf` returned `-1` and "adjacent" incorrectly resolved to `1bhk`.
+
+**Fix — shared, regex-based matcher:**
+- Added `bhkMatchLevel(unitTypes, wanted)` plus an exported `BhkMatchLevel` type to `lib/matched-units.ts`. It extracts the numeric BHK with `/(\d+(?:\.\d+)?)\s*bhk/` so it is format-agnostic (`"3BHK"`, `"3 BHK Apartment"`, `"3.5 BHK"`). `"4BHK+"` matches any BHK ≥ 4; `Studio` matches studio/`1 RK`. Returns `exact | adjacent | none`. Adjacent is any numeric BHK within ±1 — no more ordered-array lookups that miss unmapped options.
+- Rewrote `scoreBHK` in `lib/match-score.ts` to delegate to the helper (behavior: exact → 100, adjacent → 50, none → 0).
+- Updated the legacy `getMatchDetails` BHK block in the same file to use the helper for its weighted sum. Its `types` variable is retained because the location/propertyType blocks still consume it.
+- Fixed two other raw-`includes` BHK checks: `getProjectsForIntent` in `services/projects.ts` and `hasExactBHK` in `app/dashboard/page.tsx`.
+- Deliberately left `getMatchedUnitsForBhk` / `normalizeBhk` (already normalized) and `ExploreClient`'s BHK filter alone — the latter filters on a bare digit (`'1'`–`'4'`), not a BHK label, so the helper does not apply.
+- Weights, `getEffectiveWeights`, and the breakdown UI were untouched.
+
+**Files changed:**
+- `lib/matched-units.ts` — new `bhkMatchLevel` + `BhkMatchLevel`
+- `lib/match-score.ts` — `scoreBHK` and `getMatchDetails` BHK block delegate to the helper; removed two `BHK_ORDER` constants
+- `services/projects.ts` — BHK filter uses exact-match helper
+- `app/dashboard/page.tsx` — `hasExactBHK` uses the helper
+
+**Verification:** `npx tsc --noEmit` passes clean; full `vitest` suite 37/37 passing. A temporary test covering all listed cases passed, then was removed: `["3BHK"]` vs `"3 BHK Apartment"` → exact; `["2BHK"]` vs `"3 BHK"` → adjacent; `["3BHK"]` vs `"3.5 BHK"` → adjacent; `["4BHK+"]` vs `"5 BHK"` → exact; `["Studio"]` vs `"1 BHK"` → none; `[]` → 50. Note: `npm run lint` is not runnable — no `lint` script exists, and `npx eslint` crashes on a pre-existing circular-structure error in `eslint.config.mjs` (`FlatCompat.extends`), unrelated to this change.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -403,4 +428,4 @@ The `useGuestMode` hook only checked `supabase.auth.getUser()` — any authentic
 
 ---
 
-*Last updated: 11 October 2026.*
+*Last updated: 15 October 2026.*

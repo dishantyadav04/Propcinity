@@ -7,6 +7,7 @@ import {
   CriterionKey,
   PersonalizedWeights,
 } from '@/lib/weight-calculator'
+import { bhkMatchLevel } from '@/lib/matched-units'
 
 export type { WeightedMatchBreakdown, CriterionScore, CriterionKey, PersonalizedWeights }
 
@@ -83,13 +84,8 @@ export function getMatchDetails(project: Project, intent: any): MatchDetails {
     weighted += CORE_WEIGHTS.propertyType * (match ? 1 : 0.2); weightSum += CORE_WEIGHTS.propertyType
   }
   if (intent.bhkType?.length > 0) {
-    const BHK_ORDER = ['1bhk', '2bhk', '3bhk', '4bhk', '5bhk']
-    const exact = intent.bhkType.some((bhk: string) => types.some(t => t === bhk.toLowerCase() || t.includes(bhk.toLowerCase())))
-    const adjacent = !exact && intent.bhkType.some((bhk: string) => {
-      const idx = BHK_ORDER.indexOf(bhk.toLowerCase())
-      return [BHK_ORDER[idx - 1], BHK_ORDER[idx + 1]].filter(Boolean).some(ab => types.some(t => t.includes(ab)))
-    })
-    weighted += CORE_WEIGHTS.bhk * (exact ? 1 : adjacent ? 0.5 : 0); weightSum += CORE_WEIGHTS.bhk
+    const { level } = bhkMatchLevel((project.unitConfigs || []).map(u => u.type || ''), intent.bhkType)
+    weighted += CORE_WEIGHTS.bhk * (level === 'exact' ? 1 : level === 'adjacent' ? 0.5 : 0); weightSum += CORE_WEIGHTS.bhk
   }
   if (intent.budget?.min > 0 || intent.budget?.max > 0) {
     const uMin = intent.budget.min || 0
@@ -175,18 +171,10 @@ function scoreBudget(project: Project, intent: any): { score: number; reason: st
 
 function scoreBHK(project: Project, intent: any): { score: number; reason: string } {
   if (!intent.bhkType?.length) return { score: 50, reason: 'No BHK preference specified' }
-  const types = (project.unitConfigs || []).map(u => (u.type || '').toLowerCase())
-  const BHK_ORDER = ['1bhk', '2bhk', '3bhk', '4bhk', '5bhk']
-  const exact = intent.bhkType.some((bhk: string) => types.some(t => t === bhk.toLowerCase() || t.includes(bhk.toLowerCase())))
-  if (exact) {
-    const matched = intent.bhkType.find((bhk: string) => types.some(t => t === bhk.toLowerCase() || t.includes(bhk.toLowerCase())))
-    return { score: 100, reason: `${matched} available` }
-  }
-  const adjacent = intent.bhkType.some((bhk: string) => {
-    const idx = BHK_ORDER.indexOf(bhk.toLowerCase())
-    return [BHK_ORDER[idx - 1], BHK_ORDER[idx + 1]].filter(Boolean).some(ab => types.some(t => t.includes(ab)))
-  })
-  if (adjacent) return { score: 50, reason: `Similar BHK options available` }
+  const types = (project.unitConfigs || []).map(u => u.type || '')
+  const { level, matched } = bhkMatchLevel(types, intent.bhkType)
+  if (level === 'exact') return { score: 100, reason: `${matched} available` }
+  if (level === 'adjacent') return { score: 50, reason: `Similar BHK options available` }
   return { score: 0, reason: `No matching BHK configuration` }
 }
 

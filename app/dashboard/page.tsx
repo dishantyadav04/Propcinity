@@ -12,6 +12,7 @@ import Skeleton from '@/components/ui/Skeleton';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getMatchPercent, getWeightedMatchDetails, TIER_FAIR } from '@/lib/match-score';
+import { bhkMatchLevel } from '@/lib/matched-units';
 import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { useGuestMode } from '@/hooks/useGuestMode';
@@ -32,9 +33,7 @@ function getSmartMatchLabel(project: Project, intent: any): string | null {
   const pMin = prices.length ? Math.min(...prices) : 0;
 
   const hasExactBHK = intent.bhkType?.length > 0
-    ? intent.bhkType.some((bhk: string) =>
-        types.some((t: string) => t === bhk.toLowerCase() || t.includes(bhk.toLowerCase()))
-      )
+    ? bhkMatchLevel(types, intent.bhkType).level === 'exact'
     : true;
 
   const slightlyOver = pMin > uMax && uMax > 0 && pMin <= uMax * 1.2;
