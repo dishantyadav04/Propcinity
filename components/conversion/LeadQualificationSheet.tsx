@@ -6,6 +6,7 @@ import { X, CalendarDays, CheckCircle2, Loader2, ArrowLeft } from "lucide-react"
 import { Project, UnitConfig } from "@/types/project";
 import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
+import { useDashboardMembership } from "@/hooks/useDashboardMembership";
 
 interface LeadQualificationSheetProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ interface LeadQualificationSheetProps {
 }
 
 export default function LeadQualificationSheet({ isOpen, onClose, project, unitConfig }: LeadQualificationSheetProps) {
+  const { dashboard, ready: dashboardReady } = useDashboardMembership();
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [name, setName] = useState('');
@@ -101,7 +103,10 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
 
     const savedIds   = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
     const rejectedIds = storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, []);
-    const curatedIds  = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
+    // auto-matched + manually added (what the buyer actually sees on their Dashboard)
+    const curatedIds  = dashboardReady
+      ? dashboard.allIds
+      : storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
 
     try {
       const res = await fetch('/api/leads/qualify', {

@@ -173,8 +173,8 @@ export default function LandingPage() {
               as="p"
               delay={0.2}
               className="text-lg sm:text-xl text-[var(--text-secondary)] max-w-lg leading-relaxed">
-              AI recommendations. Trust scores. Expert advisors.
-              We protect buyers from builder risks — completely free.
+              Match % scores built around your needs. RERA-verified projects.
+              Expert advisors. We protect buyers from builder risks — completely free.
             </FadeIn>
 
             {/* CTAs */}
@@ -278,7 +278,7 @@ export default function LandingPage() {
               step: '02',
               icon: '🤝',
               title: 'We curate your matches',
-              desc: 'AI trust scores, honest pros & cons, no listing overload. Only 5–10 picks.',
+              desc: 'Personal Match % scores, honest pros & cons, no listing overload. Only 5–10 picks.',
             },
             {
               step: '03',

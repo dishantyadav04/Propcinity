@@ -2,7 +2,7 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 15 October 2026
+**Last Updated:** 23 October 2026
 **Total Commits:** 274
 **Duration:** ~5 months of active development
 
@@ -353,6 +353,54 @@ Onboarding saves the BHK intent without spaces (`"3BHK"`), but admin-entered uni
 
 ---
 
+### Phase 18: Blog 500, Landing Copy & Dashboard ↔ Explorer Linking (23 October 2026)
+
+**What I was trying to do:** A "Fix Pack v2" of four independent issues — the `/blogs/[slug]` 500, stale landing-page copy, and the dashboard/explorer/project-page mismatch that hid high-match projects. Plus tests for the new shared dashboard list.
+
+**Problem 1 — blog detail pages returned "This page couldn't load" (500):**
+Three causes were found in the code:
+1. `getBlogBySlug` / `getRelatedBlogs` / `getPublishedBlogs` used `createServerSupabaseClient()`, which calls `cookies()`. They run inside `cached()` (Redis cache-aside with stale-while-revalidate); the background refresh runs outside the request scope, so `cookies()` throws — and concurrent requests shared that rejected promise through `inFlight`, so one 500'd. These are public reads, so a user-session client was wrong anyway.
+2. `faq_jsonld` is free-form JSONB cast straight to `BlogFaqItem[]`. A string, object, or malformed item made `blog.faqJsonld.map(...)` throw during render.
+3. `cached()` stored `null` ("not found") for the full TTL, so a freshly published post could 404 for minutes. `getRelatedBlogs` also ignored its error, and `.single()` + `view_count + 1` could throw/NaN.
+
+**Fix:**
+- Switched all three public blog reads to `createStaticSupabaseClient()` (cookie-free, anon key).
+- Added `normalizeFaq()` — parses strings, rejects non-arrays, filters items with non-string/blank `question`/`answer`, returns `undefined` when empty.
+- `getBlogBySlug`: `.single()` → `.maybeSingle()`, `view_count ?? 0` on increment; `getRelatedBlogs` logs and returns `[]` on error.
+- `lib/server-cache.ts` `store()` now skips `null`/`undefined`, so "not found" is never cached.
+- Blog page: `revalidate = 300`, `dynamicParams = true`, and `blog.tags?.length` guard.
+- Added `supabase/migrations/20261023_blogs_drop_open_policy.sql` to drop the `"Service role full access"` policy, which had no `TO service_role` and therefore applied to the public anon key. Admin CRUD uses the service-role client (bypasses RLS), so the policy was unnecessary; the public-read policy stays.
+
+**Problem 2 — landing copy referenced removed concepts:**
+The hero said "AI recommendations. Trust scores." even though the product now shows Match % and `riskLabel`/trust scores were removed.
+
+**Fix:** Hero subtext → "Match % scores built around your needs. RERA-verified projects. Expert advisors…"; the "We curate your matches" step → "Personal Match % scores…".
+
+**Problem 3 — Dashboard and Explorer disagreed:**
+The dashboard had two exclusive modes: `curatedIds` empty → auto-matched Top 10; `curatedIds` non-empty → **only** the manually added ids, so the 10 matches vanished. Explorer's `+` only checked `curatedIds`, so it couldn't mark auto-matched projects as already on the Dashboard. Combined with a permanent `rejectedProjectIds` list (never cleared on re-onboarding), a 95% match could stay hidden while older 73% picks showed.
+
+**Fix — one shared source of truth:**
+- New `lib/dashboard-list.ts`: `rankProjectsByIntent`, `getAutoMatchedIds`, `getDashboardIds` (auto Top 10 minus removed, plus manual extras, de-duped), and mutations `addToDashboard` / `removeFromDashboard` / `restoreRemovedMatches`, broadcasting a `curatedUpdated` event.
+- New `hooks/useDashboardSelection.ts`: subscribes to the custom event, cross-tab `storage`, `focus`, and `visibilitychange`.
+- New `hooks/useDashboardMembership.ts`: for single-project pages; reuses the shared `projects:all` cache and the same `getDashboardIds` rule.
+- Dashboard now renders `autoIds + extraIds`; subtitle reports both counts; adds a "Restore N removed matches" link; removing an auto-matched project lets the next-best fill the slot.
+- Explorer marks a project ✓ when it is anywhere on the Dashboard (auto or manual) and adds/removes via the shared helpers.
+- Project detail page uses `useDashboardMembership`, so its "Add to Dashboard" button agrees with the other pages.
+- Lead qualification sheet sends `dashboard.allIds`, so the sales team sees the same list the buyer sees.
+- Onboarding clears `REJECTED_IDS` on save, so new preferences start from a clean slate.
+
+**Files changed:**
+- `services/blogs.ts`, `lib/server-cache.ts`, `app/blogs/[slug]/page.tsx` — blog 500 fixes
+- `app/page.tsx` — hero copy
+- **new** `lib/dashboard-list.ts`, `hooks/useDashboardSelection.ts`, `hooks/useDashboardMembership.ts`
+- `app/dashboard/page.tsx`, `components/property/ExploreClient.tsx`, `components/property/ProjectDetailClient.tsx`, `components/conversion/LeadQualificationSheet.tsx`, `components/onboarding/UserIntentForm.tsx`
+- **new** `supabase/migrations/20261023_blogs_drop_open_policy.sql`
+- **new** `tests/dashboard-list.test.ts`
+
+**Verification:** `npx tsc --noEmit` clean; `npx vitest run` **44/44 passing** (37 existing + 7 new dashboard-list tests); `npm run build` succeeds (only the pre-existing Sentry/`instrumentation.ts` Edge warnings). Operational follow-ups left for deploy: confirm the real blog error in Vercel/Sentry logs, purge `blogs:detail:*` / `blogs:list:*` Redis keys, and apply the blog policy migration.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -428,4 +476,4 @@ Onboarding saves the BHK intent without spaces (`"3BHK"`), but admin-entered uni
 
 ---
 
-*Last updated: 15 October 2026.*
+*Last updated: 23 October 2026.*

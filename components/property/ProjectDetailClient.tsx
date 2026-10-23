@@ -32,6 +32,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
+import { useDashboardMembership } from "@/hooks/useDashboardMembership";
 import TimelineSection from "@/components/property/TimelineSection";
 
 // ── Tab definitions ────────────────────────────────────────
@@ -82,7 +83,8 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
   const [expandedFloorPlan, setExpandedFloorPlan] = useState<{ src: string; label: string } | null>(null);
   const [activePricingType, setActivePricingType] = useState('');
   const [savedToShortlist, setSavedToShortlist] = useState(false);
-  const [addedToDashboard, setAddedToDashboard] = useState(false);
+  const { isOnDashboard, toggle: toggleDashboard } = useDashboardMembership();
+  const addedToDashboard = !isGuest && isOnDashboard(project.id);
   const [showDashboardHint, setShowDashboardHint] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -104,8 +106,6 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
     if (project) {
       const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
       setSavedToShortlist(saved.includes(project.id));
-      const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
-      setAddedToDashboard(curated.includes(project.id));
       if (pricingTypeGroups.length > 0) {
         setActivePricingType(pricingTypeGroups[0][0]); // Bug 5 fixed: always reset on project change
       }
@@ -236,23 +236,8 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
       });
       return;
     }
-    const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
-    const isAlready = curated.includes(project.id);
-    const next = isAlready
-      ? curated.filter(id => id !== project.id)
-      : [...curated, project.id];
-    storage.set(STORAGE_KEYS.CURATED_IDS, next);
-    setAddedToDashboard(!isAlready);
-
-    if (!isAlready) {
-      const rejected = storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, []);
-      if (rejected.includes(project.id)) {
-        storage.set(STORAGE_KEYS.REJECTED_IDS, rejected.filter(rid => rid !== project.id));
-      }
-    }
-
-    window.dispatchEvent(new Event('curatedUpdated'));
-    toast(!isAlready ? 'Added to Dashboard ⭐' : 'Removed from Dashboard');
+    const nowOn = toggleDashboard(project.id);
+    toast(nowOn ? 'Added to Dashboard ⭐' : 'Removed from Dashboard');
   };
 
   const pricingTypeGroups = React.useMemo(() => {

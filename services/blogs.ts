@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { createAdminSupabaseClient, createServerSupabaseClient, createStaticSupabaseClient } from '@/lib/supabase-server'
+import { createAdminSupabaseClient, createStaticSupabaseClient } from '@/lib/supabase-server'
 import { cached } from '@/lib/server-cache'
 import { Blog, BlogFaqItem } from '@/types/blog'
 import { BlogInput } from '@/lib/blog-schema'
@@ -35,6 +35,26 @@ type SupabaseBlogRow = {
   updated_at: string
 }
 
+// faq_jsonld is a free-form JSONB column. Old/hand-edited rows can hold a string,
+// an object, null, or items with missing fields — any of which used to crash the
+// blog page (`.map is not a function`). Always hand the page a clean array or undefined.
+function normalizeFaq(raw: unknown): BlogFaqItem[] | undefined {
+  let value: unknown = raw
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value) } catch { return undefined }
+  }
+  if (!Array.isArray(value)) return undefined
+  const items = value.filter(
+    (i): i is BlogFaqItem =>
+      !!i &&
+      typeof (i as BlogFaqItem).question === 'string' &&
+      typeof (i as BlogFaqItem).answer === 'string' &&
+      (i as BlogFaqItem).question.trim() !== '' &&
+      (i as BlogFaqItem).answer.trim() !== ''
+  )
+  return items.length > 0 ? items : undefined
+}
+
 function mapBlogRow(row: SupabaseBlogRow): Blog {
   return {
     id: row.id,
@@ -57,9 +77,9 @@ function mapBlogRow(row: SupabaseBlogRow): Blog {
     metaDescription: row.meta_description ?? undefined,
     canonicalUrl: row.canonical_url ?? undefined,
     ogImage: row.og_image ?? undefined,
-    faqJsonld: row.faq_jsonld as BlogFaqItem[] | undefined,
+    faqJsonld: normalizeFaq(row.faq_jsonld),
     keywords: row.keywords || [],
-    viewCount: row.view_count,
+    viewCount: row.view_count ?? 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -105,7 +125,8 @@ export async function getPublishedBlogs(
   limit: number = 12,
   filters?: { category?: string; tag?: string }
 ): Promise<{ blogs: Blog[]; total: number }> {
-  const supabase = await createServerSupabaseClient()
+  // Public data → cookie-free client (safe inside cached()/ISR/background refresh)
+  const supabase = createStaticSupabaseClient()
   if (!supabase) return { blogs: [], total: 0 }
 
   const from = (page - 1) * limit
@@ -164,7 +185,9 @@ export async function getPublishedBlogsForSitemap(): Promise<{ slug: string; upd
 }
 
 export async function getBlogBySlug(slug: string): Promise<Blog | null> {
-  const supabase = await createServerSupabaseClient()
+  // Public data → cookie-free client. Using cookies() here broke generateMetadata,
+  // ISR and cached() stale-while-revalidate (fetcher runs outside the request).
+  const supabase = createStaticSupabaseClient()
   if (!supabase) return null
 
   const now = new Date().toISOString()
@@ -174,7 +197,7 @@ export async function getBlogBySlug(slug: string): Promise<Blog | null> {
     .eq('slug', slug)
     .eq('status', 'published')
     .lte('published_at', now)
-    .single()
+    .maybeSingle()
 
   if (error || !data) return null
 
@@ -184,7 +207,7 @@ export async function getBlogBySlug(slug: string): Promise<Blog | null> {
     try {
       await supabaseAdmin
         .from('blogs')
-        .update({ view_count: (data as SupabaseBlogRow).view_count + 1 } as any)
+        .update({ view_count: ((data as SupabaseBlogRow).view_count ?? 0) + 1 } as any)
         .eq('id', (data as SupabaseBlogRow).id)
     } catch { /* fire-and-forget */ }
   }
@@ -197,7 +220,7 @@ export async function getRelatedBlogs(
   category?: string,
   limit: number = 3
 ): Promise<Blog[]> {
-  const supabase = await createServerSupabaseClient()
+  const supabase = createStaticSupabaseClient()
   if (!supabase) return []
 
   const now = new Date().toISOString()
@@ -214,8 +237,12 @@ export async function getRelatedBlogs(
     query = query.eq('category', category)
   }
 
-  const { data } = await query
-  return (data as SupabaseBlogRow[] || []).map(mapBlogRow)
+  const { data, error } = await query
+  if (error) {
+    console.error('[blogs] getRelatedBlogs error:', error.message)
+    return []
+  }
+  return ((data as SupabaseBlogRow[]) || []).map(mapBlogRow)
 }
 
 // ─── Admin CRUD ──────────────────────────────────────────────────

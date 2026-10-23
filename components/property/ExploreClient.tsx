@@ -25,6 +25,8 @@ import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { addToCompare } from '@/lib/utils';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
+import { rankProjectsByIntent, getDashboardIds, addToDashboard, removeFromDashboard } from '@/lib/dashboard-list';
+import { useDashboardSelection } from '@/hooks/useDashboardSelection';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
   ssr: false,
@@ -84,7 +86,8 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   }, []);
 
   // All localStorage state — loaded in useEffect only
-  const [curatedIds, setCuratedIds] = useState<string[]>([]);
+  // Shared with /dashboard — curated + rejected ids stay in sync across pages and tabs
+  const { curatedIds, rejectedIds } = useDashboardSelection();
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [userIntent, setUserIntent] = useState<any>(null);
@@ -103,6 +106,18 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     });
     return { scoreMap: sm, breakdownMap: bm };
   }, [projects, userIntent]);
+
+  // Exactly the list /dashboard renders: auto-matched Top N + manually added.
+  // This is what decides whether a card shows "+" or "✓".
+  const dashboard = useMemo(() => {
+    const ranked = rankProjectsByIntent(projects, userIntent);
+    return getDashboardIds(projects, ranked, curatedIds, rejectedIds);
+  }, [projects, userIntent, curatedIds, rejectedIds]);
+
+  const isOnDashboard = useCallback(
+    (id: string) => !isGuest && dashboard.idSet.has(id),
+    [isGuest, dashboard]
+  );
 
   const sortRef = useRef<HTMLDivElement>(null);
   const sortButtonRef = useRef<HTMLButtonElement>(null);
@@ -128,12 +143,10 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   // Load localStorage once on client
   useEffect(() => {
     const intent = storage.get<any>(STORAGE_KEYS.USER_INTENT, null);
-    const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
     const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
     const compareItems = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
 
     setUserIntent(intent);
-    setCuratedIds(curated);
     setSavedIds(saved);
     setCompareIds(compareItems.map(p => p.id));
     setHasPreferences(!!intent);
@@ -265,22 +278,14 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
 
   const toggleCurated = (id: string, e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
-    const isAdding = !curatedIds.includes(id);
-    const next = isAdding
-      ? [...curatedIds, id]
-      : curatedIds.filter(i => i !== id);
-    setCuratedIds(next);
-    storage.set(STORAGE_KEYS.CURATED_IDS, next);
-
-    if (isAdding) {
-      const rejected = storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, []);
-      if (rejected.includes(id)) {
-        storage.set(STORAGE_KEYS.REJECTED_IDS, rejected.filter(rid => rid !== id));
-      }
+    if (isOnDashboard(id)) {
+      // Auto-matched projects are also marked "rejected" so they don't bounce back
+      removeFromDashboard(id, dashboard.autoIds.includes(id));
+      toast('Removed from Dashboard');
+    } else {
+      addToDashboard(id);
+      toast('Added to Dashboard ⭐');
     }
-
-    window.dispatchEvent(new Event('curatedUpdated'));
-    toast(isAdding ? 'Added to Dashboard ⭐' : 'Removed from Dashboard');
   };
 
   const toggleSaved = (id: string, e: React.MouseEvent) => {
@@ -669,16 +674,16 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                     }
                     toggleCurated(project.id, e);
                   }}
-                  title={curatedIds.includes(project.id) ? 'Remove from Dashboard' : 'Add to Dashboard'}
+                  title={isOnDashboard(project.id) ? 'Remove from Dashboard' : 'Add to Dashboard'}
                   className={`absolute top-3 right-3 z-30 w-7 h-7 rounded-full
                     flex items-center justify-center
                     transition-all duration-150 shadow-sm
-                    hover:scale-110 ${curatedIds.includes(project.id)
+                    hover:scale-110 ${isOnDashboard(project.id)
                       ? 'bg-[var(--primary)] text-white'
                       : 'bg-black/40 text-white hover:bg-[var(--primary)]'
                     }`}
                 >
-                  {curatedIds.includes(project.id)
+                  {isOnDashboard(project.id)
                     ? <Check className="w-3.5 h-3.5" />
                     : <Plus className="w-3.5 h-3.5" />
                   }
@@ -769,14 +774,14 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                         toggleCurated(project.id, e);
                       }}
                       className={`flex items-center gap-1.5 px-3 py-2 rounded-[var(--radius-xs)]
-                        font-bold text-[10px] transition-all border ${curatedIds.includes(project.id)
+                        font-bold text-[10px] transition-all border ${isOnDashboard(project.id)
                           ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
                           : 'bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--primary)] hover:text-white hover:border-[var(--primary)]'
                         }`}
                     >
                       <LayoutDashboard className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline whitespace-nowrap">
-                        {curatedIds.includes(project.id) ? 'Added ✓' : 'Dashboard'}
+                        {isOnDashboard(project.id) ? 'Added ✓' : 'Dashboard'}
                       </span>
                     </button>
                   </div>

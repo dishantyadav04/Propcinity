@@ -200,6 +200,8 @@ export default function UserIntentForm() {
     };
     storage.set(STORAGE_KEYS.USER_INTENT, intent);
     storage.set(STORAGE_KEYS.ONBOARDING_DONE, true);
+    // New preferences → matches change. Forget old "removed" matches so a 95% match can't stay hidden.
+    storage.set(STORAGE_KEYS.REJECTED_IDS, []);
 
     try {
       if (user) {

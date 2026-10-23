@@ -6,6 +6,10 @@ import { getBlogBySlugCached, getRelatedBlogs, getAllPublishedBlogSlugs } from '
 import { ArrowLeft, Calendar, Clock, User, Tag } from 'lucide-react'
 import ShareButtons from '@/components/blogs/ShareButtons'
 
+// Cookie-free reads → the page can be cached (ISR) instead of rendering per request
+export const revalidate = 300
+export const dynamicParams = true
+
 export async function generateStaticParams() {
   const slugs = await getAllPublishedBlogSlugs()
   return slugs.map(slug => ({ slug }))
@@ -179,7 +183,7 @@ export default async function BlogDetailPage({
             )}
           </div>
 
-          {blog.tags.length > 0 && (
+          {(blog.tags?.length ?? 0) > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-2">
               <Tag className="w-4 h-4 text-[var(--text-muted)] flex-shrink-0 mt-0.5" />
               {blog.tags.map(t => (

@@ -86,6 +86,8 @@ async function dedupedFetch<T>(key: string, fetcher: () => Promise<T>): Promise<
 async function store<T>(key: string, value: T): Promise<void> {
   const redis = getRedis()
   if (!redis) return
+  // Never cache "not found" — otherwise a freshly published post 404s until the TTL expires
+  if (value === null || value === undefined) return
   try {
     await redis.set(key, { value, storedAt: Date.now() } satisfies CacheEntry<T>)
   } catch {

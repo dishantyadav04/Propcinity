@@ -11,7 +11,7 @@ import Link from 'next/link';
 import Skeleton from '@/components/ui/Skeleton';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getMatchPercent, getWeightedMatchDetails, TIER_FAIR } from '@/lib/match-score';
+import { getMatchPercent } from '@/lib/match-score';
 import { bhkMatchLevel } from '@/lib/matched-units';
 import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
@@ -19,6 +19,8 @@ import { useGuestMode } from '@/hooks/useGuestMode';
 import PersonalizedWelcome from '@/components/onboarding/PersonalizedWelcome';
 import { syncIntentToSupabase, fetchIntentFromSupabase } from '@/lib/intent-sync';
 import { createResourceCache } from '@/lib/client-cache';
+import { rankProjectsByIntent, getDashboardIds, removeFromDashboard, restoreRemovedMatches } from '@/lib/dashboard-list';
+import { useDashboardSelection } from '@/hooks/useDashboardSelection';
 
 // Shared with app/compare/page.tsx — same cache name means both pages read
 // and populate the same in-memory store instead of each fetching the full
@@ -55,26 +57,6 @@ function getSmartMatchLabel(project: Project, intent: any): string | null {
   return null;
 }
 
-function smartRankWeightedProjects(projects: Project[], intent: any) {
-  return projects
-    .map(p => {
-      const breakdown = getWeightedMatchDetails(p, intent)
-      return { id: p.id, percent: breakdown.totalScore, breakdown, project: p }
-    })
-    .filter(s => s.percent >= TIER_FAIR)
-    .sort((a, b) => {
-      if (b.percent !== a.percent) return b.percent - a.percent
-      // Tie-breaker 1: sooner possession = higher rank
-      const aPos = new Date(a.project.possessionDate || '2099-12-31').getTime()
-      const bPos = new Date(b.project.possessionDate || '2099-12-31').getTime()
-      if (aPos !== bPos) return aPos - bPos
-      // Tie-breaker 2: lower starting price = higher rank
-      const aPrice = a.project.unitConfigs?.[0]?.price ?? Infinity
-      const bPrice = b.project.unitConfigs?.[0]?.price ?? Infinity
-      return aPrice - bPrice
-    });
-}
-
 export default function DashboardPage() {
   const router = useRouter();
   const { isGuest, isChecking } = useGuestMode();
@@ -84,29 +66,25 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [storageReady, setStorageReady] = useState(false);
 
-  const [curatedIds, setCuratedIds] = useState<string[]>([]);
-  const [rejectedIds, setRejectedIds] = useState<string[]>([]);
+  // curated + rejected come from one shared hook (also used by Explorer)
+  const { curatedIds, rejectedIds, ready: selectionReady } = useDashboardSelection();
   const [userName, setUserName] = useState<string>('');
 
-  const { aiScoreMap, scoreBreakdownMap, rankedIds } = useMemo(() => {
-    if (!userIntent) return { aiScoreMap: new Map<string, number>(), scoreBreakdownMap: new Map<string, WeightedMatchBreakdown>(), rankedIds: [] as string[] };
-    const weighted = smartRankWeightedProjects(projects, userIntent);
+  const { aiScoreMap, scoreBreakdownMap, rankedList } = useMemo(() => {
+    if (!userIntent) return { aiScoreMap: new Map<string, number>(), scoreBreakdownMap: new Map<string, WeightedMatchBreakdown>(), rankedList: [] as ReturnType<typeof rankProjectsByIntent> };
+    const weighted = rankProjectsByIntent(projects, userIntent);
     const scoreMap = new Map<string, number>();
     const breakdownMap = new Map<string, WeightedMatchBreakdown>();
     weighted.forEach(s => { scoreMap.set(s.id, s.percent); breakdownMap.set(s.id, s.breakdown); });
-    return { aiScoreMap: scoreMap, scoreBreakdownMap: breakdownMap, rankedIds: weighted.map(s => s.id) };
+    return { aiScoreMap: scoreMap, scoreBreakdownMap: breakdownMap, rankedList: weighted };
   }, [projects, userIntent]);
 
   useEffect(() => {
     const loadFromStorage = () => {
       const intent = storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null);
-      const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
-      const rejected = storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, []);
       const name = (intent as any)?.name?.split(' ')[0] || '';
 
       setUserIntent(intent);
-      setCuratedIds(curated);
-      setRejectedIds(rejected);
       setUserName(name);
       setStorageReady(true);
 
@@ -147,22 +125,15 @@ export default function DashboardPage() {
     };
     loadSavedFromSupabase();
 
-    const handleCuratedUpdate = () => {
-      const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
-      setCuratedIds(curated);
-    };
-
     const handleFocus = () => loadFromStorage();
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') loadFromStorage();
     };
 
-    window.addEventListener('curatedUpdated', handleCuratedUpdate);
     window.addEventListener('focus', handleFocus);
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
-      window.removeEventListener('curatedUpdated', handleCuratedUpdate);
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
@@ -213,54 +184,30 @@ export default function DashboardPage() {
     syncIntentToSupabase(userIntent as any);
   }, [storageReady, userIntent, projects]);
 
-  const handleRemove = (id: string) => {
-    const nextRejected = [...rejectedIds, id];
-    setRejectedIds(nextRejected);
-    storage.set(STORAGE_KEYS.REJECTED_IDS, nextRejected);
-
-    const nextCurated = curatedIds.filter(c => c !== id);
-    if (nextCurated.length !== curatedIds.length) {
-      setCuratedIds(nextCurated);
-      storage.set(STORAGE_KEYS.CURATED_IDS, nextCurated);
-      window.dispatchEvent(new Event('curatedUpdated'));
-    }
-    toast('Removed');
-  };
+  // Same list Explorer uses to decide which "+" buttons are already ✓
+  const dashboard = useMemo(
+    () => getDashboardIds(projects, rankedList, curatedIds, rejectedIds),
+    [projects, rankedList, curatedIds, rejectedIds]
+  );
 
   const displayResults = useMemo(() => {
-    if (!storageReady) return [];
-    if (curatedIds.length > 0 && projects.length === 0) return [];
+    if (!storageReady || !selectionReady) return [];
+    const byId = new Map(projects.map(p => [p.id, p]));
+    return dashboard.allIds
+      .map(id => byId.get(id))
+      .filter((p): p is Project => !!p);
+  }, [projects, dashboard, storageReady, selectionReady]);
 
-    const rejectedSet = new Set(rejectedIds);
-    const available = projects.filter(p => !rejectedSet.has(p.id));
-
-    if (curatedIds.length > 0) {
-      const curatedProjects = curatedIds
-        .map(id => available.find(p => p.id === id))
-        .filter((p): p is Project => p !== undefined);
-      return curatedProjects;
-    }
-
-    const TOP_N = 10;
-
-    if (rankedIds.length > 0) {
-      const ranked = rankedIds
-        .map(id => available.find(p => p.id === id))
-        .filter((p): p is Project => !!p)
-        .filter(p => (aiScoreMap.get(p.id) ?? 0) >= TIER_FAIR);
-
-      return ranked.slice(0, TOP_N);
-    }
-
-    return [...available]
-      .sort((a, b) => (b.constructionPercent || 0) - (a.constructionPercent || 0))
-      .slice(0, TOP_N);
-  }, [projects, rankedIds, curatedIds, rejectedIds, storageReady, aiScoreMap]);
+  const handleRemove = (id: string) => {
+    removeFromDashboard(id, dashboard.autoIds.includes(id));
+    toast('Removed');
+  };
 
   const showSkeleton =
     isChecking ||
     isLoading ||
     !storageReady ||
+    !selectionReady ||
     (curatedIds.length > 0 && projects.length === 0);
 
   // Skip the card entrance animation on the very first successful render so
@@ -302,15 +249,18 @@ export default function DashboardPage() {
                 {userName ? `${userName}'s Top Picks` : 'Your Top Picks'}
               </h1>
               <p className="text-sm text-[var(--text-secondary)] flex items-center gap-1.5">
-                {curatedIds.length > 0
-                  ? `${displayResults.length} propert${displayResults.length === 1 ? 'y' : 'ies'} you added`
-                  : (
-                    <>
-                      Smart-matched based on your preferences
-                    </>
-                  )
-                }
+                {dashboard.extraIds.length > 0
+                  ? `${dashboard.autoIds.length} matched to your preferences · ${dashboard.extraIds.length} added by you`
+                  : 'Smart-matched based on your preferences'}
               </p>
+              {rejectedIds.length > 0 && (
+                <button
+                  onClick={() => { restoreRemovedMatches(); toast('Removed matches restored'); }}
+                  className="text-xs font-bold text-[var(--primary)] underline"
+                >
+                  Restore {rejectedIds.length} removed {rejectedIds.length === 1 ? 'match' : 'matches'}
+                </button>
+              )}
             </div>
         </SectionContainer>
       </div>
