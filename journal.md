@@ -3,7 +3,7 @@
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
 **Last Updated:** 24 October 2026
-**Total Commits:** 296
+**Total Commits:** 298
 **Duration:** ~5 months of active development
 
 ---
@@ -477,6 +477,49 @@ Next.js renders the new page *before* it updates the address bar, so clicking a 
 
 ---
 
+### Phase 22: Unit Plan Lightbox Flicker on Open/Close (24 October 2026)
+
+**What I was trying to do:** Stop the enlarged unit-plan image from flickering when it opens or closes.
+
+**Problem — animated fullscreen layer + no scroll lock:**
+The unit-plan viewer in `ProjectDetailClient` mounted through `AnimatePresence` and animated `opacity` + `scale`, with `backdrop-blur-sm` on the fullscreen overlay. The background page was never scroll-locked. Animating a fixed fullscreen layer while the page state changes is the exact pattern `GallerySlider` already avoids — its code notes that instant mounting is much more stable on mobile.
+
+**Fix:**
+- Removed the `AnimatePresence`/`motion` fade-and-scale; the lightbox now mounts and unmounts instantly.
+- Removed `backdrop-blur-sm` (expensive to re-rasterize every animation frame) in favour of a solid `bg-black/90` backdrop.
+- Promoted the overlay to its own compositor layer: `translateZ(0)`, `backface-visibility: hidden`, `will-change: transform`, plus `overscroll-behavior: contain` and `touch-action: none`.
+- Body scroll lock is deferred with `requestAnimationFrame` so it never lands in the same frame as the overlay mount, and is restored on close/unmount.
+- Escape closes the viewer; added `role="dialog"` / `aria-modal` / labels and `loading="eager"` on the image.
+- Applied the same instant, composited pattern to the `UnitConfigCard` floor-plan lightbox.
+
+**Files changed:**
+- `components/property/ProjectDetailClient.tsx` — unit-plan lightbox rewritten
+- `components/property/UnitConfigCard.tsx` — same lightbox pattern
+
+**Verification:** `npx tsc --noEmit` clean; `npx vitest run` **44/44 passing**; `npm run build` succeeds.
+
+---
+
+### Phase 23: Removed Sentry Edge Instrumentation Warnings (24 October 2026)
+
+**What I was trying to do:** Eliminate the two build warnings claiming Node APIs (`process.stdout` / `process.stderr`) were used in the Edge Runtime, which Sentry's instrumentation loader also surfaced as transform errors.
+
+**Problem — Node-only code in a dual-runtime file:**
+`instrumentation.ts` ran the EPIPE guards at module scope and imported `setMaxListeners` from `node:events` at the top level. Next compiles `instrumentation.ts` for both Node and Edge, so the Edge copy referenced Node-only APIs and produced one warning per stream. The Sentry `valueInjectionLoader` then printed the same lines while injecting edge instrumentation.
+
+**Fix:**
+- Added `lib/node-process-guards.ts` containing the EPIPE handlers for stdout/stderr and the `setMaxListeners(20)` call — the `node:events` import now lives only in this module.
+- `instrumentation.ts` now contains only `register()`; it dynamically imports the guard module inside the existing `NEXT_RUNTIME === 'nodejs'` branch, so the Edge bundle never includes the Node-only code.
+- Node behaviour is unchanged: EPIPE protection and the raised listener cap still run in the server and dev processes, and the Sentry server/edge config imports are untouched.
+
+**Files changed:**
+- **new** `lib/node-process-guards.ts`
+- `instrumentation.ts` — Node-only guards moved behind the runtime check
+
+**Verification:** `npx tsc --noEmit` clean; `npx vitest run` **44/44 passing**; `npm run build` succeeds **with both Sentry Edge warnings gone** (only the pre-existing Serwist + Turbopack notice remains).
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -543,7 +586,7 @@ Next.js renders the new page *before* it updates the address bar, so clicking a 
 
 ## Commit Statistics
 
-- **Total commits:** 296
+- **Total commits:** 298
 - **First commit:** 20 April 2026
 - **Last commit:** 24 October 2026
 - **Active development:** ~5 months
