@@ -4,8 +4,7 @@ import { UnitConfig } from "@/types/project";
 import { Project } from "@/types/project";
 import { formatINR } from "@/lib/finance-calculations";
 import { Maximize, Compass, ZoomIn, X } from "lucide-react";
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 
 interface UnitConfigCardProps {
@@ -16,51 +15,81 @@ interface UnitConfigCardProps {
 export default function UnitConfigCard({ unit, project }: UnitConfigCardProps) {
   const [floorPlanOpen, setFloorPlanOpen] = useState(false);
 
+  // Defer the body scroll lock so it doesn't land in the same frame as the
+  // fixed overlay mount — the cause of the open/close flicker on mobile.
+  useEffect(() => {
+    if (!floorPlanOpen) return;
+
+    const originalOverflow = document.body.style.overflow;
+    const frame = window.requestAnimationFrame(() => {
+      document.body.style.overflow = 'hidden';
+    });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFloorPlanOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [floorPlanOpen]);
+
   return (
     <>
-      {/* Floor plan lightbox */}
-      <AnimatePresence>
-        {floorPlanOpen && unit.floorPlan && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm
-              flex items-center justify-center p-4"
-            onClick={() => setFloorPlanOpen(false)}
+      {/* Floor plan lightbox — instant mount on a composited layer (no fade or
+          scale) so opening/closing doesn't flicker. */}
+      {floorPlanOpen && unit.floorPlan && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${unit.type} floor plan`}
+          className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4"
+          style={{
+            transform: 'translateZ(0)',
+            WebkitTransform: 'translateZ(0)',
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+            willChange: 'transform',
+            overscrollBehavior: 'contain',
+            touchAction: 'none',
+          }}
+          onClick={() => setFloorPlanOpen(false)}
+        >
+          <div
+            className="relative max-w-2xl w-full bg-white rounded-[var(--radius-lg)] overflow-hidden"
+            onClick={e => e.stopPropagation()}
           >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              className="relative max-w-2xl w-full bg-white rounded-[var(--radius-lg)] overflow-hidden"
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
-                <div>
-                  <p className="font-black text-[var(--text-primary)]">{unit.type} Floor Plan</p>
-                  <p className="text-xs text-[var(--text-muted)]">{unit.area} sq.ft · {unit.facing?.join(', ')}</p>
-                </div>
-                <button onClick={() => setFloorPlanOpen(false)}
-                  className="p-2 hover:bg-[var(--surface-raised)] rounded-full transition-colors">
-                  <X className="w-5 h-5 text-[var(--text-secondary)]" />
-                </button>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
+              <div>
+                <p className="font-black text-[var(--text-primary)]">{unit.type} Floor Plan</p>
+                <p className="text-xs text-[var(--text-muted)]">{unit.area} sq.ft · {unit.facing?.join(', ')}</p>
               </div>
-              <div className="p-5 bg-[var(--surface-raised)]">
-                <div className="relative w-full h-[min(70vh,500px)]">
-                  <Image
+              <button
+                onClick={() => setFloorPlanOpen(false)}
+                className="p-2 hover:bg-[var(--surface-raised)] rounded-full transition-colors"
+                aria-label="Close floor plan"
+              >
+                <X className="w-5 h-5 text-[var(--text-secondary)]" />
+              </button>
+            </div>
+            <div className="p-5 bg-[var(--surface-raised)]">
+              <div className="relative w-full h-[min(70vh,500px)]">
+                <Image
                   src={unit.floorPlan}
                   alt={`${unit.type} floor plan`}
-                    fill
-                    sizes="(max-width: 768px) 90vw, 672px"
-                    className="object-contain rounded-[var(--radius-xs)]"
-                  />
-                </div>
+                  fill
+                  sizes="(max-width: 768px) 90vw, 672px"
+                  loading="eager"
+                  className="object-contain rounded-[var(--radius-xs)]"
+                />
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-lg)]
         overflow-hidden flex flex-col shadow-[var(--shadow-sm)]">

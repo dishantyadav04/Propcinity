@@ -126,6 +126,29 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
     window.scrollTo(0, 0);
   }, [project.id]);
 
+  // Lock background scroll while a unit plan is enlarged. Deferring the body
+  // change with rAF keeps it out of the same frame as the fixed overlay mount,
+  // which is what causes the flash/flicker on mobile browsers.
+  useEffect(() => {
+    if (!expandedFloorPlan) return;
+
+    const originalOverflow = document.body.style.overflow;
+    const frame = window.requestAnimationFrame(() => {
+      document.body.style.overflow = 'hidden';
+    });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExpandedFloorPlan(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [expandedFloorPlan]);
+
   // One-time hint teaching mobile users what the dashboard icon does
   useEffect(() => {
     if (typeof window === 'undefined' || isGuest) return;
@@ -1280,41 +1303,55 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
         </AnimatePresence>
       </div>
 
-      {/* Unit plan lightbox */}
-      <AnimatePresence>
-        {expandedFloorPlan && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setExpandedFloorPlan(null)}
+      {/* Unit plan lightbox — mounted instantly (no fade/scale) and composited
+          on its own layer. Animating a fixed fullscreen layer while the body
+          scroll lock changes is what caused the flicker on mobile. */}
+      {expandedFloorPlan && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${expandedFloorPlan.label} unit plan`}
+          className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4"
+          style={{
+            transform: 'translateZ(0)',
+            WebkitTransform: 'translateZ(0)',
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+            willChange: 'transform',
+            overscrollBehavior: 'contain',
+            touchAction: 'none',
+          }}
+          onClick={() => setExpandedFloorPlan(null)}
+        >
+          <div
+            className="relative max-w-2xl w-full bg-white rounded-[var(--radius-lg)] overflow-hidden"
+            onClick={e => e.stopPropagation()}
           >
-            <motion.div
-              initial={{ scale: 0.92 }} animate={{ scale: 1 }} exit={{ scale: 0.92 }}
-              className="relative max-w-2xl w-full bg-white rounded-[var(--radius-lg)] overflow-hidden"
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)]">
-                <p className="font-black text-[var(--text-primary)] text-sm">{expandedFloorPlan.label}</p>
-                <button onClick={() => setExpandedFloorPlan(null)}
-                  className="p-2 hover:bg-[var(--surface-raised)] rounded-full">
-                  <X className="w-4 h-4 text-[var(--text-secondary)]" />
-                </button>
+            <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)]">
+              <p className="font-black text-[var(--text-primary)] text-sm">{expandedFloorPlan.label}</p>
+              <button
+                onClick={() => setExpandedFloorPlan(null)}
+                className="p-2 hover:bg-[var(--surface-raised)] rounded-full"
+                aria-label="Close unit plan"
+              >
+                <X className="w-4 h-4 text-[var(--text-secondary)]" />
+              </button>
+            </div>
+            <div className="p-4 bg-[var(--surface-raised)]">
+              <div className="relative w-full h-[70vh]">
+                <Image
+                  src={expandedFloorPlan.src}
+                  alt={`${expandedFloorPlan.label} unit plan`}
+                  fill
+                  sizes="(max-width: 768px) 92vw, 896px"
+                  loading="eager"
+                  className="object-contain rounded-[var(--radius-xs)]"
+                />
               </div>
-              <div className="p-4 bg-[var(--surface-raised)]">
-                <div className="relative w-full h-[70vh]">
-                  <Image
-                    src={expandedFloorPlan.src}
-                    alt={expandedFloorPlan.label}
-                    fill
-                    sizes="(max-width: 768px) 92vw, 896px"
-                    className="object-contain rounded-[var(--radius-xs)]"
-                  />
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Modals ───────────────────────────────────── */}
       <LeadQualificationSheet
