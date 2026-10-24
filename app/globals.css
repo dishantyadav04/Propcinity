@@ -219,3 +219,19 @@ body { overflow-x: hidden; }
     scroll-behavior: auto !important;
   }
 }
+
+/* Squircle corners — every rounded surface uses a superellipse instead of
+   circular arcs, matching the smooth "app icon" silhouette. Elements with a
+   full radius (pills, avatars, icon buttons) stay perfectly round. Browsers
+   without `corner-shape` gracefully fall back to the existing border-radius. */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    corner-shape: squircle;
+  }
+
+  [class*="rounded-full"] {
+    corner-shape: round;
+  }
+}

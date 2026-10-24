@@ -3,7 +3,7 @@
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
 **Last Updated:** 24 October 2026
-**Total Commits:** 295
+**Total Commits:** 296
 **Duration:** ~5 months of active development
 
 ---
@@ -458,6 +458,25 @@ Next.js renders the new page *before* it updates the address bar, so clicking a 
 
 ---
 
+### Phase 21: Squircle Corner Geometry Across the UI (24 October 2026)
+
+**What I was trying to do:** Replace the circular-arc rounded rectangles used throughout the interface with squircle (superellipse) corners, matching the brand's smooth app-icon silhouette.
+
+**Context:** The design system expresses corner size through `--radius-xs/sm/lg/xl` tokens plus Tailwind's `rounded-*` utilities. Those produce standard circular arcs, which read as generic "rounded boxes" rather than the continuous squircle curve of the mark.
+
+**Fix:**
+- Added one base-layer rule in `app/globals.css` applying `corner-shape: squircle` to `*, *::before, *::after`. It only affects elements that already have a `border-radius`, so no layout or sizing attributes changed.
+- Excluded `[class*="rounded-full"]` with `corner-shape: round`, keeping pills, avatars, status dots, and circular icon buttons perfectly round instead of turning them into stretched squircles. The substring selector also covers responsive variants such as `md:rounded-full`.
+- No component edits: every existing card, input, modal, image, and admin panel inherits the new corner geometry from the token/utility it already uses.
+- Progressive enhancement: browsers without `corner-shape` support fall back to the existing `border-radius` silently.
+
+**Files changed:**
+- `app/globals.css` — global squircle rule + full-radius exclusion
+
+**Verification:** `npx tsc --noEmit` clean; `npm run build` succeeds (only the pre-existing Sentry/`instrumentation.ts` Edge warnings). Verified against the production build with the browser: project cards, search input, and filter controls compute `corner-shape: superellipse(2)` (squircle), while every `rounded-full` element computes `superellipse(1)` (round). `npm run dev` currently fails with a pre-existing Next 16/Turbopack `next/font/google` resolution error unrelated to this change, so verification used `npm start`. Browser support: current Chrome/Edge and Safari 26+; older browsers keep round corners.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -524,7 +543,7 @@ Next.js renders the new page *before* it updates the address bar, so clicking a 
 
 ## Commit Statistics
 
-- **Total commits:** 295
+- **Total commits:** 296
 - **First commit:** 20 April 2026
 - **Last commit:** 24 October 2026
 - **Active development:** ~5 months
