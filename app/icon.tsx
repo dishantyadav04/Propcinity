@@ -3,7 +3,26 @@ import { ImageResponse } from 'next/og'
 export const size = { width: 32, height: 32 }
 export const contentType = 'image/png'
 
-export default function Icon() {
+// Satori (behind ImageResponse) can't read next/font's CSS variables — it needs
+// raw font bytes. Fetch Syne Extra Bold (the site's display family, weight 800)
+// from Google Fonts, mirroring app/opengraph-image.tsx.
+async function loadGoogleFont(family: string, weight: number, text: string) {
+  const url = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(
+    family
+  )}:wght@${weight}&text=${encodeURIComponent(text)}`
+  const css = await (await fetch(url)).text()
+  const match = css.match(/src: url\(([^)]+)\) format\('(?:opentype|truetype)'\)/)
+
+  if (match?.[1]) {
+    const res = await fetch(match[1])
+    if (res.ok) return res.arrayBuffer()
+  }
+  throw new Error(`Failed to load font: ${family}`)
+}
+
+export default async function Icon() {
+  const syneExtraBold = await loadGoogleFont('Syne', 800, 'PC')
+
   return new ImageResponse(
     (
       <div
@@ -11,21 +30,32 @@ export default function Icon() {
           width: 32,
           height: 32,
           background: '#FFFFFF',
-          borderRadius: 8,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontWeight: 900,
-          fontSize: 16,
-          fontFamily: 'sans-serif',
-          letterSpacing: '-1px',
-          border: '1.5px solid #E5E5E5',
+          overflow: 'hidden',
         }}
       >
-        <span style={{ color: '#FF4500' }}>P</span>
-        <span style={{ color: '#0D0D0D' }}>C</span>
+        {/* Full-bleed mark: wide Syne ExtraBold "PC", no border or rounding */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            fontFamily: 'Syne',
+            fontWeight: 800,
+            fontSize: 13.5,
+            lineHeight: 1,
+            letterSpacing: '-1.2px',
+          }}
+        >
+          <span style={{ color: '#FF4500' }}>P</span>
+          <span style={{ color: '#141414' }}>C</span>
+        </div>
       </div>
     ),
-    { ...size }
+    {
+      ...size,
+      fonts: [{ name: 'Syne', data: syneExtraBold, weight: 800, style: 'normal' }],
+    }
   )
 }

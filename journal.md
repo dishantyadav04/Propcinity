@@ -2,8 +2,8 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 23 October 2026
-**Total Commits:** 274
+**Last Updated:** 24 October 2026
+**Total Commits:** 294
 **Duration:** ~5 months of active development
 
 ---
@@ -401,6 +401,37 @@ The dashboard had two exclusive modes: `curatedIds` empty → auto-matched Top 1
 
 ---
 
+### Phase 19: Blog Cover Cropping & Reference-Matched Favicon (24 October 2026)
+
+**What I was trying to do:** Two independent polish fixes — stop blog cover images from being cropped (many carry baked-in text), and replace the favicon/touch icon with the client's supplied mark after the first bordered version missed the design.
+
+**Problem 1 — covers were cropped:**
+The detail hero forced every cover into a fixed `h-64 sm:h-80 lg:h-96` box with `object-cover`, so 1200×630 covers lost their edges; related-post thumbnails forced `h-32`; and the admin preview used a fixed `h-40` with `object-cover`, hiding from editors the crop readers would see.
+
+**Fix:**
+- Detail hero renders the cover at its natural aspect ratio inside a bordered, rounded card (`max-w-5xl`, `max-h-[70vh]`, `object-contain`) instead of a fixed-height full-bleed crop; removed the dark gradient overlay.
+- Related-post thumbnails use `aspect-[1200/630]` + `object-cover object-center`, so they are consistently framed without arbitrary height.
+- Admin `ImageUploadField` preview is `object-contain` with `max-h-64`, so editors see the whole image before saving.
+- Field label → "Cover Image (1200×630 recommended)".
+
+**Problem 2 — favicon didn't match the reference:**
+The first pass rendered a rounded, bordered tile with a small centered "PC". The supplied mark is a full-bleed white square with no border/rounding and a much wider, larger "PC" (P orange, C near-black).
+
+**Fix:**
+- `app/icon.tsx` (32×32) and `app/apple-icon.tsx` (180×180) rebuilt: `#FFFFFF` full-bleed background, no border/radius, Syne ExtraBold 800 loaded as raw Google Fonts bytes (Satori cannot read `next/font` CSS — same loader pattern as `app/opengraph-image.tsx`).
+- `P` = `#FF4500`, `C` = `#141414`; `fontSize 13.5` / `75` and `letterSpacing -1.2px` / `-4px`, so the mark spans ~97% of the width with a ~3% P↔C gap and ~28% cap height — matching the reference proportions.
+- Deliberately avoided `transform: scaleX()`: Satori's transform origin shifted the mark right and collapsed the gap. Font size + tracking produced a centered, symmetric result.
+- PWA manifest PNGs (`public/icon-*.png`, produced by `scripts/generate-pwa-icons.js`) were left unchanged — separate assets, not part of this request.
+
+**Files changed:**
+- `app/blogs/[slug]/page.tsx` — natural-ratio hero cover, 1200×630 related thumbnails
+- `components/admin/BlogForm.tsx` — contain preview, `max-h-64`, label
+- `app/icon.tsx`, `app/apple-icon.tsx` — reference-matched mark
+
+**Verification:** `npx tsc --noEmit` clean; `npx vitest run` **44/44 passing**; `npm run build` succeeds with `/icon` and `/apple-icon` static (only the two pre-existing Sentry/`instrumentation.ts` Edge warnings). Both icons were rendered to PNG in a temporary vitest harness and their pixel bounding boxes measured with `sharp`: 32px → 96.9% width / 28.1% cap / 3.1% gap; 180px → 96.7% / 27.8% / 3.3%. The harness was removed after verification.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -467,13 +498,13 @@ The dashboard had two exclusive modes: `curatedIds` empty → auto-matched Top 1
 
 ## Commit Statistics
 
-- **Total commits:** 274
+- **Total commits:** 294
 - **First commit:** 20 April 2026
-- **Last commit:** 20 September 2026
+- **Last commit:** 24 October 2026
 - **Active development:** ~5 months
 - **Most active period:** Late August - Early September 2026 (daily commits)
 - **Longest gap:** 15 May - 26 May 2026 (11 days)
 
 ---
 
-*Last updated: 23 October 2026.*
+*Last updated: 24 October 2026.*

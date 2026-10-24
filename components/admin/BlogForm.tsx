@@ -41,8 +41,8 @@ function ImageUploadField({ value, onChange, label, placeholder = 'https://...',
       <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">{label}</label>
 
       {value ? (
-        <div className="relative w-full h-40 rounded-[var(--radius-xs)] overflow-hidden border border-[var(--border)]">
-          <img src={value} alt="preview" className="w-full h-full object-cover" />
+        <div className="relative w-full rounded-[var(--radius-xs)] overflow-hidden border border-[var(--border)] bg-[var(--surface-raised)]">
+          <img src={value} alt="preview" className="block w-full h-auto max-h-64 object-contain mx-auto" />
           <button onClick={() => onChange('')} className="absolute top-2 right-2 bg-black/60 text-white rounded-full w-6 h-6 text-xs font-bold flex items-center justify-center">✕</button>
         </div>
       ) : (
@@ -377,7 +377,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
           <ImageUploadField
             value={coverImage}
             onChange={setCoverImage}
-            label="Cover Image"
+            label="Cover Image (1200×630 recommended)"
             onUpload={handleImageUpload}
           />
         </div>

@@ -128,13 +128,15 @@ export default async function BlogDetailPage({
 
       {/* Cover image */}
       {blog.coverImage && (
-        <div className="relative w-full h-64 sm:h-80 lg:h-96 bg-[var(--surface-raised)]">
-          <img
-            src={blog.coverImage}
-            alt={blog.coverImageAlt || blog.title}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+          <div className="w-full rounded-[var(--radius)] overflow-hidden bg-[var(--surface-raised)] border border-[var(--border)] shadow-[var(--shadow-sm)]">
+            {/* Natural aspect ratio, never cropped — text baked into cover images stays visible */}
+            <img
+              src={blog.coverImage}
+              alt={blog.coverImageAlt || blog.title}
+              className="block w-full h-auto max-h-[70vh] object-contain mx-auto"
+            />
+          </div>
         </div>
       )}
 
@@ -264,8 +266,8 @@ export default async function BlogDetailPage({
                   className="group bg-white border border-[var(--border)] rounded-[var(--radius)] overflow-hidden shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow)] transition-all block"
                 >
                   {r.coverImage && (
-                    <div className="relative w-full h-32 bg-[var(--surface-raised)]">
-                      <img src={r.coverImage} alt={r.coverImageAlt || r.title} className="w-full h-full object-cover" />
+                    <div className="relative w-full aspect-[1200/630] bg-[var(--surface-raised)] overflow-hidden">
+                      <img src={r.coverImage} alt={r.coverImageAlt || r.title} className="w-full h-full object-cover object-center" />
                     </div>
                   )}
                   <div className="p-4">
