@@ -250,7 +250,7 @@ export default async function BlogDetailPage({
         {/* Share */}
         <div className="flex items-center gap-3 py-8 border-b border-[var(--border)]">
           <span className="text-sm font-bold text-[var(--text-muted)]">Share:</span>
-          <ShareButtons title={blog.title} />
+          <ShareButtons title={blog.title} slug={blog.slug} />
         </div>
 
         {/* Related posts */}

@@ -3,7 +3,7 @@
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
 **Last Updated:** 24 October 2026
-**Total Commits:** 294
+**Total Commits:** 295
 **Duration:** ~5 months of active development
 
 ---
@@ -432,6 +432,32 @@ The first pass rendered a rounded, bordered tile with a small centered "PC". The
 
 ---
 
+### Phase 20: Blog Share/Copy Link Pointed at `/blogs`, Not the Post (24 October 2026)
+
+**What I was trying to do:** Fix the Share and Copy Link buttons on blog detail pages, which were producing `https://www.propcinity.in/blogs` instead of the individual post URL when the reader arrived via client-side navigation.
+
+**Problem — URL captured during render:**
+`components/blogs/ShareButtons.tsx` read the address during render:
+```ts
+const url = typeof window !== 'undefined' ? window.location.href : ''
+```
+Next.js renders the new page *before* it updates the address bar, so clicking a post from `/blogs` captured the old `/blogs` URL and both buttons reused that stale value. A hard refresh looked correct — which is why the bug appeared random.
+
+**Fix:**
+- Build the link at **click time** from the slug: `` `${window.location.origin}/blogs/${slug}` ``. This no longer depends on render timing and preserves the host the reader is actually on (www or non-www).
+- `ShareButtons` now takes `{ title, slug }`.
+- **Share:** uses `navigator.share` when available; an `AbortError` (user closed the sheet) is ignored silently; any other failure falls back to copying. Desktop browsers without Web Share copy instead.
+- **Copy:** Clipboard API first, then a hidden-textarea `execCommand('copy')` fallback for contexts without it. Success shows a `sonner` toast and a ✓ "Copied" state for ~2 seconds; failure shows an actionable error toast.
+- `app/blogs/[slug]/page.tsx` passes `slug={blog.slug}`. A repo-wide search confirmed this is the only `<ShareButtons` usage.
+
+**Files changed:**
+- `components/blogs/ShareButtons.tsx` — click-time URL, share/clipboard fallbacks, toasts, copied state
+- `app/blogs/[slug]/page.tsx` — passes `blog.slug`
+
+**Verification:** `npx tsc --noEmit` clean; `npx vitest run` **44/44 passing**. Confirmed `<Toaster />` from `sonner` already exists in `app/layout.tsx`. Browser checks left for manual QA: `/blogs` → post (client-side) → Copy Link must paste `/blogs/<slug>`; Share on mobile must show the post URL and closing the sheet must not error; desktop Share must copy and toast.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -498,7 +524,7 @@ The first pass rendered a rounded, bordered tile with a small centered "PC". The
 
 ## Commit Statistics
 
-- **Total commits:** 294
+- **Total commits:** 295
 - **First commit:** 20 April 2026
 - **Last commit:** 24 October 2026
 - **Active development:** ~5 months
