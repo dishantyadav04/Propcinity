@@ -94,13 +94,12 @@ export default function AboutPage() {
           <h2 className="text-base font-bold text-[var(--text-primary)]">Who we are</h2>
           <div className="text-sm text-[var(--text-muted)] leading-relaxed space-y-3">
             <p>
-              Propcinity was built by [Founder Name], a [background] based in Pune who 
-              [one sentence on motivation/why they built this].
+              Propcinity was built by Dishant Yadav, a computer engineer based in Pune, India, who wanted to make real estate decisions smarter, simpler, and more transparent through technology and AI.
             </p>
             <p>
-              <a href="https://linkedin.com/in/yourprofile" 
-                 className="text-[var(--primary)] hover:underline" 
-                 target="_blank" rel="noopener noreferrer">
+              <a href="https://www.linkedin.com/in/dishantyadav04/"
+                className="text-[var(--primary)] hover:underline"
+                target="_blank" rel="noopener noreferrer">
                 Connect on LinkedIn →
               </a>
             </p>
@@ -108,7 +107,7 @@ export default function AboutPage() {
         </section>
 
         <div className="border-t border-[var(--border)] pt-6 text-sm text-[var(--text-muted)] space-y-1">
-          <p>Questions? Email <a href="mailto:hello@propcinity.in" className="text-[var(--primary)] hover:underline">hello@propcinity.in</a></p>
+          <p>Questions? Email <a href="mailto:contact@propcinity.in" className="text-[var(--primary)] hover:underline">contact@propcinity.in</a></p>
           <p>
             <Link href="/faq" className="text-[var(--primary)] hover:underline">FAQ</Link>
             {' · '}
