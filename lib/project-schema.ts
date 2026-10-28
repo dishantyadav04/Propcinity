@@ -16,7 +16,7 @@ export const unitConfigSchema = z.object({
 })
 
 export const projectSchema = z.object({
-  slug: z.string().min(1),
+  slug: z.string().min(1).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase letters, numbers and single hyphens only (no &, spaces or symbols)'),
   name: z.string().min(1),
   builder_name: z.string().optional(),
   builder_id: z.string().uuid().optional().nullable(),

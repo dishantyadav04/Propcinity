@@ -2,8 +2,8 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 24 October 2026
-**Total Commits:** 298
+**Last Updated:** 28 October 2026
+**Total Commits:** 300
 **Duration:** ~5 months of active development
 
 ---
@@ -520,6 +520,40 @@ The unit-plan viewer in `ProjectDetailClient` mounted through `AnimatePresence` 
 
 ---
 
+### Phase 24: Header Search Overflow & Broken Sitemap XML (28 October 2026)
+
+**What I was trying to do:** Make the header search usable at phone and tablet widths without pushing the profile circle off-screen, and make `/sitemap.xml` valid again after a project slug containing `&` broke the XML.
+
+**Problem — fixed-width search and a 14px input:**
+The search field was `w-48` (192px) and `text-sm` (14px). On a ~390px phone that left no room for the logo, ✕ and the 36px avatar, so the avatar overflowed the right edge. iOS Safari also auto-zooms any focused input below 16px, which shifted the header sideways. At 768–1023px the logo, four nav links, 256px search field, ✕ and avatar added up to more than the header width, producing the same clipping.
+
+**Fix — full-width mobile search, unchanged at `sm` and up:**
+- Header gap is now `gap-3 sm:gap-4`.
+- While search is open, the logo and the profile/sign-up action are hidden below `sm`, and the search form takes the remaining width (`flex-1`, `min-w-0`).
+- The input is full-width on mobile with `text-base` (16px, no iOS zoom), `enterKeyHint="search"`, `autoComplete="off"`, an accessible label, and Escape-to-close. It returns to `sm:w-64` and `sm:text-sm` on larger screens.
+- The ✕ button is `flex-shrink-0` with `aria-label`; the search trigger also has an `aria-label`.
+- The desktop nav hides below `lg` while search is open (`hidden lg:flex`), so 768–1023px windows no longer overflow; it returns as soon as search closes.
+
+**Problem — `xmlParseEntityRef: no name`:**
+Next.js writes each `<loc>` as a plain template string without XML escaping. `ProjectForm` generated slugs with only `toLowerCase().replace(/\s+/g, '-')`, so "Hiranandani & Krisala Phase 3" became `hiranandani-&-krisala-phase-3`; `projectSchema` accepted it. Fetching the live sitemap reproduced the failure at line 154, column 50.
+
+**Fix — encode at output, validate at the boundary, generate clean slugs:**
+- `app/sitemap.ts`: added `seg()` (`encodeURIComponent` plus `%27` for apostrophes) and applied it to project and blog slugs. Normal slugs are unchanged; `&` becomes `%26`, so one bad slug can never invalidate the whole file again.
+- `lib/project-schema.ts`: project slugs now must match `/^[a-z0-9]+(?:-[a-z0-9]+)*$/`, rejecting `&`, spaces, uppercase, and leading/trailing/double hyphens.
+- `components/admin/ProjectForm.tsx`: name changes now generate slugs with the shared `slugify()` helper (underscores to hyphens, leading/trailing hyphens removed).
+- Data: queried all 21 projects and 1 blog; one published row had `hiranandani-&-krisala-phase-3`. Updated it to `hiranandani-krisala-phase-3` (no duplicate; no hard-coded old links in the repo) and purged 36 `projects:*` Redis keys.
+- Local build note: Next's persistent fetch cache was replaying a 22 Aug response (8 obsolete slugs, one-year revalidate). Cleared `.next` before the verification build so the generated sitemap reflected current data.
+
+**Files changed:**
+- `components/layout/TopHeader.tsx` — responsive search, hidden logo/actions, tablet nav rule
+- `app/sitemap.ts` — slug percent-encoding
+- `lib/project-schema.ts` — slug format validation
+- `components/admin/ProjectForm.tsx` — slugify on project name change
+
+**Verification:** `npx tsc --noEmit` clean; `npx vitest run` **44/44 passing**; `npm run build` succeeds. Generated sitemap: **29 URLs** (10 static + 18 projects + 1 blog), valid XML, **0 bare ampersands**, corrected slug present. Production still serves the old invalid file until this deploy.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -586,13 +620,13 @@ The unit-plan viewer in `ProjectDetailClient` mounted through `AnimatePresence` 
 
 ## Commit Statistics
 
-- **Total commits:** 298
+- **Total commits:** 300
 - **First commit:** 20 April 2026
-- **Last commit:** 24 October 2026
+- **Last commit:** 28 October 2026
 - **Active development:** ~5 months
 - **Most active period:** Late August - Early September 2026 (daily commits)
 - **Longest gap:** 15 May - 26 May 2026 (11 days)
 
 ---
 
-*Last updated: 24 October 2026.*
+*Last updated: 28 October 2026.*

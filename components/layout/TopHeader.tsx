@@ -44,10 +44,10 @@ export default function TopHeader() {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-[var(--surface)]/95 backdrop-blur-xl border-b border-[var(--border)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-4">
 
         {/* Logo */}
-        <Link href={isGuest ? '/auth/signup' : '/dashboard'} className="flex items-center flex-shrink-0">
+        <Link href={isGuest ? '/auth/signup' : '/dashboard'} className={`items-center flex-shrink-0 ${searchOpen ? 'hidden sm:flex' : 'flex'}`}>
           <span className="text-xl font-black text-[var(--text-primary)] tracking-tight"
             style={{ fontFamily: 'var(--font-display)' }}>
             Prop<span className="text-[var(--primary)]">cinity</span>
@@ -55,7 +55,7 @@ export default function TopHeader() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className={`${searchOpen ? 'hidden lg:flex' : 'hidden md:flex'} items-center gap-1`}>
           {navItems.map(item => (
             <Link key={item.href} href={item.href}
               className={`px-4 py-2 rounded-[var(--radius-xs)] text-sm font-semibold transition-colors ${
@@ -69,23 +69,28 @@ export default function TopHeader() {
         </nav>
 
         {/* Search + Actions */}
-        <div className="flex items-center gap-2">
+        <div className={`flex items-center gap-2 min-w-0 ${searchOpen ? 'flex-1 sm:flex-none' : ''}`}>
           {searchOpen ? (
-            <form onSubmit={handleSearch} className="flex items-center gap-2">
+            <form onSubmit={handleSearch} className="flex items-center gap-1 flex-1 min-w-0 sm:flex-none">
               <input
                 autoFocus
+                type="text"
+                enterKeyHint="search"
+                autoComplete="off"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Escape') setSearchOpen(false); }}
                 placeholder="Search projects..."
-                className="w-48 sm:w-64 px-3 py-1.5 text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+                aria-label="Search projects"
+                className="flex-1 min-w-0 sm:flex-none sm:w-64 px-3 py-2 sm:py-1.5 text-base sm:text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
               />
-              <button type="button" onClick={() => setSearchOpen(false)}
-                className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+              <button type="button" onClick={() => setSearchOpen(false)} aria-label="Close search"
+                className="p-2 flex-shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                 <X className="w-4 h-4" />
               </button>
             </form>
           ) : (
-            <button onClick={() => setSearchOpen(true)}
+            <button onClick={() => setSearchOpen(true)} aria-label="Search"
               className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-raised)] rounded-[var(--radius-xs)] transition-colors">
               <Search className="w-5 h-5" />
             </button>
@@ -93,14 +98,14 @@ export default function TopHeader() {
           {isGuest ? (
             <Link
               href="/auth/signup"
-              className="px-4 py-2 bg-[var(--primary)] text-white text-sm font-bold rounded-[var(--radius-xs)] hover:opacity-90 transition-opacity shadow-[var(--shadow-primary)]"
+              className={`px-4 py-2 flex-shrink-0 whitespace-nowrap bg-[var(--primary)] text-white text-sm font-bold rounded-[var(--radius-xs)] hover:opacity-90 transition-opacity shadow-[var(--shadow-primary)] ${searchOpen ? 'hidden sm:inline-block' : ''}`}
             >
               Sign Up / Login
             </Link>
           ) : (
             <Link
               href="/profile"
-              className="w-9 h-9 rounded-full bg-[var(--primary)] flex items-center justify-center hover:opacity-90 transition-opacity shadow-sm"
+              className={`w-9 h-9 flex-shrink-0 rounded-full bg-[var(--primary)] items-center justify-center hover:opacity-90 transition-opacity shadow-sm ${searchOpen ? 'hidden sm:flex' : 'flex'}`}
               aria-label="Profile"
             >
               <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5 text-white" stroke="currentColor" strokeWidth={2}>
