@@ -9,11 +9,17 @@ import { DASHBOARD_EVENT } from '@/lib/dashboard-list'
  *  - this tab changes them (custom 'curatedUpdated' event)
  *  - another tab changes them ('storage' event)
  *  - the user comes back to the tab (focus / visibilitychange)
+ *
+ * @param eager read localStorage during the first render (no empty first frame).
+ *   Only use it on pages whose first client render does not depend on these ids
+ *   while hydrating (the Dashboard is a skeleton until the auth check finishes).
+ *   Pages that render server HTML from these ids (Explore) keep the default.
  */
-export function useDashboardSelection() {
-  const [curatedIds, setCuratedIds] = useState<string[]>([])
-  const [rejectedIds, setRejectedIds] = useState<string[]>([])
-  const [ready, setReady] = useState(false)
+export function useDashboardSelection(eager = false) {
+  const canRead = eager && typeof window !== 'undefined'
+  const [curatedIds, setCuratedIds] = useState<string[]>(() => (canRead ? storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []) : []))
+  const [rejectedIds, setRejectedIds] = useState<string[]>(() => (canRead ? storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, []) : []))
+  const [ready, setReady] = useState(canRead)
 
   const refresh = useCallback(() => {
     setCuratedIds(storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []))

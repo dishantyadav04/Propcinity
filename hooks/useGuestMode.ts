@@ -6,6 +6,20 @@ import { createClient } from '@/lib/supabase'
 
 type StoredFlag = 'done' | 'pending' | 'none'
 
+// Result of the last Supabase check, kept in memory across page navigations.
+// Without it EVERY page mount did auth.getUser() + a user_profiles query.
+// Only a REGISTERED result is cached: a "guest" result can turn into "registered" at any moment
+// (login / finishing onboarding), so guests are always re-checked.
+const VERIFY_TTL_MS = 5 * 60 * 1000
+let lastVerified: { guest: boolean; at: number } | null = null
+const freshVerified = () =>
+  lastVerified && Date.now() - lastVerified.at < VERIFY_TTL_MS ? lastVerified.guest : null
+
+/** Call on sign-out / sign-in so the next page re-checks the session. */
+export function resetGuestModeCache() {
+  lastVerified = null
+}
+
 function subscribe(cb: () => void) {
   window.addEventListener('storage', cb)
   return () => window.removeEventListener('storage', cb)
@@ -24,7 +38,7 @@ function getServerSnapshot(): StoredFlag {
 
 export function useGuestMode() {
   const flag = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
-  const [verified, setVerified] = useState<boolean | null>(null) // result of Supabase check
+  const [verified, setVerified] = useState<boolean | null>(() => freshVerified()) // result of Supabase check
 
   const fromStorage: boolean | null =
     flag === 'done' ? false : flag === 'pending' ? true : null
@@ -32,6 +46,7 @@ export function useGuestMode() {
 
   useEffect(() => {
     let cancelled = false
+    if (freshVerified() !== null) return // checked a moment ago — no network call
 
     const check = async () => {
       try {
@@ -47,6 +62,7 @@ export function useGuestMode() {
 
           if (profile?.onboarding_complete) {
             storage.set(STORAGE_KEYS.ONBOARDING_DONE, true)
+            lastVerified = { guest: false, at: Date.now() }
             if (!cancelled) setVerified(false)
           } else {
             storage.set(STORAGE_KEYS.ONBOARDING_DONE, false)

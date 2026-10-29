@@ -8,7 +8,6 @@ import ProjectImage from "./ProjectImage";
 import { formatINR } from "@/lib/finance-calculations";
 import { MapPin, ChevronRight, ShieldCheck, Plus, Check, Building2 } from "lucide-react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { addToCompare } from "@/lib/utils";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
@@ -56,7 +55,7 @@ function ConfigTooltip() {
 }
 
 export default function ProjectCard({
-  project, matchedUnit, index = 0, hideCuratedButton, priority = false, matchScore, matchBreakdown, isComparing: isComparingProp, onCompare
+  project, matchedUnit, hideCuratedButton, priority = false, matchScore, matchBreakdown, isComparing: isComparingProp, onCompare
 }: ProjectCardProps) {
   const displayUnit = matchedUnit || project.unitConfigs[0];
   const minPrice = project.unitConfigs.length > 0
@@ -130,10 +129,7 @@ export default function ProjectCard({
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05, duration: 0.3 }}
+    <div
       className="group bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)] shadow-[var(--shadow-sm)] card-hover overflow-hidden flex flex-col relative"
       style={{ minHeight: '360px' }}
     >
@@ -300,6 +296,6 @@ export default function ProjectCard({
           </Link>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

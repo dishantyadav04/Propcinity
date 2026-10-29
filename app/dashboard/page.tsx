@@ -18,14 +18,9 @@ import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { useGuestMode } from '@/hooks/useGuestMode';
 import PersonalizedWelcome from '@/components/onboarding/PersonalizedWelcome';
 import { syncIntentToSupabase, fetchIntentFromSupabase } from '@/lib/intent-sync';
-import { createResourceCache } from '@/lib/client-cache';
+import { projectsCache } from '@/lib/projects-client-cache';
 import { rankProjectsByIntent, getDashboardIds, removeFromDashboard, restoreRemovedMatches } from '@/lib/dashboard-list';
 import { useDashboardSelection } from '@/hooks/useDashboardSelection';
-
-// Shared with app/compare/page.tsx — same cache name means both pages read
-// and populate the same in-memory store instead of each fetching the full
-// project list independently.
-const projectsCache = createResourceCache<Project[]>('projects:all', 60 * 1000);
 
 function getSmartMatchLabel(project: Project, intent: any): string | null {
   if (!intent) return null;
@@ -57,18 +52,29 @@ function getSmartMatchLabel(project: Project, intent: any): string | null {
   return null;
 }
 
+// Module-level: survives navigating away and back, so we don't re-query Supabase on every visit
+let lastSavedPullAt = 0;
+
 export default function DashboardPage() {
   const router = useRouter();
   const { isGuest, isChecking } = useGuestMode();
 
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [userIntent, setUserIntent] = useState<UserIntent | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [storageReady, setStorageReady] = useState(false);
+  // Start from whatever is already in memory (client-side navigation) so coming back
+  // to the Dashboard shows cards instantly instead of a skeleton + refetch.
+  // On a hard load the cache is empty and the page is still a skeleton during hydration
+  // (useGuestMode reports "checking"), so server and client HTML match.
+  const [projects, setProjects] = useState<Project[]>(() => projectsCache.getStale()?.data ?? []);
+  const [userIntent, setUserIntent] = useState<UserIntent | null>(
+    () => (typeof window === 'undefined' ? null : storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null))
+  );
+  const [isLoading, setIsLoading] = useState(() => projectsCache.getStale() === null);
+  const [storageReady, setStorageReady] = useState(() => typeof window !== 'undefined');
 
   // curated + rejected come from one shared hook (also used by Explorer)
-  const { curatedIds, rejectedIds, ready: selectionReady } = useDashboardSelection();
-  const [userName, setUserName] = useState<string>('');
+  const { curatedIds, rejectedIds, ready: selectionReady } = useDashboardSelection(true);
+  const [userName, setUserName] = useState<string>(
+    () => (typeof window === 'undefined' ? '' : ((storage.get<any>(STORAGE_KEYS.USER_INTENT, null)?.name as string | undefined)?.split(' ')[0] || ''))
+  );
 
   const { aiScoreMap, scoreBreakdownMap, rankedList } = useMemo(() => {
     if (!userIntent) return { aiScoreMap: new Map<string, number>(), scoreBreakdownMap: new Map<string, WeightedMatchBreakdown>(), rankedList: [] as ReturnType<typeof rankProjectsByIntent> };
@@ -105,6 +111,8 @@ export default function DashboardPage() {
 
     // Also fetch saved projects from Supabase and merge
     const loadSavedFromSupabase = async () => {
+      if (Date.now() - lastSavedPullAt < 5 * 60 * 1000) return; // already pulled recently
+      lastSavedPullAt = Date.now();
       try {
         const { createClient } = await import('@/lib/supabase');
         const supabase = createClient();
@@ -140,11 +148,12 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    const cached = projectsCache.get();
+    // Stale-while-revalidate: show what we have immediately, refresh quietly in the background
+    const cached = projectsCache.getStale();
     if (cached) {
-      setProjects(cached);
+      setProjects(cached.data);
       setIsLoading(false);
-      return; // skip the network call entirely — data is fresh enough
+      if (!cached.isStale) return; // still fresh → no network call at all
     }
 
     const controller = new AbortController();
@@ -163,7 +172,7 @@ export default function DashboardPage() {
       .catch(err => {
         if (err.name !== 'AbortError') {
           console.error('Projects fetch failed:', err);
-          setProjects([]);
+          if (!projectsCache.getStale()) setProjects([]); // keep showing stale data if we have it
         }
       })
       .finally(() => {

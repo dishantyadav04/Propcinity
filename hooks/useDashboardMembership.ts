@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Project } from '@/types/project'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
-import { createResourceCache } from '@/lib/client-cache'
+import { projectsCache } from '@/lib/projects-client-cache'
 import { useDashboardSelection } from '@/hooks/useDashboardSelection'
 import {
   rankProjectsByIntent,
@@ -11,9 +11,6 @@ import {
   addToDashboard,
   removeFromDashboard,
 } from '@/lib/dashboard-list'
-
-// Same cache name as /dashboard and /compare → one shared project list, no extra fetch
-const projectsCache = createResourceCache<Project[]>('projects:all', 60 * 1000)
 
 /**
  * For pages that only know about ONE project (project detail, lead sheet):
@@ -33,11 +30,9 @@ export function useDashboardMembership() {
   }, [])
 
   useEffect(() => {
-    const cached = projectsCache.get()
-    if (cached) {
-      setProjects(cached)
-      return
-    }
+    const stale = projectsCache.getStale()
+    if (stale) setProjects(stale.data)
+    if (stale && !stale.isStale) return
     const controller = new AbortController()
     fetch('/api/projects', { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))

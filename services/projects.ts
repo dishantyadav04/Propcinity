@@ -164,7 +164,8 @@ async function fetchUnitConfigsByProjectIds(
 ): Promise<Map<string, SupabaseUnitConfigRow[]>> {
   if (!projectIds.length) return new Map()
 
-  const supabase = await createServerSupabaseClient()
+  // Public data → cookie-free client (keeps the listing cacheable; see getPublishedProjects)
+  const supabase = createStaticSupabaseClient()
   if (!supabase) return new Map()
   const { data } = await supabase
     .from('unit_configs')
@@ -188,7 +189,10 @@ export async function getPublishedProjects(filters?: {
   propertyTypes?: string[]
   excludeIds?: string[]
 }): Promise<Project[]> {
-  const supabase = await createServerSupabaseClient()
+  // Public listing → cookie-free client. createServerSupabaseClient() reads cookies(), which
+  // forced /explore to render on the server for every click (slow navigation) and broke
+  // cached() background refresh. projects_public + published unit_configs are anon-readable.
+  const supabase = createStaticSupabaseClient()
   if (!supabase) {
     if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true') return MOCK_PROJECTS
     console.warn('[getPublishedProjects] Supabase client unavailable — missing env vars. Returning empty list.')

@@ -20,11 +20,15 @@ export interface RankedProject {
 }
 
 /** Rank every project by Match % (>= TIER_FAIR only). Ties: sooner possession, then lower price. */
-export function rankProjectsByIntent(projects: Project[], intent: any): RankedProject[] {
+export function rankProjectsByIntent(
+  projects: Project[],
+  intent: any,
+  precomputed?: Map<string, WeightedMatchBreakdown> // pass already-computed breakdowns to avoid scoring twice
+): RankedProject[] {
   if (!intent) return []
   return projects
     .map((p) => {
-      const breakdown = getWeightedMatchDetails(p, intent)
+      const breakdown = precomputed?.get(p.id) ?? getWeightedMatchDetails(p, intent)
       return { id: p.id, percent: breakdown.totalScore, breakdown, project: p }
     })
     .filter((s) => s.percent >= TIER_FAIR)

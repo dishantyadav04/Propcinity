@@ -19,7 +19,7 @@ import {
   ArrowUpDown, Sparkles, Plus, Lock
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
@@ -27,6 +27,7 @@ import { addToCompare } from '@/lib/utils';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { rankProjectsByIntent, getDashboardIds, addToDashboard, removeFromDashboard } from '@/lib/dashboard-list';
 import { useDashboardSelection } from '@/hooks/useDashboardSelection';
+import { projectsCache } from '@/lib/projects-client-cache';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
   ssr: false,
@@ -57,7 +58,6 @@ function useDebouncedValue<T>(value: T, delayMs: number) {
 
 function ExplorePageContent({ initialProjects }: { initialProjects: Project[] }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { isGuest: isGuestRaw, isChecking } = useGuestMode();
   const isGuest = !isChecking && isGuestRaw;
   const [projects, setProjects] = useState<Project[]>(initialProjects);
@@ -79,11 +79,18 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const [visibleCount, setVisibleCount] = useState(PROJECT_PAGE_SIZE);
   // Bug 3 fixed: riskFilter state removed — riskLabel deleted from Project type
 
-  // Seed search from URL param on mount
+  // Seed search from URL param on mount.
+  // (Read from window.location instead of useSearchParams: useSearchParams forces the whole
+  // page to client-render, so the pre-rendered HTML would contain no projects.)
   useEffect(() => {
-    const q = searchParams.get('q');
+    const q = new URLSearchParams(window.location.search).get('q');
     if (q) setSearchQuery(q);
   }, []);
+
+  // Share the server-rendered list with Dashboard / Compare so they open instantly
+  useEffect(() => {
+    if (initialProjects.length > 0) projectsCache.set(initialProjects);
+  }, [initialProjects]);
 
   // All localStorage state — loaded in useEffect only
   // Shared with /dashboard — curated + rejected ids stay in sync across pages and tabs
@@ -110,9 +117,9 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   // Exactly the list /dashboard renders: auto-matched Top N + manually added.
   // This is what decides whether a card shows "+" or "✓".
   const dashboard = useMemo(() => {
-    const ranked = rankProjectsByIntent(projects, userIntent);
+    const ranked = rankProjectsByIntent(projects, userIntent, breakdownMap); // reuse scores computed above
     return getDashboardIds(projects, ranked, curatedIds, rejectedIds);
-  }, [projects, userIntent, curatedIds, rejectedIds]);
+  }, [projects, userIntent, breakdownMap, curatedIds, rejectedIds]);
 
   const isOnDashboard = useCallback(
     (id: string) => !isGuest && dashboard.idSet.has(id),

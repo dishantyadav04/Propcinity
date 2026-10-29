@@ -2,8 +2,8 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 28 October 2026
-**Total Commits:** 300
+**Last Updated:** 29 October 2026
+**Total Commits:** 301
 **Duration:** ~5 months of active development
 
 ---
@@ -554,6 +554,49 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
+### Phase 25: Instant Explore & Dashboard, Cached Auth Checks (29 October 2026)
+
+**What I was trying to do:** Stop `/explore` from waiting on a per-click server render and stop `/dashboard` from flashing a skeleton and re-querying Supabase every time it opens, without changing what the pages show.
+
+**Problem — Explore was the only slow nav:** `getPublishedProjects()` and `fetchUnitConfigsByProjectIds()` used `createServerSupabaseClient()`, which calls `cookies()`. That opted `/explore` out of static rendering, so every click waited for a full server round-trip. There was no `loading.tsx`, `useSearchParams()` forced a client-only shell, every card played an entrance animation inside an already-animated wrapper, and Explore scored each project twice (once for Match %, once for the Dashboard list).
+
+**Fix — cookie-free public reads + real loading state:**
+- `services/projects.ts`: the public project list and its unit configs now use `createStaticSupabaseClient()`. Verified with the anon key: `unit_configs` is readable and `projects_public` has 18 published rows.
+- `app/explore/page.tsx`: added `revalidate = 300` and switched to the direct `getPublishedProjects()` query. The Redis-backed `getPublishedProjectsCached()` helper uses Upstash's `no-store` fetch, which still opted the route out of static rendering; the direct query lets Next pre-render the page. The build now lists `/explore` in the prerender manifest.
+- New `app/explore/loading.tsx`: instant skeleton while the first navigation resolves.
+- `ExploreClient`: reads `?q=` from `window.location` instead of `useSearchParams()`, seeds the shared client project cache from `initialProjects`, and passes its precomputed `breakdownMap` into `rankProjectsByIntent()` so projects are scored once.
+- `ProjectCard`: removed its own `motion.div` entrance (the parent already animates each card).
+
+**Problem — Dashboard reloaded every time:** the shared project cache was 60 seconds and each of three files created it with its own TTL. State started empty, so even a warm cache painted a skeleton first. Every visit also ran `auth.getUser()` + a `user_profiles` query, a `saved_projects` query, and an intent upsert.
+
+**Fix — one cache, stale-while-revalidate, cached auth:**
+- New `lib/projects-client-cache.ts` owns the single `projects:all` cache with a 5-minute TTL; Dashboard, Compare and `useDashboardMembership` all import it.
+- Dashboard initializes projects/intent/selection from memory/localStorage, shows stale data immediately, refreshes in the background only when stale, and keeps stale data if the refresh fails.
+- `lastSavedPullAt` skips the `saved_projects` pull for 5 minutes; `syncIntentToSupabase()` skips an upsert when the serialized intent has not changed.
+- `useGuestMode()` caches only a **registered** result for 5 minutes (guests are always re-checked, since they can finish onboarding at any time). `signOut()` calls `resetGuestModeCache()`.
+
+**Known trade-offs:** Explore data can be up to 5 minutes old unless an admin save triggers `revalidatePath('/explore')`. A registered user's session is re-checked at most every 5 minutes; a session revoked elsewhere keeps working until then or until sign-out.
+
+**Files changed:**
+- **new** `lib/projects-client-cache.ts`
+- **new** `app/explore/loading.tsx`
+- `app/dashboard/page.tsx`
+- `app/compare/page.tsx`
+- `app/explore/page.tsx`
+- `components/property/ExploreClient.tsx`
+- `components/property/ProjectCard.tsx`
+- `hooks/useDashboardMembership.ts`
+- `hooks/useDashboardSelection.ts`
+- `hooks/useGuestMode.ts`
+- `lib/dashboard-list.ts`
+- `lib/intent-sync.ts`
+- `lib/supabase-auth.ts`
+- `services/projects.ts`
+
+**Verification:** `npx tsc --noEmit` clean; `npx vitest run` **44/44 passing**; `npm run build` succeeds (only the pre-existing Serwist/Turbopack notice). `/explore` is prerendered (ISR, 300s). Anon-key check: `unit_configs` readable, 18 published projects. No new dependencies. Browser timing at 360/390/768/800/1024px was not measured here; the request's manual test checklist remains.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -620,13 +663,13 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ## Commit Statistics
 
-- **Total commits:** 300
+- **Total commits:** 301
 - **First commit:** 20 April 2026
-- **Last commit:** 28 October 2026
+- **Last commit:** 29 October 2026
 - **Active development:** ~5 months
 - **Most active period:** Late August - Early September 2026 (daily commits)
 - **Longest gap:** 15 May - 26 May 2026 (11 days)
 
 ---
 
-*Last updated: 28 October 2026.*
+*Last updated: 29 October 2026.*

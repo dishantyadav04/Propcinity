@@ -1,5 +1,6 @@
 'use client'
 
+import { resetGuestModeCache } from '@/hooks/useGuestMode'
 import { createClient } from '@/lib/supabase'
 
 // ─── OAuth 2.0 (Google) ───────────────────────────────────────────────────────
@@ -143,6 +144,7 @@ export async function resetPassword(email: string) {
  * Signs out — clears Supabase session cookies AND localStorage onboarding flag.
  */
 export async function signOut() {
+  resetGuestModeCache()
   const supabase = createClient()
   const { error } = await supabase.auth.signOut()
   if (error) console.error('Sign out error:', error)

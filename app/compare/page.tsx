@@ -16,12 +16,7 @@ import { useGuestMode } from "@/hooks/useGuestMode";
 import { GUEST_LIMITS } from "@/lib/guest-config";
 import GuestGate from "@/components/ui/GuestGate";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
-import { createResourceCache } from "@/lib/client-cache";
-
-// Same cache name/instance as app/dashboard/page.tsx — if the dashboard has
-// already fetched the full project list in this session, compare reuses it
-// instead of re-fetching from the network.
-const projectsCache = createResourceCache<Project[]>('projects:all', 60 * 1000);
+import { projectsCache } from "@/lib/projects-client-cache";
 
 function CompareContent() {
   const router = useRouter();

@@ -5,7 +5,12 @@ import { createClient } from '@/lib/supabase';
  * Uses upsert (user_id is UNIQUE) so it's safe to call on every update.
  * Silently fails — localStorage is always the source of truth for reads.
  */
+let lastSyncedIntent = ''
+
 export async function syncIntentToSupabase(intent: Record<string, any>): Promise<void> {
+  // The Dashboard calls this on every visit — skip when nothing changed since the last upsert
+  const snapshot = JSON.stringify(intent)
+  if (snapshot === lastSyncedIntent) return
   try {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -23,6 +28,7 @@ export async function syncIntentToSupabase(intent: Record<string, any>): Promise
       work_location: intent.workLocation ?? null,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id' });
+    lastSyncedIntent = snapshot;
   } catch {
     // Silent fail — localStorage still works
   }
