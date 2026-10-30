@@ -11,7 +11,7 @@ import Link from 'next/link';
 import Skeleton from '@/components/ui/Skeleton';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getMatchPercent } from '@/lib/match-score';
+import { getWeightedMatchPercent } from '@/lib/match-score';
 import { bhkMatchLevel } from '@/lib/matched-units';
 import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
@@ -309,7 +309,7 @@ export default function DashboardPage() {
                       hideRiskBadge={true}
                       hideCuratedButton={true}
                       priority={index === 0}
-                      matchScore={userIntent ? (aiScoreMap.get(project.id) ?? getMatchPercent(project, userIntent)) : undefined}
+                      matchScore={userIntent ? (aiScoreMap.get(project.id) ?? getWeightedMatchPercent(project, userIntent)) : undefined}
                       matchBreakdown={userIntent ? (scoreBreakdownMap.get(project.id) ?? null) : null}
                     />
 

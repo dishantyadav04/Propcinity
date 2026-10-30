@@ -58,6 +58,7 @@ export interface MatchDetails {
   excluded: boolean
 }
 
+/** @deprecated Use getWeightedMatchDetails / getWeightedMatchPercent. Kept for backward compatibility only. */
 export function getMatchDetails(project: Project, intent: any): MatchDetails {
   if (!intent) return { percent: 0, tier: 'poor', excluded: true }
   if ((project.city || '').toLowerCase() !== (intent.city || 'pune').toLowerCase()) {
@@ -115,21 +116,23 @@ export function getMatchDetails(project: Project, intent: any): MatchDetails {
   return { percent, tier, excluded: false }
 }
 
-// Legacy-compatible wrappers so existing callers don't need to change shape
+// Legacy-compatible wrappers so existing callers don't need to change shape.
+/** @deprecated Use getWeightedMatchPercent. */
 export function scoreByIntent(project: Project, intent: any): number {
   return getMatchDetails(project, intent).percent
 }
+/** @deprecated Use getWeightedMatchPercent. */
 export function getMatchPercent(project: Project, intent: any): number {
   return getMatchDetails(project, intent).percent
 }
 
 export interface MatchedUnitScore { percent: number; budgetFit: 'under' | 'within' | 'over' }
 export function scoreMatchedUnit(project: Project, unit: UnitConfig, intent: UserIntent): MatchedUnitScore {
-  const base = getMatchDetails(project, intent)
+  const percent = getWeightedMatchDetails(project, intent).totalScore
   const uMin = intent.budget?.min || 0
   const uMax = intent.budget?.isOpenMax ? Infinity : (intent.budget?.max || Infinity)
   const budgetFit: MatchedUnitScore['budgetFit'] = unit.price < uMin ? 'under' : unit.price <= uMax ? 'within' : 'over'
-  return { percent: base.percent, budgetFit }
+  return { percent, budgetFit }
 }
 
 // ─── Weighted Decision Matrix Scoring ─────────────────────────────────────────

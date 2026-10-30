@@ -10,7 +10,7 @@ import ProjectCard from '@/components/property/ProjectCard';
 import { useGuestMode } from '@/hooks/useGuestMode';
 import { GUEST_LIMITS } from '@/lib/guest-config';
 import GuestGate from '@/components/ui/GuestGate';
-import { getWeightedMatchDetails, getMatchPercent, TIER_FAIR } from '@/lib/match-score';
+import { getWeightedMatchDetails, getWeightedMatchPercent, TIER_FAIR } from '@/lib/match-score';
 import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
 import {
   Search, SlidersHorizontal, X, LayoutGrid, List,
@@ -670,7 +670,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   index={index}
                   hideCuratedButton={true}
                   priority={index === 0}
-                  matchScore={userIntent ? (scoreMap.get(project.id) ?? getMatchPercent(project, userIntent)) : undefined}
+                  matchScore={userIntent ? (scoreMap.get(project.id) ?? getWeightedMatchPercent(project, userIntent)) : undefined}
                   matchBreakdown={userIntent ? (breakdownMap.get(project.id) ?? null) : null}
                   isComparing={compareIds.includes(project.id)}
                   onCompare={() => {
