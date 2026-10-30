@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
+import { stampIntent, touchPicks, schedulePicksPush } from '@/lib/cloud-sync';
 import { cn, formatIndianPrice } from "@/lib/utils";
 import type { City, Locality } from "@/types/location";
 
@@ -184,7 +185,7 @@ export default function UserIntentForm() {
     const phone = user?.user_metadata?.phone ?? profileData?.phone ?? ''
     const email = user?.email ?? ''
 
-    const intent = {
+    const intent = stampIntent({
       name, phone, email,
       city: form.city, subLocations: form.subLocations,
       location: form.city.toLowerCase(),
@@ -197,11 +198,13 @@ export default function UserIntentForm() {
       preferences: form.preferences,
       importanceRatings: form.importanceRatings,
       rejectedProjects: [], savedProjects: []
-    };
+    });
     storage.set(STORAGE_KEYS.USER_INTENT, intent);
     storage.set(STORAGE_KEYS.ONBOARDING_DONE, true);
     // New preferences → matches change. Forget old "removed" matches so a 95% match can't stay hidden.
     storage.set(STORAGE_KEYS.REJECTED_IDS, []);
+    touchPicks();
+    schedulePicksPush();
 
     try {
       if (user) {
@@ -230,12 +233,7 @@ export default function UserIntentForm() {
           timeline: form.timeline,
           budget_min: form.budgetMin,
           budget_max: form.isOpenMax ? null : form.budgetMax,
-          intent_data: {
-            subLocations: form.subLocations,
-            propertyType: form.propertyType,
-            preferences: form.preferences,
-            importanceRatings: form.importanceRatings,
-          },
+          intent_data: intent, // the FULL intent (same shape as localStorage) so every device scores identically
           raw_answers: {
             city: form.city,
             subLocations: form.subLocations,
@@ -248,7 +246,7 @@ export default function UserIntentForm() {
             timeline: form.timeline,
             preferences: form.preferences,
           },
-          updated_at: new Date().toISOString(),
+          updated_at: intent.updatedAt,
         }
 
         const { error: intentError } = await supabase

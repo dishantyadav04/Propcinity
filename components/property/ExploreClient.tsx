@@ -28,6 +28,7 @@ import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { rankProjectsByIntent, getDashboardIds, addToDashboard, removeFromDashboard } from '@/lib/dashboard-list';
 import { useDashboardSelection } from '@/hooks/useDashboardSelection';
 import { projectsCache } from '@/lib/projects-client-cache';
+import { INTENT_EVENT } from '@/lib/cloud-sync';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
   ssr: false,
@@ -157,6 +158,17 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     setSavedIds(saved);
     setCompareIds(compareItems.map(p => p.id));
     setHasPreferences(!!intent);
+  }, []);
+
+  // Preferences changed on another device (CloudSync) → re-score with the new ones
+  useEffect(() => {
+    const onIntent = () => {
+      const next = storage.get<any>(STORAGE_KEYS.USER_INTENT, null);
+      setUserIntent(next);
+      setHasPreferences(!!next);
+    };
+    window.addEventListener(INTENT_EVENT, onIntent);
+    return () => window.removeEventListener(INTENT_EVENT, onIntent);
   }, []);
 
   // Sync compareIds when CompareBar changes

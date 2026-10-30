@@ -1,57 +1,33 @@
 import { createClient } from '@/lib/supabase';
+import { pushIntent, rebuildIntentFromRow, stampIntent } from '@/lib/cloud-sync';
 
 /**
- * Saves the user's intent to Supabase user_intents table.
- * Uses upsert (user_id is UNIQUE) so it's safe to call on every update.
- * Silently fails — localStorage is always the source of truth for reads.
+ * Kept for existing callers. Real cross-device logic lives in lib/cloud-sync.ts
+ * (newest change wins). Do NOT call this on every page visit: it would overwrite a newer
+ * intent saved on another device with this device's older copy.
  */
-let lastSyncedIntent = ''
-
 export async function syncIntentToSupabase(intent: Record<string, any>): Promise<void> {
-  // The Dashboard calls this on every visit — skip when nothing changed since the last upsert
-  const snapshot = JSON.stringify(intent)
-  if (snapshot === lastSyncedIntent) return
-  try {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    await supabase.from('user_intents').upsert({
-      user_id: user.id,
-      intent_data: intent,
-      budget_min: intent.budget?.min ?? null,
-      budget_max: intent.budget?.isOpenMax ? null : (intent.budget?.max ?? null),
-      city: intent.city ?? null,
-      bhk_types: intent.bhkType ?? [],
-      purpose: intent.purpose ?? null,
-      timeline: intent.timeline ?? null,
-      work_location: intent.workLocation ?? null,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'user_id' });
-    lastSyncedIntent = snapshot;
-  } catch {
-    // Silent fail — localStorage still works
-  }
+  await pushIntent(intent.updatedAt ? intent : stampIntent(intent));
 }
 
 /**
- * Fetches the user's intent from Supabase and returns it.
+ * Fetches the user's COMPLETE intent from Supabase (columns + intent_data merged).
  * Returns null if not found or on error.
  */
 export async function fetchIntentFromSupabase(): Promise<Record<string, any> | null> {
   try {
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return null;
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) return null;
 
     const { data, error } = await supabase
       .from('user_intents')
-      .select('intent_data')
-      .eq('user_id', user.id)
-      .single();
+      .select('intent_data, budget_min, budget_max, city, bhk_types, purpose, timeline, work_location, updated_at')
+      .eq('user_id', session.user.id)
+      .maybeSingle();
 
-    if (error || !data?.intent_data) return null;
-    return data.intent_data;
+    if (error || !data) return null;
+    return rebuildIntentFromRow(data);
   } catch {
     return null;
   }

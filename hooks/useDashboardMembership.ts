@@ -5,6 +5,7 @@ import { Project } from '@/types/project'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { projectsCache } from '@/lib/projects-client-cache'
 import { useDashboardSelection } from '@/hooks/useDashboardSelection'
+import { INTENT_EVENT } from '@/lib/cloud-sync'
 import {
   rankProjectsByIntent,
   getDashboardIds,
@@ -26,7 +27,11 @@ export function useDashboardMembership() {
     const readIntent = () => setIntent(storage.get<any>(STORAGE_KEYS.USER_INTENT, null))
     readIntent()
     window.addEventListener('focus', readIntent)
-    return () => window.removeEventListener('focus', readIntent)
+    window.addEventListener(INTENT_EVENT, readIntent)
+    return () => {
+      window.removeEventListener('focus', readIntent)
+      window.removeEventListener(INTENT_EVENT, readIntent)
+    }
   }, [])
 
   useEffect(() => {

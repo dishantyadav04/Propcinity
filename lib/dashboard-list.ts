@@ -9,6 +9,7 @@ import { Project } from '@/types/project'
 import { getWeightedMatchDetails, TIER_FAIR } from '@/lib/match-score'
 import type { WeightedMatchBreakdown } from '@/lib/weight-calculator'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
+import { touchPicks, schedulePicksPush } from '@/lib/cloud-sync'
 
 export const DASHBOARD_TOP_N = 10
 
@@ -106,7 +107,10 @@ export function getDashboardIds(
 export const DASHBOARD_EVENT = 'curatedUpdated'
 
 function notify() {
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event(DASHBOARD_EVENT))
+  if (typeof window === 'undefined') return
+  touchPicks()          // stamp "changed now" so the newest device wins
+  schedulePicksPush()   // upload to Supabase so other devices get it
+  window.dispatchEvent(new Event(DASHBOARD_EVENT))
 }
 
 export function addToDashboard(id: string): void {

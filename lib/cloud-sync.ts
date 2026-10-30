@@ -1,0 +1,241 @@
+// Cross-device sync for the two things that decide what a user sees:
+//   1. their preferences ("intent")      → table user_intents
+//   2. Dashboard adds / removals ("picks") → table user_dashboard_picks
+//
+// Both used to live only in each browser's localStorage, so phone and desktop drifted apart
+// (different Match % and different Dashboards). Rule: the NEWEST change wins, judged by an
+// ISO timestamp stored next to the data on every device.
+
+import { createClient } from '@/lib/supabase'
+import { storage, STORAGE_KEYS } from '@/lib/storage'
+
+export const INTENT_EVENT = 'intentUpdated'
+const PICKS_EVENT = 'curatedUpdated' // same event the Dashboard / Explore already listen to
+
+const ts = (v: unknown): number => {
+  const n = typeof v === 'string' ? Date.parse(v) : NaN
+  return Number.isFinite(n) ? n : 0
+}
+
+async function getUserId(): Promise<string | null> {
+  try {
+    // getSession reads the local session (no network round trip); RLS still protects the data
+    const { data } = await createClient().auth.getSession()
+    return data.session?.user?.id ?? null
+  } catch {
+    return null
+  }
+}
+
+// ─── Intent (preferences) ──────────────────────────────────────────────────
+
+/** Stamp an intent with "last edited now". Call this every time the user changes preferences. */
+export function stampIntent<T extends Record<string, any>>(intent: T): T & { updatedAt: string } {
+  return { ...intent, updatedAt: new Date().toISOString() }
+}
+
+/**
+ * Rebuild the full intent from a user_intents row.
+ * Onboarding stored budget / city / BHK / purpose / timeline in separate COLUMNS and only
+ * a few fields in intent_data, so a device that pulled intent_data alone got an incomplete
+ * intent (→ different Match %). Columns fill the gaps; a complete intent_data wins.
+ */
+export function rebuildIntentFromRow(row: Record<string, any>): Record<string, any> {
+  const data = row.intent_data && typeof row.intent_data === 'object' ? row.intent_data : {}
+  const fromColumns: Record<string, any> = {}
+  if (row.city) { fromColumns.city = row.city; fromColumns.location = String(row.city).toLowerCase() }
+  if (Array.isArray(row.bhk_types) && row.bhk_types.length) fromColumns.bhkType = row.bhk_types
+  if (row.purpose) fromColumns.purpose = row.purpose
+  if (row.timeline) fromColumns.timeline = row.timeline
+  if (row.work_location != null) fromColumns.workLocation = row.work_location
+  if (row.budget_min != null || row.budget_max != null) {
+    fromColumns.budget = {
+      min: Number(row.budget_min ?? 0),
+      max: Number(row.budget_max ?? 0),
+      isOpenMax: row.budget_max == null,
+    }
+  }
+  const merged: Record<string, any> = { ...fromColumns, ...data }
+  merged.updatedAt = data.updatedAt ?? row.updated_at ?? undefined
+  return merged
+}
+
+export async function pushIntent(intent: Record<string, any>): Promise<void> {
+  const userId = await getUserId()
+  if (!userId) return
+  try {
+    await createClient().from('user_intents').upsert(
+      {
+        user_id: userId,
+        intent_data: intent, // the FULL intent, same shape as localStorage
+        budget_min: intent.budget?.min ?? null,
+        budget_max: intent.budget?.isOpenMax ? null : (intent.budget?.max ?? null),
+        city: intent.city ?? null,
+        bhk_types: intent.bhkType ?? [],
+        purpose: intent.purpose ?? null,
+        timeline: intent.timeline ?? null,
+        work_location: intent.workLocation ?? null,
+        updated_at: intent.updatedAt ?? new Date().toISOString(),
+      },
+      { onConflict: 'user_id' }
+    )
+  } catch {
+    // localStorage still works; the next sync retries
+  }
+}
+
+export type SyncResult = 'none' | 'same' | 'adopted' | 'pushed'
+
+export async function reconcileIntent(): Promise<SyncResult> {
+  const userId = await getUserId()
+  if (!userId) return 'none'
+
+  const local = storage.get<Record<string, any> | null>(STORAGE_KEYS.USER_INTENT, null)
+  let row: Record<string, any> | null = null
+  try {
+    const { data, error } = await createClient()
+      .from('user_intents')
+      .select('intent_data, budget_min, budget_max, city, bhk_types, purpose, timeline, work_location, updated_at')
+      .eq('user_id', userId)
+      .maybeSingle()
+    if (error) return 'none'
+    row = data ?? null
+  } catch {
+    return 'none'
+  }
+
+  const remote = row ? rebuildIntentFromRow(row) : null
+
+  if (!remote && !local) return 'none'
+
+  if (!remote && local) {
+    const stamped = local.updatedAt ? local : stampIntent(local)
+    await pushIntent(stamped)
+    if (!local.updatedAt) storage.set(STORAGE_KEYS.USER_INTENT, stamped)
+    return 'pushed'
+  }
+
+  if (remote && !local) {
+    storage.set(STORAGE_KEYS.USER_INTENT, remote)
+    window.dispatchEvent(new Event(INTENT_EVENT))
+    return 'adopted'
+  }
+
+  const localTs = ts(local!.updatedAt)
+  const remoteTs = ts(remote!.updatedAt)
+
+  if (localTs === 0) {
+    // Legacy device (never stamped): remote values win, local-only fields (name, phone…) are kept
+    const merged = stampIntent({ ...local!, ...remote! })
+    storage.set(STORAGE_KEYS.USER_INTENT, merged)
+    await pushIntent(merged)
+    window.dispatchEvent(new Event(INTENT_EVENT))
+    return 'adopted'
+  }
+  if (remoteTs > localTs) {
+    storage.set(STORAGE_KEYS.USER_INTENT, { ...local!, ...remote! })
+    window.dispatchEvent(new Event(INTENT_EVENT))
+    return 'adopted'
+  }
+  if (localTs > remoteTs) {
+    await pushIntent(local!)
+    return 'pushed'
+  }
+  return 'same'
+}
+
+// ─── Dashboard picks (added / removed projects) ────────────────────────────
+
+/** Mark the local picks as "changed now". Call after every add / remove / restore. */
+export function touchPicks(): void {
+  storage.set(STORAGE_KEYS.PICKS_UPDATED_AT, new Date().toISOString())
+}
+
+let pushTimer: ReturnType<typeof setTimeout> | null = null
+
+/** Debounced upload of the local picks (many quick taps → one request). */
+export function schedulePicksPush(): void {
+  if (typeof window === 'undefined') return
+  if (pushTimer) clearTimeout(pushTimer)
+  pushTimer = setTimeout(() => { void pushPicks() }, 800)
+}
+
+async function pushPicks(): Promise<void> {
+  const userId = await getUserId()
+  if (!userId) return
+  const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, [])
+  const rejected = storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, [])
+  const stamp = storage.get<string | null>(STORAGE_KEYS.PICKS_UPDATED_AT, null) ?? new Date().toISOString()
+  try {
+    await createClient().from('user_dashboard_picks').upsert(
+      { user_id: userId, curated_ids: curated, rejected_ids: rejected, updated_at: stamp },
+      { onConflict: 'user_id' }
+    )
+  } catch {
+    // retried on the next change / sync
+  }
+}
+
+export async function reconcilePicks(): Promise<SyncResult> {
+  const userId = await getUserId()
+  if (!userId) return 'none'
+
+  const localCurated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, [])
+  const localRejected = storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, [])
+  const localStamp = storage.get<string | null>(STORAGE_KEYS.PICKS_UPDATED_AT, null)
+
+  let row: Record<string, any> | null = null
+  try {
+    const { data, error } = await createClient()
+      .from('user_dashboard_picks')
+      .select('curated_ids, rejected_ids, updated_at')
+      .eq('user_id', userId)
+      .maybeSingle()
+    if (error) return 'none' // table not created yet, offline, etc. — local keeps working
+    row = data ?? null
+  } catch {
+    return 'none' // table not created yet, offline, etc. — local keeps working
+  }
+
+  if (!row) {
+    if (localCurated.length === 0 && localRejected.length === 0) return 'none'
+    if (!localStamp) touchPicks()
+    await pushPicks()
+    return 'pushed'
+  }
+
+  const remoteCurated: string[] = row.curated_ids ?? []
+  const remoteRejected: string[] = row.rejected_ids ?? []
+  const remoteTs = ts(row.updated_at)
+  const localTs = ts(localStamp)
+
+  const adopt = (curated: string[], rejected: string[], stamp: string) => {
+    storage.set(STORAGE_KEYS.CURATED_IDS, curated)
+    storage.set(STORAGE_KEYS.REJECTED_IDS, rejected)
+    storage.set(STORAGE_KEYS.PICKS_UPDATED_AT, stamp)
+    window.dispatchEvent(new Event(PICKS_EVENT))
+  }
+
+  if (localTs === 0) {
+    // Legacy device with picks that were never synced: keep both sides (union), then upload
+    const curated = Array.from(new Set([...remoteCurated, ...localCurated]))
+    const rejected = Array.from(new Set([...remoteRejected, ...localRejected])).filter((id) => !curated.includes(id))
+    const stamp = new Date().toISOString()
+    adopt(curated, rejected, stamp)
+    await pushPicks()
+    return 'adopted'
+  }
+  if (remoteTs > localTs) {
+    adopt(remoteCurated, remoteRejected, row.updated_at)
+    return 'adopted'
+  }
+  if (localTs > remoteTs) {
+    await pushPicks()
+    return 'pushed'
+  }
+  return 'same'
+}
+
+export async function syncAll(): Promise<void> {
+  await Promise.all([reconcileIntent(), reconcilePicks()])
+}

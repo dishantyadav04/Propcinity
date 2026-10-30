@@ -2,8 +2,8 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 29 October 2026
-**Total Commits:** 301
+**Last Updated:** 30 October 2026
+**Total Commits:** 302
 **Duration:** ~5 months of active development
 
 ---
@@ -597,6 +597,44 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
+### Phase 26: Cross-Device Preferences & Dashboard Picks (30 October 2026)
+
+**What I was trying to do:** Make the same account show the same Match % and the same Dashboard on phone and desktop, instead of each browser keeping its own preferences and added/removed projects.
+
+**Problem - two devices, two answers:** Match % is computed from the local intent. Onboarding stored budget / city / BHK / purpose / timeline in separate columns but only `subLocations / propertyType / preferences / importanceRatings` in `intent_data`, so a device that pulled `intent_data` alone scored with an incomplete intent. The Dashboard only pulled when local intent was missing, and it pushed its local copy on every visit, so the last Dashboard opened overwrote the other device. `curatedIds` / `rejectedProjectIds` had no server table at all. Nothing recorded when data changed.
+
+**Fix - newest timestamp wins:**
+- New `lib/cloud-sync.ts`: `stampIntent`, `rebuildIntentFromRow` (columns fill gaps; a complete `intent_data` wins), `pushIntent`, `reconcileIntent`, `touchPicks`, debounced `schedulePicksPush`, `reconcilePicks`, and `syncAll`.
+- New `components/layout/CloudSync.tsx`, mounted once in `ClientLayoutExtras`: syncs on load, focus, network return, visibility, and `SIGNED_IN`; minimum 20 seconds between syncs. The sign-in sync is deferred with `setTimeout` to avoid the Supabase auth-lock warning.
+- New `user_dashboard_picks` migration: one row per user, arrays for curated/rejected ids, timestamp, RLS limited to `auth.uid() = user_id`.
+- Onboarding now stamps the intent, stores the FULL intent in `intent_data`, writes the same timestamp to `updated_at`, and uploads the picks reset. Personal-info edits are stamped and pushed.
+- Every add / remove / restore in `lib/dashboard-list.ts` now stamps the picks and schedules an upload. The Dashboard no longer pushes intent on every visit.
+- Dashboard, Explore, Compare, and project-page membership re-read when `INTENT_EVENT` fires; picks changes use the existing `curatedUpdated` event.
+- Sign-out clears the new picks timestamp.
+
+**Verification:** `npx tsc --noEmit` clean; `npx vitest run` **48/48 passing** (4 new cloud-sync tests); `npm run build` succeeds, `/explore` still static ISR (5m). `user_intents` columns are readable. `user_dashboard_picks` is **not in the Supabase schema yet** (`PGRST205`), so the migration file is ready but the SQL still has to be run in the Supabase SQL editor; until then picks sync is local-only. Two-device testing was not performed.
+
+**Known follow-up:** Profile -> Preferences "Reset" only removes the local intent; CloudSync will re-adopt the remote row until that reset also writes a tombstone or clears the server copy. The saved-projects list remains per-device, as noted in the request.
+
+**Files changed:**
+- **new** `lib/cloud-sync.ts`
+- **new** `components/layout/CloudSync.tsx`
+- **new** `supabase/migrations/20261029_user_dashboard_picks.sql`
+- **new** `tests/cloud-sync.test.ts`
+- `lib/storage.ts`
+- `lib/intent-sync.ts`
+- `lib/dashboard-list.ts`
+- `components/layout/ClientLayoutExtras.tsx`
+- `components/onboarding/UserIntentForm.tsx`
+- `app/profile/personal-info/page.tsx`
+- `app/dashboard/page.tsx`
+- `components/property/ExploreClient.tsx`
+- `app/compare/page.tsx`
+- `hooks/useDashboardMembership.ts`
+- `lib/supabase-auth.ts`
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -663,13 +701,13 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ## Commit Statistics
 
-- **Total commits:** 301
+- **Total commits:** 302
 - **First commit:** 20 April 2026
-- **Last commit:** 29 October 2026
+- **Last commit:** 30 October 2026
 - **Active development:** ~5 months
 - **Most active period:** Late August - Early September 2026 (daily commits)
 - **Longest gap:** 15 May - 26 May 2026 (11 days)
 
 ---
 
-*Last updated: 29 October 2026.*
+*Last updated: 30 October 2026.*

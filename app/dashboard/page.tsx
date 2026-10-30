@@ -17,7 +17,8 @@ import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { useGuestMode } from '@/hooks/useGuestMode';
 import PersonalizedWelcome from '@/components/onboarding/PersonalizedWelcome';
-import { syncIntentToSupabase, fetchIntentFromSupabase } from '@/lib/intent-sync';
+import { fetchIntentFromSupabase } from '@/lib/intent-sync';
+import { INTENT_EVENT } from '@/lib/cloud-sync';
 import { projectsCache } from '@/lib/projects-client-cache';
 import { rankProjectsByIntent, getDashboardIds, removeFromDashboard, restoreRemovedMatches } from '@/lib/dashboard-list';
 import { useDashboardSelection } from '@/hooks/useDashboardSelection';
@@ -134,6 +135,7 @@ export default function DashboardPage() {
     loadSavedFromSupabase();
 
     const handleFocus = () => loadFromStorage();
+    window.addEventListener(INTENT_EVENT, handleFocus); // preferences changed on another device
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') loadFromStorage();
     };
@@ -143,6 +145,7 @@ export default function DashboardPage() {
 
     return () => {
       window.removeEventListener('focus', handleFocus);
+      window.removeEventListener(INTENT_EVENT, handleFocus);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
@@ -187,11 +190,8 @@ export default function DashboardPage() {
   }, []);
 
   // No AI ranker — weighted scoring runs atomically in the useMemo above.
-  // Push intent to Supabase for cross-device persistence once projects are loaded.
-  useEffect(() => {
-    if (!storageReady || !userIntent || projects.length === 0) return;
-    syncIntentToSupabase(userIntent as any);
-  }, [storageReady, userIntent, projects]);
+  // Cross-device sync of preferences + picks is handled globally by <CloudSync /> (newest change wins).
+  // (Pushing the local intent from here on every visit could overwrite a newer one from another device.)
 
   // Same list Explorer uses to decide which "+" buttons are already ✓
   const dashboard = useMemo(

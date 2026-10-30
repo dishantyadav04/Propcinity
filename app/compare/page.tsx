@@ -17,6 +17,7 @@ import { GUEST_LIMITS } from "@/lib/guest-config";
 import GuestGate from "@/components/ui/GuestGate";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { projectsCache } from "@/lib/projects-client-cache";
+import { INTENT_EVENT } from "@/lib/cloud-sync";
 
 function CompareContent() {
   const router = useRouter();
@@ -31,7 +32,10 @@ function CompareContent() {
   // When null, the table falls back to today's generic behavior unchanged.
   const [intent, setIntent] = useState<UserIntent | null>(null);
   useEffect(() => {
-    setIntent(storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null));
+    const read = () => setIntent(storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null));
+    read();
+    window.addEventListener(INTENT_EVENT, read); // preferences changed on another device
+    return () => window.removeEventListener(INTENT_EVENT, read);
   }, []);
 
   // Tracks the user's Keep/Remove choice for a project that's missing one of

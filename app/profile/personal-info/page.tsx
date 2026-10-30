@@ -7,6 +7,7 @@ import SectionContainer from "@/components/layout/SectionContainer";
 import { toast } from "sonner";
 
 import { storage, STORAGE_KEYS } from "@/lib/storage";
+import { stampIntent, pushIntent } from '@/lib/cloud-sync';
 import { useGuestMode } from "@/hooks/useGuestMode";
 
 // PLACEHOLDER: Photo upload feature (camera button, R2 upload, avatar URL persistence)
@@ -55,10 +56,11 @@ export default function PersonalInfoPage() {
     // Write to localStorage
     const saved = storage.get<any>(STORAGE_KEYS.USER_INTENT, null);
     if (saved) {
-      const updated = { ...saved, ...form };
+      const updated = stampIntent({ ...saved, ...form });
       storage.set(STORAGE_KEYS.USER_INTENT, updated);
+      void pushIntent(updated); // other devices pick it up on their next sync
     } else {
-      storage.set(STORAGE_KEYS.USER_INTENT, form);
+      storage.set(STORAGE_KEYS.USER_INTENT, stampIntent(form));
     }
     // Write to Supabase
     try {

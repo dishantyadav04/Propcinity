@@ -158,6 +158,7 @@ export async function signOut() {
       'compareItems',
       'propcinity_ai_rank_hash',
       'propcinity_reco_cache',
+      'propcinity_picks_updated_at',
     ]
     keysToRemove.forEach(k => localStorage.removeItem(k))
   }
