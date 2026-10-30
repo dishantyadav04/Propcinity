@@ -2,7 +2,6 @@
 
 import { Project, UnitConfig } from "@/types/project";
 import PropertyFitBadge from "./PropertyFitBadge";
-import InsightsPanel from "./InsightsPanel";
 import WhyThisFitsYou from "./WhyThisFitsYou";
 import ProjectImage from "./ProjectImage";
 import { formatINR } from "@/lib/finance-calculations";
@@ -317,9 +316,6 @@ export default function ProjectCard({
 
         {/* Why this fits */}
         <WhyThisFitsYou project={project} matchedUnit={displayUnit} variant="card" mismatch={topMismatch} />
-
-        {/* Pros + cons */}
-        <InsightsPanel pros={project.pros} cons={project.cons} variant="card" />
 
         {/* Footer */}
         <div className="flex items-center justify-between pt-1 gap-2">
