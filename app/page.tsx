@@ -1,7 +1,7 @@
 'use client';
 
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Star, Building2, MapPin, TrendingUp } from "lucide-react";
+import { ArrowRight, ShieldCheck, Star, Building2, TrendingUp } from "lucide-react";
 import FadeIn from "@/components/ui/FadeIn";
 import { useEffect, useState } from "react";
 
@@ -128,7 +128,7 @@ function StatCard({ icon: Icon, value, label, delay }: {
 }
 
 export default function LandingPage() {
-  const [projectCount, setProjectCount] = useState(0);
+  const [projectCount, setProjectCount] = useState<number | null>(null);
 
   useEffect(() => {
     fetch('/api/projects/count')
@@ -153,7 +153,7 @@ export default function LandingPage() {
                 bg-[var(--primary-light)] text-[var(--primary)] text-xs font-bold rounded-full
                 border border-[var(--primary)]/20">
               <Star className="w-3 h-3 fill-[var(--primary)]" />
-              Trusted by Pune homebuyers · Zero brokerage
+              Free for buyers · Zero brokerage
             </FadeIn>
 
             {/* Headline */}
@@ -173,8 +173,8 @@ export default function LandingPage() {
               as="p"
               delay={0.2}
               className="text-lg sm:text-xl text-[var(--text-secondary)] max-w-lg leading-relaxed">
-              Match % scores built around your needs. RERA-verified projects.
-              Expert advisors. We protect buyers from builder risks — completely free.
+              Match % scores built around your needs. RERA status shown on every project.
+              Expert advisors on your side — completely free for buyers.
             </FadeIn>
 
             {/* CTAs */}
@@ -208,10 +208,10 @@ export default function LandingPage() {
 
           {/* Floating stat cards — desktop only, top-right area */}
           <div className="hidden lg:flex flex-col gap-3 absolute right-0 top-1/2 -translate-y-1/2">
-            <StatCard icon={Building2} value={projectCount > 0 ? `${projectCount}+` : '...'} label="Audited projects" delay={0.5} />
-            <StatCard icon={ShieldCheck} value="100%" label="Audited Builders" delay={0.6} />
-            <StatCard icon={MapPin} value="100%" label="Buyer Trust" delay={0.7} />
-            <StatCard icon={TrendingUp} value="₹0" label="Brokerage Fees" delay={0.8} />
+            {projectCount !== 0 && (
+              <StatCard icon={Building2} value={projectCount === null ? '—' : `${projectCount}+`} label="Projects with Match %" delay={0.5} />
+            )}
+            <StatCard icon={TrendingUp} value="₹0" label="Brokerage for buyers" delay={0.6} />
           </div>
         </div>
       </section>
@@ -221,10 +221,8 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8
           grid grid-cols-2 gap-y-8 gap-x-6">
           {[
-            { icon: Building2, value: projectCount > 0 ? `${projectCount}+` : '...', label: 'Audited Projects' },
-            { icon: ShieldCheck, value: '100%', label: 'RERA Verified' },
-            { icon: MapPin, value: '100%', label: 'Buyer Trust' },
-            { icon: TrendingUp, value: '₹0', label: 'Brokerage Fees' },
+            ...(projectCount !== 0 ? [{ icon: Building2, value: projectCount === null ? '—' : `${projectCount}+`, label: 'Projects with Match %' }] : []),
+            { icon: TrendingUp, value: '₹0', label: 'Brokerage for buyers' },
           ].map(stat => (
             <div key={stat.label} className="text-center space-y-1">
               <div className="mx-auto w-9 h-9 bg-[var(--primary-light)] rounded-full flex items-center justify-center mb-1">
@@ -351,7 +349,7 @@ export default function LandingPage() {
                 </tr>
                 <tr className="border-t border-[var(--border)] bg-[var(--surface-raised)]/30">
                   <td className="p-4 text-sm text-[var(--text-secondary)]">You pay brokerage</td>
-                  <td className="p-4 text-sm text-[var(--text-primary)] font-medium">100% free for buyers</td>
+                  <td className="p-4 text-sm text-[var(--text-primary)] font-medium">Free for buyers</td>
                 </tr>
                 <tr className="border-t border-[var(--border)]">
                   <td className="p-4 text-sm text-[var(--text-secondary)]">Gone after booking</td>
