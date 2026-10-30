@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import Script from 'next/script'
 import Link from 'next/link'
 import { getBlogBySlugCached, getRelatedBlogs, getAllPublishedBlogSlugs } from '@/services/blogs'
-import { ArrowLeft, Calendar, Clock, User, Tag } from 'lucide-react'
+import { ArrowLeft, Calendar, ChevronDown, Clock, User, Tag } from 'lucide-react'
 import ShareButtons from '@/components/blogs/ShareButtons'
 
 // Cookie-free reads → the page can be cached (ISR) instead of rendering per request
@@ -236,7 +236,9 @@ export default async function BlogDetailPage({
                 <details key={i} className="group bg-white border border-[var(--border)] rounded-[var(--radius)] overflow-hidden">
                   <summary className="flex items-center justify-between gap-3 px-5 py-4 cursor-pointer select-none hover:bg-[var(--surface-raised)] transition-colors list-none">
                     <h3 className="text-sm font-bold text-[var(--text-primary)] pr-4">{item.question}</h3>
-                    <span className="flex-shrink-0 w-5 h-5 flex items-center justify-center text-[var(--text-muted)] group-open:rotate-180 transition-transform">▼</span>
+                    <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center text-[var(--text-muted)] transition-transform group-open:rotate-180">
+                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    </span>
                   </summary>
                   <div className="px-5 pb-4 text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-line">
                     {item.answer}

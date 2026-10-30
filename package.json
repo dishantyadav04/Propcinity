@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "check:no-emoji": "node scripts/check-no-emoji.mjs",
     "generate-pwa-icons": "node scripts/generate-pwa-icons.js",
     "test": "vitest run",
     "test:watch": "vitest"

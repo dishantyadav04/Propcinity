@@ -22,10 +22,10 @@ import GuestGate from "@/components/ui/GuestGate";
 import { formatINR } from "@/lib/finance-calculations";
 import { SHOW_BUILDER_SCORE } from "@/lib/feature-flags";
 import {
-  MapPin, Share2, Heart, ShieldCheck, Download, Sparkles,
+  MapPin, Share2, Heart, ShieldCheck, Download, Sparkles, Star,
   Play, ChevronRight, CheckCircle2, XCircle, X, ZoomIn,
   Building2, Home, CalendarDays, Layers, ArrowLeft, Plus, Check, Lock,
-  ChevronUp, ChevronDown
+  ChevronUp, ChevronDown, Car, TriangleAlert
 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -250,7 +250,10 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
     storage.set(STORAGE_KEYS.SAVED_IDS, next);
     setSavedToShortlist(!isAlready);
     syncSaveToSupabase(project.id, !isAlready);
-    toast(isAlready ? 'Removed from shortlist' : 'Saved to shortlist ❤️');
+    toast(
+      isAlready ? 'Removed from shortlist' : 'Saved to shortlist',
+      !isAlready ? { icon: <Heart className="h-4 w-4" aria-hidden="true" /> } : undefined
+    );
   };
 
   const handleAddToDashboard = () => {
@@ -262,7 +265,10 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
       return;
     }
     const nowOn = toggleDashboard(project.id);
-    toast(nowOn ? 'Added to Dashboard ⭐' : 'Removed from Dashboard');
+    toast(
+      nowOn ? 'Added to Dashboard' : 'Removed from Dashboard',
+      nowOn ? { icon: <Star className="h-4 w-4" aria-hidden="true" /> } : undefined
+    );
   };
 
   const pricingTypeGroups = React.useMemo(() => {
@@ -780,7 +786,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                                     <td className="px-4 py-3 text-[var(--text-secondary)] whitespace-nowrap">
                                       {unit.parking != null ? (
                                         <span className="flex items-center gap-1.5 text-sm font-medium">
-                                          🚗 {unit.parking}
+                                          <Car className="h-4 w-4" aria-hidden="true" /> {unit.parking}
                                         </span>
                                       ) : (
                                         <span className="text-[var(--text-muted)] text-xs">—</span>
@@ -1223,7 +1229,18 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                       label: 'RERA Status',
                       value: formatReraStatus(project.reraStatus)
                     },
-                    { label: 'Litigation', value: project.litigation ? '⚠️ Yes' : '✓ No' },
+                    {
+                      label: 'Litigation',
+                      value: project.litigation ? (
+                        <span className="inline-flex items-center gap-1">
+                          <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" /> Yes
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1">
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" /> No
+                        </span>
+                      )
+                    },
                   ].map(f => (
                     <div key={f.label} className="flex items-center justify-between">
                       <span className="text-xs text-[var(--text-muted)]">{f.label}</span>

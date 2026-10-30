@@ -166,7 +166,7 @@ export default function AdminProjectsPage() {
                           : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                       } disabled:opacity-50`}
                     >
-                      {togglingId === project.id ? '…' : project.isPublished ? '● Live' : '○ Draft'}
+                      {togglingId === project.id ? '…' : project.isPublished ? 'Live' : 'Draft'}
                     </button>
                   </td>
                   <td className="px-6 py-4">

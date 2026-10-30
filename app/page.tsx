@@ -1,7 +1,7 @@
 'use client';
 
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Star, Building2, TrendingUp } from "lucide-react";
+import { ArrowRight, ShieldCheck, Star, Building2, TrendingUp, Target, Handshake, House, Wallet } from "lucide-react";
 import FadeIn from "@/components/ui/FadeIn";
 import { useEffect, useState } from "react";
 
@@ -268,44 +268,48 @@ export default function LandingPage() {
           {[
             {
               step: '01',
-              icon: '🎯',
+              icon: Target,
               title: 'Tell us what you want',
               desc: 'Budget, location, purpose. 60 second quiz. We build your buyer profile.',
             },
             {
               step: '02',
-              icon: '🤝',
+              icon: Handshake,
               title: 'We curate your matches',
               desc: 'Personal Match % scores, honest pros & cons, no listing overload. Only 5–10 picks.',
             },
             {
               step: '03',
-              icon: '🏠',
+              icon: House,
               title: 'We guide you through',
               desc: 'Expert advisor, site visit, till possession. Zero brokerage, always.',
             },
-          ].map((step) => (
-            <div key={step.step}
-              className="relative p-6 bg-white border border-[var(--border)]
-                rounded-[var(--radius)] shadow-[var(--shadow-sm)] card-hover space-y-4">
-              <span className="text-[11px] font-black text-[var(--primary)] uppercase tracking-widest">
-                Step {step.step}
-              </span>
-              <div className="text-4xl">{step.icon}</div>
-              <h3 className="text-lg font-bold text-[var(--text-primary)]"
-                style={{ fontFamily: 'var(--font-display)' }}>{step.title}</h3>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{step.desc}</p>
-            </div>
-          ))}
+          ].map((step) => {
+            const StepIcon = step.icon;
+            return (
+              <div key={step.step}
+                className="relative p-6 bg-white border border-[var(--border)]
+                  rounded-[var(--radius)] shadow-[var(--shadow-sm)] card-hover space-y-4">
+                <span className="text-[11px] font-black text-[var(--primary)] uppercase tracking-widest">
+                  Step {step.step}
+                </span>
+                <StepIcon className="h-10 w-10 text-[var(--primary)]" aria-hidden="true" />
+                <h3 className="text-lg font-bold text-[var(--text-primary)]"
+                  style={{ fontFamily: 'var(--font-display)' }}>{step.title}</h3>
+                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{step.desc}</p>
+              </div>
+            );
+          })}
         </div>
 
         {/* Zero brokerage banner */}
         <div className="p-6 sm:p-8 bg-[var(--primary)] rounded-[var(--radius-lg)]
           flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[var(--shadow-primary)]">
           <div className="space-y-1 text-center sm:text-left">
-            <p className="text-xl font-black text-white"
+            <p className="flex items-center justify-center gap-2 text-xl font-black text-white sm:justify-start"
               style={{ fontFamily: 'var(--font-display)' }}>
-              💰 Builders pay us. You don't.
+              <Wallet className="h-5 w-5" aria-hidden="true" />
+              Builders pay us. You don&apos;t.
             </p>
             <p className="text-white/80 text-sm">
               We earn commission from builders when you buy. Your interests always come first.

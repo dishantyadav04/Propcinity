@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, HelpCircle } from 'lucide-react'
+import { ArrowLeft, ChevronDown, HelpCircle } from 'lucide-react'
 
 const FAQ_ITEMS = [
   {
@@ -116,8 +116,8 @@ export default function FaqPage() {
                 <h2 className="text-sm font-bold text-[var(--text-primary)] pr-4">
                   {item.question}
                 </h2>
-                <span className="flex-shrink-0 w-5 h-5 flex items-center justify-center text-[var(--text-muted)] group-open:rotate-180 transition-transform">
-                  ▼
+                <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center text-[var(--text-muted)] transition-transform group-open:rotate-180">
+                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
                 </span>
               </summary>
               <div className="px-5 pb-4 text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-line">

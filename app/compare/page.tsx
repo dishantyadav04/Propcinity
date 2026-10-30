@@ -9,7 +9,7 @@ import { formatINR } from "@/lib/finance-calculations";
 import { getMatchedUnitsForBhk, getRepresentativeUnit } from "@/lib/matched-units";
 import { formatPossession, scoreMatchedUnit } from "@/lib/match-score";
 import { isLocationMatch } from "@/services/fit-analysis";
-import { CheckCircle2, XCircle, ArrowLeft, Plus, Loader2, Minus, Lock, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { CheckCircle2, XCircle, ArrowLeft, Plus, Loader2, Minus, Lock, ChevronLeft, ChevronRight, X, Scale } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useGuestMode } from "@/hooks/useGuestMode";
@@ -184,7 +184,9 @@ function CompareContent() {
     <div className="min-h-screen bg-[var(--background)]">
       {pageHero}
       <div className="flex flex-col items-center justify-center gap-5 p-6 py-20 text-center">
-        <div className="text-5xl">⚖️</div>
+        <div className="flex h-20 w-20 items-center justify-center rounded-[var(--radius)] bg-[var(--primary-light)]">
+          <Scale className="h-12 w-12 text-[var(--primary)]" aria-hidden="true" />
+        </div>
         <h2 className="text-2xl font-black text-[var(--text-primary)]">Nothing to compare</h2>
         <p className="text-[var(--text-secondary)] max-w-sm">
           Add projects to compare using the compare bar at the bottom of any page.

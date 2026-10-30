@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from "react";
-import { Plus, Trash2, Maximize, IndianRupee, ImageIcon, X, Zap, Loader2 } from "lucide-react";
+import { Plus, Trash2, Maximize, IndianRupee, ImageIcon, X, Zap, Loader2, Lightbulb } from "lucide-react";
 import { UnitConfig } from "@/types/project";
 import { toast } from "sonner";
 import { adminFetch } from '@/lib/admin-fetch';
@@ -323,8 +323,9 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
               {floorPlanError && <p data-field-error={`unitConfigs.${idx}.floor_plan`} className="text-xs text-red-500 font-semibold">{floorPlanError.join(', ')}</p>}
             </div>
 
-            <p className="text-[10px] text-[var(--text-muted)] italic">
-              💡 For multiple 2 BHK variants with different areas, add separate configurations (e.g. "2 BHK Classic 950sqft", "2 BHK Premium 1100sqft").
+            <p className="flex items-start gap-1.5 text-[10px] text-[var(--text-muted)] italic">
+              <Lightbulb className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>For multiple 2 BHK variants with different areas, add separate configurations (e.g. &quot;2 BHK Classic 950sqft&quot;, &quot;2 BHK Premium 1100sqft&quot;).</span>
             </p>
           </div>
         )})}

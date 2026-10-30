@@ -1,5 +1,7 @@
 import { NearbyPlace, formatDistance } from "@/lib/overpass";
 import Skeleton from "@/components/ui/Skeleton";
+import { NEARBY_CATEGORY_ICONS } from "@/lib/nearby-icons";
+import type { LucideIcon } from "lucide-react";
 
 interface NearbyPlacesListProps {
   places: NearbyPlace[];
@@ -7,13 +9,13 @@ interface NearbyPlacesListProps {
 }
 
 const TYPE_ORDER: NearbyPlace['type'][] = ['it_park', 'metro', 'school', 'hospital', 'mall', 'park'];
-const TYPE_LABELS: Record<string, { label: string, color: string, emoji: string }> = {
-  it_park:  { label: 'IT Parks', color: 'text-[#22C55E]', emoji: '💼' },
-  metro:    { label: 'Metro Stations', color: 'text-[#8B5CF6]', emoji: '🚇' },
-  school:   { label: 'Schools', color: 'text-[#3B82F6]', emoji: '🏫' },
-  hospital: { label: 'Hospitals', color: 'text-[#EF4444]', emoji: '🏥' },
-  mall:     { label: 'Shopping Malls', color: 'text-[#F59E0B]', emoji: '🛍️' },
-  park:     { label: 'Public Parks', color: 'text-[#10B981]', emoji: '🌳' }
+const TYPE_LABELS: Record<string, { label: string, color: string, icon: LucideIcon }> = {
+  it_park:  { label: 'IT Parks', color: 'text-[#22C55E]', icon: NEARBY_CATEGORY_ICONS.it_park },
+  metro:    { label: 'Metro Stations', color: 'text-[#8B5CF6]', icon: NEARBY_CATEGORY_ICONS.metro },
+  school:   { label: 'Schools', color: 'text-[#3B82F6]', icon: NEARBY_CATEGORY_ICONS.school },
+  hospital: { label: 'Hospitals', color: 'text-[#EF4444]', icon: NEARBY_CATEGORY_ICONS.hospital },
+  mall:     { label: 'Shopping Malls', color: 'text-[#F59E0B]', icon: NEARBY_CATEGORY_ICONS.mall },
+  park:     { label: 'Public Parks', color: 'text-[#10B981]', icon: NEARBY_CATEGORY_ICONS.park }
 };
 
 export default function NearbyPlacesList({ places, isLoading }: NearbyPlacesListProps) {
@@ -48,7 +50,7 @@ export default function NearbyPlacesList({ places, isLoading }: NearbyPlacesList
         return (
           <div key={type} className="space-y-3">
             <h4 className={`text-xs font-bold uppercase tracking-wider flex items-center gap-2 ${config.color}`}>
-              <span>{config.emoji}</span>
+              <config.icon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{config.label}</span>
             </h4>
             <div className="space-y-2">

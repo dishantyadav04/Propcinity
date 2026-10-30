@@ -7,23 +7,12 @@ import { ManualNearbyLocation } from "@/types/project";
 import NearbyPlacesList from "@/components/map/NearbyPlacesList";
 import Skeleton from "@/components/ui/Skeleton";
 import { MapPin, Navigation, ExternalLink } from "lucide-react";
+import { NEARBY_CATEGORY_ICONS, NEARBY_CATEGORY_LABELS } from "@/lib/nearby-icons";
 
 const MapView = dynamic(() => import("@/components/map/MapView"), {
   ssr: false,
   loading: () => <Skeleton className="h-[320px] w-full rounded-[var(--radius)]" />
 });
-
-const CATEGORY_ICONS: Record<ManualNearbyLocation['category'], string> = {
-  school: '🏫', hospital: '🏥', mall: '🛍️', supermarket: '🛒', metro: '🚇',
-  it_park: '💼', park: '🌳', restaurant: '🍽️', bank: '🏦',
-  pharmacy: '💊', other: '📍',
-};
-
-const CATEGORY_LABELS: Record<ManualNearbyLocation['category'], string> = {
-  school: 'School', hospital: 'Hospital', mall: 'Mall', supermarket: 'Supermarket', metro: 'Metro / Transit',
-  it_park: 'IT Park', park: 'Park', restaurant: 'Restaurant', bank: 'Bank',
-  pharmacy: 'Pharmacy', other: 'Nearby',
-};
 
 interface LocationSectionProps {
   lat: number;
@@ -109,27 +98,30 @@ export default function LocationSection({
           {/* Manual admin-entered locations */}
           {nearbyLocations.length > 0 && (
             <div className="space-y-4">
-              {Object.entries(grouped).map(([cat, items]) => (
-                <div key={cat}>
-                  <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-2">
-                    {CATEGORY_LABELS[cat as ManualNearbyLocation['category']]}
-                  </p>
-                  <div className="space-y-1.5">
-                    {items.map(loc => (
-                      <div key={loc.id}
-                        className="flex items-center justify-between py-2 px-3 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)]">
-                        <div className="flex items-center gap-2.5">
-                          <span className="text-base">{CATEGORY_ICONS[loc.category]}</span>
-                          <span className="text-sm font-medium text-[var(--text-primary)]">{loc.name}</span>
+              {Object.entries(grouped).map(([cat, items]) => {
+                const Icon = NEARBY_CATEGORY_ICONS[cat as ManualNearbyLocation['category']];
+                return (
+                  <div key={cat}>
+                    <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-2">
+                      {NEARBY_CATEGORY_LABELS[cat as ManualNearbyLocation['category']]}
+                    </p>
+                    <div className="space-y-1.5">
+                      {items.map(loc => (
+                        <div key={loc.id}
+                          className="flex items-center justify-between py-2 px-3 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)]">
+                          <div className="flex items-center gap-2.5">
+                            <Icon className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+                            <span className="text-sm font-medium text-[var(--text-primary)]">{loc.name}</span>
+                          </div>
+                          <span className="text-xs font-bold text-[var(--primary)] bg-[var(--primary-light)] px-2 py-0.5 rounded-full">
+                            {loc.distance}
+                          </span>
                         </div>
-                        <span className="text-xs font-bold text-[var(--primary)] bg-[var(--primary-light)] px-2 py-0.5 rounded-full">
-                          {loc.distance}
-                        </span>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 

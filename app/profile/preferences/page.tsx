@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Target } from "lucide-react";
 import { useRouter } from "next/navigation";
 import SectionContainer from "@/components/layout/SectionContainer";
 import { UserIntent } from "@/types/user";
@@ -107,7 +107,9 @@ export default function PreferencesPage() {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-24 space-y-5 text-center">
-            <div className="text-5xl">🎯</div>
+            <div className="flex h-20 w-20 items-center justify-center rounded-[var(--radius)] bg-[var(--primary-light)]">
+              <Target className="h-12 w-12 text-[var(--primary)]" aria-hidden="true" />
+            </div>
             <h2 className="text-2xl font-black text-[var(--text-primary)]"
               style={{ fontFamily: 'var(--font-display)' }}>No preferences yet</h2>
             <p className="text-[var(--text-secondary)] max-w-xs">

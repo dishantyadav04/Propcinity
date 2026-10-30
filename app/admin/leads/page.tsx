@@ -4,14 +4,14 @@ import { useEffect, useState, useCallback } from 'react';
 import {
   Search, Filter, Download, Flame, ThermometerSun, Snowflake,
   Phone, Mail, MapPin, Home, Wallet, Clock, X, ChevronDown,
-  Building2, Star, AlertCircle, CheckCircle2
+  Building2, Star, AlertCircle, CheckCircle2, CalendarDays, Video, Check
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatIndianPrice } from '@/lib/utils';
 import { adminFetch } from '@/lib/admin-fetch';
 
 const INTENT_CONFIG = {
-  hot:  { icon: Flame,         bg: 'bg-red-50',    text: 'text-red-600',    border: 'border-red-200',    label: 'HOT',  note: '⚡ Call now' },
+  hot:  { icon: Flame,         bg: 'bg-red-50',    text: 'text-red-600',    border: 'border-red-200',    label: 'HOT',  note: 'Call now' },
   warm: { icon: ThermometerSun, bg: 'bg-amber-50',  text: 'text-amber-600',  border: 'border-amber-200',  label: 'WARM', note: 'Call today' },
   cold: { icon: Snowflake,     bg: 'bg-blue-50',   text: 'text-blue-600',   border: 'border-blue-200',   label: 'COLD', note: 'Follow up' },
 };
@@ -130,8 +130,8 @@ export default function AdminLeadsPage() {
       <div className="flex gap-1 p-1 bg-[var(--surface-raised)] rounded-[var(--radius-xs)] w-fit mb-4">
         {[
           { value: '', label: 'All Leads' },
-          { value: 'onboarding', label: '🧊 Cold Pool' },
-          { value: 'consultation_requested', label: '🔥 Active Consultations' },
+          { value: 'onboarding', label: 'Cold Pool' },
+          { value: 'consultation_requested', label: 'Active Consultations' },
         ].map(tab => (
           <button
             key={tab.value}
@@ -374,16 +374,26 @@ export default function AdminLeadsPage() {
                       <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">Visit Preferences</p>
                       <div className="space-y-1.5 text-sm">
                         {lead.preferred_date && (
-                          <p className="text-[var(--text-secondary)]">📅 {lead.preferred_date}</p>
+                          <p className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                            <CalendarDays className="h-4 w-4" aria-hidden="true" /> {lead.preferred_date}
+                          </p>
                         )}
                         {lead.preferred_time && (
-                          <p className="text-[var(--text-secondary)]">🕐 {lead.preferred_time}</p>
+                          <p className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                            <Clock className="h-4 w-4" aria-hidden="true" /> {lead.preferred_time}
+                          </p>
                         )}
-                        <p className="text-[var(--text-secondary)]">
-                          {lead.weekend_preferred ? '✓ Prefers weekends' : '✗ Weekdays ok'}
+                        <p className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                          {lead.weekend_preferred
+                            ? <Check className="h-4 w-4" aria-hidden="true" />
+                            : <X className="h-4 w-4" aria-hidden="true" />}
+                          {lead.weekend_preferred ? 'Prefers weekends' : 'Weekdays ok'}
                         </p>
-                        <p className="text-[var(--text-secondary)]">
-                          {lead.virtual_tour_first ? '🖥️ Virtual tour first' : '🏗️ Direct site visit'}
+                        <p className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                          {lead.virtual_tour_first
+                            ? <Video className="h-4 w-4" aria-hidden="true" />
+                            : <Building2 className="h-4 w-4" aria-hidden="true" />}
+                          {lead.virtual_tour_first ? 'Virtual tour first' : 'Direct site visit'}
                         </p>
                       </div>
                     </div>

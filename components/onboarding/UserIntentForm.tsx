@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight, ArrowLeft, Sparkles, Loader2, Plus, X, Check,
-  ChevronRight, MapPin, IndianRupee, Home, Clock, Building2, Star
+  ChevronRight, MapPin, IndianRupee, Home, Clock, Building2, Star,
+  Users, TrendingUp, Scale, House, LandPlot, type LucideIcon
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
@@ -482,26 +483,29 @@ export default function UserIntentForm() {
                 </div>
                 <div className="space-y-3">
                   {[
-                    { id: 'self-use', label: 'Home for my family', sub: 'Focus on amenities & locality', emoji: '🏠' },
-                    { id: 'investment', label: 'Investment', sub: 'Focus on ROI & rental yield', emoji: '📈' },
-                    { id: 'both', label: 'Both', sub: 'Balanced approach', emoji: '⚖️' }
-                  ].map(opt => (
-                    <button key={opt.id}
-                      onClick={() => { set('purpose', opt.id); next(); }}
-                      className={cn(
-                        "w-full flex items-center gap-4 p-4 rounded-[var(--radius)] border text-left transition-all",
-                        form.purpose === opt.id
-                          ? "bg-[var(--primary-light)] border-[var(--primary)]"
-                          : "bg-[var(--surface-raised)] border-[var(--border)] hover:border-[var(--primary)]/50"
-                      )}>
-                      <span className="text-2xl">{opt.emoji}</span>
-                      <div className="flex-1">
-                        <p className="font-bold text-[var(--text-primary)]">{opt.label}</p>
-                        <p className="text-xs text-[var(--text-secondary)]">{opt.sub}</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" />
-                    </button>
-                  ))}
+                    { id: 'self-use', label: 'Home for my family', sub: 'Focus on amenities & locality', icon: Users },
+                    { id: 'investment', label: 'Investment', sub: 'Focus on ROI & rental yield', icon: TrendingUp },
+                    { id: 'both', label: 'Both', sub: 'Balanced approach', icon: Scale }
+                  ].map(opt => {
+                    const OptionIcon = opt.icon;
+                    return (
+                      <button key={opt.id}
+                        onClick={() => { set('purpose', opt.id); next(); }}
+                        className={cn(
+                          "w-full flex items-center gap-4 p-4 rounded-[var(--radius)] border text-left transition-all",
+                          form.purpose === opt.id
+                            ? "bg-[var(--primary-light)] border-[var(--primary)]"
+                            : "bg-[var(--surface-raised)] border-[var(--border)] hover:border-[var(--primary)]/50"
+                        )}>
+                        <OptionIcon className="h-6 w-6 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+                        <div className="flex-1">
+                          <p className="font-bold text-[var(--text-primary)]">{opt.label}</p>
+                          <p className="text-xs text-[var(--text-secondary)]">{opt.sub}</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -518,26 +522,29 @@ export default function UserIntentForm() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { id: 'apartment', label: 'Apartment', emoji: '🏢' },
-                    { id: 'villa', label: 'Villa / Row House', emoji: '🏡' },
-                    { id: 'plot', label: 'Plot', emoji: '🏗️' },
-                    { id: 'penthouse', label: 'Penthouse', emoji: '🏰' }
-                  ].map(opt => (
-                    <button key={opt.id}
-                      onClick={() => toggleArr('propertyType', opt.id)}
-                      className={cn(
-                        "flex flex-col gap-2 p-4 rounded-[var(--radius)] border text-left transition-all relative",
-                        form.propertyType.includes(opt.id)
-                          ? "bg-[var(--primary-light)] border-[var(--primary)]"
-                          : "bg-[var(--surface-raised)] border-[var(--border)]"
-                      )}>
-                      <span className="text-2xl">{opt.emoji}</span>
-                      <p className="font-bold text-sm text-[var(--text-primary)]">{opt.label}</p>
-                      {form.propertyType.includes(opt.id) && (
-                        <Check className="absolute top-4 right-4 w-4 h-4 text-[var(--primary)]" />
-                      )}
-                    </button>
-                  ))}
+                    { id: 'apartment', label: 'Apartment', icon: Building2 },
+                    { id: 'villa', label: 'Villa / Row House', icon: House },
+                    { id: 'plot', label: 'Plot', icon: LandPlot },
+                    { id: 'penthouse', label: 'Penthouse', icon: Building2 }
+                  ].map(opt => {
+                    const OptionIcon = opt.icon;
+                    return (
+                      <button key={opt.id}
+                        onClick={() => toggleArr('propertyType', opt.id)}
+                        className={cn(
+                          "relative flex flex-col gap-2 rounded-[var(--radius)] border p-4 text-left transition-all",
+                          form.propertyType.includes(opt.id)
+                            ? "border-[var(--primary)] bg-[var(--primary-light)]"
+                            : "border-[var(--border)] bg-[var(--surface-raised)]"
+                        )}>
+                        <OptionIcon className="h-6 w-6 text-[var(--primary)]" aria-hidden="true" />
+                        <p className="text-sm font-bold text-[var(--text-primary)]">{opt.label}</p>
+                        {form.propertyType.includes(opt.id) && (
+                          <Check className="absolute right-4 top-4 h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

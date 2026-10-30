@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, KeyboardEvent } from 'react';
+import { useState, KeyboardEvent } from 'react';
 import { X, Plus } from 'lucide-react';
+import { getAmenityIcon, getAmenityName } from '@/lib/amenity-icons';
 
 interface AmenityLibraryManagerProps {
   selectedInternal: string[];
@@ -9,28 +10,6 @@ interface AmenityLibraryManagerProps {
   onChangeInternal: (items: string[]) => void;
   onChangeExternal: (items: string[]) => void;
 }
-
-const EMOJI_MAP: Record<string, string> = {
-  gym: '💪', pool: '🏊', club: '🏠', security: '🛡️', power: '⚡',
-  parking: '🚗', garden: '🌳', kids: '👶', jacuzzi: '🛁', yoga: '🧘',
-  tennis: '🎾', cricket: '🏏', jogging: '🚴', automation: '🏠', door: '📹',
-  motion: '🔒', skating: '🛹', basketball: '🏀', badminton: '🏸',
-};
-
-function guessEmoji(name: string): string {
-  const lower = name.toLowerCase();
-  for (const [key, emoji] of Object.entries(EMOJI_MAP)) {
-    if (lower.includes(key)) return emoji;
-  }
-  return '✨';
-}
-
-const EMOJI_OPTIONS = [
-  '✨','💪','🏊','🏠','🛡️','⚡','🚗','🌳','👶','🛁','🧘',
-  '🎾','🏏','🚴','📹','🔒','🛹','🏀','🏸','🎪','⛳','🎭',
-  '🏋️','🧒','🎡','🌊','🏑','🔥','💧','🌿','🎯','🎲','🛗',
-  '🏪','🍽️','☕','🎬','📚','🧹','🌞','❄️','🌀','🔑',
-];
 
 function TagInput({
   label,
@@ -42,12 +21,6 @@ function TagInput({
   onChange: (items: string[]) => void;
 }) {
   const [input, setInput] = useState('');
-  const [selectedEmoji, setSelectedEmoji] = useState('✨');
-  const [showPicker, setShowPicker] = useState(false);
-
-  useEffect(() => {
-    setSelectedEmoji(guessEmoji(input));
-  }, [input]);
 
   const add = () => {
     const trimmed = input.trim();
@@ -63,20 +36,12 @@ function TagInput({
 
     if (parts.length === 0) return;
 
-    const existingNames = new Set(
-      items.map((i) => {
-        const sep = i.indexOf('::');
-        return (sep !== -1 ? i.slice(sep + 2) : i).toLowerCase();
-      })
-    );
+    const existingNames = new Set(items.map((i) => getAmenityName(i).toLowerCase()));
 
     const newEntries: string[] = [];
     for (const part of parts) {
       if (existingNames.has(part.toLowerCase())) continue;
-      // If only one part (normal single-value add), respect the emoji the
-      // user picked. For a multi-value batch, guess a fitting emoji per item.
-      const emoji = parts.length === 1 ? selectedEmoji : guessEmoji(part);
-      newEntries.push(`${emoji}::${part}`);
+      newEntries.push(part);
       existingNames.add(part.toLowerCase());
     }
 
@@ -84,65 +49,45 @@ function TagInput({
 
     onChange([...items, ...newEntries]);
     setInput('');
-    setSelectedEmoji('✨');
-    setShowPicker(false);
   };
 
   const remove = (item: string) => onChange(items.filter((i) => i !== item));
 
-  const parseItem = (item: string): { emoji: string; name: string } => {
-    const sep = item.indexOf('::');
-    if (sep !== -1) return { emoji: item.slice(0, sep), name: item.slice(sep + 2) };
-    return { emoji: guessEmoji(item), name: item };
-  };
+  const PreviewIcon = getAmenityIcon(input);
 
   return (
     <div className="space-y-3">
       <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest">{label}</p>
       <div className="flex flex-wrap gap-2">
         {items.map((item) => {
-          const { emoji, name } = parseItem(item);
+          const name = getAmenityName(item);
+          const Icon = getAmenityIcon(name);
           return (
             <span
               key={item}
               className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--surface-raised)] border border-[var(--border)] rounded-full text-xs font-medium text-[var(--text-secondary)]"
             >
-              <span>{emoji}</span>
+              <Icon className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
               {name}
-              <button type="button" onClick={() => remove(item)} className="hover:text-[var(--danger)] ml-0.5">
-                <X className="w-3 h-3" />
+              <button
+                type="button"
+                onClick={() => remove(item)}
+                aria-label={`Remove ${name}`}
+                className="hover:text-[var(--danger)] ml-0.5"
+              >
+                <X className="w-3 h-3" aria-hidden="true" />
               </button>
             </span>
           );
         })}
       </div>
-      <div className="flex gap-2 items-center relative">
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowPicker(v => !v)}
-            className="w-9 h-9 flex items-center justify-center bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-lg hover:border-[var(--primary)] transition-colors"
-            title="Pick emoji"
-          >
-            {selectedEmoji}
-          </button>
-          {showPicker && (
-            <div className="absolute bottom-11 left-0 z-50 bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)] shadow-lg p-2 w-56">
-              <div className="flex flex-wrap gap-1">
-                {EMOJI_OPTIONS.map(e => (
-                  <button
-                    key={e}
-                    type="button"
-                    onClick={() => { setSelectedEmoji(e); setShowPicker(false); }}
-                    className={`w-8 h-8 flex items-center justify-center rounded text-lg hover:bg-[var(--surface-raised)] transition-colors ${selectedEmoji === e ? 'bg-[var(--primary-glow)] ring-1 ring-[var(--primary)]' : ''}`}
-                  >
-                    {e}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+      <div className="flex gap-2 items-center">
+        <span
+          className="w-9 h-9 flex items-center justify-center bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--primary)]"
+          title="Icon is picked automatically from the amenity name"
+        >
+          <PreviewIcon className="h-4 w-4" aria-hidden="true" />
+        </span>
 
         <input
           type="text"
@@ -150,7 +95,6 @@ function TagInput({
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
             if (e.key === 'Enter') { e.preventDefault(); add(); }
-            if (e.key === 'Escape') setShowPicker(false);
           }}
           placeholder={`Add ${label.toLowerCase()}…`}
           className="flex-1 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]"
@@ -159,9 +103,10 @@ function TagInput({
           type="button"
           onClick={add}
           disabled={!input.trim()}
+          aria-label={`Add ${label.toLowerCase()}`}
           className="px-3 py-2 bg-[var(--primary)] text-white rounded-[var(--radius-xs)] hover:opacity-90 disabled:opacity-40"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
     </div>

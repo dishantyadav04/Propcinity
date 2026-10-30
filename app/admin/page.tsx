@@ -6,7 +6,7 @@ import type { DashboardStats } from '@/types/dashboard';
 import {
   Building2, HardHat, MessageSquare, Users,
   Flame, ThermometerSun, Snowflake,
-  ArrowUpRight
+  ArrowUpRight, Zap
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -113,8 +113,9 @@ export default function AdminOverviewPage() {
               );
             })}
           </div>
-          <p className="text-[10px] text-[var(--text-muted)] mt-3 text-center">
-            ⚡ Call HOT leads within 2 hours for best conversion
+          <p className="flex items-center justify-center gap-1.5 text-[10px] text-[var(--text-muted)] mt-3 text-center">
+            <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+            Call HOT leads within 2 hours for best conversion
           </p>
         </div>
       </div>

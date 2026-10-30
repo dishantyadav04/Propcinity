@@ -10,6 +10,15 @@ interface ProjectMarkerProps {
   priceLabel: string;
 }
 
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[character] as string));
+
 export default function ProjectMarker({ lat, lng, name, priceLabel }: ProjectMarkerProps) {
   const icon = L.divIcon({
     className: '',
@@ -33,7 +42,11 @@ export default function ProjectMarker({ lat, lng, name, priceLabel }: ProjectMar
           box-shadow: 0 2px 8px rgba(0,0,0,0.25);
           border: 2px solid white;
         ">
-          📍 ${name}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          ${escapeHtml(name)}
         </div>
         <svg
           width="26"

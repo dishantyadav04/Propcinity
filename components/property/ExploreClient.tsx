@@ -16,7 +16,7 @@ import {
   Search, SlidersHorizontal, X, LayoutGrid, List,
   Building2, MapPin, Star, LayoutDashboard,
   ChevronDown, TrendingUp, ShieldCheck, Check,
-  ArrowUpDown, Sparkles, Plus, Lock
+  ArrowUpDown, Sparkles, Plus, Lock, ArrowUp, ArrowDown, Heart, type LucideIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -39,11 +39,11 @@ type SortOption = 'relevance' | 'price_asc' | 'price_desc' | 'newest';
 type ViewMode = 'grid' | 'list';
 const PROJECT_PAGE_SIZE = 12;
 
-const SORT_OPTIONS: { value: SortOption; label: string; icon: string }[] = [
-  { value: 'relevance', label: 'Best Match', icon: '⭐' },
-  { value: 'price_asc', label: 'Price: Low → High', icon: '↑' },
-  { value: 'price_desc', label: 'Price: High → Low', icon: '↓' },
-  { value: 'newest', label: 'Newest First', icon: '🆕' },
+const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
+  { value: 'relevance', label: 'Best Match', icon: Star },
+  { value: 'price_asc', label: 'Price: Low → High', icon: ArrowUp },
+  { value: 'price_desc', label: 'Price: High → Low', icon: ArrowDown },
+  { value: 'newest', label: 'Newest First', icon: Sparkles },
 ];
 
 function useDebouncedValue<T>(value: T, delayMs: number) {
@@ -303,7 +303,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
       toast('Removed from Dashboard');
     } else {
       addToDashboard(id);
-      toast('Added to Dashboard ⭐');
+      toast('Added to Dashboard', { icon: <Star className="h-4 w-4" aria-hidden="true" /> });
     }
   };
 
@@ -314,7 +314,10 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
       : [...savedIds, id];
     setSavedIds(next);
     storage.set(STORAGE_KEYS.SAVED_IDS, next);
-    toast(next.includes(id) ? 'Saved ❤️' : 'Removed from saved');
+    toast(
+      next.includes(id) ? 'Saved' : 'Removed from saved',
+      next.includes(id) ? { icon: <Heart className="h-4 w-4" aria-hidden="true" /> } : undefined
+    );
   };
 
   const handleCompare = (project: Project, e: React.MouseEvent) => {
@@ -326,6 +329,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   };
 
   const currentSort = SORT_OPTIONS.find(o => o.value === sortBy)!;
+  const CurrentSortIcon = currentSort.icon;
   const activeFilterCount = [
     typeFilter !== 'all', budgetFilter !== 'all', !!statusFilter, !!bhkFilter
   ].filter(Boolean).length;
@@ -452,7 +456,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   }`}>
                 <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                 <span className="hidden sm:inline">{currentSort.label}</span>
-                <span className="sm:hidden">{currentSort.icon}</span>
+                <span className="sm:hidden"><CurrentSortIcon className="h-4 w-4" aria-hidden="true" /></span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${sortOpen ? 'rotate-180' : ''}`} />
               </button>
 
@@ -477,6 +481,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       <div className="p-1.5 space-y-0.5">
                         {SORT_OPTIONS.map(opt => {
                           const locked = isGuest && opt.value !== 'relevance';
+                          const OptionIcon = opt.icon;
                           return (
                             <button key={opt.value}
                               onClick={() => {
@@ -494,7 +499,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                                   ? 'bg-[var(--primary-light)] text-[var(--primary)]'
                                   : 'text-[var(--text-secondary)] hover:bg-[var(--surface-raised)]'
                                 } ${locked ? 'opacity-50' : ''}`}>
-                              <span className="text-base w-5 text-center">{opt.icon}</span>
+                              <OptionIcon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                               <span className="flex-1">{opt.label}</span>
                               {locked && <Lock className="w-3 h-3 ml-auto text-[var(--text-muted)]" />}
                               {sortBy === opt.value && !locked && <Check className="w-3.5 h-3.5 text-[var(--primary)]" />}
@@ -798,9 +803,11 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                           : 'bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--primary)] hover:text-white hover:border-[var(--primary)]'
                         }`}
                     >
-                      <LayoutDashboard className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline whitespace-nowrap">
-                        {isOnDashboard(project.id) ? 'Added ✓' : 'Dashboard'}
+                      {isOnDashboard(project.id)
+                        ? <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        : <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />}
+                      <span className="hidden whitespace-nowrap sm:inline">
+                        {isOnDashboard(project.id) ? 'Added' : 'Dashboard'}
                       </span>
                     </button>
                   </div>

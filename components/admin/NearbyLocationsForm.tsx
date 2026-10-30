@@ -3,20 +3,11 @@
 import { useState } from "react";
 import { Plus, X, Pencil } from "lucide-react";
 import { ManualNearbyLocation } from "@/types/project";
+import { NEARBY_CATEGORY_ICONS, NEARBY_CATEGORY_LABELS, type NearbyCategory } from "@/lib/nearby-icons";
 
-const CATEGORIES = [
-  { value: 'school', label: '🏫 School' },
-  { value: 'hospital', label: '🏥 Hospital' },
-  { value: 'mall', label: '🛍️ Mall' },
-  { value: 'supermarket', label: '🛒 Supermarket' },
-  { value: 'metro', label: '🚇 Metro / Transit' },
-  { value: 'it_park', label: '💼 IT Park' },
-  { value: 'park', label: '🌳 Park' },
-  { value: 'restaurant', label: '🍽️ Restaurant' },
-  { value: 'bank', label: '🏦 Bank' },
-  { value: 'pharmacy', label: '💊 Pharmacy' },
-  { value: 'other', label: '📍 Other' },
-];
+const CATEGORIES: { value: NearbyCategory; label: string }[] = (
+  ['school', 'hospital', 'mall', 'supermarket', 'metro', 'it_park', 'park', 'restaurant', 'bank', 'pharmacy', 'other'] as const
+).map(value => ({ value, label: NEARBY_CATEGORY_LABELS[value] }));
 
 interface NearbyLocationsFormProps {
   value: ManualNearbyLocation[];
@@ -75,7 +66,7 @@ export default function NearbyLocationsForm({ value, onChange, errors }: NearbyL
       {/* Existing entries */}
       <div className="space-y-2">
         {value.map((loc, idx) => {
-          const cat = CATEGORIES.find(c => c.value === loc.category);
+          const CatIcon = NEARBY_CATEGORY_ICONS[loc.category];
           const isEditing = editingId === loc.id;
           
           const nameError = errors?.[`nearby_locations.${idx}.name`]
@@ -133,7 +124,7 @@ export default function NearbyLocationsForm({ value, onChange, errors }: NearbyL
                   className="flex items-center gap-2 flex-1 text-left hover:opacity-80"
                   onClick={() => startEdit(loc)}
                 >
-                  <span className="text-base">{cat?.label.split(' ')[0]}</span>
+                  <span className="text-base text-[var(--text-muted)]"><CatIcon className="h-4 w-4" aria-hidden="true" /></span>
                   <span className="text-sm font-medium text-[var(--text-primary)]">{loc.name}</span>
                   <span className="text-xs text-[var(--text-muted)]">·</span>
                   <span className="text-xs font-bold text-[var(--primary)]">{loc.distance}</span>

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getAmenityIcon, getAmenityName } from '@/lib/amenity-icons';
 
 interface AmenityGridProps {
   amenities?: string[];
@@ -10,33 +11,12 @@ interface AmenityGridProps {
   externalAmenities?: string[];
 }
 
-const EMOJI_MAP: Record<string, string> = {
-  gym: '💪', pool: '🏊', club: '🏠', security: '🛡️', power: '⚡',
-  parking: '🚗', garden: '🌳', kids: '👶', jacuzzi: '🛁', yoga: '🧘',
-  tennis: '🎾', cricket: '🏏', jogging: '🚴', automation: '🏠', door: '📹',
-  motion: '🔒', skating: '🛹', basketball: '🏀', badminton: '🏸',
-  landscaped: '🌳', swimming: '🏊', 'home auto': '🏠',
-};
-
-function guessEmoji(name: string): string {
-  const lower = name.toLowerCase();
-  for (const [key, emoji] of Object.entries(EMOJI_MAP)) {
-    if (lower.includes(key)) return emoji;
-  }
-  return '✨';
-}
-
-function parseAmenity(item: string): { emoji: string; name: string } {
-  const sep = item.indexOf('::');
-  if (sep !== -1) return { emoji: item.slice(0, sep), name: item.slice(sep + 2) };
-  return { emoji: guessEmoji(item), name: item };
-}
-
 function AmenityChip({ name: raw }: { name: string }) {
-  const { emoji, name } = parseAmenity(raw);
+  const name = getAmenityName(raw);
+  const Icon = getAmenityIcon(name);
   return (
     <div className="inline-flex items-center gap-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-3 py-2 whitespace-nowrap">
-      <span className="text-base leading-none">{emoji}</span>
+      <Icon className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
       <span className="text-xs font-medium text-[var(--text-secondary)]">{name}</span>
     </div>
   );

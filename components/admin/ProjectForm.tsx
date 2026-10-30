@@ -8,7 +8,7 @@ import NearbyLocationsForm from "./NearbyLocationsForm";
 import ImageUpload from "./ImageUpload";
 import UnitConfigForm from "./UnitConfigForm";
 import AdminMapPreview from "./AdminMapPreview";
-import { Save, Plus, X, Loader2, Trash2 } from "lucide-react";
+import { Save, Plus, X, Loader2, Trash2, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { adminFetch } from '@/lib/admin-fetch';
@@ -449,7 +449,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
               {renderFieldError('builder_name')}
               {renderFieldError('builder_id')}
               <span className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)]">
-                ▾
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
               </span>
               {builderDropdownOpen && (
                 <div className="absolute z-50 mt-1 w-full bg-white border border-[var(--border)]
@@ -539,7 +539,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
               )}
               {renderFieldError('city')}
               <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)] text-xs">
-                ▾
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
 
@@ -666,7 +666,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
               />
               {renderFieldError('location')}
               <span className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)] text-xs">
-                ▾
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
               </span>
               {locationDropdownOpen && filteredLocalities.length > 0 && (
                 <div className="absolute z-50 mt-1 w-full bg-white border border-[var(--border)] rounded-[var(--radius-xs)] shadow-lg max-h-52 overflow-y-auto">
@@ -1150,10 +1150,10 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
             onChange={(e) => setProject({ ...project, reraStatus: e.target.value as any })}
             className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.rera_status ? 'border-red-500' : 'border-[var(--border)]'}`}
           >
-            <option value="registered">✓ Registered</option>
-            <option value="expired">⚠ Expired</option>
-            <option value="pending">⏳ Pending</option>
-            <option value="not_registered">✗ Not Registered</option>
+            <option value="registered">Registered</option>
+            <option value="expired">Expired</option>
+            <option value="pending">Pending</option>
+            <option value="not_registered">Not Registered</option>
           </select>
           {renderFieldError('rera_status')}
         </div>

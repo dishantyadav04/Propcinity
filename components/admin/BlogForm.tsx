@@ -9,7 +9,7 @@ import type { Blog } from '@/types/blog';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 import {
   Upload,
-  Eye, EyeOff, Plus, Trash2, ExternalLink,
+  Eye, EyeOff, Plus, Trash2, ExternalLink, X, Check, ChevronUp, ChevronDown,
 } from 'lucide-react';
 import { adminFetch } from '@/lib/admin-fetch';
 
@@ -43,7 +43,9 @@ function ImageUploadField({ value, onChange, label, placeholder = 'https://...',
       {value ? (
         <div className="relative w-full rounded-[var(--radius-xs)] overflow-hidden border border-[var(--border)] bg-[var(--surface-raised)]">
           <img src={value} alt="preview" className="block w-full h-auto max-h-64 object-contain mx-auto" />
-          <button onClick={() => onChange('')} className="absolute top-2 right-2 bg-black/60 text-white rounded-full w-6 h-6 text-xs font-bold flex items-center justify-center">✕</button>
+          <button onClick={() => onChange('')} aria-label="Remove image" className="absolute top-2 right-2 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       ) : (
         <div
@@ -315,8 +317,8 @@ export default function BlogForm({ blogId }: BlogFormProps) {
     { label: 'Title (50-60 chars)', check: title.length >= 20 && title.length <= 70, value: `${title.length} chars` },
     { label: 'Meta description (120-155)', check: metaDescription.length >= 70 && metaDescription.length <= 160, value: `${metaDescription.length} chars` },
     { label: 'Slug (under 70 chars)', check: slug.length > 0 && slug.length <= 70, value: `${slug.length} chars` },
-    { label: 'Cover image with alt', check: !!coverImage && !!coverImageAlt, value: coverImage && coverImageAlt ? '✓' : '✗' },
-    { label: 'H1 present', check: contentHtml.includes('<h1'), value: contentHtml.includes('<h1') ? '✓' : '✗' },
+    { label: 'Cover image with alt', check: !!coverImage && !!coverImageAlt, value: coverImage && coverImageAlt ? 'Yes' : 'No' },
+    { label: 'H1 present', check: contentHtml.includes('<h1'), value: contentHtml.includes('<h1') ? 'Yes' : 'No' },
     { label: 'Reading time', check: true, value: `${Math.ceil(contentHtml.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length / 200)} min` },
   ];
 
@@ -486,7 +488,9 @@ export default function BlogForm({ blogId }: BlogFormProps) {
             {showSeoPanel ? <Eye className="w-4 h-4 inline mr-2" /> : <EyeOff className="w-4 h-4 inline mr-2" />}
             SEO Settings
           </span>
-          <span className="text-xs text-[var(--text-muted)]">{showSeoPanel ? '▴' : '▾'}</span>
+          {showSeoPanel
+            ? <ChevronUp className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+            : <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />}
         </button>
         {showSeoPanel && (
           <div className="p-4 space-y-4 border-t border-[var(--border)]">
@@ -559,7 +563,9 @@ export default function BlogForm({ blogId }: BlogFormProps) {
           <span className="text-sm font-bold text-[var(--text-primary)]">
             FAQ Schema ({faqItems.length} items)
           </span>
-          <span className="text-xs text-[var(--text-muted)]">{showFaqPanel ? '▴' : '▾'}</span>
+          {showFaqPanel
+            ? <ChevronUp className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+            : <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />}
         </button>
         {showFaqPanel && (
           <div className="p-4 space-y-3 border-t border-[var(--border)]">
