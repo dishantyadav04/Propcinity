@@ -57,7 +57,7 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
           <div className="space-y-2">
             {Object.entries(breakdown.criteria).map(([key, detail]) => {
               const Icon = CRITERIA_ICONS[key] || Target
-              const barColor = detail.score >= 70 ? 'bg-[var(--success)]' : detail.score >= 40 ? 'bg-[var(--warning)]' : 'bg-[var(--error)]'
+              const barColor = detail.score >= 70 ? 'bg-[var(--success)]' : detail.score >= 40 ? 'bg-[var(--warning)]' : 'bg-[var(--danger)]'
               return (
                 <div key={key}>
                   <div className="flex items-center justify-between mb-1">

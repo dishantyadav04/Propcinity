@@ -262,7 +262,7 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
               {/* Price / sq.ft — auto-calculated, read-only */}
               <div className="space-y-1">
                 <label className="text-[10px] text-[var(--text-muted)] uppercase font-bold">Price / sq.ft (₹)</label>
-                <div className="flex items-center gap-2 bg-[var(--surface-muted)] border border-[var(--border)] rounded-lg px-2 py-1.5 opacity-80">
+                <div className="flex items-center gap-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-2 py-1.5 opacity-80">
                   <IndianRupee className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                   <input
                     type="text"

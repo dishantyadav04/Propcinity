@@ -173,7 +173,7 @@ export default function BuildersPage() {
                   </Link>
                   <button onClick={() => handleDelete(builder.id, builder.name)}
                     className="p-1.5 hover:bg-[var(--danger-light)] rounded transition-colors">
-                    <Trash2 className="w-3.5 h-3.5 text-[var(--text-danger)]" />
+                    <Trash2 className="w-3.5 h-3.5 text-[var(--danger)]" />
                   </button>
                 </div>
               </div>
