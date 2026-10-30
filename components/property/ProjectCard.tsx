@@ -8,14 +8,14 @@ import ProjectImage from "./ProjectImage";
 import { formatINR } from "@/lib/finance-calculations";
 import { MapPin, ChevronRight, ShieldCheck, Plus, Check, Building2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { addToCompare } from "@/lib/utils";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { toast } from "sonner";
 import { useGuestMode } from "@/hooks/useGuestMode";
 import { useRouter } from "next/navigation";
 
-import { WeightedMatchBreakdown } from "@/lib/match-score";
+import { formatPossession, getTopMismatch, type WeightedMatchBreakdown } from "@/lib/match-score";
 
 interface ProjectCardProps {
   project: Project;
@@ -32,22 +32,32 @@ interface ProjectCardProps {
 
 function ConfigTooltip() {
   const [open, setOpen] = useState(false);
+  const tooltipId = useId();
 
   return (
     <div className="relative">
       <button
-        className="w-3.5 h-3.5 rounded-full bg-[var(--surface-raised)] border-0 text-[9px] font-bold text-[var(--text-muted)] flex items-center justify-center cursor-pointer hover:bg-[var(--primary-light)] hover:text-[var(--primary)] transition-colors"
+        type="button"
+        aria-label="What does configuration mean?"
+        aria-expanded={open}
+        aria-controls={tooltipId}
+        className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-raised)] text-xs font-bold text-[var(--text-muted)] transition-colors hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
         onClick={(e) => { e.stopPropagation(); setOpen(v => !v); }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
-        aria-label="What does configuration mean?"
       >
         ?
       </button>
       {open && (
-        <div className="absolute right-0 top-5 w-44 bg-[var(--text-primary)] text-[var(--background)] text-[10.5px] leading-relaxed px-2.5 py-2 rounded-xl z-50 pointer-events-none shadow-lg">
+        <div
+          id={tooltipId}
+          role="tooltip"
+          className="absolute right-0 top-7 z-50 w-48 rounded-xl bg-[var(--text-primary)] px-3 py-2 text-xs leading-relaxed text-[var(--background)] shadow-lg"
+        >
           Unit types available in this project — each with different sizes and price ranges.
-          <div className="absolute -top-1 right-1.5 w-2 h-2 bg-[var(--text-primary)] rotate-45 rounded-[1px]" />
+          <div className="absolute -top-1 right-2 h-2 w-2 rotate-45 rounded-[1px] bg-[var(--text-primary)]" />
         </div>
       )}
     </div>
@@ -74,6 +84,37 @@ export default function ProjectCard({
     const match = type.match(/(\d+(?:\.\d+)?\s*BHK)/i);
     return match ? match[1].replace(/\s+/, '') : type.split(' ')[0];
   };
+
+  const bhkValues = Array.from(new Set(
+    project.unitConfigs
+      .map(unit => (unit.type || '').match(/(\d+(?:\.\d+)?)\s*BHK/i)?.[1])
+      .filter((value): value is string => Boolean(value))
+      .map(Number)
+  )).sort((a, b) => a - b);
+  const bhkLabel = bhkValues.length
+    ? bhkValues.length === 1
+      ? `${bhkValues[0]} BHK`
+      : `${bhkValues[0]}–${bhkValues[bhkValues.length - 1]} BHK`
+    : unitTypes.length
+      ? unitTypes.slice(0, 2).map(shortLabel).join(' · ')
+      : null;
+
+  const areas = project.unitConfigs
+    .map(unit => unit.area)
+    .filter((area): area is number => typeof area === 'number' && area > 0);
+  const areaLabel = areas.length
+    ? Math.min(...areas) === Math.max(...areas)
+      ? `${Math.min(...areas).toLocaleString('en-IN')} sq ft`
+      : `${Math.min(...areas).toLocaleString('en-IN')}–${Math.max(...areas).toLocaleString('en-IN')} sq ft`
+    : null;
+
+  const possessionFact =
+    project.possessionDate && !Number.isNaN(new Date(project.possessionDate).getTime())
+      ? `Possession ${formatPossession(project)}`
+      : null;
+
+  const facts = [possessionFact, bhkLabel, areaLabel].filter((fact): fact is string => Boolean(fact));
+  const topMismatch = getTopMismatch(matchBreakdown);
 
   const MAX_VISIBLE_CONFIGS = 2;
   const visibleTypes = unitTypes.slice(0, MAX_VISIBLE_CONFIGS);
@@ -135,6 +176,9 @@ export default function ProjectCard({
       {/* Dashboard + / ✓ button */}
       {!hideCuratedButton && (
         <button
+          type="button"
+          aria-label={isCurated ? `Remove ${project.name} from dashboard` : `Add ${project.name} to dashboard`}
+          aria-pressed={isCurated}
           onClick={e => {
             if (isGuest) {
               toast('Sign up to save projects to your Dashboard', {
@@ -145,17 +189,15 @@ export default function ProjectCard({
             toggleCurated(e);
           }}
           title={isCurated ? 'Remove from Dashboard' : 'Add to Dashboard'}
-          className={`absolute top-3 right-3 z-30 w-7 h-7 rounded-full
-            flex items-center justify-center
-            transition-all duration-150 shadow-sm
-            hover:scale-110 ${isCurated
+          className={`absolute right-3 top-3 z-30 flex h-9 w-9 items-center justify-center rounded-full
+            shadow-sm transition-all duration-150 hover:scale-110 ${isCurated
               ? 'bg-[var(--primary)] text-white'
               : 'bg-black/40 text-white hover:bg-[var(--primary)]'
             }`}
         >
           {isCurated
-            ? <Check className="w-3.5 h-3.5" />
-            : <Plus className="w-3.5 h-3.5" />
+            ? <Check className="h-4 w-4" aria-hidden="true" />
+            : <Plus className="h-4 w-4" aria-hidden="true" />
           }
         </button>
       )}
@@ -173,19 +215,24 @@ export default function ProjectCard({
           </div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
-          {/* RERA Verified badge — top-left overlay */}
+          {/* RERA registered badge — top-left overlay */}
           {project.reraStatus === 'registered' && (
-            <div className="absolute top-2.5 left-2.5 z-10 group/rera">
-              <div className="flex items-center justify-center w-6 h-6 rounded-full cursor-default"
-                style={{ background: 'rgba(22,163,74,0.45)', border: '1px solid rgba(22,163,74,0.55)' }}>
-                <ShieldCheck className="w-3.5 h-3.5 text-green-300" />
+            <div
+              className="group/rera absolute left-2.5 top-2.5 z-10 rounded-full focus-visible:ring-2 focus-visible:ring-white/80"
+              tabIndex={0}
+              role="img"
+              aria-label="RERA registered"
+            >
+              <div
+                className="flex h-6 w-6 cursor-default items-center justify-center rounded-full"
+                style={{ background: 'rgba(22,163,74,0.45)', border: '1px solid rgba(22,163,74,0.55)' }}
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-green-300" aria-hidden="true" />
               </div>
               {/* Tooltip */}
-              <div className="absolute top-8 left-0 whitespace-nowrap px-2 py-1 rounded-lg text-[10px] font-bold
-                bg-[var(--text-primary)] text-[var(--background)] shadow-lg pointer-events-none
-                opacity-0 group-hover/rera:opacity-100 transition-opacity duration-150 z-50">
-                RERA Verified
-                <div className="absolute -top-1 left-2 w-2 h-2 bg-[var(--text-primary)] rotate-45 rounded-[1px]" />
+              <div className="pointer-events-none absolute left-0 top-8 z-50 whitespace-nowrap rounded-lg bg-[var(--text-primary)] px-2 py-1 text-xs font-bold text-[var(--background)] opacity-0 shadow-lg transition-opacity duration-150 group-hover/rera:opacity-100 group-focus-visible/rera:opacity-100">
+                RERA registered
+                <div className="absolute -top-1 left-2 h-2 w-2 rotate-45 rounded-[1px] bg-[var(--text-primary)]" />
               </div>
             </div>
           )}
@@ -211,7 +258,7 @@ export default function ProjectCard({
               <div className="w-4 h-4 rounded-full bg-[var(--surface-raised)] border border-[var(--border)] flex items-center justify-center shrink-0">
                 <Building2 className="w-2.5 h-2.5 text-[var(--text-muted)]" />
               </div>
-              <span className="text-[11px] text-[var(--text-muted)] font-medium truncate max-w-[110px]">
+              <span className="max-w-[110px] truncate text-xs font-medium text-[var(--text-muted)]">
                 {project.builderName}
               </span>
             </div>
@@ -224,7 +271,7 @@ export default function ProjectCard({
         {/* Price + Config row */}
         <div className="flex items-end justify-between gap-2">
           <div>
-            <p className="text-[9px] text-[var(--text-muted)] uppercase tracking-widest font-bold mb-1">
+            <p className="mb-1 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
               Starting from
             </p>
             <p className="text-[26px] font-black text-[var(--text-primary)] tracking-tight leading-none whitespace-nowrap" style={{ fontFamily: 'var(--font-display)', letterSpacing: '-0.03em' }}>
@@ -234,7 +281,7 @@ export default function ProjectCard({
 
           <div className="text-right shrink-0">
             <div className="flex items-center gap-1 justify-end mb-0.5">
-              <span className="text-[9px] text-[var(--text-muted)] uppercase tracking-widest font-bold">
+              <span className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
                 Configurations
               </span>
               <ConfigTooltip />
@@ -243,7 +290,7 @@ export default function ProjectCard({
               {visibleTypes.map(type => (
                 <span
                   key={type}
-                  className="px-2 py-0.5 rounded-md border border-[var(--border)] text-[10px] font-bold tracking-wide text-[var(--text-secondary)] bg-transparent"
+                  className="rounded-md border border-[var(--border)] bg-transparent px-2 py-0.5 text-xs font-bold tracking-wide text-[var(--text-secondary)]"
                 >
                   {shortLabel(type)}
                 </span>
@@ -252,7 +299,7 @@ export default function ProjectCard({
                 <Link
                   href={`/projects/${project.slug}`}
                   onClick={e => e.stopPropagation()}
-                  className="px-2 py-0.5 rounded-md border border-[var(--primary)]/30 text-[10px] font-bold text-[var(--primary)] hover:bg-[var(--primary-light)] transition-colors"
+                  className="rounded-md border border-[var(--primary)]/30 px-2 py-0.5 text-xs font-bold text-[var(--primary)] transition-colors hover:bg-[var(--primary-light)]"
                 >
                   +{hiddenCount}
                 </Link>
@@ -261,11 +308,15 @@ export default function ProjectCard({
           </div>
         </div>
 
+        {facts.length > 0 && (
+          <p className="text-xs text-[var(--text-secondary)]">{facts.join(' · ')}</p>
+        )}
+
         {/* Divider */}
         <div className="h-px bg-[var(--border)]" />
 
         {/* Why this fits */}
-        <WhyThisFitsYou project={project} matchedUnit={displayUnit} variant="card" />
+        <WhyThisFitsYou project={project} matchedUnit={displayUnit} variant="card" mismatch={topMismatch} />
 
         {/* Pros + cons */}
         <InsightsPanel pros={project.pros} cons={project.cons} variant="card" />
@@ -273,25 +324,24 @@ export default function ProjectCard({
         {/* Footer */}
         <div className="flex items-center justify-between pt-1 gap-2">
           <button
+            type="button"
             onClick={handleCompare}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold
-              border transition-all duration-150 cursor-pointer
+            aria-pressed={isComparing}
+            className={`flex min-h-8 cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition-all duration-150
               ${isComparing
-                ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
-                : 'bg-transparent text-[var(--primary)] border-[var(--primary)] hover:bg-[var(--primary-light)]'
+                ? 'border-[var(--primary)] bg-[var(--primary)] text-white'
+                : 'border-[var(--primary)] bg-transparent text-[var(--primary)] hover:bg-[var(--primary-light)]'
               }`}
           >
-            {isComparing ? '✓ Comparing' : '+ Compare'}
+            {isComparing ? 'Comparing' : 'Compare'}
           </button>
 
           <Link
             href={`/projects/${project.slug}`}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold
-              bg-[var(--primary)] text-white border border-[var(--primary)]
-              hover:opacity-90 transition-opacity"
+            className="flex min-h-8 items-center gap-1 rounded-full border border-[var(--primary)] bg-[var(--primary)] px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
           >
-            View Full Audit
-            <ChevronRight className="w-3 h-3" />
+            View details
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
       </div>

@@ -336,6 +336,20 @@ export function getWeightedMatchPercent(project: Project, intent: any): number {
   return getWeightedMatchDetails(project, intent).totalScore
 }
 
+/** True when a criterion was skipped because the buyer gave no preference for it. */
+export function isNoPreferenceReason(reason: string): boolean {
+  return /^No .*(specified|preference)/i.test(reason) || reason === 'No intent data'
+}
+
+/** The lowest-scoring real mismatch, or null when nothing is below the "good" threshold. */
+export function getTopMismatch(breakdown?: WeightedMatchBreakdown | null): string | null {
+  if (!breakdown) return null
+  const worst = Object.values(breakdown.criteria)
+    .filter(c => c.score < TIER_GOOD && !isNoPreferenceReason(c.reason) && c.reason !== 'Different city')
+    .sort((a, c) => a.score - c.score)[0]
+  return worst?.reason ?? null
+}
+
 export function smartRankWeighted(projects: Project[], intent: any): Array<{ id: string; percent: number; breakdown: WeightedMatchBreakdown }> {
   return projects
     .map(p => {

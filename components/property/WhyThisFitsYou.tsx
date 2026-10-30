@@ -6,6 +6,7 @@ import { generateFitReasons } from "@/services/fit-analysis";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import * as LucideIcons from "lucide-react";
+import { Target, TriangleAlert } from "lucide-react";
 
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 
@@ -13,9 +14,10 @@ interface WhyThisFitsYouProps {
   project: Project;
   matchedUnit?: UnitConfig;
   variant: 'card' | 'detail';
+  mismatch?: string | null;
 }
 
-export default function WhyThisFitsYou({ project, matchedUnit, variant }: WhyThisFitsYouProps) {
+export default function WhyThisFitsYou({ project, matchedUnit, variant, mismatch }: WhyThisFitsYouProps) {
   const [intent, setIntent] = useState<UserIntent | null>(null);
 
   useEffect(() => {
@@ -25,14 +27,24 @@ export default function WhyThisFitsYou({ project, matchedUnit, variant }: WhyThi
     }
   }, []);
 
+  if (variant === 'card' && mismatch) {
+    return (
+      <div className="flex items-start gap-1.5 text-xs font-medium text-[var(--warning)]">
+        <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>Heads up: {mismatch}</span>
+      </div>
+    );
+  }
+
   if (!intent) return null;
 
   const analysis = generateFitReasons(project, matchedUnit || null, intent);
 
   if (variant === 'card') {
     return (
-      <div className="text-[10px] text-[var(--text-muted)] font-medium">
-        🎯 {analysis.headline}
+      <div className="flex items-start gap-1.5 text-xs font-medium text-[var(--text-muted)]">
+        <Target className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{analysis.headline}</span>
       </div>
     );
   }
