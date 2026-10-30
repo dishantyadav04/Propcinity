@@ -2,7 +2,7 @@
 
 import { useState, KeyboardEvent } from 'react';
 import { X, Plus } from 'lucide-react';
-import { getAmenityIcon, getAmenityName } from '@/lib/amenity-icons';
+import { getAmenityIconKey, getAmenityName, AMENITY_ICONS } from '@/lib/amenity-icons';
 
 interface AmenityLibraryManagerProps {
   selectedInternal: string[];
@@ -53,7 +53,7 @@ function TagInput({
 
   const remove = (item: string) => onChange(items.filter((i) => i !== item));
 
-  const PreviewIcon = getAmenityIcon(input);
+  const PreviewIcon = AMENITY_ICONS[getAmenityIconKey(input)];
 
   return (
     <div className="space-y-3">
@@ -61,7 +61,7 @@ function TagInput({
       <div className="flex flex-wrap gap-2">
         {items.map((item) => {
           const name = getAmenityName(item);
-          const Icon = getAmenityIcon(name);
+          const Icon = AMENITY_ICONS[getAmenityIconKey(name)];
           return (
             <span
               key={item}

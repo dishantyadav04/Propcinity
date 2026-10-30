@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { getAmenityIcon, getAmenityName } from '@/lib/amenity-icons';
+import { getAmenityIconKey, getAmenityName, AMENITY_ICONS } from '@/lib/amenity-icons';
 
 interface AmenityGridProps {
   amenities?: string[];
@@ -13,7 +12,7 @@ interface AmenityGridProps {
 
 function AmenityChip({ name: raw }: { name: string }) {
   const name = getAmenityName(raw);
-  const Icon = getAmenityIcon(name);
+  const Icon = AMENITY_ICONS[getAmenityIconKey(name)];
   return (
     <div className="inline-flex items-center gap-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-3 py-2 whitespace-nowrap">
       <Icon className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />

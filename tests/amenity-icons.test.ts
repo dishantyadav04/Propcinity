@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Dumbbell, Sparkles, Waves, Trees, Shield } from 'lucide-react';
-import { getAmenityIcon, getAmenityName } from '@/lib/amenity-icons';
+import { AMENITY_ICONS, getAmenityIcon, getAmenityIconKey, getAmenityName } from '@/lib/amenity-icons';
 
 describe('getAmenityName', () => {
   it('strips the legacy emoji:: prefix', () => {
@@ -18,25 +17,33 @@ describe('getAmenityName', () => {
   });
 });
 
-describe('getAmenityIcon', () => {
+describe('getAmenityIconKey', () => {
   it('maps common amenities to a fitting icon', () => {
-    expect(getAmenityIcon('Gym')).toBe(Dumbbell);
-    expect(getAmenityIcon('Swimming Pool')).toBe(Waves);
-    expect(getAmenityIcon('Landscaped Garden')).toBe(Trees);
-    expect(getAmenityIcon('24x7 Security')).toBe(Shield);
+    expect(getAmenityIconKey('Gym')).toBe('dumbbell');
+    expect(getAmenityIconKey('Swimming Pool')).toBe('waves');
+    expect(getAmenityIconKey('Landscaped Garden')).toBe('trees');
+    expect(getAmenityIconKey('24x7 Security')).toBe('shield');
   });
 
   it('prefers the specific rule when names overlap', () => {
-    expect(getAmenityIcon('Swimming Pool')).toBe(Waves);
-    expect(getAmenityIcon('Home Automation')).not.toBe(getAmenityIcon('Home'));
+    expect(getAmenityIconKey('Swimming Pool')).toBe('waves');
+    expect(getAmenityIconKey('Home Automation')).toBe('cpu');
+    expect(getAmenityIconKey('Home')).toBe('home');
   });
 
   it('ignores a legacy emoji prefix', () => {
-    expect(getAmenityIcon('💪::Gym')).toBe(Dumbbell);
+    expect(getAmenityIconKey('💪::Gym')).toBe('dumbbell');
   });
 
   it('falls back to a neutral icon for unknown amenities', () => {
-    expect(getAmenityIcon('Vitrified Tiles')).toBe(Sparkles);
-    expect(getAmenityIcon('')).toBe(Sparkles);
+    expect(getAmenityIconKey('Vitrified Tiles')).toBe('sparkles');
+    expect(getAmenityIconKey('')).toBe('sparkles');
+  });
+});
+
+describe('AMENITY_ICONS', () => {
+  it('resolves every key to a renderable icon', () => {
+    expect(AMENITY_ICONS.sparkles).toBeTruthy();
+    expect(getAmenityIcon('Gym')).toBe(AMENITY_ICONS.dumbbell);
   });
 });
