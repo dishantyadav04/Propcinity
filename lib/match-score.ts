@@ -47,7 +47,12 @@ function timelineFitRatio(project: Project, timeline?: UserIntent['timeline']): 
 }
 
 function qualityMultiplier(project: Project): number {
-  let m = { registered: 1, pending: 0.95, expired: 0.75, not_registered: 0.55 }[project.reraStatus] ?? 0.8
+  const rera = project.reraStatus
+  let m = rera === 'registered' ? 1
+    : rera === 'pending' ? 0.95
+    : rera === 'expired' ? 0.75
+    : rera === 'not_registered' ? 0.55
+    : 0.8 // unknown / not provided — do not penalise as if explicitly unregistered
   if (project.litigation) m *= 0.7
   return m
 }
@@ -181,6 +186,24 @@ function scoreBHK(project: Project, intent: any): { score: number; reason: strin
   return { score: 0, reason: `No matching BHK configuration` }
 }
 
+const CONSTRUCTION_LABELS: Record<Project['constructionStatus'], string> = {
+  pre_launch: 'Pre-launch',
+  new_launch: 'New launch',
+  under_construction: 'Under construction',
+  ready_to_move: 'Ready to move',
+}
+
+/** Shared possession display: month/year when known, else the construction stage. */
+export function formatPossession(project: Pick<Project, 'possessionDate' | 'constructionStatus'>): string {
+  if (project.possessionDate) {
+    const d = new Date(project.possessionDate)
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+    }
+  }
+  return CONSTRUCTION_LABELS[project.constructionStatus] ?? 'Not provided'
+}
+
 function scoreTimeline(project: Project, intent: any): { score: number; reason: string } {
   if (!intent.timeline) return { score: 50, reason: 'No timeline specified' }
   let yearsOut = 2
@@ -199,8 +222,9 @@ function scoreTimeline(project: Project, intent: any): { score: number; reason: 
   }
   const [lo, hi] = ranges[intent.timeline] ?? [0, 99]
   if (yearsOut <= hi) {
-    const posLabel = project.possessionDate ? `Possession ${new Date(project.possessionDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}` : project.constructionStatus === 'ready_to_move' ? 'Ready to move' : 'Under construction'
-    return { score: 100, reason: `${posLabel} — fits your ${labels[intent.timeline] || intent.timeline} timeline` }
+    const posLabel = formatPossession(project)
+    const possessionText = project.possessionDate ? `Possession ${posLabel}` : posLabel
+    return { score: 100, reason: `${possessionText} — fits your ${labels[intent.timeline] || intent.timeline} timeline` }
   }
   const late = yearsOut - hi
   if (late <= 1) return { score: 70, reason: `Possession ~${Math.round(yearsOut)} years out — slightly late for your timeline` }

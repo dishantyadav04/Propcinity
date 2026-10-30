@@ -71,7 +71,7 @@ export interface Project {
   // Removed: trustScore, builderScore, riskLabel
 
   // RERA
-  reraStatus: 'registered' | 'expired' | 'pending' | 'not_registered'
+  reraStatus: 'registered' | 'expired' | 'pending' | 'not_registered' | null
   reraId: string
   reraExpiry?: string
   reraLink?: string
@@ -103,7 +103,7 @@ export interface Project {
 
   // Status
   constructionStatus: 'pre_launch' | 'new_launch' | 'under_construction' | 'ready_to_move'
-  constructionPercent: number
+  constructionPercent: number | null
 
   // Legal
   litigation: boolean           // true = has litigation

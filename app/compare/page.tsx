@@ -7,7 +7,7 @@ import { Project, UnitConfig } from "@/types/project";
 import { UserIntent } from "@/types/user";
 import { formatINR } from "@/lib/finance-calculations";
 import { getMatchedUnitsForBhk, getRepresentativeUnit } from "@/lib/matched-units";
-import { scoreMatchedUnit } from "@/lib/match-score";
+import { formatPossession, scoreMatchedUnit } from "@/lib/match-score";
 import { isLocationMatch } from "@/services/fit-analysis";
 import { CheckCircle2, XCircle, ArrowLeft, Plus, Loader2, Minus, Lock, ChevronLeft, ChevronRight, X } from "lucide-react";
 import Link from "next/link";
@@ -288,25 +288,27 @@ function CompareContent() {
     { label: 'Builder', render: p => <span className="text-sm font-semibold">{p.builderName || '—'}</span> },
     {
       label: 'RERA Status', render: p => {
-        switch (p.reraStatus) {
-          case 'registered': return <CheckCircle2 className="w-5 h-5 text-[var(--success)]" />;
-          case 'expired': return <XCircle className="w-5 h-5 text-[var(--danger)]" />;
-          case 'pending': return <span className="text-xs text-amber-500 font-bold">Pending</span>;
-          default: return <XCircle className="w-5 h-5 text-[var(--text-muted)]" />;
-        }
+        if (p.reraStatus === 'registered') return <span className="inline-flex items-center gap-1 text-xs text-[var(--success)]"><CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Registered</span>;
+        if (p.reraStatus === 'expired') return <span className="inline-flex items-center gap-1 text-xs text-[var(--danger)]"><XCircle className="w-4 h-4" aria-hidden="true" /> Expired</span>;
+        if (p.reraStatus === 'pending') return <span className="text-xs text-amber-600 font-bold">Pending</span>;
+        if (p.reraStatus === 'not_registered') return <span className="inline-flex items-center gap-1 text-xs text-[var(--danger)]"><XCircle className="w-4 h-4" aria-hidden="true" /> Not registered</span>;
+        return <span className="text-xs text-[var(--text-muted)]">Not provided</span>;
       }
     },
-    { label: 'Possession', render: p => <span className="text-xs">{p.possessionDate || '—'}</span> },
+    { label: 'Possession', render: p => <span className="text-xs">{formatPossession(p)}</span> },
     {
-      label: 'Construction', render: p => (
-        <div className="space-y-1 w-24">
-          <div className="h-1.5 bg-[var(--surface-raised)] rounded-full overflow-hidden">
-            <div className="h-full bg-[var(--primary)] rounded-full"
-              style={{ width: `${p.constructionPercent || 0}%` }} />
+      label: 'Construction', render: p => {
+        const percent = p.constructionPercent;
+        return typeof percent === 'number' ? (
+          <div className="space-y-1 w-24">
+            <div className="h-1.5 bg-[var(--surface-raised)] rounded-full overflow-hidden">
+              <div className="h-full bg-[var(--primary)] rounded-full"
+                style={{ width: `${percent}%` }} />
+            </div>
+            <span className="text-xs text-[var(--text-muted)]">{percent}% built</span>
           </div>
-          <span className="text-[10px] text-[var(--text-muted)]">{p.constructionPercent || 0}%</span>
-        </div>
-      )
+        ) : <span className="text-xs text-[var(--text-muted)]">Not provided</span>;
+      }
     },
     ...allAmenities.map(amenity => ({
       label: amenity,

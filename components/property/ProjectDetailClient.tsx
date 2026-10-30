@@ -49,16 +49,18 @@ const TABS = [
 ];
 
 // ── Construction status display ────────────────────────────
-function constructionLabel(status: string, percent: number): string {
+function constructionLabel(status: string, percent: number | null): string {
   if (status === 'ready_to_move') return 'Ready to Move'
   if (status === 'pre_launch') return 'Pre Launch'
   if (status === 'new_launch') return 'New Launch (3+ yrs)'
-  return `Under Construction (${percent}%)`
+  return typeof percent === 'number' ? `Under Construction (${percent}%)` : 'Under Construction'
 }
 
-function possessionLabel(possessionDate: string): string {
+function possessionLabel(possessionDate: string | null | undefined): string {
+  if (!possessionDate) return 'Not provided'
   const now = new Date()
   const d = new Date(possessionDate)
+  if (Number.isNaN(d.getTime())) return 'Not provided'
   const months = Math.round((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24 * 30))
   if (months <= 0) return 'Ready to Move'
   if (months <= 12) return 'Within 1 Year'
@@ -409,8 +411,8 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
   const areaMin = project.unitConfigs?.length ? Math.min(...project.unitConfigs.map(u => u.area)) : 0;
   const areaMax = project.unitConfigs?.length ? Math.max(...project.unitConfigs.map(u => u.area)) : 0;
 
-  const formatReraStatus = (status: string) =>
-    status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const formatReraStatus = (status?: string | null) =>
+    status ? status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Not provided';
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -592,7 +594,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                   {
                     icon: ShieldCheck,
                     label: 'RERA Status',
-                    value: formatReraStatus(project.reraStatus || 'not_registered'),
+                    value: formatReraStatus(project.reraStatus),
                   },
                   { icon: CalendarDays, label: 'Possession', value: constructionLabel(project.constructionStatus, project.constructionPercent) },
                   { icon: CalendarDays, label: 'Target Possession', value: project.possessionDate ? new Date(project.possessionDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'N/A' },
@@ -1219,7 +1221,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                     { label: 'Possession', value: possessionLabel(project.possessionDate) },
                     {
                       label: 'RERA Status',
-                      value: formatReraStatus(project.reraStatus || 'not_registered')
+                      value: formatReraStatus(project.reraStatus)
                     },
                     { label: 'Litigation', value: project.litigation ? '⚠️ Yes' : '✓ No' },
                   ].map(f => (

@@ -126,7 +126,7 @@ function mapProject(row: SupabaseProjectRow & Record<string, unknown>, unitConfi
     reraId: row.rera_id,
     reraExpiry: row.rera_expiry,
     reraLink: row.rera_link,
-    reraStatus: (row.rera_status || 'not_registered') as Project['reraStatus'],
+    reraStatus: (row.rera_status ?? null) as Project['reraStatus'],
     possessionDate: row.possession_date,
     reraPossessionDate: row.rera_possession_date,
     updatedAt: row.updated_at ?? null,
@@ -141,7 +141,7 @@ function mapProject(row: SupabaseProjectRow & Record<string, unknown>, unitConfi
     externalAmenities: row.external_amenities || [],
     images: row.images || [],
     constructionStatus: row.construction_status,
-    constructionPercent: row.construction_percent,
+    constructionPercent: row.construction_percent ?? null,
     litigation: !!row.litigation,
     litigationDetails: row.litigation_details,
     commencementCertificate: !!row.commencement_certificate,
@@ -411,7 +411,7 @@ export async function adminGetAllProjects(page = 1, limit = 50, location?: strin
     // but the DB row spread only gives snake_case. Without these, values are undefined.
     isPublished: !!row.is_published,
     constructionStatus: row.construction_status,
-    constructionPercent: row.construction_percent,
+    constructionPercent: row.construction_percent ?? null,
     unitConfigs: (row.unit_configs || []).map((u: any) => ({
       id: u.id,
       type: u.type,

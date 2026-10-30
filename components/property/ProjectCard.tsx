@@ -58,9 +58,8 @@ export default function ProjectCard({
   project, matchedUnit, hideCuratedButton, priority = false, matchScore, matchBreakdown, isComparing: isComparingProp, onCompare
 }: ProjectCardProps) {
   const displayUnit = matchedUnit || project.unitConfigs[0];
-  const minPrice = project.unitConfigs.length > 0
-    ? Math.min(...project.unitConfigs.map(u => u.price))
-    : 0;
+  const prices = project.unitConfigs.map(u => u.price).filter((n): n is number => typeof n === 'number' && n > 0);
+  const minPrice = prices.length ? Math.min(...prices) : null;
 
   const { isGuest: isGuestRaw, isChecking } = useGuestMode();
   const isGuest = !isChecking && isGuestRaw;
@@ -229,7 +228,7 @@ export default function ProjectCard({
               Starting from
             </p>
             <p className="text-[26px] font-black text-[var(--text-primary)] tracking-tight leading-none whitespace-nowrap" style={{ fontFamily: 'var(--font-display)', letterSpacing: '-0.03em' }}>
-              {formatINR(minPrice)}
+              {minPrice !== null ? formatINR(minPrice) : <span className="text-base font-semibold text-[var(--text-secondary)]">Price on request</span>}
             </p>
           </div>
 

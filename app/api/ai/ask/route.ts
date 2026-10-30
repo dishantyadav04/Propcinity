@@ -331,7 +331,7 @@ export async function PUT(request: NextRequest) {
       unitTypes: (p.unitConfigs || []).map((u: any) => u.type).join(', '),
       priceMin: p.unitConfigs?.[0]?.price || 0,
       possession: p.possessionDate,
-      reraStatus: (p as any).reraStatus || 'not_registered',
+      reraStatus: p.reraStatus ?? 'not provided',
       pros: (p.pros || []).slice(0, 2).join('; '),
       cons: (p.cons || []).slice(0, 1).join('; '),
     }))
