@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Project } from "@/types/project";
 import Link from "next/link";
-import { Plus, Edit, Trash2, ExternalLink, Search } from "lucide-react";
+import { Plus, Edit, Trash2, ExternalLink, Search, Circle, CircleDot } from "lucide-react";
 import { formatINR } from "@/lib/finance-calculations";
 import { adminFetch } from '@/lib/admin-fetch';
 
@@ -166,7 +166,17 @@ export default function AdminProjectsPage() {
                           : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                       } disabled:opacity-50`}
                     >
-                      {togglingId === project.id ? '…' : project.isPublished ? 'Live' : 'Draft'}
+                      {togglingId === project.id ? (
+                        '…'
+                      ) : project.isPublished ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <CircleDot className="h-3 w-3" aria-hidden="true" /> Live
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Circle className="h-3 w-3" aria-hidden="true" /> Draft
+                        </span>
+                      )}
                     </button>
                   </td>
                   <td className="px-6 py-4">

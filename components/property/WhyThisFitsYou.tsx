@@ -5,10 +5,34 @@ import { UserIntent } from "@/types/user";
 import { generateFitReasons } from "@/services/fit-analysis";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import * as LucideIcons from "lucide-react";
-import { Target, TriangleAlert } from "lucide-react";
+import {
+  BadgeCheck,
+  Building,
+  Check,
+  Home,
+  IndianRupee,
+  MapPin,
+  Target,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 import { storage, STORAGE_KEYS } from "@/lib/storage";
+
+/**
+ * Explicit map keeps the icon bundle small — fit-analysis returns icon names
+ * as data, so we resolve only the icons it can emit.
+ */
+const REASON_ICONS: Record<string, LucideIcon> = {
+  IndianRupee,
+  MapPin,
+  Home,
+  Building,
+  BadgeCheck,
+  Check,
+  AlertTriangle: TriangleAlert,
+};
 
 interface WhyThisFitsYouProps {
   project: Project;
@@ -61,7 +85,7 @@ export default function WhyThisFitsYou({ project, matchedUnit, variant, mismatch
 
       <div className="space-y-3">
         {analysis.reasons.map((reason, i) => {
-          const Icon = (LucideIcons as any)[reason.icon] || LucideIcons.Target;
+          const Icon = REASON_ICONS[reason.icon] ?? Target;
           const colorClass = 
             reason.strength === 'strong' ? 'text-[var(--success)]' : 
             reason.strength === 'moderate' ? 'text-[var(--warning)]' : 
@@ -85,8 +109,4 @@ export default function WhyThisFitsYou({ project, matchedUnit, variant, mismatch
       </div>
     </div>
   );
-}
-
-function cn(...classes: any[]) {
-  return classes.filter(Boolean).join(' ');
 }

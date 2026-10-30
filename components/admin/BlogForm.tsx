@@ -313,12 +313,12 @@ export default function BlogForm({ blogId }: BlogFormProps) {
     );
   }
 
-  const seoScore = [
+  const seoScore: { label: string; check: boolean; value?: string }[] = [
     { label: 'Title (50-60 chars)', check: title.length >= 20 && title.length <= 70, value: `${title.length} chars` },
     { label: 'Meta description (120-155)', check: metaDescription.length >= 70 && metaDescription.length <= 160, value: `${metaDescription.length} chars` },
     { label: 'Slug (under 70 chars)', check: slug.length > 0 && slug.length <= 70, value: `${slug.length} chars` },
-    { label: 'Cover image with alt', check: !!coverImage && !!coverImageAlt, value: coverImage && coverImageAlt ? 'Yes' : 'No' },
-    { label: 'H1 present', check: contentHtml.includes('<h1'), value: contentHtml.includes('<h1') ? 'Yes' : 'No' },
+    { label: 'Cover image with alt', check: !!coverImage && !!coverImageAlt },
+    { label: 'H1 present', check: contentHtml.includes('<h1') },
     { label: 'Reading time', check: true, value: `${Math.ceil(contentHtml.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean).length / 200)} min` },
   ];
 
@@ -546,7 +546,12 @@ export default function BlogForm({ blogId }: BlogFormProps) {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {seoScore.map(item => (
                 <div key={item.label} className={`p-2 rounded-[var(--radius-xs)] text-[10px] font-bold ${item.check ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
-                  {item.label}: {item.value}
+                  <span className="inline-flex items-center gap-1">
+                    {item.check
+                      ? <Check className="h-3 w-3" aria-hidden="true" />
+                      : <X className="h-3 w-3" aria-hidden="true" />}
+                    {item.label}{item.value ? `: ${item.value}` : ''}
+                  </span>
                 </div>
               ))}
             </div>

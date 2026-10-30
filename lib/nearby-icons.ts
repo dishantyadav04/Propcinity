@@ -1,12 +1,12 @@
 import {
-  GraduationCap,
-  HeartPulse,
+  School,
+  Hospital,
   ShoppingBag,
   ShoppingCart,
   TrainFront,
   Briefcase,
   Trees,
-  UtensilsCrossed,
+  Utensils,
   Landmark,
   Pill,
   MapPin,
@@ -17,14 +17,14 @@ import type { ManualNearbyLocation } from '@/types/project';
 export type NearbyCategory = ManualNearbyLocation['category'];
 
 export const NEARBY_CATEGORY_ICONS: Record<NearbyCategory, LucideIcon> = {
-  school: GraduationCap,
-  hospital: HeartPulse,
+  school: School,
+  hospital: Hospital,
   mall: ShoppingBag,
   supermarket: ShoppingCart,
   metro: TrainFront,
   it_park: Briefcase,
   park: Trees,
-  restaurant: UtensilsCrossed,
+  restaurant: Utensils,
   bank: Landmark,
   pharmacy: Pill,
   other: MapPin,
