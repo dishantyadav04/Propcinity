@@ -255,11 +255,23 @@ function scorePropertyType(project: Project, intent: any): { score: number; reas
   return { score: 20, reason: `No matching property type` }
 }
 
+/**
+ * Shared preference matcher. Scoring uses substring matching over the combined
+ * amenity haystack, so the Compare page must use the same rule or a preference
+ * can count toward the score and still render as unmatched.
+ */
+export function matchesPreference(project: Project, preference: string): boolean {
+  const needle = preference.toLowerCase().trim()
+  if (!needle) return false
+  const haystack = [...(project.amenities || []), ...(project.internalAmenities || []), ...(project.externalAmenities || []), ...(project.pros || [])]
+    .join(' ')
+    .toLowerCase()
+  return haystack.includes(needle)
+}
+
 function scorePreferences(project: Project, intent: any): { score: number; reason: string } {
   if (!intent.preferences?.length) return { score: 50, reason: 'No amenity preferences' }
-  const haystack = [...(project.amenities || []), ...(project.internalAmenities || []), ...(project.externalAmenities || []), ...(project.pros || [])]
-    .join(' ').toLowerCase()
-  const hits = intent.preferences.filter((p: string) => haystack.includes(p.toLowerCase()))
+  const hits = intent.preferences.filter((p: string) => matchesPreference(project, p))
   const ratio = hits.length / intent.preferences.length
   if (ratio >= 0.8) return { score: 100, reason: `${hits.length}/${intent.preferences.length} preferences matched` }
   if (ratio >= 0.5) return { score: Math.round(60 + ratio * 40), reason: `${hits.length}/${intent.preferences.length} preferences matched` }
