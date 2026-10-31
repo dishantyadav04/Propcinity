@@ -301,6 +301,11 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
         type="button"
         aria-expanded={breakdown ? open : undefined}
         aria-controls={breakdown ? panelId : undefined}
+        aria-label={
+          breakdown
+            ? `Match ${score} percent, ${tier.word}. ${open ? 'Hide' : 'Show'} breakdown`
+            : undefined
+        }
         onClick={(event) => {
           event.preventDefault()
           event.stopPropagation()

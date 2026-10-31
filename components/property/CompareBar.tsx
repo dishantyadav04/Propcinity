@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import Image from "next/image";
 import { Project } from "@/types/project";
 import { X, Scale, ArrowRight, Trash2, ChevronUp, ChevronDown } from "lucide-react";
@@ -19,6 +19,7 @@ export default function CompareBar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const pathname = usePathname();
   const lastScrollY = useRef(0);
+  const panelId = useId();
 
   useEffect(() => {
     const load = () => {
@@ -61,10 +62,20 @@ export default function CompareBar() {
 
   // Don't show on compare page itself
   if (pathname === '/compare') return null;
-  if (compareItems.length === 0) return null;
 
+  const statusMessage = compareItems.length === 0
+    ? 'Compare list is empty'
+    : `${compareItems.length} project${compareItems.length !== 1 ? 's' : ''} in compare`;
+
+  // Keep the status region mounted even when the bar is empty, so removing the
+  // last project is still announced.
   return (
-    <div className="fixed bottom-16 md:bottom-0 left-0 right-0 z-[60] flex justify-center px-2 sm:px-4 pb-2">
+    <>
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {statusMessage}
+      </p>
+      {compareItems.length > 0 && (
+      <div className="fixed bottom-16 md:bottom-0 left-0 right-0 z-[60] flex justify-center px-2 sm:px-4 pb-2">
       <motion.div
         initial={{ y: 100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -82,17 +93,20 @@ export default function CompareBar() {
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
               onClick={() => setIsExpanded(true)}
+              aria-expanded={false}
+              aria-label={`Expand compare bar, ${statusMessage}`}
               className="w-full flex items-center justify-center gap-2 py-2.5 px-5
                 bg-[var(--surface-dark)] text-white rounded-full shadow-2xl
                 border border-white/10 text-sm font-black"
             >
-              <Scale className="w-4 h-4 text-[var(--primary)]" />
+              <Scale className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
               {compareItems.length} project{compareItems.length !== 1 ? 's' : ''} in compare
-              <ChevronUp className="w-4 h-4 text-white/60" />
+              <ChevronUp className="w-4 h-4 text-white/60" aria-hidden="true" />
             </motion.button>
           ) : (
             <motion.div
               key="bar"
+              id={panelId}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
@@ -104,21 +118,25 @@ export default function CompareBar() {
               {/* Header row */}
               <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--border)]">
                 <div className="flex items-center gap-2">
-                  <Scale className="w-4 h-4 text-[var(--primary)]" />
+                  <Scale className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
                   <span className="text-xs font-black text-[var(--text-primary)]">
                     Compare ({compareItems.length}/{MAX_COMPARE})
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button onClick={clearAll}
-                    className="p-1.5 text-[var(--text-muted)] hover:text-[var(--danger)]
-                      hover:bg-[var(--danger-light)] rounded-[var(--radius-xs)] transition-colors">
-                    <Trash2 className="w-3.5 h-3.5" />
+                    aria-label="Clear all projects from compare"
+                    className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors
+                      hover:bg-[var(--danger-light)] hover:text-[var(--danger)]">
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                   <button onClick={() => setIsExpanded(false)}
-                    className="p-1.5 text-[var(--text-muted)] hover:bg-[var(--surface-raised)]
-                      rounded-[var(--radius-xs)] transition-colors">
-                    <ChevronDown className="w-3.5 h-3.5" />
+                    aria-label="Collapse compare bar"
+                    aria-expanded={isExpanded}
+                    aria-controls={panelId}
+                    className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors
+                      hover:bg-[var(--surface-raised)]">
+                    <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -155,9 +173,10 @@ export default function CompareBar() {
                             <p className="text-xs text-[var(--primary-strong)] font-black">{formatINR(minPrice)}</p>
                           </div>
                           <button onClick={() => removeItem(item.id)}
-                            className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5
-                              text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors">
-                            <X className="w-3 h-3" />
+                            aria-label={`Remove ${item.name} from compare`}
+                            className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center
+                              rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-light)] hover:text-[var(--danger)]">
+                            <X className="w-3 h-3" aria-hidden="true" />
                           </button>
                         </motion.div>
                       );
@@ -179,6 +198,8 @@ export default function CompareBar() {
                 {/* Compare button — always visible */}
                 <Link
                   href="/compare"
+                  aria-disabled={compareItems.length < 2}
+                  tabIndex={compareItems.length < 2 ? -1 : undefined}
                   className={`flex-shrink-0 w-full sm:w-auto flex items-center justify-center gap-1.5
                     px-4 py-3 sm:py-2.5 rounded-[var(--radius)] font-black text-sm transition-all ${
                     compareItems.length >= 2
@@ -186,7 +207,7 @@ export default function CompareBar() {
                       : 'bg-[var(--surface-raised)] text-[var(--text-muted)] pointer-events-none'
                   }`}>
                   <span>Compare</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
               </div>
 
@@ -199,6 +220,8 @@ export default function CompareBar() {
           )}
         </AnimatePresence>
       </motion.div>
-    </div>
+      </div>
+      )}
+    </>
   );
 }

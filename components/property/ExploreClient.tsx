@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import { Suspense, useEffect, useState, useCallback, useRef, useMemo, useId } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { Project } from '@/types/project';
@@ -129,7 +129,12 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
 
   const sortRef = useRef<HTMLDivElement>(null);
   const sortButtonRef = useRef<HTMLButtonElement>(null);
+  const sortMenuRef = useRef<HTMLDivElement>(null);
+  const sortItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const focusFirstSortItem = useRef(false);
   const [sortMenuPos, setSortMenuPos] = useState<{ top: number; right: number } | null>(null);
+  const filterPanelId = useId();
+  const sortMenuId = useId();
 
   // Skip the card entrance animation on the very first render so cards appear
   // instantly instead of fading in from opacity 0 (which read as a blank flash
@@ -140,12 +145,51 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     if (!isLoading) hasRenderedOnce.current = true;
   });
 
-  const handleSortToggle = () => {
+  const handleSortToggle = (event?: React.MouseEvent<HTMLButtonElement>) => {
     if (!sortOpen && sortButtonRef.current) {
       const rect = sortButtonRef.current.getBoundingClientRect();
       setSortMenuPos({ top: rect.bottom + 6, right: window.innerWidth - rect.right });
+      // A keyboard-generated click has detail === 0; move focus into the menu.
+      if (event && event.detail === 0) focusFirstSortItem.current = true;
     }
     setSortOpen(!sortOpen);
+  };
+
+  // Focus the first sort option when the menu was opened from the keyboard.
+  useEffect(() => {
+    if (sortOpen && focusFirstSortItem.current) {
+      sortItemRefs.current[0]?.focus();
+      focusFirstSortItem.current = false;
+    }
+  }, [sortOpen]);
+
+  const handleSortMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = sortItemRefs.current.filter((item): item is HTMLButtonElement => item !== null);
+    if (items.length === 0) return;
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setSortOpen(false);
+      sortButtonRef.current?.focus();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      setSortOpen(false);
+      return;
+    }
+
+    const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+    let nextIndex = currentIndex;
+
+    if (event.key === 'ArrowDown') nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+    else if (event.key === 'ArrowUp') nextIndex = currentIndex <= 0 ? items.length - 1 : currentIndex - 1;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = items.length - 1;
+    else return;
+
+    event.preventDefault();
+    items[nextIndex]?.focus();
   };
 
   // Load localStorage once on client
@@ -184,7 +228,12 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   // Close sort dropdown on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        sortRef.current &&
+        !sortRef.current.contains(target) &&
+        !sortMenuRef.current?.contains(target)
+      ) {
         setSortOpen(false);
       }
     };
@@ -369,13 +418,13 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           {/* Preference banner */}
           {hasPreferences && !showAllProjects && (
             <div className="flex items-center gap-2 py-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--primary)]" />
-              <p className="text-xs font-semibold text-[var(--primary)]">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--primary)]" aria-hidden="true" />
+              <p className="text-xs font-semibold text-[var(--primary-strong)]">
                 Showing projects matching your preferences
               </p>
               <button
                 onClick={() => setShowAllProjects(true)}
-                className="ml-1 text-xs font-bold text-[var(--primary)] underline"
+                className="ml-1 inline-flex min-h-6 items-center text-xs font-bold text-[var(--primary-strong)] underline"
               >
                 Show all
               </button>
@@ -388,7 +437,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               </p>
               <button
                 onClick={() => setShowAllProjects(false)}
-                className="ml-1 text-xs font-bold text-[var(--primary)] underline"
+                className="ml-1 inline-flex min-h-6 items-center text-xs font-bold text-[var(--primary-strong)] underline"
               >
                 Apply my preferences
               </button>
@@ -398,20 +447,22 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           {/* Row 1: search + controls */}
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
               <input
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Search project, area, builder..."
-                className="w-full pl-9 pr-8 py-2.5 bg-[var(--surface-raised)]
+                aria-label="Search projects by name, area or builder"
+                className="w-full pl-9 pr-10 py-2.5 bg-[var(--surface-raised)]
                   border border-[var(--border)] rounded-[var(--radius-xs)] text-sm
                   text-[var(--text-primary)] placeholder:text-[var(--text-muted)]
                   focus:outline-none focus:border-[var(--primary)]"
               />
               {searchQuery && (
                 <button onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
-                  <X className="w-3.5 h-3.5" />
+                  aria-label="Clear search"
+                  className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--border)] hover:text-[var(--text-primary)]">
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -427,16 +478,19 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                 }
                 setShowFilters(!showFilters);
               }}
-              className={`relative flex items-center gap-1.5 px-3 py-2.5 rounded-[var(--radius-xs)]
+              aria-expanded={showFilters}
+              aria-controls={filterPanelId}
+              aria-label={activeFilterCount > 0 ? `Filter, ${activeFilterCount} active` : 'Filter'}
+              className={`relative flex min-h-10 items-center gap-1.5 px-3 py-2.5 rounded-[var(--radius-xs)]
                 border text-sm font-semibold transition-colors flex-shrink-0 ${showFilters || activeFilterCount > 0
-                  ? 'border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary)]'
+                  ? 'border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary-strong)]'
                   : 'border-[var(--border)] text-[var(--text-secondary)]'
                 }`}>
-              <SlidersHorizontal className="w-4 h-4" />
+              <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
               <span className="hidden sm:inline">Filter</span>
-              {isGuest && <Lock className="w-3 h-3 text-[var(--text-muted)]" />}
+              {isGuest && <Lock className="w-3 h-3 text-[var(--text-muted)]" aria-hidden="true" />}
               {activeFilterCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-[var(--primary)]
+                <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-[var(--primary-strong)]
                   text-white text-[9px] font-black rounded-full flex items-center justify-center">
                   {activeFilterCount}
                 </span>
@@ -448,22 +502,45 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               <button
                 ref={sortButtonRef}
                 onClick={handleSortToggle}
-                className={`flex items-center gap-2 pl-3 pr-2.5 py-2.5
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && sortOpen) {
+                    event.preventDefault();
+                    setSortOpen(false);
+                    return;
+                  }
+                  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    if (!sortOpen) {
+                      focusFirstSortItem.current = true;
+                      handleSortToggle();
+                    }
+                  }
+                }}
+                aria-haspopup="menu"
+                aria-expanded={sortOpen}
+                aria-controls={sortOpen ? sortMenuId : undefined}
+                aria-label={`Sort by ${currentSort.label}`}
+                className={`flex min-h-10 items-center gap-2 pl-3 pr-2.5 py-2.5
                   bg-[var(--surface-raised)] border rounded-[var(--radius-xs)]
                   text-sm font-semibold transition-all whitespace-nowrap ${sortOpen
                     ? 'border-[var(--primary)] text-[var(--text-primary)]'
                     : 'border-[var(--border)] text-[var(--text-secondary)]'
                   }`}>
-                <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                 <span className="hidden sm:inline">{currentSort.label}</span>
                 <span className="sm:hidden"><CurrentSortIcon className="h-4 w-4" aria-hidden="true" /></span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${sortOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${sortOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
 
               {typeof document !== 'undefined' && createPortal(
                 <AnimatePresence>
                   {sortOpen && sortMenuPos && (
                     <motion.div
+                      ref={sortMenuRef}
+                      id={sortMenuId}
+                      role="menu"
+                      aria-label="Sort projects by"
+                      onKeyDown={handleSortMenuKeyDown}
                       initial={{ opacity: 0, y: -8, scale: 0.96 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -8, scale: 0.96 }}
@@ -474,16 +551,20 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                         shadow-[var(--shadow-lg)] overflow-hidden"
                     >
                       <div className="px-3 py-2 border-b border-[var(--border)]">
-                        <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+                        <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
                           Sort by
                         </p>
                       </div>
                       <div className="p-1.5 space-y-0.5">
-                        {SORT_OPTIONS.map(opt => {
+                        {SORT_OPTIONS.map((opt, index) => {
                           const locked = isGuest && opt.value !== 'relevance';
                           const OptionIcon = opt.icon;
                           return (
                             <button key={opt.value}
+                              ref={(node) => { sortItemRefs.current[index] = node; }}
+                              role="menuitemradio"
+                              aria-checked={sortBy === opt.value}
+                              tabIndex={sortBy === opt.value ? 0 : -1}
                               onClick={() => {
                                 if (locked) {
                                   toast('Sign up to sort by price or date', {
@@ -493,16 +574,17 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                                 }
                                 setSortBy(opt.value);
                                 setSortOpen(false);
+                                sortButtonRef.current?.focus();
                               }}
-                              className={`w-full flex items-center gap-3 px-3 py-2.5
+                              className={`w-full min-h-10 flex items-center gap-3 px-3 py-2.5
                                 rounded-[var(--radius-xs)] text-sm font-semibold transition-all text-left ${sortBy === opt.value
-                                  ? 'bg-[var(--primary-light)] text-[var(--primary)]'
+                                  ? 'bg-[var(--primary-light)] text-[var(--primary-strong)]'
                                   : 'text-[var(--text-secondary)] hover:bg-[var(--surface-raised)]'
                                 } ${locked ? 'opacity-50' : ''}`}>
                               <OptionIcon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                               <span className="flex-1">{opt.label}</span>
-                              {locked && <Lock className="w-3 h-3 ml-auto text-[var(--text-muted)]" />}
-                              {sortBy === opt.value && !locked && <Check className="w-3.5 h-3.5 text-[var(--primary)]" />}
+                              {locked && <Lock className="w-3 h-3 ml-auto text-[var(--text-muted)]" aria-hidden="true" />}
+                              {sortBy === opt.value && !locked && <Check className="w-3.5 h-3.5 text-[var(--primary)]" aria-hidden="true" />}
                             </button>
                           );
                         })}
@@ -516,21 +598,25 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
 
             {/* View mode — desktop (hidden for guests) */}
             {!isGuest && (
-              <div className="hidden sm:flex items-center bg-[var(--surface-raised)]
+              <div role="group" aria-label="View mode" className="hidden sm:flex items-center bg-[var(--surface-raised)]
                 rounded-[var(--radius-xs)] p-0.5">
                 <button onClick={() => setViewMode('grid')}
+                  aria-label="Grid view"
+                  aria-pressed={viewMode === 'grid'}
                   className={`p-2 rounded transition-all ${viewMode === 'grid'
                       ? 'bg-white shadow-sm text-[var(--text-primary)]'
                       : 'text-[var(--text-muted)]'
                     }`}>
-                  <LayoutGrid className="w-4 h-4" />
+                  <LayoutGrid className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <button onClick={() => setViewMode('list')}
+                  aria-label="List view"
+                  aria-pressed={viewMode === 'list'}
                   className={`p-2 rounded transition-all ${viewMode === 'list'
                       ? 'bg-white shadow-sm text-[var(--text-primary)]'
                       : 'text-[var(--text-muted)]'
                     }`}>
-                  <List className="w-4 h-4" />
+                  <List className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -540,6 +626,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           <AnimatePresence>
             {showFilters && (
               <motion.div
+                id={filterPanelId}
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
@@ -547,20 +634,21 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               >
                 <div className="pb-2 flex flex-wrap gap-4">
                   {/* Type */}
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div role="group" aria-label="Filter by property type" className="flex items-center gap-2 flex-wrap">
                     <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
                       Type
                     </span>
                     {['all', 'apartment', 'villa', 'plot'].map(t => (
                       <button key={t} onClick={() => setTypeFilter(t)}
+                        aria-pressed={typeFilter === t}
                         className={`min-w-[68px] text-center px-3 py-1 rounded-full text-xs font-bold capitalize transition-all border ${typeFilter === t
-                            ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
+                            ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
                             : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
                           }`}>{t === 'all' ? 'All Types' : t}</button>
                     ))}
                   </div>
                   {/* Status */}
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div role="group" aria-label="Filter by construction status" className="flex items-center gap-2 flex-wrap">
                     <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
                       Status
                     </span>
@@ -572,14 +660,15 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       { id: 'ready_to_move', label: 'Ready to Move' },
                     ].map(s => (
                       <button key={s.id} onClick={() => setStatusFilter(s.id)}
+                        aria-pressed={statusFilter === s.id}
                         className={`min-w-[72px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${statusFilter === s.id
-                            ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
+                            ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
                             : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
                           }`}>{s.label}</button>
                     ))}
                   </div>
                   {/* BHK */}
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div role="group" aria-label="Filter by BHK configuration" className="flex items-center gap-2 flex-wrap">
                     <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
                       BHK
                     </span>
@@ -591,14 +680,15 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       { id: '4', label: '4 BHK+' },
                     ].map(b => (
                       <button key={b.id} onClick={() => setBhkFilter(b.id)}
+                        aria-pressed={bhkFilter === b.id}
                         className={`min-w-[56px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${bhkFilter === b.id
-                            ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
+                            ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
                             : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
                           }`}>{b.label}</button>
                     ))}
                   </div>
                   {/* Budget */}
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div role="group" aria-label="Filter by budget" className="flex items-center gap-2 flex-wrap">
                     <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
                       Budget
                     </span>
@@ -610,8 +700,9 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       { id: '2cr-plus', label: '₹2Cr+' },
                     ].map(b => (
                       <button key={b.id} onClick={() => setBudgetFilter(b.id)}
+                        aria-pressed={budgetFilter === b.id}
                         className={`min-w-[72px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${budgetFilter === b.id
-                            ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
+                            ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
                             : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
                           }`}>{b.label}</button>
                     ))}
@@ -622,7 +713,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                         setTypeFilter('all'); setBudgetFilter('all');
                         setStatusFilter(''); setBhkFilter('');
                       }}
-                      className="text-xs font-bold text-[var(--danger)] hover:underline ml-auto">
+                      className="ml-auto inline-flex min-h-6 items-center text-xs font-bold text-[var(--danger)] hover:underline">
                       Clear all
                     </button>
                   )}
@@ -632,7 +723,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           </AnimatePresence>
 
           {/* Result count */}
-          <p className="text-xs text-[var(--text-muted)] font-medium">
+          <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-[var(--text-muted)] font-medium">
             {isLoading ? 'Loading...' : `${filtered.length} project${filtered.length !== 1 ? 's' : ''}`}
             {!showAllProjects && hasPreferences ? ' matching your preferences' : ''}
           </p>
@@ -649,7 +740,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center space-y-4">
-            <Search className="w-12 h-12 text-[var(--text-muted)]" />
+            <Search className="w-12 h-12 text-[var(--text-muted)]" aria-hidden="true" />
             <h3 className="text-xl font-bold text-[var(--text-primary)]">No projects found</h3>
             <button
               onClick={() => {
@@ -657,7 +748,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                 setBudgetFilter('all');
                 setShowAllProjects(true);
               }}
-              className="px-5 py-2.5 bg-[var(--primary)] text-white font-bold rounded-[var(--radius)] text-sm">
+              className="px-5 py-2.5 bg-[var(--primary-strong)] text-white font-bold rounded-[var(--radius)] text-sm">
               Clear Filters
             </button>
           </div>
@@ -698,18 +789,20 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                     }
                     toggleCurated(project.id, e);
                   }}
+                  aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from dashboard` : `Add ${project.name} to dashboard`}
+                  aria-pressed={isOnDashboard(project.id)}
                   title={isOnDashboard(project.id) ? 'Remove from Dashboard' : 'Add to Dashboard'}
                   className={`absolute top-3 right-3 z-30 w-7 h-7 rounded-full
                     flex items-center justify-center
                     transition-all duration-150 shadow-sm
                     hover:scale-110 ${isOnDashboard(project.id)
-                      ? 'bg-[var(--primary)] text-white'
-                      : 'bg-black/40 text-white hover:bg-[var(--primary)]'
+                      ? 'bg-[var(--primary-strong)] text-white'
+                      : 'bg-black/40 text-white hover:bg-[var(--primary-strong)]'
                     }`}
                 >
                   {isOnDashboard(project.id)
-                    ? <Check className="w-3.5 h-3.5" />
-                    : <Plus className="w-3.5 h-3.5" />
+                    ? <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    : <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   }
                 </button>
               </motion.div>
@@ -765,7 +858,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                         </div>
                       </div>
                       <div className="flex items-center gap-3 flex-wrap">
-                        <span className="text-lg font-black text-[var(--primary)]">
+                        <span className="text-lg font-black text-[var(--primary-strong)]">
                           {formatINR(minPrice)}
                         </span>
                         {configs.slice(0, 3).map(c => (
@@ -797,10 +890,12 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                         }
                         toggleCurated(project.id, e);
                       }}
+                      aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from dashboard` : `Add ${project.name} to dashboard`}
+                      aria-pressed={isOnDashboard(project.id)}
                       className={`flex items-center gap-1.5 px-3 py-2 rounded-[var(--radius-xs)]
                         font-bold text-[10px] transition-all border ${isOnDashboard(project.id)
-                          ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
-                          : 'bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--primary)] hover:text-white hover:border-[var(--primary)]'
+                          ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
+                          : 'bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--primary-strong)] hover:text-white hover:border-[var(--primary-strong)]'
                         }`}
                     >
                       {isOnDashboard(project.id)
@@ -820,7 +915,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           <div className="flex justify-center pt-6">
             <button
               onClick={() => setVisibleCount(count => Math.min(count + PROJECT_PAGE_SIZE, filtered.length))}
-              className="px-5 py-2.5 rounded-[var(--radius)] bg-[var(--primary)] text-white text-sm font-bold shadow-[var(--shadow-sm)] hover:opacity-90 transition-opacity"
+              className="px-5 py-2.5 rounded-[var(--radius)] bg-[var(--primary-strong)] text-white text-sm font-bold shadow-[var(--shadow-sm)] hover:opacity-90 transition-opacity"
             >
               Load more
             </button>
