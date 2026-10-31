@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { useGuestMode } from "@/hooks/useGuestMode";
+import { AUTH_SIGNUP_HREF, GUEST_AI_CHAT_HREF } from "@/lib/auth-links";
 
 export default function TopHeader() {
   const pathname = usePathname();
@@ -32,22 +33,28 @@ export default function TopHeader() {
   const navItems = isGuest
     ? [
         { label: 'Explore', href: '/explore' },
-        { label: 'AI Chat', href: isGuest ? '/auth/signin?redirect=/ai-chat' : '/ai-chat' },
+        { label: 'AI Chat', href: GUEST_AI_CHAT_HREF },
         { label: 'Compare', href: '/compare' },
       ]
     : [
         { label: 'Dashboard', href: '/dashboard' },
         { label: 'Explore', href: '/explore' },
-        { label: 'AI Chat', href: isGuest ? '/auth/signin?redirect=/ai-chat' : '/ai-chat' },
+        { label: 'AI Chat', href: '/ai-chat' },
         { label: 'Compare', href: '/compare' },
       ];
+
+  // Hrefs may carry a query string; compare only the path for the active state.
+  const isActive = (href: string) => {
+    const path = href.split('?')[0];
+    return pathname === path || pathname.startsWith(`${path}/`);
+  };
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-[var(--surface)]/95 backdrop-blur-xl border-b border-[var(--border)]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-4">
 
         {/* Logo */}
-        <Link href={isGuest ? '/auth/signup' : '/dashboard'} className={`items-center flex-shrink-0 ${searchOpen ? 'hidden sm:flex' : 'flex'}`}>
+        <Link href={isGuest ? '/' : '/dashboard'} aria-label={isGuest ? 'Propcinity home' : 'Propcinity dashboard'} className={`items-center flex-shrink-0 ${searchOpen ? 'hidden sm:flex' : 'flex'}`}>
           <span className="text-xl font-black text-[var(--text-primary)] tracking-tight"
             style={{ fontFamily: 'var(--font-display)' }}>
             Prop<span className="text-[var(--primary)]">cinity</span>
@@ -58,9 +65,10 @@ export default function TopHeader() {
         <nav className={`${searchOpen ? 'hidden lg:flex' : 'hidden md:flex'} items-center gap-1`}>
           {navItems.map(item => (
             <Link key={item.href} href={item.href}
+              aria-current={isActive(item.href) ? 'page' : undefined}
               className={`px-4 py-2 rounded-[var(--radius-xs)] text-sm font-semibold transition-colors ${
-                pathname === item.href
-                  ? 'bg-[var(--primary-light)] text-[var(--primary)]'
+                isActive(item.href)
+                  ? 'bg-[var(--primary-light)] text-[var(--primary-strong)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-raised)]'
               }`}>
               {item.label}
@@ -97,8 +105,8 @@ export default function TopHeader() {
           )}
           {isGuest ? (
             <Link
-              href="/auth/signup"
-              className={`px-4 py-2 flex-shrink-0 whitespace-nowrap bg-[var(--primary)] text-white text-sm font-bold rounded-[var(--radius-xs)] hover:opacity-90 transition-opacity shadow-[var(--shadow-primary)] ${searchOpen ? 'hidden sm:inline-block' : ''}`}
+              href={AUTH_SIGNUP_HREF}
+              className={`px-4 py-2 flex-shrink-0 whitespace-nowrap bg-[var(--primary-strong)] text-white text-sm font-bold rounded-[var(--radius-xs)] hover:opacity-90 transition-opacity shadow-[var(--shadow-primary)] ${searchOpen ? 'hidden sm:inline-block' : ''}`}
             >
               Sign Up / Login
             </Link>

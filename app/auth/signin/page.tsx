@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { signInWithEmail, signInWithGoogle } from '@/lib/supabase-auth'
+import { AUTH_SIGNUP_HREF } from '@/lib/auth-links'
 import { Suspense } from 'react'
 
 function SignInContent() {
@@ -113,7 +114,10 @@ function SignInContent() {
 
         <p className="text-center text-sm text-[var(--text-muted)]">
           Don&apos;t have an account?{' '}
-          <Link href="/auth/signup" className="text-[var(--primary)] font-bold hover:underline">
+          <Link
+            href={next === '/dashboard' ? AUTH_SIGNUP_HREF : `${AUTH_SIGNUP_HREF}?next=${encodeURIComponent(next)}`}
+            className="text-[var(--primary)] font-bold hover:underline"
+          >
             Sign up free
           </Link>
         </p>
