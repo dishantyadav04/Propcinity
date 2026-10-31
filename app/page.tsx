@@ -121,7 +121,7 @@ function StatCard({ icon: Icon, value, label, delay }: {
       <div>
         <p className="text-xl sm:text-2xl lg:text-3xl font-black text-[var(--text-primary)] leading-none"
           style={{ fontFamily: 'var(--font-display)' }}>{value}</p>
-        <p className="text-[10px] text-[var(--text-muted)] font-bold mt-1 uppercase tracking-tight">{label}</p>
+        <p className="text-xs text-[var(--text-muted)] font-bold mt-1 uppercase tracking-tight">{label}</p>
       </div>
     </FadeIn>
   );
@@ -150,7 +150,7 @@ export default function LandingPage() {
             {/* Eyebrow */}
             <FadeIn delay={0}
               className="inline-flex items-center gap-2 px-3 py-1.5
-                bg-[var(--primary-light)] text-[var(--primary)] text-xs font-bold rounded-full
+                bg-[var(--primary-light)] text-[var(--primary-strong)] text-xs font-bold rounded-full
                 border border-[var(--primary)]/20">
               <Star className="w-3 h-3 fill-[var(--primary)]" />
               Free for buyers · Zero brokerage
@@ -183,7 +183,7 @@ export default function LandingPage() {
               className="flex flex-col sm:flex-row gap-4">
               <Link href="/auth/signup"
                 className="inline-flex items-center justify-center gap-2 px-8 py-4
-                  bg-[var(--primary)] text-white text-base font-bold rounded-[var(--radius)]
+                  bg-[var(--primary-strong)] text-white text-base font-bold rounded-[var(--radius)]
                   shadow-[var(--shadow-primary)] hover:opacity-90 transition-opacity">
                 Find My Property <ArrowRight className="w-4 h-4" />
               </Link>
@@ -230,7 +230,7 @@ export default function LandingPage() {
               </div>
               <p className="text-3xl sm:text-4xl lg:text-5xl font-black text-[var(--text-primary)]"
                 style={{ fontFamily: 'var(--font-display)' }}>{stat.value}</p>
-              <p className="text-[10px] text-[var(--text-muted)] font-bold uppercase tracking-widest">
+              <p className="text-xs text-[var(--text-muted)] font-bold uppercase tracking-widest">
                 {stat.label}
               </p>
             </div>
@@ -290,7 +290,7 @@ export default function LandingPage() {
               <div key={step.step}
                 className="relative p-6 bg-white border border-[var(--border)]
                   rounded-[var(--radius)] shadow-[var(--shadow-sm)] card-hover space-y-4">
-                <span className="text-[11px] font-black text-[var(--primary)] uppercase tracking-widest">
+                <span className="text-xs font-black text-[var(--primary-strong)] uppercase tracking-widest">
                   Step {step.step}
                 </span>
                 <StepIcon className="h-10 w-10 text-[var(--primary)]" aria-hidden="true" />
@@ -316,7 +316,7 @@ export default function LandingPage() {
             </p>
           </div>
           <Link href="/auth/signup"
-            className="flex-shrink-0 px-8 py-3.5 bg-white text-[var(--primary)]
+            className="flex-shrink-0 px-8 py-3.5 bg-white text-[var(--primary-strong)]
               text-sm font-black rounded-[var(--radius)] hover:opacity-90 transition-opacity">
             Start Free →
           </Link>
@@ -335,7 +335,7 @@ export default function LandingPage() {
               <thead className="bg-[var(--surface-raised)]">
                 <tr>
                   <th scope="col" className="p-4 text-left text-xs font-black text-[var(--text-muted)] uppercase tracking-widest w-1/2">Other platforms</th>
-                  <th scope="col" className="p-4 text-left text-xs font-black text-[var(--primary)] uppercase tracking-widest w-1/2">Propcinity</th>
+                  <th scope="col" className="p-4 text-left text-xs font-black text-[var(--primary-strong)] uppercase tracking-widest w-1/2">Propcinity</th>
                 </tr>
               </thead>
               <tbody>
@@ -375,7 +375,7 @@ export default function LandingPage() {
           Takes 60 seconds. No broker calls. No spam. Just the right property for you.
         </p>
         <Link href="/auth/signup"
-          className="inline-flex items-center gap-2 px-10 py-4 bg-[var(--primary)] text-white
+          className="inline-flex items-center gap-2 px-10 py-4 bg-[var(--primary-strong)] text-white
             text-base font-bold rounded-[var(--radius)] shadow-[var(--shadow-primary)]
             hover:opacity-90 transition-opacity">
           Find My Property <ArrowRight className="w-4 h-4" />

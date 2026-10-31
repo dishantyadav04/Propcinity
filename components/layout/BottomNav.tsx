@@ -46,11 +46,11 @@ export default function BottomNav() {
               className={cn(
                 "flex flex-col items-center gap-1 px-3 py-2 rounded-[var(--radius-xs)] transition-all",
                 isActive
-                  ? "text-[var(--primary)]"
+                  ? "text-[var(--primary-strong)]"
                   : "text-[var(--text-muted)]"
               )}>
               <item.icon className={cn("w-5 h-5", isActive && "fill-[var(--primary)]/10")} />
-              <span className={cn("text-[10px] font-bold", isActive ? "text-[var(--primary)]" : "text-[var(--text-muted)]")}>
+              <span className={cn("text-xs font-bold", isActive ? "text-[var(--primary-strong)]" : "text-[var(--text-muted)]")}>
                 {item.label}
               </span>
             </Link>

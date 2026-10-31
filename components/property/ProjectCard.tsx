@@ -40,7 +40,7 @@ function ConfigTooltip() {
         aria-label="What does configuration mean?"
         aria-expanded={open}
         aria-controls={tooltipId}
-        className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-raised)] text-xs font-bold text-[var(--text-muted)] transition-colors hover:bg-[var(--primary-light)] hover:text-[var(--primary)]"
+        className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-raised)] text-xs font-bold text-[var(--text-muted)] transition-colors hover:bg-[var(--primary-light)] hover:text-[var(--primary-strong)]"
         onClick={(e) => { e.stopPropagation(); setOpen(v => !v); }}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
@@ -298,7 +298,7 @@ export default function ProjectCard({
                 <Link
                   href={`/projects/${project.slug}`}
                   onClick={e => e.stopPropagation()}
-                  className="rounded-md border border-[var(--primary)]/30 px-2 py-0.5 text-xs font-bold text-[var(--primary)] transition-colors hover:bg-[var(--primary-light)]"
+                  className="rounded-md border border-[var(--primary)]/30 px-2 py-0.5 text-xs font-bold text-[var(--primary-strong)] transition-colors hover:bg-[var(--primary-light)]"
                 >
                   +{hiddenCount}
                 </Link>
@@ -325,8 +325,8 @@ export default function ProjectCard({
             aria-pressed={isComparing}
             className={`flex min-h-8 cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition-all duration-150
               ${isComparing
-                ? 'border-[var(--primary)] bg-[var(--primary)] text-white'
-                : 'border-[var(--primary)] bg-transparent text-[var(--primary)] hover:bg-[var(--primary-light)]'
+                ? 'border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white'
+                : 'border-[var(--primary-strong)] bg-transparent text-[var(--primary-strong)] hover:bg-[var(--primary-light)]'
               }`}
           >
             {isComparing ? 'Comparing' : 'Compare'}
@@ -334,7 +334,7 @@ export default function ProjectCard({
 
           <Link
             href={`/projects/${project.slug}`}
-            className="flex min-h-8 items-center gap-1 rounded-full border border-[var(--primary)] bg-[var(--primary)] px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
+            className="flex min-h-8 items-center gap-1 rounded-full border border-[var(--primary-strong)] bg-[var(--primary-strong)] px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
           >
             View details
             <ChevronRight className="h-4 w-4" aria-hidden="true" />

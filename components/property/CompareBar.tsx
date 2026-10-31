@@ -151,8 +151,8 @@ export default function CompareBar() {
                             )}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-[11px] font-bold text-[var(--text-primary)] truncate max-w-[90px]">{item.name}</p>
-                            <p className="text-[9px] text-[var(--primary)] font-black">{formatINR(minPrice)}</p>
+                            <p className="text-xs font-bold text-[var(--text-primary)] truncate max-w-[90px]">{item.name}</p>
+                            <p className="text-xs text-[var(--primary-strong)] font-black">{formatINR(minPrice)}</p>
                           </div>
                           <button onClick={() => removeItem(item.id)}
                             className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5
@@ -168,8 +168,8 @@ export default function CompareBar() {
                       <Link href="/explore"
                         className="flex-shrink-0 flex items-center gap-1 px-3 py-2
                           border border-dashed border-[var(--border-strong)] rounded-[var(--radius-xs)]
-                          text-[10px] font-bold text-[var(--text-muted)] hover:border-[var(--primary)]
-                          hover:text-[var(--primary)] transition-colors whitespace-nowrap">
+                          text-xs font-bold text-[var(--text-muted)] hover:border-[var(--primary-strong)]
+                          hover:text-[var(--primary-strong)] transition-colors whitespace-nowrap">
                         + Add
                       </Link>
                     )}
@@ -182,7 +182,7 @@ export default function CompareBar() {
                   className={`flex-shrink-0 w-full sm:w-auto flex items-center justify-center gap-1.5
                     px-4 py-3 sm:py-2.5 rounded-[var(--radius)] font-black text-sm transition-all ${
                     compareItems.length >= 2
-                      ? 'bg-[var(--primary)] text-white shadow-[var(--shadow-primary)] hover:opacity-90'
+                      ? 'bg-[var(--primary-strong)] text-white shadow-[var(--shadow-primary)] hover:opacity-90'
                       : 'bg-[var(--surface-raised)] text-[var(--text-muted)] pointer-events-none'
                   }`}>
                   <span>Compare</span>
@@ -191,7 +191,7 @@ export default function CompareBar() {
               </div>
 
               {compareItems.length < 2 && (
-                <p className="text-[10px] text-[var(--text-muted)] text-center pb-3 px-4 font-medium">
+                <p className="text-xs text-[var(--text-muted)] text-center pb-3 px-4 font-medium">
                   Add {2 - compareItems.length} more project{compareItems.length === 1 ? '' : 's'} to compare
                 </p>
               )}

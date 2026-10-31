@@ -168,7 +168,7 @@ function CompareContent() {
           Compare properties side by side
         </h1>
         <p
-          className="mt-1.5 text-lg sm:text-xl font-semibold text-[var(--primary)] tracking-tight"
+          className="mt-1.5 text-lg sm:text-xl font-semibold text-[var(--primary-strong)] tracking-tight"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           Match %, price, and RERA status — in one view
@@ -200,7 +200,7 @@ function CompareContent() {
           Add projects to compare using the compare bar at the bottom of any page.
         </p>
         <Link href="/explore"
-          className="flex items-center gap-2 px-6 py-3 bg-[var(--primary)] text-white font-bold rounded-[var(--radius)]">
+          className="flex items-center gap-2 px-6 py-3 bg-[var(--primary-strong)] text-white font-bold rounded-[var(--radius)]">
           <Plus className="w-4 h-4" /> Browse Projects
         </Link>
       </div>
@@ -255,7 +255,7 @@ function CompareContent() {
       const budgetColor = budgetFit === 'over' ? 'text-amber-600' : 'text-[var(--success)]';
       return (
         <div className="space-y-0.5">
-          <p className="font-black text-[var(--primary)] text-sm">{formatINR(unit.price)}</p>
+          <p className="font-black text-[var(--primary-strong)] text-sm">{formatINR(unit.price)}</p>
           <p className="text-xs text-[var(--text-muted)]">{unit.area} sqft</p>
           <p className={`text-xs font-bold ${budgetColor}`}>{budgetLabel}</p>
         </div>
@@ -270,7 +270,7 @@ function CompareContent() {
       render: (p: Project) => {
         const percent = matchPercentFor(p);
         if (percent === null) return <span className="text-xs text-[var(--text-muted)]">Not enough data</span>;
-        return <span className="font-black text-[var(--primary)]">{percent}%</span>;
+        return <span className="font-black text-[var(--primary-strong)]">{percent}%</span>;
       },
     }] : []),
     ...bhkRows,
@@ -281,7 +281,7 @@ function CompareContent() {
         const price = priceFrom(p);
         return price === null
           ? <span className="text-xs text-[var(--text-muted)]">Not listed</span>
-          : <span className="font-black text-[var(--primary)]">{formatINR(price)}</span>;
+          : <span className="font-black text-[var(--primary-strong)]">{formatINR(price)}</span>;
       }
     }, {
       label: 'Config', render: (p: Project) => (
@@ -388,14 +388,14 @@ function CompareContent() {
           onClick={() => toast('Sign up to view full project details', {
             action: { label: 'Get Started', onClick: () => router.push('/onboarding') }
           })}
-          className="inline-block text-xs font-black text-[var(--primary)]"
+          className="inline-block text-xs font-black text-[var(--primary-strong)]"
         >
           View Details →
         </button>
       );
     }
     return (
-      <Link href={`/projects/${p.slug}`} className="inline-block text-xs font-black text-[var(--primary)]">
+      <Link href={`/projects/${p.slug}`} className="inline-block text-xs font-black text-[var(--primary-strong)]">
         View Details →
       </Link>
     );
@@ -415,7 +415,7 @@ function CompareContent() {
     <>
       {row.label}
       {isDifferent && (
-        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-black normal-case tracking-normal text-[var(--primary)]">
+        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-black normal-case tracking-normal text-[var(--primary-strong)]">
           Differs
         </span>
       )}
@@ -437,7 +437,7 @@ function CompareContent() {
             Comparing {projects.length} Project{projects.length !== 1 ? 's' : ''}
           </h2>
           <Link href="/explore"
-            className="text-xs font-bold text-[var(--primary)] flex items-center gap-1">
+            className="text-xs font-bold text-[var(--primary-strong)] flex items-center gap-1">
             <Plus className="w-3.5 h-3.5" /> Add More
           </Link>
         </div>

@@ -23,6 +23,7 @@ const config: Config = {
         border: 'var(--border)',
         'border-strong': 'var(--border-strong)',
         primary: 'var(--primary)',
+        'primary-strong': 'var(--primary-strong)',
         'primary-light': 'var(--primary-light)',
         'primary-glow': 'var(--primary-glow)',
         success: 'var(--success)',
