@@ -2,7 +2,7 @@
   "name": "propcinity",
   "version": "1.0.0",
   "private": true,
-  "description": "Propcinity — Real estate decision intelligence platform for Pune",
+  "description": "Propcinity — Real estate decision intelligence platform",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

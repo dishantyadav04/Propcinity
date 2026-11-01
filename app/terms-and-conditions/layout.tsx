@@ -3,7 +3,7 @@ import { canonicalUrl } from '@/lib/seo'
 
 export const metadata: Metadata = {
   title: 'Terms & Conditions — Propcinity',
-  description: 'The terms governing your use of Propcinity, our zero-brokerage channel-partner model, and how we work with buyers and developers in Pune.',
+  description: 'The terms governing your use of Propcinity, our zero-brokerage channel-partner model, and how we work with buyers and developers.',
   alternates: {
     canonical: canonicalUrl('/terms-and-conditions'),
   },

@@ -51,6 +51,14 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
   const wrapRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const tier = tierOf(score)
+  // The scorer hard-filters on city and returns 0 with every reason "Different city".
+  // Showing "0% match" reads like a bad project; say why it is excluded instead.
+  const differentCity = Boolean(
+    breakdown && Object.values(breakdown.criteria).every(c => c.reason === 'Different city')
+  )
+  const badgeClass = differentCity
+    ? 'text-[var(--text-muted)] bg-[var(--surface-raised)] border-[var(--border-strong)]'
+    : tier.className
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)')
@@ -139,7 +147,7 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
             ref={panelRef}
             id={panelId}
             role="dialog"
-            aria-label={`Why this is ${score}%`}
+            aria-label={differentCity ? 'Different city — why this is excluded' : `Why this is ${score}%`}
             className="fixed z-[100] overflow-y-auto rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-lg)]"
             style={{
               left: popover.left,
@@ -150,7 +158,9 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
             }}
           >
             <div className="mb-3 flex items-start justify-between gap-3">
-              <h2 className="text-sm font-bold text-[var(--text-primary)]">Why this is {score}%</h2>
+              <h2 className="text-sm font-bold text-[var(--text-primary)]">
+                {differentCity ? 'Different city' : `Why this is ${score}%`}
+              </h2>
               <button
                 type="button"
                 onClick={closeAndFocus}
@@ -175,7 +185,9 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
         aria-controls={breakdown ? panelId : undefined}
         aria-label={
           breakdown
-            ? `Match ${score} percent, ${tier.word}. ${open ? 'Hide' : 'Show'} breakdown`
+            ? differentCity
+              ? `Different city from your preferences. ${open ? 'Hide' : 'Show'} explanation`
+              : `Match ${score} percent, ${tier.word}. ${open ? 'Hide' : 'Show'} breakdown`
             : undefined
         }
         onClick={(event) => {
@@ -185,13 +197,13 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
         }}
         className={cn(
           'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-all',
-          tier.className,
+          badgeClass,
           breakdown && 'cursor-pointer hover:opacity-80'
         )}
       >
         <Target className="h-3.5 w-3.5" aria-hidden="true" />
         <span>
-          {score}% match · {tier.word}
+          {differentCity ? 'Different city' : `${score}% match · ${tier.word}`}
         </span>
         {breakdown &&
           (open ? (
@@ -216,7 +228,7 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
               <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--border)]" />
               <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-4">
                 <Drawer.Title className="text-base font-bold text-[var(--text-primary)]">
-                  Why this is {score}%
+                  {differentCity ? 'Different city' : `Why this is ${score}%`}
                 </Drawer.Title>
                 <Drawer.Description className="sr-only">
                   Match % breakdown by preference.

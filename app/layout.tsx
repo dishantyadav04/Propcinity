@@ -40,11 +40,11 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'Propcinity — Find the Right Property in Pune',
+    default: 'Propcinity — Find the Right Property',
     template: '%s | Propcinity',
   },
-  description: 'AI-curated real estate in Pune. Zero brokerage. Free for buyers. AI Match % scoring, RERA verification, and a dedicated channel partner.',
-  keywords: ['real estate', 'Pune property', 'zero brokerage', 'buy flat Pune'],
+  description: 'AI-curated real estate. Zero brokerage. Free for buyers. Match % scoring, RERA verification, and a dedicated channel partner.',
+  keywords: ['real estate', 'property', 'zero brokerage', 'buy home'],
   authors: [{ name: 'Propcinity' }],
   creator: 'Propcinity',
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://propcinity.in'),
@@ -59,8 +59,8 @@ export const metadata: Metadata = {
   },
   openGraph: {
     siteName: 'Propcinity',
-    title: 'Propcinity — Find the Right Property in Pune',
-    description: 'AI-curated real estate in Pune. Zero brokerage. AI Match % scoring. Your dedicated channel partner in Pune.',
+    title: 'Propcinity — Find the Right Property',
+    description: 'AI-curated real estate. Zero brokerage. Match % scoring. Your dedicated channel partner.',
     type: 'website',
     locale: 'en_IN',
     images: [
@@ -68,13 +68,13 @@ export const metadata: Metadata = {
         url: '/opengraph-image',
         width: 1200,
         height: 630,
-        alt: 'Propcinity — Find the Right Property in Pune',
+        alt: 'Propcinity — Find the Right Property',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Propcinity — Find the Right Property in Pune',
+    title: 'Propcinity — Find the Right Property',
     images: ['/opengraph-image'],
   },
 }

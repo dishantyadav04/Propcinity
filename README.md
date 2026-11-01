@@ -1,6 +1,6 @@
 # Propcinity
 
-Real estate decision intelligence platform for Pune. We don't show more properties — we help you choose the right one.
+Real estate decision intelligence platform. We don't show more properties — we help you choose the right one.
 
 ## Stack
 

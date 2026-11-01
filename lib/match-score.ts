@@ -8,6 +8,7 @@ import {
   PersonalizedWeights,
 } from '@/lib/weight-calculator'
 import { bhkMatchLevel } from '@/lib/matched-units'
+import { displayCity, sameCity } from '@/lib/cities'
 
 export type { WeightedMatchBreakdown, CriterionScore, CriterionKey, PersonalizedWeights }
 
@@ -66,7 +67,7 @@ export interface MatchDetails {
 /** @deprecated Use getWeightedMatchDetails / getWeightedMatchPercent. Kept for backward compatibility only. */
 export function getMatchDetails(project: Project, intent: any): MatchDetails {
   if (!intent) return { percent: 0, tier: 'poor', excluded: true }
-  if ((project.city || '').toLowerCase() !== (intent.city || 'pune').toLowerCase()) {
+  if (!sameCity(project.city, intent.city)) {
     return { percent: 0, tier: 'poor', excluded: true }
   }
 
@@ -149,9 +150,9 @@ function scoreLocation(project: Project, intent: any): { score: number; reason: 
   if (exact) return { score: 100, reason: `Located in ${intent.subLocations.find((sl: string) => pLoc.includes(sl.toLowerCase()))}` }
   const partial = intent.subLocations.some((sl: string) => sl.toLowerCase().includes(pLoc) || pLoc.includes(sl.toLowerCase().split(' ')[0]))
   if (partial) return { score: 70, reason: `Near your preferred area` }
-  const sameCity = (project.city || '').toLowerCase() === (intent.city || 'pune').toLowerCase()
-  return sameCity
-    ? { score: 30, reason: `In ${intent.city || 'Pune'} but not your preferred area` }
+  const inSameCity = sameCity(project.city, intent.city)
+  return inSameCity
+    ? { score: 30, reason: `In ${displayCity(intent.city)} but not your preferred area` }
     : { score: 0, reason: `Different city` }
 }
 
@@ -306,7 +307,7 @@ export function getWeightedMatchDetails(project: Project, intent: any): Weighted
   }
 
   // Hard filter: city must match
-  if ((project.city || '').toLowerCase() !== (intent.city || 'pune').toLowerCase()) {
+  if (!sameCity(project.city, intent.city)) {
     return {
       totalScore: 0, weights, hasRatings, qualityMultiplier: 1,
       criteria: {

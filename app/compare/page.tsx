@@ -174,7 +174,7 @@ function CompareContent() {
           Match %, price, and RERA status — in one view
         </p>
         <p className="mt-2.5 text-sm sm:text-[15px] text-[var(--text-secondary)] max-w-3xl leading-relaxed">
-          See how your shortlisted Pune properties stack up on Match % score, pricing,
+          See how your shortlisted properties stack up on Match % score, pricing,
           RERA verification, construction progress, amenities, and more — all in a
           single, clean comparison table.
         </p>
