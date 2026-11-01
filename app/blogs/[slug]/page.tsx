@@ -140,7 +140,7 @@ export default async function BlogDetailPage({
         </div>
       )}
 
-      <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
+      <article className="long-form max-w-3xl mx-auto px-4 sm:px-6 py-10">
         {/* Back link */}
         <Link href="/blogs"
           className="inline-flex items-center gap-2 text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors mb-8"

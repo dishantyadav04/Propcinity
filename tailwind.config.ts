@@ -41,6 +41,10 @@ const config: Config = {
         display: ['var(--font-display)', 'Inter', 'system-ui', 'sans-serif'],
         sans: ['var(--font-body)', 'Inter', 'system-ui', 'sans-serif'],
       },
+      fontWeight: {
+        // Syne ships 700/800 only; avoid browser-synthesised 900.
+        black: '800',
+      },
       borderRadius: {
         DEFAULT: 'var(--radius)',
         lg: 'var(--radius)',

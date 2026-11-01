@@ -78,6 +78,15 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.02em;
 }
 
+/* Long-form reading (blog, policy, FAQ) uses 400; 500 is for UI labels. */
+.long-form,
+.long-form p,
+.long-form li,
+.long-form dd,
+.long-form blockquote {
+  font-weight: 400;
+}
+
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: var(--surface-raised); }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }

@@ -172,7 +172,7 @@ export default function TermsPage() {
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-10">
+      <main className="long-form max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-10">
         <button
           onClick={() => router.back()}
           className="inline-flex items-center gap-2 text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors -ml-1"
