@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import SectionContainer from "@/components/layout/SectionContainer";
-import { Send, Bot, User, Sparkles, Loader2, MessageSquare, Lock, X, RotateCcw, Building2, MapPin, ShieldCheck } from "lucide-react";
+import { Send, Bot, User, Sparkles, Loader2, MessageSquare, Lock, X, RotateCcw, Building2, MapPin, ShieldCheck, TriangleAlert } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { storage } from "@/lib/storage";
@@ -13,6 +13,10 @@ import CallbackRequestSheet from "@/components/conversion/CallbackRequestSheet";
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+  /** Rendered as a distinct error turn instead of an answer. */
+  error?: boolean;
+  /** The question that failed, so Retry can re-ask it. */
+  retryQuestion?: string;
 }
 
 interface AIChatCacheData {
@@ -135,6 +139,7 @@ export default function AIChatPage() {
   const [isSyncing, setIsSyncing] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const clearDialogRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
 
   const hasCheckedOnce = useRef(false);
@@ -212,17 +217,64 @@ export default function AIChatPage() {
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   }, [input]);
 
+  // Clear-history dialog: trap focus, close on Escape, restore focus on close.
+  useEffect(() => {
+    if (!showClearConfirm) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+
+    const focusables = () => {
+      const dialog = clearDialogRef.current;
+      if (!dialog) return [] as HTMLElement[];
+      return Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        )
+      );
+    };
+
+    focusables()[0]?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setShowClearConfirm(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [showClearConfirm]);
+
   const isLimitReached = remaining <= 0;
 
-  const sendQuestion = async (questionText: string) => {
-    if (!questionText.trim() || isLoading || isLimitReached || isGuest) return;
-
-    const userMsg = questionText.trim();
-    setInput("");
-    const updatedUserMsgs = [...messages, { role: 'user' as const, content: userMsg }];
-    updateCache(updatedUserMsgs, remaining);
+  const requestAnswer = async (questionText: string, baseMsgs: Message[]) => {
     setIsLoading(true);
     shouldAutoScroll.current = true;
+
+    const fail = (content: string) => {
+      updateCache(
+        [...baseMsgs, { role: 'assistant' as const, content, error: true, retryQuestion: questionText }],
+        remaining
+      );
+    };
 
     try {
       const userIntent = storage.get<any>('userIntent', null);
@@ -238,44 +290,52 @@ export default function AIChatPage() {
       const res = await fetch('/api/ai/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: userMsg, userContext }),
+        body: JSON.stringify({ question: questionText, userContext }),
       });
 
       if (res.status === 429) {
-        const rateLimitMsgs = [
-          ...updatedUserMsgs,
-          { role: 'assistant' as const, content: "You've sent too many messages. Please wait a moment before asking again." },
-        ];
-        updateCache(rateLimitMsgs, remaining);
+        fail("You've sent too many messages. Please wait a moment before asking again.");
         return;
       }
 
       const data = await res.json();
 
       if (data.error && data.error !== 'Project not found') {
-        const errorMsgs = [
-          ...updatedUserMsgs,
-          { role: 'assistant' as const, content: data.error },
-        ];
-        updateCache(errorMsgs, remaining);
+        fail(data.error);
         return;
       }
 
       const assistantContent =
         data.answer ||
         "I don't have enough information to answer that. Try asking about specific projects, locations, or budgets.";
-      const finalMsgs = [...updatedUserMsgs, { role: 'assistant' as const, content: assistantContent }];
+      const finalMsgs = [...baseMsgs, { role: 'assistant' as const, content: assistantContent }];
       const newRem = typeof data.remainingToday === 'number' ? data.remainingToday : remaining;
       updateCache(finalMsgs, newRem);
     } catch {
-      const connErrorMsgs = [
-        ...updatedUserMsgs,
-        { role: 'assistant' as const, content: "I'm having trouble connecting right now. Please try again in a moment." },
-      ];
-      updateCache(connErrorMsgs, remaining);
+      fail("I'm having trouble connecting right now. Please try again in a moment.");
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const sendQuestion = async (questionText: string) => {
+    if (!questionText.trim() || isLoading || isLimitReached || isGuest) return;
+
+    const userMsg = questionText.trim();
+    setInput("");
+    const updatedUserMsgs = [...messages, { role: 'user' as const, content: userMsg }];
+    updateCache(updatedUserMsgs, remaining);
+    await requestAnswer(userMsg, updatedUserMsgs);
+  };
+
+  /** Re-ask the question behind a failed turn, replacing the error bubble. */
+  const retryQuestion = async (errorIndex: number) => {
+    const failed = messages[errorIndex];
+    if (!failed?.retryQuestion || isLoading || isLimitReached || isGuest) return;
+
+    const withoutError = messages.filter((_, i) => i !== errorIndex);
+    updateCache(withoutError, remaining);
+    await requestAnswer(failed.retryQuestion, withoutError);
   };
 
   const handleSend = () => {
@@ -339,10 +399,11 @@ export default function AIChatPage() {
                   {hasStartedChat && (
                     <button
                       onClick={() => setShowClearConfirm(true)}
+                      aria-label="Clear chat history"
                       className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[var(--primary)] rounded transition-colors"
                       title="Clear chat history"
                     >
-                      <RotateCcw className="w-3 h-3" />
+                      <RotateCcw className="w-3 h-3" aria-hidden="true" />
                     </button>
                   )}
 
@@ -391,10 +452,31 @@ export default function AIChatPage() {
                       className={`px-3 py-2 text-sm leading-snug ${
                         m.role === 'user'
                           ? 'bg-[var(--primary)] text-white shadow-sm rounded-2xl rounded-tr-sm font-medium'
-                          : 'bg-white border border-[var(--border)] text-[var(--text-primary)] shadow-xs rounded-2xl rounded-tl-sm'
+                          : m.error
+                            ? 'bg-[var(--danger-light)] border border-[var(--danger)]/40 text-[var(--text-primary)] shadow-xs rounded-2xl rounded-tl-sm'
+                            : 'bg-white border border-[var(--border)] text-[var(--text-primary)] shadow-xs rounded-2xl rounded-tl-sm'
                       }`}
                     >
-                      <div className="whitespace-pre-wrap">{m.role === 'user' ? m.content : parseBold(m.content)}</div>
+                      {m.role === 'assistant' && m.error ? (
+                        <div>
+                          <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--danger)]">
+                            <TriangleAlert className="w-3.5 h-3.5" aria-hidden="true" />
+                            Couldn&apos;t get an answer
+                          </p>
+                          <p className="mt-1 whitespace-pre-wrap">{m.content}</p>
+                          <button
+                            type="button"
+                            onClick={() => retryQuestion(i)}
+                            disabled={isLoading || isLimitReached}
+                            className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-white px-3 py-1 text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/40 hover:bg-[var(--danger-light)] disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                            Retry
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="whitespace-pre-wrap">{m.role === 'user' ? m.content : parseBold(m.content)}</div>
+                      )}
                     </div>
                   </div>
                 </motion.div>
@@ -507,6 +589,10 @@ export default function AIChatPage() {
                   {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 </button>
               </div>
+              <p className="mt-2 text-[11px] leading-snug text-[var(--text-muted)]">
+                AI answers use Propcinity&apos;s project data and can be wrong. Check details before you decide;
+                this isn&apos;t legal or financial advice.
+              </p>
             </SectionContainer>
           </div>
         </div>
@@ -523,6 +609,10 @@ export default function AIChatPage() {
             onClick={() => setShowClearConfirm(false)}
           >
             <motion.div
+              ref={clearDialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="clear-chat-title"
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
@@ -530,11 +620,11 @@ export default function AIChatPage() {
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-base font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+                <h3 id="clear-chat-title" className="text-base font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
                   Start a new chat?
                 </h3>
-                <button onClick={() => setShowClearConfirm(false)} className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-lg transition-colors">
-                  <X className="w-4 h-4" />
+                <button onClick={() => setShowClearConfirm(false)} aria-label="Close dialog" className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-lg transition-colors">
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
               <p className="text-sm text-[var(--text-secondary)] mb-6 leading-relaxed">
