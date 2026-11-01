@@ -36,6 +36,7 @@ import { INTENT_EVENT } from "@/lib/cloud-sync";
 import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
 import { getWeightedMatchDetails, TIER_FAIR, TIER_GOOD, TIER_GREAT } from "@/lib/match-score";
 import MatchBreakdown from "@/components/property/MatchBreakdown";
+import Badge from "@/components/ui/Badge";
 import { useDashboardMembership } from "@/hooks/useDashboardMembership";
 import TimelineSection from "@/components/property/TimelineSection";
 
@@ -613,9 +614,9 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                     How this fits you
                   </h2>
                   {matchBreakdown && matchTier && (
-                    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-black ${matchTier.className}`}>
+                    <Badge className={`shrink-0 ${matchTier.className}`}>
                       Match {matchBreakdown.totalScore}% · {matchTier.word}
-                    </span>
+                    </Badge>
                   )}
                 </div>
                 {matchBreakdown ? (

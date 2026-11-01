@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { Project } from '@/types/project';
 import { formatINR } from '@/lib/finance-calculations';
 import Skeleton from '@/components/ui/Skeleton';
+import Button from '@/components/ui/Button';
 import ProjectCard from '@/components/property/ProjectCard';
 import { useGuestMode } from '@/hooks/useGuestMode';
 import { GUEST_LIMITS } from '@/lib/guest-config';
@@ -862,20 +863,19 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                 : 'Try a different search, or clear your filters to see everything.'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <button
+              <Button
                 onClick={() => {
                   setSearchQuery(''); clearAllFilters();
                   setShowAllProjects(true);
-                }}
-                className="px-5 py-2.5 bg-[var(--primary-strong)] text-white font-bold rounded-[var(--radius)] text-sm">
+                }}>
                 Clear Filters
-              </button>
+              </Button>
               {budgetFilter !== 'all' && (
-                <button
-                  onClick={() => setBudgetFilter('all')}
-                  className="px-5 py-2.5 border border-[var(--border-strong)] text-[var(--text-primary)] font-bold rounded-[var(--radius)] text-sm hover:border-[var(--primary)] transition-colors">
+                <Button
+                  variant="secondary"
+                  onClick={() => setBudgetFilter('all')}>
                   Widen Budget
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -1040,12 +1040,11 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
         )}
         {canLoadMoreProjects && (
           <div className="flex justify-center pt-6">
-            <button
+            <Button
               onClick={() => setVisibleCount(count => Math.min(count + PROJECT_PAGE_SIZE, filtered.length))}
-              className="px-5 py-2.5 rounded-[var(--radius)] bg-[var(--primary-strong)] text-white text-sm font-bold shadow-[var(--shadow-sm)] hover:opacity-90 transition-opacity"
             >
               Load more
-            </button>
+            </Button>
           </div>
         )}
       </div>
