@@ -46,6 +46,24 @@ const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
   { value: 'newest', label: 'Newest First', icon: Sparkles },
 ];
 
+const TYPE_LABELS: Record<string, string> = {
+  apartment: 'Apartment', villa: 'Villa', plot: 'Plot',
+};
+
+const BUDGET_LABELS: Record<string, string> = {
+  'under-50': 'Under ₹50L',
+  '50-1cr': '₹50L–1Cr',
+  '1cr-2cr': '₹1Cr–2Cr',
+  '2cr-plus': '₹2Cr+',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pre_launch: 'Pre-Launch',
+  new_launch: 'New Launch',
+  under_construction: 'Under Construction',
+  ready_to_move: 'Ready to Move',
+};
+
 function useDebouncedValue<T>(value: T, delayMs: number) {
   const [debouncedValue, setDebouncedValue] = useState(value);
 
@@ -55,6 +73,22 @@ function useDebouncedValue<T>(value: T, delayMs: number) {
   }, [value, delayMs]);
 
   return debouncedValue;
+}
+
+function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--surface-raised)] py-1 pl-3 pr-1 text-xs font-bold text-[var(--text-secondary)]">
+      {label}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remove filter: ${label}`}
+        className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-[var(--border)]"
+      >
+        <X className="h-3 w-3" aria-hidden="true" />
+      </button>
+    </span>
+  );
 }
 
 function ExplorePageContent({ initialProjects }: { initialProjects: Project[] }) {
@@ -80,13 +114,55 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const [visibleCount, setVisibleCount] = useState(PROJECT_PAGE_SIZE);
   // Bug 3 fixed: riskFilter state removed — riskLabel deleted from Project type
 
-  // Seed search from URL param on mount.
+  // Seed filters from the URL so searches survive refresh and can be shared.
   // (Read from window.location instead of useSearchParams: useSearchParams forces the whole
   // page to client-render, so the pre-rendered HTML would contain no projects.)
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('q');
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q');
     if (q) setSearchQuery(q);
+
+    const type = params.get('type');
+    if (type && (type === 'all' || TYPE_LABELS[type])) setTypeFilter(type);
+
+    const budget = params.get('budget');
+    if (budget && (budget === 'all' || BUDGET_LABELS[budget])) setBudgetFilter(budget);
+
+    const status = params.get('status');
+    if (status && STATUS_LABELS[status]) setStatusFilter(status);
+
+    const bhk = params.get('bhk');
+    if (bhk && ['1', '2', '3', '4'].includes(bhk)) setBhkFilter(bhk);
+
+    const sort = params.get('sort');
+    if (sort && SORT_OPTIONS.some(o => o.value === sort)) setSortBy(sort as SortOption);
   }, []);
+
+  // Mirror filter changes back into the URL. The first run is skipped so the
+  // seed effect above can apply its state before we rewrite the query string.
+  const urlSyncReady = useRef(false);
+  useEffect(() => {
+    if (!urlSyncReady.current) {
+      urlSyncReady.current = true;
+      return;
+    }
+
+    const params = new URLSearchParams();
+    const q = debouncedSearchQuery.trim();
+    if (q) params.set('q', q);
+    if (typeFilter !== 'all') params.set('type', typeFilter);
+    if (budgetFilter !== 'all') params.set('budget', budgetFilter);
+    if (statusFilter) params.set('status', statusFilter);
+    if (bhkFilter) params.set('bhk', bhkFilter);
+    if (sortBy !== 'relevance') params.set('sort', sortBy);
+
+    const query = params.toString();
+    const next = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (next !== current) {
+      router.replace(next, { scroll: false });
+    }
+  }, [router, debouncedSearchQuery, typeFilter, budgetFilter, statusFilter, bhkFilter, sortBy]);
 
   // Share the server-rendered list with Dashboard / Compare so they open instantly
   useEffect(() => {
@@ -383,6 +459,13 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     typeFilter !== 'all', budgetFilter !== 'all', !!statusFilter, !!bhkFilter
   ].filter(Boolean).length;
 
+  const clearAllFilters = () => {
+    setTypeFilter('all');
+    setBudgetFilter('all');
+    setStatusFilter('');
+    setBhkFilter('');
+  };
+
   const guestVisibleLimit = isGuest ? GUEST_LIMITS.explore.visibleCards : Infinity;
   const effectiveVisibleCount = Math.min(visibleCount, guestVisibleLimit);
   const visibleProjects = filtered.slice(0, effectiveVisibleCount);
@@ -583,7 +666,12 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                                 } ${locked ? 'opacity-50' : ''}`}>
                               <OptionIcon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                               <span className="flex-1">{opt.label}</span>
-                              {locked && <Lock className="w-3 h-3 ml-auto text-[var(--text-muted)]" aria-hidden="true" />}
+                              {locked && (
+                                <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-bold text-[var(--text-muted)]">
+                                  <Lock className="w-3 h-3" aria-hidden="true" />
+                                  Sign up to unlock
+                                </span>
+                              )}
                               {sortBy === opt.value && !locked && <Check className="w-3.5 h-3.5 text-[var(--primary)]" aria-hidden="true" />}
                             </button>
                           );
@@ -727,6 +815,31 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
             {isLoading ? 'Loading...' : `${filtered.length} project${filtered.length !== 1 ? 's' : ''}`}
             {!showAllProjects && hasPreferences ? ' matching your preferences' : ''}
           </p>
+
+          {/* Active filters — removable chips */}
+          {activeFilterCount > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {typeFilter !== 'all' && (
+                <FilterChip label={`Type: ${TYPE_LABELS[typeFilter] ?? typeFilter}`} onRemove={() => setTypeFilter('all')} />
+              )}
+              {budgetFilter !== 'all' && (
+                <FilterChip label={`Budget: ${BUDGET_LABELS[budgetFilter] ?? budgetFilter}`} onRemove={() => setBudgetFilter('all')} />
+              )}
+              {statusFilter && (
+                <FilterChip label={`Status: ${STATUS_LABELS[statusFilter] ?? statusFilter}`} onRemove={() => setStatusFilter('')} />
+              )}
+              {bhkFilter && (
+                <FilterChip label={`${bhkFilter}${bhkFilter === '4' ? ' BHK+' : ' BHK'}`} onRemove={() => setBhkFilter('')} />
+              )}
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="inline-flex min-h-6 items-center text-xs font-bold text-[var(--danger)] hover:underline"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -741,16 +854,30 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center space-y-4">
             <Search className="w-12 h-12 text-[var(--text-muted)]" aria-hidden="true" />
-            <h3 className="text-xl font-bold text-[var(--text-primary)]">No projects found</h3>
-            <button
-              onClick={() => {
-                setSearchQuery(''); setTypeFilter('all');
-                setBudgetFilter('all');
-                setShowAllProjects(true);
-              }}
-              className="px-5 py-2.5 bg-[var(--primary-strong)] text-white font-bold rounded-[var(--radius)] text-sm">
-              Clear Filters
-            </button>
+            <h3 className="text-xl font-bold text-[var(--text-primary)]">No projects match these filters</h3>
+            <p className="max-w-md text-sm text-[var(--text-secondary)]">
+              {debouncedSearchQuery.trim() ? `Nothing matched “${debouncedSearchQuery.trim()}”. ` : ''}
+              {activeFilterCount > 0
+                ? 'Try removing a filter or widening your budget.'
+                : 'Try a different search, or clear your filters to see everything.'}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                onClick={() => {
+                  setSearchQuery(''); clearAllFilters();
+                  setShowAllProjects(true);
+                }}
+                className="px-5 py-2.5 bg-[var(--primary-strong)] text-white font-bold rounded-[var(--radius)] text-sm">
+                Clear Filters
+              </button>
+              {budgetFilter !== 'all' && (
+                <button
+                  onClick={() => setBudgetFilter('all')}
+                  className="px-5 py-2.5 border border-[var(--border-strong)] text-[var(--text-primary)] font-bold rounded-[var(--radius)] text-sm hover:border-[var(--primary)] transition-colors">
+                  Widen Budget
+                </button>
+              )}
+            </div>
           </div>
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
