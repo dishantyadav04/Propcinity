@@ -3,9 +3,9 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowRight, ArrowLeft, Sparkles, Loader2, Plus, X, Check,
+  ArrowRight, Sparkles, Loader2, Plus, X, Check,
   ChevronRight, MapPin, IndianRupee, Home, Clock, Building2, Star,
-  Users, TrendingUp, Scale, House, LandPlot, type LucideIcon
+  Users, TrendingUp, Scale, House, LandPlot
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
@@ -105,11 +105,8 @@ export default function UserIntentForm() {
 
         const fetchedCities: City[] = data.cities || [];
         setCities(fetchedCities);
-        if (fetchedCities.length > 0) {
-          const firstCity = fetchedCities[0];
-          setSelectedCityId(firstCity.id);
-          setForm(prev => ({ ...prev, city: prev.city || firstCity.name }));
-        }
+        // No silent default: the buyer must pick a city, so step 1 cannot be
+        // "completed" by an accidental default they never saw.
       } catch (err) {
         console.error('[onboarding] failed to load cities:', err);
       } finally {
@@ -364,11 +361,14 @@ export default function UserIntentForm() {
                   <p className="text-sm text-[var(--text-secondary)] mt-1">
                     Select your city and preferred areas.
                   </p>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
+                    We only show projects in the city you pick — Match % is never compared across cities.
+                  </p>
                 </div>
                 {/* City selector */}
                 <div className="space-y-3">
-                  <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">City</p>
-                  <div className="flex gap-2 flex-wrap">
+                  <p id="city-label" className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">City</p>
+                  <div role="group" aria-labelledby="city-label" className="flex gap-2 flex-wrap">
                     {citiesLoading ? (
                       <span className="text-sm text-[var(--text-muted)]">Loading cities…</span>
                     ) : cities.length === 0 ? (
@@ -376,6 +376,8 @@ export default function UserIntentForm() {
                     ) : (
                       cities.map(c => (
                         <button key={c.id}
+                          type="button"
+                          aria-pressed={form.city === c.name}
                           onClick={() => {
                             setSelectedCityId(c.id);
                             set('city', c.name);
@@ -395,9 +397,12 @@ export default function UserIntentForm() {
                 {/* Sub-locations */}
                 <div className="space-y-3">
                   <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
-                    Areas in {form.city}
+                    {form.city ? `Areas in ${form.city}` : 'Preferred areas'}
                     <span className="normal-case font-normal ml-1">(add one or more)</span>
                   </p>
+                  {!form.city && (
+                    <p className="text-xs text-[var(--text-muted)]">Pick a city first to see its localities.</p>
+                  )}
                   {/* Selected chips */}
                   {form.subLocations.length > 0 && (
                     <div className="flex flex-wrap gap-2">
@@ -406,8 +411,12 @@ export default function UserIntentForm() {
                           className="flex items-center gap-1 px-3 py-1
                             bg-[var(--primary-light)] text-[var(--primary)] rounded-full text-xs font-bold">
                           {loc}
-                          <button onClick={() => set('subLocations', form.subLocations.filter(l => l !== loc))}>
-                            <X className="w-3 h-3" />
+                          <button
+                            type="button"
+                            onClick={() => set('subLocations', form.subLocations.filter(l => l !== loc))}
+                            aria-label={`Remove ${loc}`}
+                            className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-[var(--primary)]/15">
+                            <X className="w-3 h-3" aria-hidden="true" />
                           </button>
                         </span>
                       ))}
@@ -451,21 +460,29 @@ export default function UserIntentForm() {
                     )}
                   </div>
                   {/* Manual input */}
-                  <div className="flex gap-2">
-                    <input
-                      value={subInput}
-                      onChange={e => setSubInput(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter' && subInput.trim()) { set('subLocations', [...form.subLocations, subInput.trim()]); setSubInput(''); } }}
-                      placeholder="Type a locality and press Enter"
-                      className="flex-1 px-3 py-2 bg-[var(--surface-raised)] border border-[var(--border)]
-                        rounded-[var(--radius-xs)] text-sm text-[var(--text-primary)]
-                        placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
-                    />
-                    <button
-                      onClick={() => { if (subInput.trim()) { set('subLocations', [...form.subLocations, subInput.trim()]); setSubInput(''); } }}
-                      className="px-3 py-2 bg-[var(--primary)] text-white rounded-[var(--radius-xs)]">
-                      <Plus className="w-4 h-4" />
-                    </button>
+                  <div className="space-y-1">
+                    <label htmlFor="locality-input" className="text-xs font-semibold text-[var(--text-muted)]">
+                      Add a locality we didn&apos;t list
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="locality-input"
+                        value={subInput}
+                        onChange={e => setSubInput(e.target.value)}
+                        onKeyDown={e => { if (e.key === 'Enter' && subInput.trim()) { e.preventDefault(); set('subLocations', [...form.subLocations, subInput.trim()]); setSubInput(''); } }}
+                        placeholder="Type a locality and press Enter"
+                        className="flex-1 px-3 py-2 bg-[var(--surface-raised)] border border-[var(--border)]
+                          rounded-[var(--radius-xs)] text-sm text-[var(--text-primary)]
+                          placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => { if (subInput.trim()) { set('subLocations', [...form.subLocations, subInput.trim()]); setSubInput(''); } }}
+                        aria-label="Add locality"
+                        className="flex min-h-10 min-w-10 items-center justify-center px-3 py-2 bg-[var(--primary)] text-white rounded-[var(--radius-xs)]">
+                        <Plus className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -477,9 +494,12 @@ export default function UserIntentForm() {
                 <div>
                   <h2 className="text-2xl font-black text-[var(--text-primary)]"
                     style={{ fontFamily: 'var(--font-display)' }}>
-                    What's the purpose?
+                    What&apos;s the purpose?
                   </h2>
-                  <p className="text-sm text-[var(--text-secondary)] mt-1">We'll tailor recommendations to your goal.</p>
+                  <p className="text-sm text-[var(--text-secondary)] mt-1">We&apos;ll tailor recommendations to your goal.</p>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
+                    Why we ask: investment buyers weigh rental yield and appreciation, while family buyers weigh amenities and locality.
+                  </p>
                 </div>
                 <div className="space-y-3">
                   {[
@@ -490,6 +510,8 @@ export default function UserIntentForm() {
                     const OptionIcon = opt.icon;
                     return (
                       <button key={opt.id}
+                        type="button"
+                        aria-pressed={form.purpose === opt.id}
                         onClick={() => { set('purpose', opt.id); next(); }}
                         className={cn(
                           "w-full flex items-center gap-4 p-4 rounded-[var(--radius)] border text-left transition-all",
@@ -519,6 +541,9 @@ export default function UserIntentForm() {
                     What type of property?
                   </h2>
                   <p className="text-sm text-[var(--text-secondary)] mt-1">Select all that apply.</p>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
+                    Why we ask: plots and villas are scored differently from apartments, and this filters what you see.
+                  </p>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {[
@@ -530,6 +555,8 @@ export default function UserIntentForm() {
                     const OptionIcon = opt.icon;
                     return (
                       <button key={opt.id}
+                        type="button"
+                        aria-pressed={form.propertyType.includes(opt.id)}
                         onClick={() => toggleArr('propertyType', opt.id)}
                         className={cn(
                           "relative flex flex-col gap-2 rounded-[var(--radius)] border p-4 text-left transition-all",
@@ -559,11 +586,16 @@ export default function UserIntentForm() {
                         style={{ fontFamily: 'var(--font-display)' }}>
                         How many bedrooms?
                       </h2>
-                      <p className="text-sm text-[var(--text-secondary)] mt-1">Select all configurations you'd consider.</p>
+                      <p className="text-sm text-[var(--text-secondary)] mt-1">Select all configurations you&apos;d consider.</p>
+                      <p className="text-xs text-[var(--text-muted)] mt-1">
+                        Why we ask: BHK is 20% of your Match %, so a project without a matching size ranks lower.
+                      </p>
                     </div>
-                    <div className="grid grid-cols-3 gap-3 mt-4">
+                    <div role="group" aria-label="Bedroom configurations" className="grid grid-cols-3 gap-3 mt-4">
                       {BHK_OPTIONS_LIST.map(bhk => (
                         <button key={bhk}
+                          type="button"
+                          aria-pressed={form.bhkType.includes(bhk)}
                           onClick={() => toggleArr('bhkType', bhk)}
                           className={cn(
                             "py-3 rounded-[var(--radius)] border font-black text-base transition-all flex flex-col items-center justify-center gap-0.5",
@@ -586,10 +618,15 @@ export default function UserIntentForm() {
                         What plot size?
                       </h2>
                       <p className="text-sm text-[var(--text-secondary)] mt-1">Select your preferred plot dimensions.</p>
+                      <p className="text-xs text-[var(--text-muted)] mt-1">
+                        Why we ask: plot size replaces BHK when we score a plot.
+                      </p>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 mt-4">
+                    <div role="group" aria-label="Plot sizes" className="grid grid-cols-2 gap-3 mt-4">
                       {['Under 1000 sqft', '1000 - 2000 sqft', '2000 - 4000 sqft', '4000+ sqft'].map(size => (
                         <button key={size}
+                          type="button"
+                          aria-pressed={form.bhkType.includes(size)}
                           onClick={() => toggleArr('bhkType', size)}
                           className={cn(
                             "py-4 px-2 rounded-[var(--radius)] border font-black text-sm text-center transition-all",
@@ -612,10 +649,13 @@ export default function UserIntentForm() {
                 <div>
                   <h2 className="text-2xl font-black text-[var(--text-primary)]"
                     style={{ fontFamily: 'var(--font-display)' }}>
-                    What's your budget?
+                    What&apos;s your budget?
                   </h2>
                   <p className="text-sm text-[var(--text-secondary)] mt-1">
                     Set your total property budget range.
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
+                    Why we ask: budget is 25% of your Match %. We never hide projects above it, we just rank them lower.
                   </p>
                 </div>
 
@@ -624,11 +664,13 @@ export default function UserIntentForm() {
                   <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
                     Choose a range
                   </p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div role="group" aria-label="Budget ranges" className="grid grid-cols-2 gap-2">
                     {BUDGET_OPTIONS_LIST.map(option => {
                       const isActive = form.budgetMin === option.min && form.budgetMax === option.max
                       return (
                         <button key={option.label}
+                          type="button"
+                          aria-pressed={isActive}
                           onClick={() => {
                             set('budgetMin', option.min)
                             set('budgetMax', option.max)
@@ -727,11 +769,16 @@ export default function UserIntentForm() {
                   <p className="text-sm text-[var(--text-secondary)] mt-1">
                     Helps us find ready or near-ready projects.
                   </p>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
+                    Why we ask: timeline is 10% of your Match %, so a 2029 possession won&apos;t outrank a 2027 one for a near-term move.
+                  </p>
                 </div>
-                <div className="space-y-2">
+                <div role="group" aria-label="Purchase timeline" className="space-y-2">
                   {TIMELINE_OPTIONS_LIST.map(opt => (
                     <button
                       key={opt.id}
+                      type="button"
+                      aria-pressed={form.timeline === opt.id}
                       onClick={() => set('timeline', opt.id)}
                       className={cn(
                         "w-full flex items-center gap-4 p-4 rounded-[var(--radius)] border text-left transition-all",
@@ -765,7 +812,7 @@ export default function UserIntentForm() {
                     Almost there
                   </h2>
                   <p className="text-sm text-[var(--text-secondary)] mt-1">
-                    A few nice-to-haves, then we'll build your matches.
+                    A few nice-to-haves, then we&apos;ll build your matches.
                   </p>
                 </div>
 
@@ -778,10 +825,15 @@ export default function UserIntentForm() {
                     <span className="text-[10px] bg-[var(--surface-raised)] text-[var(--text-muted)]
                       px-2 py-0.5 rounded-full font-bold">Optional</span>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <p className="text-xs text-[var(--text-muted)]">
+                    These are the only criteria we score as a bonus — skipping them doesn&apos;t lower your Match %.
+                  </p>
+                  <div role="group" aria-label="Optional preferences" className="flex flex-wrap gap-2">
                     {OPTIONAL_PREFS.map(pref => (
                       <button
                         key={pref}
+                        type="button"
+                        aria-pressed={form.preferences.includes(pref)}
                         onClick={() => toggleArr('preferences', pref)}
                         className={cn(
                           "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all",
@@ -820,7 +872,7 @@ export default function UserIntentForm() {
                       </div>
                     </div>
                     <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                      I agree to Propcinity's{' '}
+                      I agree to Propcinity&apos;s{' '}
                       <a
                         href="/terms-and-conditions"
                         target="_blank"
@@ -828,7 +880,7 @@ export default function UserIntentForm() {
                         className="text-[var(--primary)] font-semibold underline underline-offset-2"
                         onClick={e => e.stopPropagation()}
                       >
-                        Terms & Conditions
+                        Terms &amp; Conditions
                       </a>
                       {' '}and{' '}
                       <a
@@ -840,7 +892,9 @@ export default function UserIntentForm() {
                       >
                         Privacy Policy
                       </a>
-                      . I consent to sharing my contact details with builders for properties I enquire about.
+                      . I consent to Propcinity contacting me about my enquiry, and to sharing my name, phone and email
+                      with the builder of a project only after I explicitly enquire about it. I understand I can withdraw
+                      this consent at any time from my profile or by contacting Propcinity.
                     </p>
                   </label>
                 </div>
@@ -855,8 +909,16 @@ export default function UserIntentForm() {
                     style={{ fontFamily: 'var(--font-display)' }}>
                     What matters most to you?
                   </h2>
-                  <p className="text-sm text-[var(--text-secondary)] mt-1">
-                    Rate each criterion from 1 (not important) to 5 (must have). This helps us personalize your matches.
+                  <div className="mt-1 flex items-center gap-2">
+                    <p className="text-sm text-[var(--text-secondary)]">
+                      Rate each criterion from 1 (not important) to 5 (must have).
+                    </p>
+                    <span className="text-[10px] bg-[var(--surface-raised)] text-[var(--text-muted)]
+                      px-2 py-0.5 rounded-full font-bold">Optional</span>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
+                    All six default to 3, so you can skip this. Your ratings change the weights in your Match % —
+                    they never change the project facts we show.
                   </p>
                 </div>
 
@@ -866,18 +928,20 @@ export default function UserIntentForm() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-lg bg-[var(--primary-light)] flex items-center justify-center">
-                            <Icon className="w-4 h-4 text-[var(--primary)]" />
+                            <Icon className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
                           </div>
                           <div>
                             <p className="text-sm font-bold text-[var(--text-primary)]">{label}</p>
                             <p className="text-[11px] text-[var(--text-muted)]">{description}</p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div role="group" aria-label={`${label} importance`} className="flex items-center gap-1">
                           {[1, 2, 3, 4, 5].map(val => (
                             <button
                               key={val}
                               type="button"
+                              aria-pressed={form.importanceRatings[key] === val}
+                              aria-label={`${label}: ${val} out of 5`}
                               onClick={() => setForm(prev => ({
                                 ...prev,
                                 importanceRatings: { ...prev.importanceRatings, [key]: val }
@@ -900,7 +964,9 @@ export default function UserIntentForm() {
 
                 <div className="bg-[var(--primary-light)] border border-[var(--primary)]/20 rounded-xl p-4">
                   <p className="text-xs text-[var(--primary)] font-bold">
-                    How it works: Projects that score high on your top priorities will rank first.
+                    How it works: Match % weighs location, budget, BHK, timeline, property type and your optional
+                    preferences. Projects that score high on your top priorities rank first. A high Match % is not a
+                    quality or safety rating — always check RERA status and the actual unit details.
                   </p>
                 </div>
               </div>
