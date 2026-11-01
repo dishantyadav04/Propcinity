@@ -1,9 +1,9 @@
-'use client';
-
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Star, Building2, TrendingUp, Target, Handshake, House, Wallet } from "lucide-react";
+import { ArrowRight, ShieldCheck, Star, Target, Handshake, House, Wallet } from "lucide-react";
 import FadeIn from "@/components/ui/FadeIn";
-import { useEffect, useState } from "react";
+import { DesktopStats, MobileStats } from "@/components/home/HomeStats";
+import { CRITERIA_ICONS } from "@/components/property/MatchBreakdown";
+import { CRITERIA_LABELS, CRITERIA_ORDER, CRITERIA_DESCRIPTIONS } from "@/lib/match-labels";
 
 // Inline SVG background — architectural city silhouette
 function CitySilhouette() {
@@ -102,41 +102,7 @@ function CitySilhouette() {
   );
 }
 
-// Floating stat card component
-function StatCard({ icon: Icon, value, label, delay }: {
-  icon: React.ComponentType<{ className?: string }>;
-  value: string; label: string; delay: number;
-}) {
-  return (
-    <FadeIn
-      delay={delay}
-      className="flex items-center gap-3 bg-white/90 backdrop-blur-md
-        border border-[var(--border)] rounded-[var(--radius-sm)] px-4 py-3
-        shadow-[var(--shadow-md)]"
-    >
-      <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[var(--primary-light)] rounded-[var(--radius-xs)]
-        flex items-center justify-center flex-shrink-0">
-        <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-[var(--primary)]" />
-      </div>
-      <div>
-        <p className="text-xl sm:text-2xl lg:text-3xl font-black text-[var(--text-primary)] leading-none"
-          style={{ fontFamily: 'var(--font-display)' }}>{value}</p>
-        <p className="text-xs text-[var(--text-muted)] font-bold mt-1 uppercase tracking-tight">{label}</p>
-      </div>
-    </FadeIn>
-  );
-}
-
 export default function LandingPage() {
-  const [projectCount, setProjectCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    fetch('/api/projects/count')
-      .then(res => res.json())
-      .then(data => setProjectCount(data.count ?? 0))
-      .catch(() => setProjectCount(0));
-  }, []);
-
   return (
     <div className="min-h-screen bg-[var(--background)] overflow-x-hidden">
 
@@ -207,36 +173,12 @@ export default function LandingPage() {
           </div>
 
           {/* Floating stat cards — desktop only, top-right area */}
-          <div className="hidden lg:flex flex-col gap-3 absolute right-0 top-1/2 -translate-y-1/2">
-            {projectCount !== 0 && (
-              <StatCard icon={Building2} value={projectCount === null ? '—' : `${projectCount}+`} label="Projects with Match %" delay={0.5} />
-            )}
-            <StatCard icon={TrendingUp} value="₹0" label="Brokerage for buyers" delay={0.6} />
-          </div>
+          <DesktopStats />
         </div>
       </section>
 
       {/* ── Mobile stats ────────────────────────────────────── */}
-      <section className="lg:hidden border-y border-[var(--border)] bg-white shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8
-          grid grid-cols-2 gap-y-8 gap-x-6">
-          {[
-            ...(projectCount !== 0 ? [{ icon: Building2, value: projectCount === null ? '—' : `${projectCount}+`, label: 'Projects with Match %' }] : []),
-            { icon: TrendingUp, value: '₹0', label: 'Brokerage for buyers' },
-          ].map(stat => (
-            <div key={stat.label} className="text-center space-y-1">
-              <div className="mx-auto w-9 h-9 bg-[var(--primary-light)] rounded-full flex items-center justify-center mb-1">
-                <stat.icon className="w-4 h-4 text-[var(--primary)]" />
-              </div>
-              <p className="text-3xl sm:text-4xl lg:text-5xl font-black text-[var(--text-primary)]"
-                style={{ fontFamily: 'var(--font-display)' }}>{stat.value}</p>
-              <p className="text-xs text-[var(--text-muted)] font-bold uppercase tracking-widest">
-                {stat.label}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <MobileStats />
 
       {/* ── How it works ────────────────────────────────────── */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-28 sm:py-36 space-y-16">
@@ -260,7 +202,7 @@ export default function LandingPage() {
           <h2 className="text-3xl sm:text-4xl font-black text-[var(--text-primary)] tracking-tight"
             style={{ fontFamily: 'var(--font-display)' }}>How Propcinity works</h2>
           <p className="text-[var(--text-secondary)] max-w-lg mx-auto text-lg">
-            We're on your side — our advisors help you choose right, for free.
+            We&apos;re on your side — our advisors help you choose right, for free.
           </p>
         </div>
 
@@ -320,6 +262,45 @@ export default function LandingPage() {
               text-sm font-black rounded-[var(--radius)] hover:opacity-90 transition-opacity">
             Start Free →
           </Link>
+        </div>
+      </section>
+
+      {/* ── What Match % means ──────────────────────────────── */}
+      <section className="bg-white border-y border-[var(--border)]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-24 space-y-10">
+          <div className="text-center space-y-4 max-w-2xl mx-auto">
+            <h2 className="text-3xl sm:text-4xl font-black text-[var(--text-primary)] tracking-tight"
+              style={{ fontFamily: 'var(--font-display)' }}>What Match % means</h2>
+            <p className="text-[var(--text-secondary)] text-lg leading-relaxed">
+              Every project gets a Match % built from the six things you tell us in onboarding.
+              It&apos;s not a black box — open the breakdown on any project card to see each factor.
+            </p>
+          </div>
+
+          <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {CRITERIA_ORDER.map(key => {
+              const Icon = CRITERIA_ICONS[key];
+              return (
+                <li key={key}
+                  className="flex gap-3 p-5 bg-[var(--background)] border border-[var(--border)] rounded-[var(--radius)]">
+                  <div className="w-9 h-9 bg-[var(--primary-light)] rounded-[var(--radius-xs)]
+                    flex items-center justify-center flex-shrink-0">
+                    <Icon className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-[var(--text-primary)]">{CRITERIA_LABELS[key]}</p>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                      {CRITERIA_DESCRIPTIONS[key]}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <p className="text-center text-sm text-[var(--text-muted)] max-w-2xl mx-auto">
+            Match % shows fit with your preferences. It isn&apos;t legal verification or an investment forecast.
+          </p>
         </div>
       </section>
 

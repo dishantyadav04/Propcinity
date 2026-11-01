@@ -32,6 +32,10 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
+import { INTENT_EVENT } from "@/lib/cloud-sync";
+import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
+import { getWeightedMatchDetails, TIER_FAIR, TIER_GOOD, TIER_GREAT } from "@/lib/match-score";
+import MatchBreakdown from "@/components/property/MatchBreakdown";
 import { useDashboardMembership } from "@/hooks/useDashboardMembership";
 import TimelineSection from "@/components/property/TimelineSection";
 
@@ -85,6 +89,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
   const [expandedFloorPlan, setExpandedFloorPlan] = useState<{ src: string; label: string } | null>(null);
   const [activePricingType, setActivePricingType] = useState('');
   const [savedToShortlist, setSavedToShortlist] = useState(false);
+  const [userIntent, setUserIntent] = useState<Record<string, unknown> | null>(null);
   const { isOnDashboard, toggle: toggleDashboard } = useDashboardMembership();
   const addedToDashboard = !isGuest && isOnDashboard(project.id);
   const [showDashboardHint, setShowDashboardHint] = useState(false);
@@ -113,6 +118,16 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
       }
     }
   }, [project]);
+
+  // Buyer preferences live in localStorage and can change on another device.
+  useEffect(() => {
+    const load = () => {
+      setUserIntent(storage.get<Record<string, unknown> | null>(STORAGE_KEYS.USER_INTENT, null));
+    };
+    load();
+    window.addEventListener(INTENT_EVENT, load);
+    return () => window.removeEventListener(INTENT_EVENT, load);
+  }, []);
 
   // Reset per-project UI state when navigating between two projects
   useEffect(() => {
@@ -417,6 +432,21 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
   const areaMin = project.unitConfigs?.length ? Math.min(...project.unitConfigs.map(u => u.area)) : 0;
   const areaMax = project.unitConfigs?.length ? Math.max(...project.unitConfigs.map(u => u.area)) : 0;
 
+  const matchBreakdown = userIntent ? getWeightedMatchDetails(project, userIntent) : null;
+  const matchTier = matchBreakdown
+    ? matchBreakdown.totalScore >= TIER_GREAT
+      ? { word: 'Strong', className: 'text-[var(--success)] bg-[var(--success-light)] border-[var(--success)]/30' }
+      : matchBreakdown.totalScore >= TIER_GOOD
+        ? { word: 'Good', className: 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]/30' }
+        : {
+            word: matchBreakdown.totalScore >= TIER_FAIR ? 'Partial' : 'Low',
+            className: 'text-[var(--text-secondary)] bg-[var(--surface-raised)] border-[var(--border-strong)]',
+          }
+    : null;
+  const preferencesHref = isGuest
+    ? `${AUTH_SIGNUP_HREF}?next=${encodeURIComponent(`/projects/${project.slug}`)}`
+    : '/onboarding';
+
   const formatReraStatus = (status?: string | null) =>
     status ? status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Not provided';
 
@@ -573,6 +603,33 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                   {maxPrice > minPrice && ` - ${formatINR(maxPrice)}`}
                   <span className="text-sm font-normal text-[var(--text-muted)] ml-2">All inclusive</span>
                 </p>
+              </div>
+
+              {/* Match % — fit with the buyer's stated preferences */}
+              <div className="mb-6 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-base font-black text-[var(--text-primary)]"
+                    style={{ fontFamily: 'var(--font-display)' }}>
+                    How this fits you
+                  </h2>
+                  {matchBreakdown && matchTier && (
+                    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-black ${matchTier.className}`}>
+                      Match {matchBreakdown.totalScore}% · {matchTier.word}
+                    </span>
+                  )}
+                </div>
+                {matchBreakdown ? (
+                  <div className="mt-4">
+                    <MatchBreakdown breakdown={matchBreakdown} />
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                    Set your preferences to see your Match %.{' '}
+                    <Link href={preferencesHref} className="font-bold text-[var(--primary-strong)] underline">
+                      {isGuest ? 'Sign up free' : 'Set preferences'}
+                    </Link>
+                  </p>
+                )}
               </div>
 
               {/* Overview grid */}
