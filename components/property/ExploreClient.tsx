@@ -995,7 +995,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   className={`absolute top-3 right-3 z-30 w-7 h-7 rounded-full
                     flex items-center justify-center
                     transition-all duration-150 shadow-sm
-                    hover:scale-110 ${isOnDashboard(project.id)
+                    [@media(hover:hover)]:hover:scale-110 ${isOnDashboard(project.id)
                       ? 'bg-[var(--primary-strong)] text-white'
                       : 'bg-black/40 text-white hover:bg-[var(--primary-strong)]'
                     }`}

@@ -160,9 +160,9 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
   };
 
   return (
-    <Drawer.Root open={isOpen} onOpenChange={onClose}>
+    <Drawer.Root open={isOpen} onOpenChange={onClose} noBodyStyles preventScrollRestoration>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/60 z-50 backdrop-blur-sm" />
+        <Drawer.Overlay className="fixed inset-0 bg-black/60 z-50" />
         <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 mt-24 flex flex-col rounded-t-[20px] bg-[var(--surface)] border-t border-[var(--border)] max-h-[96vh] focus:outline-none">
           <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--border)]" />
           

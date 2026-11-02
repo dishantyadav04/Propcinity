@@ -296,10 +296,10 @@ export default function DashboardPage() {
             <div className="space-y-6">
               <div className="card-grid">
                 {displayResults.map((project, index) => (
-                  <motion.div key={project.id} layout
-                    initial={hasRenderedOnce.current ? { opacity: 0, scale: 0.95 } : false}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
+                  <motion.div key={project.id}
+                    layout="position"
+                    initial={hasRenderedOnce.current ? { opacity: 0 } : false}
+                    animate={{ opacity: 1 }}
                     transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                     className="relative group"
                   >
@@ -332,7 +332,7 @@ export default function DashboardPage() {
                         bg-black/40 text-white backdrop-blur-sm
                         flex items-center justify-center
                         opacity-60 hover:opacity-100
-                        hover:bg-[var(--danger)] hover:scale-110
+                        hover:bg-[var(--danger)] [@media(hover:hover)]:hover:scale-110
                         transition-all duration-150 shadow-sm"
                     >
                       <X className="w-3.5 h-3.5" />

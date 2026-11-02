@@ -39,9 +39,11 @@ interface WhyThisFitsYouProps {
   matchedUnit?: UnitConfig;
   variant: 'card' | 'detail';
   mismatch?: string | null;
+  /** Hide the internal heading when a parent section already renders one. */
+  hideTitle?: boolean;
 }
 
-export default function WhyThisFitsYou({ project, matchedUnit, variant, mismatch }: WhyThisFitsYouProps) {
+export default function WhyThisFitsYou({ project, matchedUnit, variant, mismatch, hideTitle = false }: WhyThisFitsYouProps) {
   const [intent, setIntent] = useState<UserIntent | null>(null);
 
   useEffect(() => {
@@ -75,9 +77,11 @@ export default function WhyThisFitsYou({ project, matchedUnit, variant, mismatch
 
   return (
     <div className="bg-[var(--primary-glow)] border border-[var(--primary)]/20 rounded-[var(--radius)] p-5 space-y-4">
-      <h3 className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
-        Why This Fits You
-      </h3>
+      {!hideTitle && (
+        <h3 className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+          Why This Fits You
+        </h3>
+      )}
       
       <p className="text-[var(--text-primary)] font-semibold text-sm">
         {analysis.headline}
@@ -99,7 +103,7 @@ export default function WhyThisFitsYou({ project, matchedUnit, variant, mismatch
               transition={{ delay: i * 0.1 }}
               className="flex items-center gap-3"
             >
-              <div className={cn("p-1.5 rounded-full bg-white/5", colorClass)}>
+              <div className={cn("p-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)]", colorClass)}>
                 <Icon className="w-4 h-4" />
               </div>
               <span className="text-sm text-[var(--text-secondary)]">{reason.text}</span>

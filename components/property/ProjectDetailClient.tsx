@@ -36,6 +36,7 @@ import { INTENT_EVENT } from "@/lib/cloud-sync";
 import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
 import { getWeightedMatchDetails, TIER_FAIR, TIER_GOOD, TIER_GREAT } from "@/lib/match-score";
 import MatchBreakdown from "@/components/property/MatchBreakdown";
+import WhyThisFitsYou from "@/components/property/WhyThisFitsYou";
 import Badge from "@/components/ui/Badge";
 import { useDashboardMembership } from "@/hooks/useDashboardMembership";
 import TimelineSection from "@/components/property/TimelineSection";
@@ -43,6 +44,7 @@ import TimelineSection from "@/components/property/TimelineSection";
 // ── Tab definitions ────────────────────────────────────────
 const TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'why-fits', label: 'Why This Fits You' },
   { id: 'location', label: 'Location' },
   { id: 'amenities', label: 'Amenities' },
   { id: 'floor-plans', label: 'Floor Plans' },
@@ -606,32 +608,23 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                 </p>
               </div>
 
-              {/* Match % — fit with the buyer's stated preferences */}
-              <div className="mb-6 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-base font-black text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-display)' }}>
-                    How this fits you
-                  </h2>
-                  {matchBreakdown && matchTier && (
-                    <Badge className={`shrink-0 ${matchTier.className}`}>
-                      Match {matchBreakdown.totalScore}% · {matchTier.word}
-                    </Badge>
-                  )}
-                </div>
-                {matchBreakdown ? (
-                  <div className="mt-4">
-                    <MatchBreakdown breakdown={matchBreakdown} />
-                  </div>
-                ) : (
-                  <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                    Set your preferences to see your Match %.{' '}
-                    <Link href={preferencesHref} className="font-bold text-[var(--primary-strong)] underline">
-                      {isGuest ? 'Sign up free' : 'Set preferences'}
-                    </Link>
-                  </p>
-                )}
-              </div>
+              {/* Compact match link: full breakdown lives in the "Why This Fits You" section */}
+              <button
+                type="button"
+                onClick={() => handleTabClick('why-fits')}
+                className="mb-6 inline-flex items-center gap-2 text-left"
+                aria-label="See why this project fits you"
+              >
+                {matchBreakdown && matchTier ? (
+                  <Badge className={`shrink-0 ${matchTier.className}`}>
+                    Match {matchBreakdown.totalScore}% · {matchTier.word}
+                  </Badge>
+                ) : null}
+                <span className="inline-flex items-center gap-0.5 text-xs font-bold text-[var(--primary-strong)]">
+                  Why this fits you
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+              </button>
 
               {/* Overview grid */}
               <h2 className="text-lg font-black text-[var(--text-primary)] mb-4"
@@ -677,6 +670,39 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* ── WHY THIS FITS YOU ────────────────────── */}
+            <div id="section-why-fits" className="scroll-mt-[180px] lg:scroll-mt-[120px] py-10 border-b border-[var(--border)]">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <h2 className="text-lg font-black text-[var(--text-primary)]"
+                  style={{ fontFamily: 'var(--font-display)' }}>
+                  Why This Fits You
+                </h2>
+                {matchBreakdown && matchTier && (
+                  <Badge className={`shrink-0 ${matchTier.className}`}>
+                    Match {matchBreakdown.totalScore}% · {matchTier.word}
+                  </Badge>
+                )}
+              </div>
+
+              {matchBreakdown ? (
+                <div className="space-y-5">
+                  <WhyThisFitsYou project={project} variant="detail" hideTitle />
+                  <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+                    <MatchBreakdown breakdown={matchBreakdown} />
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+                  <p className="text-sm text-[var(--text-secondary)]">
+                    Set your preferences to see your Match % and why this project fits you.{' '}
+                    <Link href={preferencesHref} className="font-bold text-[var(--primary-strong)] underline">
+                      {isGuest ? 'Sign up free' : 'Set preferences'}
+                    </Link>
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* ── LOCATION ─────────────────────────────── */}
@@ -1338,46 +1364,50 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
       </div>
 
       {/* ── Mobile sticky bottom CTA (collapsible) ──────── */}
+      {/* Both layers stay mounted and only animate transform + opacity (GPU-composited).
+          No AnimatePresence here: mode="wait" unmounts one layer, waits, then mounts the
+          other, which paints a blank frame (the flicker). `inert` + `invisible` keep the
+          hidden layer unfocusable and untappable. */}
       <div className="lg:hidden">
-        <AnimatePresence mode="wait">
-          {isMobileCtaExpanded ? (
-            <motion.div
-              key="expanded"
-              initial={{ y: 40, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed bottom-[calc(64px_+_env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 z-50
-                bg-white border-t border-[var(--border)] p-3 pt-2"
-            >
-              <button
-                onClick={() => setIsMobileCtaExpanded(false)}
-                className="flex items-center justify-center w-full mb-1.5 text-[var(--text-muted)]"
-                aria-label="Hide contact options"
-              >
-                <ChevronDown className="w-4 h-4" />
-              </button>
-              <ConsultationCTA project={project} variant="sticky" triggerSource="project_detail_sticky" />
-            </motion.div>
-          ) : (
-            <motion.button
-              key="collapsed"
-              initial={{ y: 40, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setIsMobileCtaExpanded(true)}
-              className="fixed bottom-[calc(76px_+_env(safe-area-inset-bottom))] right-4 z-50 flex items-center gap-2
-                bg-[var(--primary)] text-white font-bold pl-4 pr-3 py-3 rounded-full
-                shadow-lg shadow-[var(--primary)]/30"
-              aria-label="Show contact options"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span className="text-sm">Contact</span>
-              <ChevronUp className="w-4 h-4" />
-            </motion.button>
-          )}
-        </AnimatePresence>
+        <div
+          aria-hidden={!isMobileCtaExpanded}
+          inert={!isMobileCtaExpanded}
+          className={`fixed bottom-[calc(64px_+_env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 z-50
+            bg-white border-t border-[var(--border)] p-3 pt-2
+            transition-[transform,opacity,visibility] duration-200 ease-out will-change-[transform,opacity]
+            ${isMobileCtaExpanded
+              ? 'translate-y-0 opacity-100 visible'
+              : 'translate-y-full opacity-0 invisible pointer-events-none'}`}
+        >
+          <button
+            type="button"
+            onClick={() => setIsMobileCtaExpanded(false)}
+            className="flex items-center justify-center w-full mb-1.5 text-[var(--text-muted)]"
+            aria-label="Hide contact options"
+          >
+            <ChevronDown className="w-4 h-4" />
+          </button>
+          <ConsultationCTA project={project} variant="sticky" triggerSource="project_detail_sticky" />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsMobileCtaExpanded(true)}
+          aria-hidden={isMobileCtaExpanded}
+          tabIndex={isMobileCtaExpanded ? -1 : 0}
+          aria-label="Show contact options"
+          className={`fixed bottom-[calc(76px_+_env(safe-area-inset-bottom))] right-4 z-50 flex items-center gap-2
+            bg-[var(--primary)] text-white font-bold pl-4 pr-3 py-3 rounded-full
+            shadow-lg shadow-[var(--primary)]/30
+            transition-[transform,opacity,visibility] duration-200 ease-out will-change-[transform,opacity]
+            ${isMobileCtaExpanded
+              ? 'translate-y-3 opacity-0 invisible pointer-events-none'
+              : 'translate-y-0 opacity-100 visible'}`}
+        >
+          <Sparkles className="w-4 h-4" />
+          <span className="text-sm">Contact</span>
+          <ChevronUp className="w-4 h-4" />
+        </button>
       </div>
 
       {/* Unit plan lightbox — mounted instantly (no fade/scale) and composited

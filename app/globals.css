@@ -16,7 +16,7 @@
 
   /* Brand — warm coral/orange like topmate, not cold blue */
   --primary: #FF4500;
-  --primary-strong: #C23700;
+  --primary-strong: var(--primary);
   --primary-light: #FFF1EC;
   --primary-glow: rgba(255, 69, 0, 0.08);
 

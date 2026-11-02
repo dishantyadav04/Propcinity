@@ -189,7 +189,7 @@ export default function ProjectCard({
           }}
           title={isCurated ? 'Remove from Dashboard' : 'Add to Dashboard'}
           className={`absolute right-3 top-3 z-30 flex h-9 w-9 items-center justify-center rounded-full
-            shadow-sm transition-all duration-150 hover:scale-110 ${isCurated
+            shadow-sm transition-all duration-150 [@media(hover:hover)]:hover:scale-110 ${isCurated
               ? 'bg-[var(--primary)] text-white'
               : 'bg-black/40 text-white hover:bg-[var(--primary)]'
             }`}
@@ -204,7 +204,7 @@ export default function ProjectCard({
       {/* Image section */}
       <Link href={`/projects/${project.slug}`} className="block">
         <div className="relative h-48 overflow-hidden bg-[var(--surface-raised)]">
-          <div className="relative w-full h-48 group-hover:scale-105 transition-transform duration-300">
+          <div className="relative w-full h-48 transition-transform duration-300 will-change-transform [@media(hover:hover)]:group-hover:scale-105">
             <ProjectImage
               src={project.images?.[0] ?? ''}
               alt={project.name}

@@ -32,7 +32,7 @@ export default function ProjectMarker({ lat, lng, name, priceLabel }: ProjectMar
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          background: #FF5722;
+          background: #FF4500;
           color: white;
           padding: 6px 12px;
           border-radius: 999px;
@@ -56,7 +56,7 @@ export default function ProjectMarker({ lat, lng, name, priceLabel }: ProjectMar
         >
           <path
             d="M13 33 C13 33 1.5 20.5 1.5 12.4 C1.5 6.1 6.7 1 13 1 C19.3 1 24.5 6.1 24.5 12.4 C24.5 20.5 13 33 13 33 Z"
-            fill="#FF5722"
+            fill="#FF4500"
             stroke="#ffffff"
             stroke-width="2"
             stroke-linejoin="round"

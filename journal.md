@@ -2,8 +2,8 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 30 October 2026
-**Total Commits:** 302
+**Last Updated:** 2 November 2026
+**Total Commits:** 328
 **Duration:** ~5 months of active development
 
 ---
@@ -635,6 +635,49 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
+### Phase 27: Mobile Polish, One Orange & a "Why This Fits You" Tab (2 November 2026)
+
+**What I was trying to do:** A focused mobile-polish pass with four threads — remove the flicker when toggling the sticky Contact CTA on the project page, stop cards/tabs zooming after the match % sheet closes, collapse three different oranges into one brand token, and surface the existing fit-reasoning component as its own project-page tab instead of burying it in Overview.
+
+**Problem 1 — Contact CTA flicker:** `ProjectDetailClient` swapped the collapsed FAB and the expanded panel through `<AnimatePresence mode="wait">`. The first layer unmounted, the page painted a blank frame before the second mounted, and the two layers sat at different `bottom` offsets, so the swap visibly jumped.
+
+**Fix:** Removed `AnimatePresence` from the CTA and kept both layers permanently mounted. Each animates only `transform` + `opacity` (with `visibility`) via CSS transitions, so the swap is GPU-composited and never leaves an empty frame. The hidden layer is `inert`, `aria-hidden`, `invisible` and `pointer-events-none`; the hidden FAB also gets `tabIndex={-1}` so it cannot be focused or tapped. `AnimatePresence`/`motion` stay imported because the dashboard hint and other animations still use them.
+
+**Problem 2 — cards and tabs zoomed after closing the sheet:** Four causes stacked on top of each other:
+1. vaul set `body { position: fixed }` on iOS Safari when a drawer opened, then restored the body and called `scrollTo` on close, forcing a reflow.
+2. `ProjectCard`'s image used `group-hover:scale-105`; on touch screens `:hover` sticks after a tap and is dropped when the sheet closes, so the image snapped back.
+3. Dashboard card wrappers used `motion.div layout` plus `scale` in `initial`/`animate`/`exit`, so a layout re-measure distorted them.
+4. `backdrop-blur-sm` on the overlay re-rasterized the whole screen.
+
+**Fix:**
+- Added `noBodyStyles` and `preventScrollRestoration` to `Drawer.Root` and removed `backdrop-blur-sm` from the overlay in `PropertyFitBadge`, `LeadQualificationSheet`, `CallbackRequestSheet`, and `AskAIModal`. `noBodyStyles` only disables vaul's iOS body hack; page scroll is still locked by the Radix dialog layer vaul is built on.
+- Hover zoom on the card image and the small round add/remove buttons is now gated behind `[@media(hover:hover)]` in `ProjectCard`, plus the matching buttons in `ExploreClient` and the dashboard remove button.
+- Dashboard wrappers switched from `layout` to `layout="position"` (still slides cards when one is removed, never scales them) and dropped `scale` from the animation. The `exit` prop was dead code — those `motion.div`s are not direct children of an `AnimatePresence`.
+
+**Problem 3 — three oranges:** `--primary` was `#FF4500` while `--primary-strong` was `#C23700` (about 50 usages), and `ProjectMarker` hard-coded a third, `#FF5722`.
+
+**Fix:** `--primary-strong` is now `var(--primary)` — every existing `var(--primary-strong)` / Tailwind `primary-strong` usage updates automatically and the two can never drift again. The token and the Tailwind color were kept, not renamed. Both `#FF5722` occurrences in `ProjectMarker` (label background and pin fill) became `#FF4500`.
+
+**Problem 4 — no fit tab:** `WhyThisFitsYou` already existed with `variant="detail"`, but the project page never rendered it; the match card lived inside Overview with no tab of its own.
+
+**Fix:**
+- Added `{ id: 'why-fits', label: 'Why This Fits You' }` to `TABS`. The existing scroll-spy and `handleTabClick` iterate `TABS` and look up `section-${id}`, so no other nav code changed. `'why-fits'` was deliberately **not** added to `lockedTabs`, so guests see it with the sign-up prompt.
+- Overview's large match card was replaced by a compact badge plus "Why this fits you" link that calls `handleTabClick('why-fits')`.
+- New `section-why-fits` between Overview and Location renders the reasons list plus `MatchBreakdown`, or a preferences/sign-up prompt when no intent exists.
+- `WhyThisFitsYou` gained an optional `hideTitle` prop (the parent section renders the heading) and its icon chip changed from the dark-theme `bg-white/5` to `bg-[var(--surface)] border border-[var(--border)]`, which is visible on the light card.
+
+**Files changed:**
+- `app/globals.css` — `--primary-strong: var(--primary)`
+- `components/map/ProjectMarker.tsx` — both `#FF5722` → `#FF4500`
+- `components/property/ProjectDetailClient.tsx` — CSS-transition CTA, `why-fits` tab and section, compact Overview link, `WhyThisFitsYou` import
+- `components/property/WhyThisFitsYou.tsx` — `hideTitle` prop, light-surface icon chip
+- `components/property/PropertyFitBadge.tsx`, `components/conversion/LeadQualificationSheet.tsx`, `components/conversion/CallbackRequestSheet.tsx`, `components/ai/AskAIModal.tsx` — `noBodyStyles` / `preventScrollRestoration`, no blur overlay
+- `components/property/ProjectCard.tsx`, `components/property/ExploreClient.tsx`, `app/dashboard/page.tsx` — hover-only zoom, `layout="position"`, scale removed
+
+**Verification:** `npm run typecheck` clean; `npm run check:no-emoji` clean; `npm test` **75/75 passing** across 12 files; repo-wide grep for `c23700|ff5722` (ts/tsx/css/mjs, excluding `node_modules`/`.next`) returns nothing. Manual device QA is still pending: toggling Contact 10× on iOS Safari and Android Chrome, tab scroll-spy positioning under the sticky bars, guest tab access, sheet close by swipe/X/overlay on Dashboard and Explorer, and confirming `#FF4500` across buttons, badges, bottom nav, tabs, compare and map pins. Accessibility note recorded, not changed: white on `#FF4500` is roughly 3.5:1 — fine for bold/large text, below AA for small regular text.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -701,13 +744,13 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ## Commit Statistics
 
-- **Total commits:** 302
+- **Total commits:** 328
 - **First commit:** 20 April 2026
-- **Last commit:** 30 October 2026
+- **Last commit:** 2 November 2026
 - **Active development:** ~5 months
 - **Most active period:** Late August - Early September 2026 (daily commits)
 - **Longest gap:** 15 May - 26 May 2026 (11 days)
 
 ---
 
-*Last updated: 30 October 2026.*
+*Last updated: 2 November 2026.*

@@ -218,12 +218,14 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
       {breakdown && isMobile && (
         <Drawer.Root
           open={open}
+          noBodyStyles
+          preventScrollRestoration
           onOpenChange={(nextOpen) => {
             if (!nextOpen) closeAndFocus()
           }}
         >
           <Drawer.Portal>
-            <Drawer.Overlay className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm" />
+            <Drawer.Overlay className="fixed inset-0 z-[100] bg-black/50" />
             <Drawer.Content className="fixed bottom-0 left-0 right-0 z-[101] flex max-h-[90vh] flex-col rounded-t-[20px] border-t border-[var(--border)] bg-[var(--surface)] focus:outline-none">
               <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--border)]" />
               <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-4">
