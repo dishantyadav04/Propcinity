@@ -12,8 +12,9 @@ export function useScrollHidden(enabled: boolean, threshold = 8, minY = 160): bo
 
   useEffect(() => {
     if (!enabled) {
-      setHidden(false);
-      return;
+      // Reset on the next frame so this is not a synchronous cascade inside the effect.
+      const resetId = requestAnimationFrame(() => setHidden(false));
+      return () => cancelAnimationFrame(resetId);
     }
     lastY.current = window.scrollY;
     let ticking = false;
@@ -36,5 +37,5 @@ export function useScrollHidden(enabled: boolean, threshold = 8, minY = 160): bo
     return () => window.removeEventListener('scroll', onScroll);
   }, [enabled, threshold, minY]);
 
-  return hidden;
+  return enabled ? hidden : false;
 }
