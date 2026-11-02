@@ -3,7 +3,7 @@
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
 **Last Updated:** 2 November 2026
-**Total Commits:** 330
+**Total Commits:** 331
 **Duration:** ~5 months of active development
 
 ---
@@ -738,6 +738,31 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
+### Phase 30: Compare Page Mobile Polish — Project Cards, Remove Alignment & Arrow Highlights (2 November 2026)
+
+**What I was trying to do:** Make the compare page usable at phone width. The Projects card was a plain name-plus-Remove list, the Remove buttons shifted horizontally because they were `mx-auto`, and the green "BEST" pill looked like a button rather than a data highlight.
+
+**Fix — right-aligned Remove buttons:**
+- `removeButton` now takes `align: 'center' | 'right'`. Desktop keeps `mx-auto` under the project name; list rows use `ml-auto` with a visible pill outline, `bg-white`, and `shrink-0`, so the button always sits at the same right edge even when names are long.
+
+**Fix — best value instead of a pill:**
+- Added `Row.tone` (`'primary' | 'muted'`) so the best highlight can override a row's default colour.
+- "Price From" is now `tone: 'primary'` and its value inherits colour; "Construction" is `tone: 'muted'` with a bold percentage caption. Non-best values keep their normal colours.
+- `renderCell` dropped the "Best" pill. The best cell now uses `text-[var(--success)]`, a `TrendingDown`/`TrendingUp` icon depending on `best: 'min' | 'max'`, and a screen-reader prefix ("Best value, lowest/highest: "). The wrapper is a row-aligned flex, not a stacked pill.
+
+**Fix — richer project identity:**
+- New `ProjectAvatar` component: a square image thumbnail (or the project's initial on `--primary-light` when there is no image). `alt=""` because the name is always adjacent.
+- Mobile "Projects" section is now a count header plus mini cards: 56px avatar, display-font name, pin + location, orange "From Rs" chip, green "% match" chip, and the right-pinned Remove button.
+- Every mobile comparison row now shows a 28px avatar beside the project name, in both the free list and the blurred guest list.
+- Desktop best cells get a soft `bg-[var(--success-light)]` tint; the avatar work stays mobile-only.
+
+**Files changed:**
+- `app/compare/page.tsx` — imports, `Row.tone`, `ProjectAvatar`, tone on Price From/Construction, `renderCell`, `removeButton`, mobile Projects card, mobile row avatars, best-cell tints
+
+**Verification:** `npm run typecheck` clean; `npm run check:no-emoji` clean; `npm test` **75/75 passing**; `npx eslint app/compare/page.tsx --quiet` clean. Manual phone-width checks still pending: Remove alignment with long names, mini-card chips, desktop header Remove still centred, green arrow highlights on price/sq ft, EMI, down payment, construction and nearest metro, no "BEST" pill anywhere, mobile thumbnails in every row, and unchanged guest blur/gating.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -804,7 +829,7 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ## Commit Statistics
 
-- **Total commits:** 330
+- **Total commits:** 331
 - **First commit:** 20 April 2026
 - **Last commit:** 2 November 2026
 - **Active development:** ~5 months

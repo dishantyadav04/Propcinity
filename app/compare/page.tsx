@@ -10,7 +10,7 @@ import { getRepresentativeUnit } from "@/lib/matched-units";
 import { formatPossession, matchesPreference, scoreMatchedUnit } from "@/lib/match-score";
 import { isLocationMatch } from "@/services/fit-analysis";
 import { stripAmenityPrefix } from "@/lib/amenity-icons";
-import { CheckCircle2, XCircle, ArrowLeft, Plus, Loader2, ChevronLeft, ChevronRight, X, Scale } from "lucide-react";
+import { CheckCircle2, XCircle, ArrowLeft, Plus, Loader2, ChevronLeft, ChevronRight, X, Scale, MapPin, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useGuestMode } from "@/hooks/useGuestMode";
@@ -33,9 +33,29 @@ type Row = {
   best?: 'min' | 'max';
   /** Set false to use `key` only for the empty check (never show "Differs"). */
   diff?: boolean;
+  /** Default text color of the value, so the "best" highlight can override it. */
+  tone?: 'primary' | 'muted';
 };
 
 const section = (title: string, list: Row[]): Row[] => list.map(r => ({ ...r, section: title }));
+
+function ProjectAvatar({ project, size }: { project: Project; size: number }) {
+  const src = project.images?.[0];
+  return (
+    <span
+      className="relative shrink-0 overflow-hidden rounded-[var(--radius-xs)] bg-[var(--primary-light)]"
+      style={{ width: size, height: size }}
+    >
+      {src ? (
+        <Image src={src} alt="" fill sizes={`${size}px`} draggable={false} className="object-cover" />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center text-xs font-black text-[var(--primary-strong)]">
+          {project.name.charAt(0)}
+        </span>
+      )}
+    </span>
+  );
+}
 
 // ── Small cell helpers ───────────────────────────────────────
 const muted = (text: string) => <span className="text-xs text-[var(--text-muted)]">{text}</span>;
@@ -420,11 +440,12 @@ function CompareContent() {
         label: 'Price From',
         key: priceFrom,
         best: 'min' as const,
+        tone: 'primary' as const,
         render: (p: Project) => {
           const price = priceFrom(p);
           return price === null
             ? <span className="text-xs text-[var(--text-muted)]">Not listed</span>
-            : <span className="font-black text-[var(--primary-strong)]">{formatINR(price)}</span>;
+            : <span className="font-black">{formatINR(price)}</span>;
         },
       }, {
         label: 'Config',
@@ -591,6 +612,7 @@ function CompareContent() {
       {
         label: 'Construction',
         best: 'max',
+        tone: 'muted' as const,
         key: (p: Project) => p.constructionPercent ?? null,
         render: (p: Project) => {
           const percent = p.constructionPercent;
@@ -599,7 +621,7 @@ function CompareContent() {
               <div className="h-1.5 bg-[var(--surface-raised)] rounded-full overflow-hidden">
                 <div className="h-full bg-[var(--primary)] rounded-full" style={{ width: `${percent}%` }} />
               </div>
-              <span className="text-xs text-[var(--text-muted)]">{percent}% built</span>
+              <span className="text-xs font-bold">{percent}% built</span>
             </div>
           ) : <span className="text-xs text-[var(--text-muted)]">Not provided</span>;
         },
@@ -824,19 +846,32 @@ function CompareContent() {
     return row.key(p) === target;
   };
 
-  const renderCell = (row: Row, p: Project, align: 'center' | 'end' = 'center') => (
-    <div className={`flex flex-col gap-1 ${align === 'center' ? 'items-center' : 'items-end'}`}>
-      {row.render(p)}
-      {isBest(row, p) && (
-        <span
-          title={row.best === 'min' ? 'Lowest of the compared projects' : 'Highest of the compared projects'}
-          className="rounded-full bg-[var(--success-light)] px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-[var(--success)]"
-        >
-          Best
-        </span>
-      )}
-    </div>
-  );
+  // Best value = green text + trend arrow (down = lowest, up = highest). No pill/button.
+  const renderCell = (row: Row, p: Project, align: 'center' | 'end' = 'center') => {
+    const best = isBest(row, p);
+    const tone = best
+      ? 'text-[var(--success)]'
+      : row.tone === 'primary'
+        ? 'text-[var(--primary-strong)]'
+        : row.tone === 'muted'
+          ? 'text-[var(--text-muted)]'
+          : '';
+    const TrendIcon = row.best === 'min' ? TrendingDown : TrendingUp;
+    return (
+      <div
+        className={`flex items-center gap-1.5 ${tone} ${align === 'center' ? 'justify-center' : 'justify-end'}`}
+        title={best ? (row.best === 'min' ? 'Lowest of the compared projects' : 'Highest of the compared projects') : undefined}
+      >
+        {best && (
+          <>
+            <TrendIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="sr-only">Best value, {row.best === 'min' ? 'lowest' : 'highest'}: </span>
+          </>
+        )}
+        {row.render(p)}
+      </div>
+    );
+  };
 
   const viewDetailsLink = (p: Project) => {
     if (isGuest) {
@@ -858,11 +893,17 @@ function CompareContent() {
     );
   };
 
-  const removeButton = (p: Project) => (
+  // 'center' = under the project name in the desktop header. 'right' = pinned to the right edge of a list row.
+  const removeButton = (p: Project, align: 'center' | 'right' = 'center') => (
     <button
+      type="button"
       onClick={() => removeProject(p.id)}
       aria-label={`Remove ${p.name} from comparison`}
-      className="mx-auto flex min-h-6 items-center gap-1 rounded-full px-2 text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--danger-light)] hover:text-[var(--danger)] transition-colors"
+      className={`flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-bold text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-light)] hover:text-[var(--danger)] ${
+        align === 'right'
+          ? 'ml-auto border border-[var(--border)] bg-white'
+          : 'mx-auto'
+      }`}
     >
       <X className="h-3 w-3" aria-hidden="true" /> Remove
     </button>
@@ -925,14 +966,48 @@ function CompareContent() {
         {/* ── Mobile: row-first stacked sections (no horizontal scroll) ── */}
         <div className="md:hidden space-y-3">
           <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">Projects</h3>
-            <ul className="mt-3 divide-y divide-[var(--border)]">
-              {projects.map(p => (
-                <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-                  <span className="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">{p.name}</span>
-                  {removeButton(p)}
-                </li>
-              ))}
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">Projects</h3>
+              <span className="text-xs font-bold text-[var(--text-muted)]">{projects.length} selected</span>
+            </div>
+            <ul className="mt-3 space-y-2.5">
+              {projects.map(p => {
+                const price = priceFrom(p);
+                const percent = matchPercentFor(p);
+                return (
+                  <li
+                    key={p.id}
+                    className="flex items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white p-2.5"
+                  >
+                    <ProjectAvatar project={p} size={56} />
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className="truncate text-sm font-black text-[var(--text-primary)]"
+                        style={{ fontFamily: 'var(--font-display)' }}
+                      >
+                        {p.name}
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-[var(--text-muted)]">
+                        <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{p.location}</span>
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {price !== null && (
+                          <span className="rounded-full bg-[var(--primary-light)] px-2 py-0.5 text-[11px] font-black text-[var(--primary-strong)]">
+                            From {formatINR(price)}
+                          </span>
+                        )}
+                        {percent !== null && (
+                          <span className="rounded-full bg-[var(--success-light)] px-2 py-0.5 text-[11px] font-black text-[var(--success)]">
+                            {percent}% match
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {removeButton(p, 'right')}
+                  </li>
+                );
+              })}
             </ul>
           </section>
 
@@ -956,8 +1031,16 @@ function CompareContent() {
                   </h3>
                   <ul className="mt-3 divide-y divide-[var(--border)]">
                     {projects.map(p => (
-                      <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-                        <span className="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">{p.name}</span>
+                      <li
+                        key={p.id}
+                        className={`flex items-center justify-between gap-3 py-2 ${
+                          isBest(row, p) ? '-mx-2 rounded-[var(--radius-xs)] bg-[var(--success-light)] px-2' : ''
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <ProjectAvatar project={p} size={28} />
+                          <span className="truncate text-sm font-semibold text-[var(--text-primary)]">{p.name}</span>
+                        </span>
                         <div className="shrink-0 text-sm">{renderCell(row, p, 'end')}</div>
                       </li>
                     ))}
@@ -994,8 +1077,16 @@ function CompareContent() {
                         </h3>
                         <ul className="mt-3 divide-y divide-[var(--border)]">
                           {projects.map(p => (
-                            <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-                              <span className="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">{p.name}</span>
+                            <li
+                              key={p.id}
+                              className={`flex items-center justify-between gap-3 py-2 ${
+                                isBest(row, p) ? '-mx-2 rounded-[var(--radius-xs)] bg-[var(--success-light)] px-2' : ''
+                              }`}
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                <ProjectAvatar project={p} size={28} />
+                                <span className="truncate text-sm font-semibold text-[var(--text-primary)]">{p.name}</span>
+                              </span>
                               <div className="shrink-0 text-sm">{renderCell(row, p, 'end')}</div>
                             </li>
                           ))}
@@ -1117,7 +1208,12 @@ function CompareContent() {
                             </span>
                           </td>
                           {projects.map(p => (
-                            <td key={p.id} className="w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle">
+                            <td
+                              key={p.id}
+                              className={`w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle ${
+                                isBest(row, p) ? 'bg-[var(--success-light)]' : ''
+                              }`}
+                            >
                               {renderCell(row, p)}
                             </td>
                           ))}
@@ -1160,7 +1256,12 @@ function CompareContent() {
                                         </span>
                                       </td>
                                       {projects.map(p => (
-                                        <td key={p.id} className="w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle">
+                                        <td
+                                          key={p.id}
+                                          className={`w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle ${
+                                            isBest(row, p) ? 'bg-[var(--success-light)]' : ''
+                                          }`}
+                                        >
                                           {renderCell(row, p)}
                                         </td>
                                       ))}
