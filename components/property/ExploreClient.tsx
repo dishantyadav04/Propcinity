@@ -12,6 +12,7 @@ import { useGuestMode } from '@/hooks/useGuestMode';
 import { GUEST_LIMITS } from '@/lib/guest-config';
 import GuestGate from '@/components/ui/GuestGate';
 import { getWeightedMatchDetails, getWeightedMatchPercent, TIER_FAIR } from '@/lib/match-score';
+import { displayCity, sameCity } from '@/lib/cities';
 import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
 import {
   Search, SlidersHorizontal, X, LayoutGrid, List,
@@ -112,6 +113,8 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const [budgetFilter, setBudgetFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('');
   const [bhkFilter, setBhkFilter] = useState('');
+  const [cities, setCities] = useState<{ id: string; name: string }[]>([]);
+  const [cityFilter, setCityFilter] = useState('');
   const [visibleCount, setVisibleCount] = useState(PROJECT_PAGE_SIZE);
   // Bug 3 fixed: riskFilter state removed — riskLabel deleted from Project type
 
@@ -137,6 +140,26 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
 
     const sort = params.get('sort');
     if (sort && SORT_OPTIONS.some(o => o.value === sort)) setSortBy(sort as SortOption);
+
+    const city = params.get('city');
+    if (city) setCityFilter(city);
+  }, []);
+
+  // City list comes from the locations table (never hardcoded here).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/locations/cities');
+        const data = await res.json();
+        if (cancelled) return;
+        const list = Array.isArray(data.cities) ? data.cities : [];
+        setCities(list.map((c: { id: string; name: string }) => ({ id: c.id, name: c.name })));
+      } catch {
+        // No city picker is better than a wrong one.
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   // Mirror filter changes back into the URL. The first run is skipped so the
@@ -155,6 +178,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     if (budgetFilter !== 'all') params.set('budget', budgetFilter);
     if (statusFilter) params.set('status', statusFilter);
     if (bhkFilter) params.set('bhk', bhkFilter);
+    if (cityFilter) params.set('city', cityFilter);
     if (sortBy !== 'relevance') params.set('sort', sortBy);
 
     const query = params.toString();
@@ -163,7 +187,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     if (next !== current) {
       router.replace(next, { scroll: false });
     }
-  }, [router, debouncedSearchQuery, typeFilter, budgetFilter, statusFilter, bhkFilter, sortBy]);
+  }, [router, debouncedSearchQuery, typeFilter, budgetFilter, statusFilter, bhkFilter, cityFilter, sortBy]);
 
   // Share the server-rendered list with Dashboard / Compare so they open instantly
   useEffect(() => {
@@ -323,6 +347,11 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const applyFilters = useCallback(() => {
     let result = [...projects];
 
+    // City is a hard filter, like the scorer's city rule.
+    if (cityFilter) {
+      result = result.filter(p => sameCity(p.city, cityFilter));
+    }
+
     // Search
     const normalizedSearchQuery = debouncedSearchQuery.trim().toLowerCase();
     if (normalizedSearchQuery) {
@@ -377,8 +406,11 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
       });
     }
 
-    // Preference-based filtering (if user has intent and hasn't chosen "show all")
-    if (!showAllProjects && userIntent) {
+    // Preference-based filtering (if user has intent and hasn't chosen "show all").
+    // Browsing a city other than the one in the intent skips the score floor, because
+    // every project there is legitimately "Different city" rather than a bad match.
+    const browsingAnotherCity = Boolean(cityFilter) && Boolean(userIntent) && !sameCity(cityFilter, userIntent.city);
+    if (!showAllProjects && userIntent && !browsingAnotherCity) {
       const scored = result
         .map(p => ({ project: p, score: scoreMap.get(p.id) ?? 0 }))
         .filter(x => x.score >= TIER_FAIR);
@@ -412,14 +444,14 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     if (result.length > 0 && !result.find(p => p.id === selectedProject?.id)) {
       setSelectedProject(result[0]);
     }
-  }, [projects, debouncedSearchQuery, sortBy, typeFilter, budgetFilter, statusFilter, bhkFilter,
+  }, [projects, debouncedSearchQuery, sortBy, typeFilter, budgetFilter, statusFilter, bhkFilter, cityFilter,
     userIntent, showAllProjects, selectedProject?.id, scoreMap]);
 
   useEffect(() => { applyFilters(); }, [applyFilters]);
 
   useEffect(() => {
     setVisibleCount(PROJECT_PAGE_SIZE);
-  }, [debouncedSearchQuery, sortBy, typeFilter, budgetFilter, statusFilter, bhkFilter, showAllProjects]);
+  }, [debouncedSearchQuery, sortBy, typeFilter, budgetFilter, statusFilter, bhkFilter, cityFilter, showAllProjects]);
 
   const toggleCurated = (id: string, e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
@@ -457,7 +489,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const currentSort = SORT_OPTIONS.find(o => o.value === sortBy)!;
   const CurrentSortIcon = currentSort.icon;
   const activeFilterCount = [
-    typeFilter !== 'all', budgetFilter !== 'all', !!statusFilter, !!bhkFilter
+    typeFilter !== 'all', budgetFilter !== 'all', !!statusFilter, !!bhkFilter, !!cityFilter
   ].filter(Boolean).length;
 
   const clearAllFilters = () => {
@@ -465,6 +497,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     setBudgetFilter('all');
     setStatusFilter('');
     setBhkFilter('');
+    setCityFilter('');
   };
 
   const guestVisibleLimit = isGuest ? GUEST_LIMITS.explore.visibleCards : Infinity;
@@ -484,7 +517,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
             className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            AI-curated property picks in Pune
+            AI-curated property picks{cityFilter ? ` in ${displayCity(cityFilter)}` : ''}
             <span className="text-[var(--primary)]"> — not endless scrolling</span>
           </h1>
           <p className="mt-2 text-sm sm:text-[15px] text-[var(--text-secondary)] max-w-3xl leading-relaxed">
@@ -722,6 +755,26 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                 className="overflow-hidden"
               >
                 <div className="pb-2 flex flex-wrap gap-4">
+                  {/* City */}
+                  <div role="group" aria-label="Filter by city" className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+                      City
+                    </span>
+                    <button onClick={() => setCityFilter('')}
+                      aria-pressed={!cityFilter}
+                      className={`min-w-[56px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${!cityFilter
+                          ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
+                          : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
+                        }`}>All</button>
+                    {cities.map(c => (
+                      <button key={c.id} onClick={() => setCityFilter(c.name)}
+                        aria-pressed={Boolean(cityFilter) && sameCity(cityFilter, c.name)}
+                        className={`min-w-[68px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${cityFilter && sameCity(cityFilter, c.name)
+                            ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
+                            : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
+                          }`}>{c.name}</button>
+                    ))}
+                  </div>
                   {/* Type */}
                   <div role="group" aria-label="Filter by property type" className="flex items-center gap-2 flex-wrap">
                     <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
@@ -798,10 +851,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   </div>
                   {activeFilterCount > 0 && (
                     <button
-                      onClick={() => {
-                        setTypeFilter('all'); setBudgetFilter('all');
-                        setStatusFilter(''); setBhkFilter('');
-                      }}
+                      onClick={clearAllFilters}
                       className="ml-auto inline-flex min-h-6 items-center text-xs font-bold text-[var(--danger)] hover:underline">
                       Clear all
                     </button>
@@ -811,15 +861,38 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
             )}
           </AnimatePresence>
 
+          {/* Guests have no saved city — ask, don't assume Pune. */}
+          {!userIntent && !cityFilter && cities.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+              <p id="choose-city-label" className="text-xs font-semibold text-[var(--text-secondary)]">
+                Choose a city to narrow your matches
+              </p>
+              <div role="group" aria-labelledby="choose-city-label" className="flex flex-wrap gap-1.5">
+                {cities.map(c => (
+                  <button key={c.id} type="button" onClick={() => setCityFilter(c.name)}
+                    className="min-h-7 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors">
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Result count */}
           <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-[var(--text-muted)] font-medium">
             {isLoading ? 'Loading...' : `${filtered.length} project${filtered.length !== 1 ? 's' : ''}`}
-            {!showAllProjects && hasPreferences ? ' matching your preferences' : ''}
+            {!showAllProjects && hasPreferences && !(cityFilter && userIntent && !sameCity(cityFilter, userIntent.city))
+              ? ' matching your preferences'
+              : ''}
           </p>
 
           {/* Active filters — removable chips */}
           {activeFilterCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">
+              {cityFilter && (
+                <FilterChip label={`City: ${displayCity(cityFilter)}`} onRemove={() => setCityFilter('')} />
+              )}
               {typeFilter !== 'all' && (
                 <FilterChip label={`Type: ${TYPE_LABELS[typeFilter] ?? typeFilter}`} onRemove={() => setTypeFilter('all')} />
               )}
