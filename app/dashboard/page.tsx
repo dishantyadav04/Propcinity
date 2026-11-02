@@ -317,7 +317,7 @@ export default function DashboardPage() {
                       const fallbackLabel = getSmartMatchLabel(project, userIntent);
                       if (!fallbackLabel) return null;
                       return (
-                        <div className="absolute top-3 left-3 z-30 pointer-events-none flex flex-col gap-1">
+                        <div className="absolute top-3 left-3 z-10 pointer-events-none flex flex-col gap-1">
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold whitespace-nowrap shadow-sm bg-blue-50 text-blue-700">
                             {fallbackLabel}
                           </span>
@@ -328,7 +328,7 @@ export default function DashboardPage() {
                     <button
                       onClick={() => handleRemove(project.id)}
                       title="Remove from dashboard"
-                      className="absolute top-3 right-3 z-30 w-7 h-7 rounded-full
+                      className="absolute top-3 right-3 z-10 w-7 h-7 rounded-full
                         bg-black/40 text-white backdrop-blur-sm
                         flex items-center justify-center
                         opacity-60 hover:opacity-100

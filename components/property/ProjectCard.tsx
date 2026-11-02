@@ -53,7 +53,7 @@ function ConfigTooltip() {
         <div
           id={tooltipId}
           role="tooltip"
-          className="absolute right-0 top-7 z-50 w-48 rounded-xl bg-[var(--text-primary)] px-3 py-2 text-xs leading-relaxed text-[var(--background)] shadow-lg"
+          className="absolute right-0 top-7 z-20 w-48 rounded-xl bg-[var(--text-primary)] px-3 py-2 text-xs leading-relaxed text-[var(--background)] shadow-lg"
         >
           Unit types available in this project — each with different sizes and price ranges.
           <div className="absolute -top-1 right-2 h-2 w-2 rotate-45 rounded-[1px] bg-[var(--text-primary)]" />
@@ -188,7 +188,7 @@ export default function ProjectCard({
             toggleCurated(e);
           }}
           title={isCurated ? 'Remove from Dashboard' : 'Add to Dashboard'}
-          className={`absolute right-3 top-3 z-30 flex h-9 w-9 items-center justify-center rounded-full
+          className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full
             shadow-sm transition-all duration-150 [@media(hover:hover)]:hover:scale-110 ${isCurated
               ? 'bg-[var(--primary)] text-white'
               : 'bg-black/40 text-white hover:bg-[var(--primary)]'
@@ -229,7 +229,7 @@ export default function ProjectCard({
                 <ShieldCheck className="h-3.5 w-3.5 text-green-300" aria-hidden="true" />
               </div>
               {/* Tooltip */}
-              <div className="pointer-events-none absolute left-0 top-8 z-50 whitespace-nowrap rounded-lg bg-[var(--text-primary)] px-2 py-1 text-xs font-bold text-[var(--background)] opacity-0 shadow-lg transition-opacity duration-150 group-hover/rera:opacity-100 group-focus-visible/rera:opacity-100">
+              <div className="pointer-events-none absolute left-0 top-8 z-20 whitespace-nowrap rounded-lg bg-[var(--text-primary)] px-2 py-1 text-xs font-bold text-[var(--background)] opacity-0 shadow-lg transition-opacity duration-150 group-hover/rera:opacity-100 group-focus-visible/rera:opacity-100">
                 RERA registered
                 <div className="absolute -top-1 left-2 h-2 w-2 rotate-45 rounded-[1px] bg-[var(--text-primary)]" />
               </div>

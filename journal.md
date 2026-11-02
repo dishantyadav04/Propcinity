@@ -3,7 +3,7 @@
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
 **Last Updated:** 2 November 2026
-**Total Commits:** 328
+**Total Commits:** 329
 **Duration:** ~5 months of active development
 
 ---
@@ -678,6 +678,40 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
+### Phase 28: Card Buttons Under the Toolbar & Slim Explore Bar (2 November 2026)
+
+**What I was trying to do:** Stop the orange add/remove buttons and card tooltips painting on top of the Explore search bar while scrolling, and give the page back its vertical space. The sticky area had grown to seven stacked rows (preference banner, search row, expanding filter panel, city prompt, result count, active chips), roughly 175px under a 64px header on a laptop, and opening filters pushed the cards further down.
+
+**Problem 1 — equal z-index, later DOM wins:** The toolbar and the card buttons were both `z-30`. Because the cards come after the toolbar in the DOM, the buttons painted over it; some tooltips used `z-50`, which was worse.
+
+**Fix — one layering rule:** header `z-50` > sticky toolbar `z-40` > card content `z-10` / `z-20`. Changed the dashboard toggle in `ProjectCard` and `ExploreClient` and the two overlays in the dashboard page from `z-30` to `z-10`; the units and RERA tooltips in `ProjectCard` went from `z-50` to `z-20`.
+
+**Problem 2 — the toolbar ate the screen:** Only the search / Filter / Sort / View row needs to stay reachable; everything else was informational and was being pinned along with it. The filter panel also expanded inline, pushing cards down mid-scroll.
+
+**Fix — one slim sticky row, everything else in flow:**
+- New `hooks/useMediaQuery.ts` (SSR-safe, false on first paint) and `hooks/useScrollHidden.ts` (rAF-throttled, hides after 160px of downward scroll, returns on scroll up).
+- `ExploreClient` is now `sticky top-16 z-40` with the single controls row. On mobile only it slides away with `-translate-y-full` while scrolling down, but never while the filter panel or sort menu is open (`hideToolbar = barHidden && !showFilters && !sortOpen`).
+- The preference banner, city prompt, result count and active-filter chips moved into a new non-sticky block above the cards, in that order.
+- The inline expanding filter row was extracted into a single `filterPanel` constant (the existing markup, minus the old "Clear all" in the body) with a footer that owns "Clear all" and "Show N projects".
+- Desktop: Filter opens an absolutely positioned dropdown under the toolbar (`top-full`, `max-h-[70vh]`, scrollable) over the cards, plus a transparent fixed click-catcher behind it and Escape-to-close. Cards never move.
+- Mobile: Filter opens a portaled bottom sheet over the bottom nav, with a dim backdrop, drag handle, `max-h-[85vh]`, and footer padding that clears the home bar. Tapping the backdrop closes it.
+- The Filter button now advertises `aria-haspopup="dialog"` in addition to its existing `aria-expanded` / `aria-controls`.
+- Main content padding changed from `py-6` to `pt-4 pb-6` so the gap under the info block is not doubled.
+- No permanent transform or `will-change-transform` was added to the sticky element: a transformed ancestor would become the containing block for the `fixed` backdrop and break it.
+
+**Left alone:** `app/compare/page.tsx` still uses `sticky top-16 z-30`. It has no `z-30` card buttons, so there is no visible overlap; changing it to `z-40` is only needed if one appears.
+
+**Files changed:**
+- **new** `hooks/useMediaQuery.ts`
+- **new** `hooks/useScrollHidden.ts`
+- `components/property/ExploreClient.tsx` — z-index, state, `filterPanel`, slim toolbar, desktop dropdown, mobile sheet, flow info block
+- `components/property/ProjectCard.tsx` — card button and tooltip z-index
+- `app/dashboard/page.tsx` — two overlay z-index values
+
+**Verification:** `npm run typecheck` clean; `npm run check:no-emoji` clean; `npm test` **75/75 passing** across 12 files. Manual checks still pending: scrolling cards under the toolbar at 1920×1080, 1366×768 and phone width; desktop dropdown overlay / outside-click / Escape / live "Show N"; mobile hide-on-scroll-down and return-on-scroll-up; bottom sheet over the bottom nav with safe-area footer; guest Filter toast still blocking the panel; portaled Sort menu still positioned from `sortButtonRef`; active-count badge still visible.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -744,7 +778,7 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ## Commit Statistics
 
-- **Total commits:** 328
+- **Total commits:** 329
 - **First commit:** 20 April 2026
 - **Last commit:** 2 November 2026
 - **Active development:** ~5 months

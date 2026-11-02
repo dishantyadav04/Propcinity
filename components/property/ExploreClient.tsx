@@ -27,6 +27,8 @@ import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { addToCompare } from '@/lib/utils';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useScrollHidden } from '@/hooks/useScrollHidden';
 import { rankProjectsByIntent, getDashboardIds, addToDashboard, removeFromDashboard } from '@/lib/dashboard-list';
 import { useDashboardSelection } from '@/hooks/useDashboardSelection';
 import { projectsCache } from '@/lib/projects-client-cache';
@@ -235,6 +237,20 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const focusFirstSortItem = useRef(false);
   const [sortMenuPos, setSortMenuPos] = useState<{ top: number; right: number } | null>(null);
   const filterPanelId = useId();
+  const isMobile = useMediaQuery('(max-width: 767px)');
+  const barHidden = useScrollHidden(isMobile);
+  // Never tuck the toolbar away while a menu belonging to it is open.
+  const hideToolbar = barHidden && !showFilters && !sortOpen;
+
+  // Escape closes the filter panel.
+  useEffect(() => {
+    if (!showFilters) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowFilters(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showFilters]);
   const sortMenuId = useId();
 
   // Skip the card entrance animation on the very first render so cards appear
@@ -507,6 +523,142 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const hasGuestLockedProjects = isGuest && filtered.length > guestVisibleLimit;
   const canLoadMoreProjects = hasMoreProjects && !hasGuestLockedProjects;
 
+  const filterPanel = (
+    <div id={filterPanelId} className="flex min-h-0 flex-col">
+      <div className="flex items-center justify-between px-4 pb-2 pt-4 sm:px-6">
+        <h2 className="text-base font-black text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+          Filters
+        </h2>
+        <button
+          type="button"
+          onClick={() => setShowFilters(false)}
+          aria-label="Close filters"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-raised)]"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-6">
+        <div className="pb-2 flex flex-wrap gap-4">
+          {/* City */}
+          <div role="group" aria-label="Filter by city" className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+              City
+            </span>
+            <button onClick={() => setCityFilter('')}
+              aria-pressed={!cityFilter}
+              className={`min-w-[56px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${!cityFilter
+                  ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
+                  : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
+                }`}>All</button>
+            {cities.map(c => (
+              <button key={c.id} onClick={() => setCityFilter(c.name)}
+                aria-pressed={Boolean(cityFilter) && sameCity(cityFilter, c.name)}
+                className={`min-w-[68px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${cityFilter && sameCity(cityFilter, c.name)
+                    ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
+                    : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
+                  }`}>{c.name}</button>
+            ))}
+          </div>
+          {/* Type */}
+          <div role="group" aria-label="Filter by property type" className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+              Type
+            </span>
+            {['all', 'apartment', 'villa', 'plot'].map(t => (
+              <button key={t} onClick={() => setTypeFilter(t)}
+                aria-pressed={typeFilter === t}
+                className={`min-w-[68px] text-center px-3 py-1 rounded-full text-xs font-bold capitalize transition-all border ${typeFilter === t
+                    ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
+                    : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
+                  }`}>{t === 'all' ? 'All Types' : t}</button>
+            ))}
+          </div>
+          {/* Status */}
+          <div role="group" aria-label="Filter by construction status" className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+              Status
+            </span>
+            {[
+              { id: '', label: 'All' },
+              { id: 'pre_launch', label: 'Pre-Launch' },
+              { id: 'new_launch', label: 'New Launch' },
+              { id: 'under_construction', label: 'Under Construction' },
+              { id: 'ready_to_move', label: 'Ready to Move' },
+            ].map(s => (
+              <button key={s.id} onClick={() => setStatusFilter(s.id)}
+                aria-pressed={statusFilter === s.id}
+                className={`min-w-[72px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${statusFilter === s.id
+                    ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
+                    : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
+                  }`}>{s.label}</button>
+            ))}
+          </div>
+          {/* BHK */}
+          <div role="group" aria-label="Filter by BHK configuration" className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+              BHK
+            </span>
+            {[
+              { id: '', label: 'All' },
+              { id: '1', label: '1 BHK' },
+              { id: '2', label: '2 BHK' },
+              { id: '3', label: '3 BHK' },
+              { id: '4', label: '4 BHK+' },
+            ].map(b => (
+              <button key={b.id} onClick={() => setBhkFilter(b.id)}
+                aria-pressed={bhkFilter === b.id}
+                className={`min-w-[56px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${bhkFilter === b.id
+                    ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
+                    : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
+                  }`}>{b.label}</button>
+            ))}
+          </div>
+          {/* Budget */}
+          <div role="group" aria-label="Filter by budget" className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+              Budget
+            </span>
+            {[
+              { id: 'all', label: 'All' },
+              { id: 'under-50', label: 'Under ₹50L' },
+              { id: '50-1cr', label: '₹50L–1Cr' },
+              { id: '1cr-2cr', label: '₹1Cr–2Cr' },
+              { id: '2cr-plus', label: '₹2Cr+' },
+            ].map(b => (
+              <button key={b.id} onClick={() => setBudgetFilter(b.id)}
+                aria-pressed={budgetFilter === b.id}
+                className={`min-w-[72px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${budgetFilter === b.id
+                    ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
+                    : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
+                  }`}>{b.label}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6">
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="inline-flex min-h-10 items-center text-sm font-bold text-[var(--danger)] hover:underline"
+          >
+            Clear all
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setShowFilters(false)}
+          className="ml-auto inline-flex min-h-10 items-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-5 text-sm font-bold text-white hover:opacity-90"
+        >
+          Show {filtered.length} project{filtered.length !== 1 ? 's' : ''}
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-[var(--background)] pb-40">
 
@@ -528,38 +680,27 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
         </div>
       </div>
 
-      {/* Search + filter bar */}
-      <div className="sticky top-16 z-30 bg-white border-b border-[var(--border)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 space-y-3">
+      {/* Search + filter toolbar: ONE slim sticky row. z-40 sits above card content (z-10/z-20) and below the header (z-50).
+          IMPORTANT: do NOT add `will-change-transform` or a permanent transform class here. A transformed
+          ancestor becomes the containing block for `position: fixed` children (it would break the backdrop). */}
+      <div
+        className={`sticky top-16 z-40 border-b border-[var(--border)] bg-white transition-transform duration-200 ease-out ${
+          hideToolbar ? '-translate-y-full' : ''
+        }`}
+      >
+        {/* Desktop only: transparent click-catcher so clicking outside closes the filter dropdown.
+            Must come BEFORE the relative row so the row paints above it. */}
+        {showFilters && !isMobile && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => setShowFilters(false)}
+            className="fixed inset-0 cursor-default"
+          />
+        )}
 
-          {/* Preference banner */}
-          {hasPreferences && !showAllProjects && (
-            <div className="flex items-center gap-2 py-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--primary)]" aria-hidden="true" />
-              <p className="text-xs font-semibold text-[var(--primary-strong)]">
-                Showing projects matching your preferences
-              </p>
-              <button
-                onClick={() => setShowAllProjects(true)}
-                className="ml-1 inline-flex min-h-6 items-center text-xs font-bold text-[var(--primary-strong)] underline"
-              >
-                Show all
-              </button>
-            </div>
-          )}
-          {showAllProjects && (
-            <div className="flex items-center gap-2 py-1.5">
-              <p className="text-xs font-semibold text-[var(--text-muted)]">
-                Showing all projects
-              </p>
-              <button
-                onClick={() => setShowAllProjects(false)}
-                className="ml-1 inline-flex min-h-6 items-center text-xs font-bold text-[var(--primary-strong)] underline"
-              >
-                Apply my preferences
-              </button>
-            </div>
-          )}
+        <div className="relative mx-auto max-w-6xl px-4 py-2.5 sm:px-6">
 
           {/* Row 1: search + controls */}
           <div className="flex items-center gap-2 sm:gap-3">
@@ -597,6 +738,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               }}
               aria-expanded={showFilters}
               aria-controls={filterPanelId}
+              aria-haspopup="dialog"
               aria-label={activeFilterCount > 0 ? `Filter, ${activeFilterCount} active` : 'Filter'}
               className={`relative flex min-h-10 items-center gap-1.5 px-3 py-2.5 rounded-[var(--radius-xs)]
                 border text-sm font-semibold transition-colors flex-shrink-0 ${showFilters || activeFilterCount > 0
@@ -744,124 +886,51 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
             )}
           </div>
 
-          {/* Expandable filter row */}
-          <AnimatePresence>
-            {showFilters && (
-              <motion.div
-                id={filterPanelId}
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden"
-              >
-                <div className="pb-2 flex flex-wrap gap-4">
-                  {/* City */}
-                  <div role="group" aria-label="Filter by city" className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
-                      City
-                    </span>
-                    <button onClick={() => setCityFilter('')}
-                      aria-pressed={!cityFilter}
-                      className={`min-w-[56px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${!cityFilter
-                          ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                          : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                        }`}>All</button>
-                    {cities.map(c => (
-                      <button key={c.id} onClick={() => setCityFilter(c.name)}
-                        aria-pressed={Boolean(cityFilter) && sameCity(cityFilter, c.name)}
-                        className={`min-w-[68px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${cityFilter && sameCity(cityFilter, c.name)
-                            ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                            : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                          }`}>{c.name}</button>
-                    ))}
-                  </div>
-                  {/* Type */}
-                  <div role="group" aria-label="Filter by property type" className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
-                      Type
-                    </span>
-                    {['all', 'apartment', 'villa', 'plot'].map(t => (
-                      <button key={t} onClick={() => setTypeFilter(t)}
-                        aria-pressed={typeFilter === t}
-                        className={`min-w-[68px] text-center px-3 py-1 rounded-full text-xs font-bold capitalize transition-all border ${typeFilter === t
-                            ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                            : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                          }`}>{t === 'all' ? 'All Types' : t}</button>
-                    ))}
-                  </div>
-                  {/* Status */}
-                  <div role="group" aria-label="Filter by construction status" className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
-                      Status
-                    </span>
-                    {[
-                      { id: '', label: 'All' },
-                      { id: 'pre_launch', label: 'Pre-Launch' },
-                      { id: 'new_launch', label: 'New Launch' },
-                      { id: 'under_construction', label: 'Under Construction' },
-                      { id: 'ready_to_move', label: 'Ready to Move' },
-                    ].map(s => (
-                      <button key={s.id} onClick={() => setStatusFilter(s.id)}
-                        aria-pressed={statusFilter === s.id}
-                        className={`min-w-[72px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${statusFilter === s.id
-                            ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                            : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                          }`}>{s.label}</button>
-                    ))}
-                  </div>
-                  {/* BHK */}
-                  <div role="group" aria-label="Filter by BHK configuration" className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
-                      BHK
-                    </span>
-                    {[
-                      { id: '', label: 'All' },
-                      { id: '1', label: '1 BHK' },
-                      { id: '2', label: '2 BHK' },
-                      { id: '3', label: '3 BHK' },
-                      { id: '4', label: '4 BHK+' },
-                    ].map(b => (
-                      <button key={b.id} onClick={() => setBhkFilter(b.id)}
-                        aria-pressed={bhkFilter === b.id}
-                        className={`min-w-[56px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${bhkFilter === b.id
-                            ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                            : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                          }`}>{b.label}</button>
-                    ))}
-                  </div>
-                  {/* Budget */}
-                  <div role="group" aria-label="Filter by budget" className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
-                      Budget
-                    </span>
-                    {[
-                      { id: 'all', label: 'All' },
-                      { id: 'under-50', label: 'Under ₹50L' },
-                      { id: '50-1cr', label: '₹50L–1Cr' },
-                      { id: '1cr-2cr', label: '₹1Cr–2Cr' },
-                      { id: '2cr-plus', label: '₹2Cr+' },
-                    ].map(b => (
-                      <button key={b.id} onClick={() => setBudgetFilter(b.id)}
-                        aria-pressed={budgetFilter === b.id}
-                        className={`min-w-[72px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${budgetFilter === b.id
-                            ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                            : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                          }`}>{b.label}</button>
-                    ))}
-                  </div>
-                  {activeFilterCount > 0 && (
-                    <button
-                      onClick={clearAllFilters}
-                      className="ml-auto inline-flex min-h-6 items-center text-xs font-bold text-[var(--danger)] hover:underline">
-                      Clear all
-                    </button>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Desktop filter dropdown: overlays the cards, never pushes them down */}
+          {showFilters && !isMobile && (
+            <div
+              role="dialog"
+              aria-label="Filters"
+              className="absolute left-4 right-4 top-full z-10 flex max-h-[70vh] flex-col overflow-hidden rounded-b-[var(--radius)] border border-t-0 border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)] sm:left-6 sm:right-6"
+            >
+              {filterPanel}
+            </div>
+          )}
+        </div>
+      </div>
 
-          {/* Guests have no saved city — ask, don't assume Pune. */}
+      {/* Non-sticky info block: scrolls away with the page */}
+      <div className="mx-auto max-w-6xl space-y-3 px-4 pt-4 sm:px-6">
+        {/* Preference banner */}
+        {hasPreferences && !showAllProjects && (
+          <div className="flex items-center gap-2 py-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--primary)]" aria-hidden="true" />
+            <p className="text-xs font-semibold text-[var(--primary-strong)]">
+              Showing projects matching your preferences
+            </p>
+            <button
+              onClick={() => setShowAllProjects(true)}
+              className="ml-1 inline-flex min-h-6 items-center text-xs font-bold text-[var(--primary-strong)] underline"
+            >
+              Show all
+            </button>
+          </div>
+        )}
+        {showAllProjects && (
+          <div className="flex items-center gap-2 py-1.5">
+            <p className="text-xs font-semibold text-[var(--text-muted)]">
+              Showing all projects
+            </p>
+            <button
+              onClick={() => setShowAllProjects(false)}
+              className="ml-1 inline-flex min-h-6 items-center text-xs font-bold text-[var(--primary-strong)] underline"
+            >
+              Apply my preferences
+            </button>
+          </div>
+        )}
+
+        {/* Guests have no saved city — ask, don't assume Pune. */}
           {!userIntent && !cityFilter && cities.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
@@ -914,11 +983,10 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               </button>
             </div>
           )}
-        </div>
       </div>
 
       {/* Main content */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-6">
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
             {[1, 2, 3, 4, 5, 6].map(i => (
@@ -992,7 +1060,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from dashboard` : `Add ${project.name} to dashboard`}
                   aria-pressed={isOnDashboard(project.id)}
                   title={isOnDashboard(project.id) ? 'Remove from Dashboard' : 'Add to Dashboard'}
-                  className={`absolute top-3 right-3 z-30 w-7 h-7 rounded-full
+                  className={`absolute top-3 right-3 z-10 w-7 h-7 rounded-full
                     flex items-center justify-center
                     transition-all duration-150 shadow-sm
                     [@media(hover:hover)]:hover:scale-110 ${isOnDashboard(project.id)
@@ -1121,6 +1189,41 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           </div>
         )}
       </div>
+
+      {/* Mobile filter bottom sheet (portal: escapes the toolbar stacking context, covers the bottom nav) */}
+      {typeof document !== 'undefined' &&
+        isMobile &&
+        createPortal(
+          <AnimatePresence>
+            {showFilters && (
+              <motion.div
+                key="filters-layer"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="fixed inset-0 z-[100] bg-black/50"
+                onClick={() => setShowFilters(false)}
+              >
+                <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Filters"
+                  initial={{ y: '100%' }}
+                  animate={{ y: 0 }}
+                  exit={{ y: '100%' }}
+                  transition={{ type: 'tween', duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute bottom-0 left-0 right-0 flex max-h-[85vh] flex-col rounded-t-[20px] border-t border-[var(--border)] bg-[var(--surface)]"
+                >
+                  <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--border)]" />
+                  {filterPanel}
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </div>
   );
 }
