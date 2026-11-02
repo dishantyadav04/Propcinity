@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState, useMemo, useRef, Suspense } from "react";
+import { Fragment, useEffect, useState, useMemo, useRef, Suspense } from "react";
 import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Project, UnitConfig } from "@/types/project";
+import { Project, UnitConfig, ManualNearbyLocation } from "@/types/project";
 import { UserIntent } from "@/types/user";
-import { formatINR } from "@/lib/finance-calculations";
+import { calculateEMI, formatINR } from "@/lib/finance-calculations";
 import { getRepresentativeUnit } from "@/lib/matched-units";
 import { formatPossession, matchesPreference, scoreMatchedUnit } from "@/lib/match-score";
 import { isLocationMatch } from "@/services/fit-analysis";
@@ -23,9 +23,110 @@ import { INTENT_EVENT } from "@/lib/cloud-sync";
 type Row = {
   label: string;
   render: (p: Project) => React.ReactNode;
-  /** Comparable value used to flag rows where projects differ. */
+  /** Comparable value used to flag rows where projects differ. Return null when there is no data. */
   key?: (p: Project) => string | number | null;
+  /** Section this row belongs to. A header row is drawn when the section changes. */
+  section?: string;
+  /** Hide the row entirely when `key` is null for every compared project. */
+  optional?: boolean;
+  /** Mark the lowest ('min') or highest ('max') numeric `key` as "Best". */
+  best?: 'min' | 'max';
+  /** Set false to use `key` only for the empty check (never show "Differs"). */
+  diff?: boolean;
 };
+
+const section = (title: string, list: Row[]): Row[] => list.map(r => ({ ...r, section: title }));
+
+// ── Small cell helpers ───────────────────────────────────────
+const muted = (text: string) => <span className="text-xs text-[var(--text-muted)]">{text}</span>;
+
+const yes = (text = 'Yes') => (
+  <span className="inline-flex items-center gap-1 text-xs text-[var(--success)]">
+    <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {text}
+  </span>
+);
+
+const no = (text = 'No') => (
+  <span className="inline-flex items-center gap-1 text-xs text-[var(--danger)]">
+    <XCircle className="w-4 h-4" aria-hidden="true" /> {text}
+  </span>
+);
+
+const bulletList = (items: string[] | undefined) =>
+  items && items.length ? (
+    <ul className="space-y-1 text-left text-xs text-[var(--text-secondary)]">
+      {items.slice(0, 3).map(item => (
+        <li key={item} className="flex gap-1.5">
+          <span aria-hidden="true">&bull;</span>
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  ) : muted('Not provided');
+
+// ── Data helpers (pure) ──────────────────────────────────────
+const unitsOf = (p: Project): UnitConfig[] => p.unitConfigs ?? [];
+
+function minMax(nums: number[]): [number, number] | null {
+  const clean = nums.filter(n => Number.isFinite(n) && n > 0);
+  return clean.length ? [Math.min(...clean), Math.max(...clean)] : null;
+}
+
+function monthYear(value?: string | null): string | null {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+}
+
+const avgPricePerSqft = (p: Project): number | null => {
+  const vals = unitsOf(p)
+    .map(u => (u.pricePerSqFt > 0 ? u.pricePerSqFt : u.area > 0 ? u.price / u.area : 0))
+    .filter(v => v > 0);
+  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+};
+
+// Same defaults as the EMI calculator on the project page: 85% loan, 8.5%, 20 years.
+const EMI_LOAN_SHARE = 0.85;
+const EMI_RATE = 8.5;
+const EMI_MONTHS = 240;
+
+const CONSTRUCTION_STATUS_LABELS: Record<string, string> = {
+  pre_launch: 'Pre-launch',
+  new_launch: 'New launch',
+  under_construction: 'Under construction',
+  ready_to_move: 'Ready to move',
+};
+
+/** "700m" / "1.2 km" -> metres, or null when unparseable. */
+function parseDistanceM(distance: string): number | null {
+  const m = distance.trim().toLowerCase().match(/^([\d.]+)\s*(km|m)\b/);
+  if (!m) return null;
+  const n = parseFloat(m[1]);
+  if (Number.isNaN(n)) return null;
+  return Math.round(m[2] === 'km' ? n * 1000 : n);
+}
+
+function nearest(p: Project, category: ManualNearbyLocation['category']) {
+  let best: { name: string; distance: string; meters: number } | null = null;
+  for (const loc of p.nearbyLocations ?? []) {
+    if (loc.category !== category) continue;
+    const meters = parseDistanceM(loc.distance);
+    if (meters === null) continue;
+    if (!best || meters < best.meters) best = { name: loc.name, distance: loc.distance, meters };
+  }
+  return best;
+}
+
+const NEARBY_ROWS: { category: ManualNearbyLocation['category']; label: string }[] = [
+  { category: 'metro', label: 'Nearest Metro' },
+  { category: 'school', label: 'Nearest School' },
+  { category: 'hospital', label: 'Nearest Hospital' },
+  { category: 'mall', label: 'Nearest Mall' },
+  { category: 'it_park', label: 'Nearest IT Park' },
+  { category: 'supermarket', label: 'Nearest Supermarket' },
+];
+
+const triState = (value: boolean | undefined) => (value === undefined ? null : Number(value));
 
 function CompareContent() {
   const router = useRouter();
@@ -35,6 +136,9 @@ function CompareContent() {
   const [isLoading, setIsLoading] = useState(true);
   const searchParams = useSearchParams();
   const idsParam = searchParams?.get('ids');
+  const [diffOnly, setDiffOnly] = useState(false);
+  // Stable timestamp for date comparisons, captured once instead of calling Date.now() during render.
+  const [nowMs] = useState(() => Date.now());
 
   // Saved onboarding intent — null for guests / users who skipped onboarding.
   // When null, the table falls back to today's generic behavior unchanged.
@@ -263,123 +367,476 @@ function CompareContent() {
     },
   }));
 
+  // ── Derived values used by several rows ──
+  const startingEmi = (p: Project): number | null => {
+    const price = priceFrom(p);
+    return price ? calculateEMI(price * EMI_LOAN_SHARE, EMI_RATE, EMI_MONTHS) : null;
+  };
+
   const rows: Row[] = [
-    ...(hasIntent ? [{
-      label: 'Match %',
-      key: matchPercentFor,
-      render: (p: Project) => {
-        const percent = matchPercentFor(p);
-        if (percent === null) return <span className="text-xs text-[var(--text-muted)]">Not enough data</span>;
-        return <span className="font-black text-[var(--primary-strong)]">{percent}%</span>;
-      },
-    }] : []),
-    ...bhkRows,
-    ...(!selectedBhks.length ? [{
-      label: 'Price From',
-      key: priceFrom,
-      render: (p: Project) => {
-        const price = priceFrom(p);
-        return price === null
-          ? <span className="text-xs text-[var(--text-muted)]">Not listed</span>
-          : <span className="font-black text-[var(--primary-strong)]">{formatINR(price)}</span>;
-      }
-    }, {
-      label: 'Config', render: (p: Project) => (
-        <span className="text-xs text-[var(--text-secondary)]">
-          {Array.from(new Set((p.unitConfigs || []).map(u => u.type || 'Unit'))).join(', ') || 'Not listed'}
-        </span>
-      )
-    }] : []),
-    ...(hasIntent ? [{
-      label: 'Location Match',
-      render: (p: Project) => intent && isLocationMatch(p, intent)
-        ? <span className="inline-flex items-center gap-1 text-xs text-[var(--success)]">
-            <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Yes
-          </span>
-        : <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
-            <XCircle className="w-4 h-4" aria-hidden="true" /> No
-          </span>,
-    }] : []),
-    ...(hasIntent && intent!.preferences?.length ? [{
-      label: 'Your Preferences',
-      render: (p: Project) => (
-        <div className="flex flex-wrap gap-1 justify-center max-w-[180px]">
-          {intent!.preferences.map(pref => {
-            const matched = matchesPreference(p, pref);
-            return (
-              <span key={pref} className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
-                matched
-                  ? 'bg-[var(--success)]/10 text-[var(--success)]'
-                  : 'bg-[var(--surface-raised)] text-[var(--text-muted)]'
-              }`}>
-                {stripAmenityPrefix(pref)}
-                <span className="sr-only">{matched ? ' — matched' : ' — not matched'}</span>
-              </span>
-            );
-          })}
-        </div>
-      ),
-    }] : []),
-    {
-      label: 'Builder',
-      key: (p: Project) => p.builderName || null,
-      render: p => <span className="text-sm font-semibold">{p.builderName || 'Not listed'}</span>
-    },
-    {
-      label: 'RERA Status',
-      key: (p: Project) => p.reraStatus ?? null,
-      render: p => {
-        if (p.reraStatus === 'registered') return <span className="inline-flex items-center gap-1 text-xs text-[var(--success)]"><CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Registered</span>;
-        if (p.reraStatus === 'expired') return <span className="inline-flex items-center gap-1 text-xs text-[var(--danger)]"><XCircle className="w-4 h-4" aria-hidden="true" /> Expired</span>;
-        if (p.reraStatus === 'pending') return <span className="text-xs text-amber-600 font-bold">Pending</span>;
-        if (p.reraStatus === 'not_registered') return <span className="inline-flex items-center gap-1 text-xs text-[var(--danger)]"><XCircle className="w-4 h-4" aria-hidden="true" /> Not registered</span>;
-        return <span className="text-xs text-[var(--text-muted)]">Not provided</span>;
-      }
-    },
-    {
-      label: 'Possession',
-      key: (p: Project) => {
-        const label = formatPossession(p);
-        return label === 'Not provided' ? null : label;
-      },
-      render: p => <span className="text-xs">{formatPossession(p)}</span>
-    },
-    {
-      label: 'Construction',
-      key: (p: Project) => p.constructionPercent ?? null,
-      render: p => {
-        const percent = p.constructionPercent;
-        return typeof percent === 'number' ? (
-          <div className="space-y-1 w-24">
-            <div className="h-1.5 bg-[var(--surface-raised)] rounded-full overflow-hidden">
-              <div className="h-full bg-[var(--primary)] rounded-full"
-                style={{ width: `${percent}%` }} />
-            </div>
-            <span className="text-xs text-[var(--text-muted)]">{percent}% built</span>
+    // ── Your match (only when the user has saved preferences) ──
+    ...section('Your match', [
+      ...(hasIntent ? [{
+        label: 'Match %',
+        key: matchPercentFor,
+        render: (p: Project) => {
+          const percent = matchPercentFor(p);
+          if (percent === null) return <span className="text-xs text-[var(--text-muted)]">Not enough data</span>;
+          return <span className="font-black text-[var(--primary-strong)]">{percent}%</span>;
+        },
+      }] : []),
+      ...bhkRows,
+      ...(hasIntent ? [{
+        label: 'Location Match',
+        key: (p: Project) => (intent && isLocationMatch(p, intent) ? 1 : 0),
+        render: (p: Project) => (intent && isLocationMatch(p, intent) ? yes() : no()),
+      }] : []),
+      ...(hasIntent && intent!.preferences?.length ? [{
+        label: 'Your Preferences',
+        key: (p: Project) => intent!.preferences.filter(pref => matchesPreference(p, pref)).length,
+        render: (p: Project) => (
+          <div className="flex flex-wrap gap-1 justify-center max-w-[180px]">
+            {intent!.preferences.map(pref => {
+              const matched = matchesPreference(p, pref);
+              return (
+                <span key={pref} className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                  matched
+                    ? 'bg-[var(--success)]/10 text-[var(--success)]'
+                    : 'bg-[var(--surface-raised)] text-[var(--text-muted)]'
+                }`}>
+                  {stripAmenityPrefix(pref)}
+                  <span className="sr-only">{matched ? ' — matched' : ' — not matched'}</span>
+                </span>
+              );
+            })}
           </div>
-        ) : <span className="text-xs text-[var(--text-muted)]">Not provided</span>;
-      }
-    },
-    ...allAmenities.map(amenity => ({
-      label: stripAmenityPrefix(amenity),
-      render: (p: Project) => (p.amenities || []).includes(amenity)
-        ? <span className="inline-flex items-center gap-1 text-xs text-[var(--success)]">
-            <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Yes
+        ),
+      }] : []),
+    ]),
+
+    // ── Key facts (first 4 rows = what guests can see) ──
+    ...section('Key facts', [
+      ...(!selectedBhks.length ? [{
+        label: 'Price From',
+        key: priceFrom,
+        best: 'min' as const,
+        render: (p: Project) => {
+          const price = priceFrom(p);
+          return price === null
+            ? <span className="text-xs text-[var(--text-muted)]">Not listed</span>
+            : <span className="font-black text-[var(--primary-strong)]">{formatINR(price)}</span>;
+        },
+      }, {
+        label: 'Config',
+        render: (p: Project) => (
+          <span className="text-xs text-[var(--text-secondary)]">
+            {Array.from(new Set((p.unitConfigs || []).map(u => u.type || 'Unit'))).join(', ') || 'Not listed'}
           </span>
-        : <span className="text-xs text-[var(--text-muted)]">
-            Not listed<span className="sr-only"> for {p.name}</span>
-          </span>,
-    })),
+        ),
+      }] : []),
+      {
+        label: 'Builder',
+        key: (p: Project) => p.builderName || null,
+        render: (p: Project) => <span className="text-sm font-semibold">{p.builderName || 'Not listed'}</span>,
+      },
+      {
+        label: 'RERA Status',
+        key: (p: Project) => p.reraStatus ?? null,
+        render: (p: Project) => {
+          if (p.reraStatus === 'registered') return yes('Registered');
+          if (p.reraStatus === 'expired') return no('Expired');
+          if (p.reraStatus === 'pending') return <span className="text-xs text-amber-600 font-bold">Pending</span>;
+          if (p.reraStatus === 'not_registered') return no('Not registered');
+          return muted('Not provided');
+        },
+      },
+    ]),
+
+    // ── Pricing & size ──
+    ...section('Pricing & size', [
+      {
+        label: 'Price Range',
+        optional: true,
+        key: (p: Project) => {
+          const r = minMax(unitsOf(p).map(u => u.price));
+          return r ? `${r[0]}-${r[1]}` : null;
+        },
+        render: (p: Project) => {
+          const r = minMax(unitsOf(p).map(u => u.price));
+          if (!r) return muted('Not listed');
+          return (
+            <span className="text-sm font-bold">
+              {r[0] === r[1] ? formatINR(r[0]) : `${formatINR(r[0])} – ${formatINR(r[1])}`}
+            </span>
+          );
+        },
+      },
+      {
+        label: 'Price / sq ft',
+        optional: true,
+        best: 'min',
+        key: avgPricePerSqft,
+        render: (p: Project) => {
+          const v = avgPricePerSqft(p);
+          return v === null ? muted('Not listed') : <span className="text-sm font-bold">₹{v.toLocaleString('en-IN')}</span>;
+        },
+      },
+      {
+        label: 'Carpet Area',
+        optional: true,
+        key: (p: Project) => {
+          const r = minMax(unitsOf(p).map(u => u.area));
+          return r ? `${r[0]}-${r[1]}` : null;
+        },
+        render: (p: Project) => {
+          const r = minMax(unitsOf(p).map(u => u.area));
+          if (!r) return muted('Not listed');
+          return <span className="text-sm font-bold">{r[0] === r[1] ? `${r[0]} sqft` : `${r[0]} – ${r[1]} sqft`}</span>;
+        },
+      },
+      {
+        label: 'Est. EMI / month',
+        optional: true,
+        best: 'min',
+        key: startingEmi,
+        render: (p: Project) => {
+          const emi = startingEmi(p);
+          if (emi === null) return muted('Not listed');
+          return (
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold">{formatINR(emi)}/mo</p>
+              <p className="text-[10px] text-[var(--text-muted)]">on starting price, 85% loan, 8.5%, 20 yrs</p>
+            </div>
+          );
+        },
+      },
+      {
+        label: 'Min. Down Payment',
+        optional: true,
+        best: 'min',
+        key: (p: Project) => {
+          const vals = unitsOf(p).map(u => u.minDownpayment ?? 0).filter(v => v > 0);
+          return vals.length ? Math.min(...vals) : null;
+        },
+        render: (p: Project) => {
+          const vals = unitsOf(p).map(u => u.minDownpayment ?? 0).filter(v => v > 0);
+          return vals.length ? <span className="text-sm font-bold">{formatINR(Math.min(...vals))}</span> : muted('Not listed');
+        },
+      },
+      {
+        label: 'Parking',
+        optional: true,
+        best: 'max',
+        key: (p: Project) => {
+          const vals = unitsOf(p).map(u => u.parking ?? 0).filter(v => v > 0);
+          return vals.length ? Math.max(...vals) : null;
+        },
+        render: (p: Project) => {
+          const vals = unitsOf(p).map(u => u.parking ?? 0).filter(v => v > 0);
+          return vals.length ? <span className="text-sm font-bold">Up to {Math.max(...vals)} per unit</span> : muted('Not listed');
+        },
+      },
+      {
+        label: 'Facing',
+        optional: true,
+        key: (p: Project) => {
+          const f = Array.from(new Set(unitsOf(p).flatMap(u => u.facing ?? []))).sort();
+          return f.length ? f.join(', ') : null;
+        },
+        render: (p: Project) => {
+          const f = Array.from(new Set(unitsOf(p).flatMap(u => u.facing ?? []))).sort();
+          return f.length ? <span className="text-xs text-[var(--text-secondary)]">{f.join(', ')}</span> : muted('Not listed');
+        },
+      },
+    ]),
+
+    // ── Project specs ──
+    ...section('Project specs', [
+      {
+        label: 'Land Parcel',
+        optional: true,
+        key: (p: Project) => p.landParcelAcres ?? null,
+        render: (p: Project) =>
+          typeof p.landParcelAcres === 'number'
+            ? <span className="text-sm font-bold">{p.landParcelAcres} acres</span>
+            : muted('Not listed'),
+      },
+      {
+        label: 'Towers',
+        optional: true,
+        key: (p: Project) => p.totalTowers ?? null,
+        render: (p: Project) =>
+          typeof p.totalTowers === 'number' ? <span className="text-sm font-bold">{p.totalTowers}</span> : muted('Not listed'),
+      },
+      {
+        label: 'Floors per Tower',
+        optional: true,
+        key: (p: Project) => p.floorsPerTower || null,
+        render: (p: Project) =>
+          p.floorsPerTower ? <span className="text-sm font-bold">{p.floorsPerTower}</span> : muted('Not listed'),
+      },
+    ]),
+
+    // ── Status & timeline ──
+    ...section('Status & timeline', [
+      {
+        label: 'Construction Stage',
+        key: (p: Project) => p.constructionStatus ?? null,
+        render: (p: Project) => (
+          <span className="text-xs font-semibold">
+            {CONSTRUCTION_STATUS_LABELS[p.constructionStatus] ?? 'Not provided'}
+          </span>
+        ),
+      },
+      {
+        label: 'Construction',
+        best: 'max',
+        key: (p: Project) => p.constructionPercent ?? null,
+        render: (p: Project) => {
+          const percent = p.constructionPercent;
+          return typeof percent === 'number' ? (
+            <div className="space-y-1 w-24">
+              <div className="h-1.5 bg-[var(--surface-raised)] rounded-full overflow-hidden">
+                <div className="h-full bg-[var(--primary)] rounded-full" style={{ width: `${percent}%` }} />
+              </div>
+              <span className="text-xs text-[var(--text-muted)]">{percent}% built</span>
+            </div>
+          ) : <span className="text-xs text-[var(--text-muted)]">Not provided</span>;
+        },
+      },
+      {
+        label: 'Possession',
+        key: (p: Project) => {
+          const label = formatPossession(p);
+          return label === 'Not provided' ? null : label;
+        },
+        render: (p: Project) => <span className="text-xs">{formatPossession(p)}</span>,
+      },
+      {
+        label: 'RERA Possession',
+        optional: true,
+        key: (p: Project) => monthYear(p.reraPossessionDate),
+        render: (p: Project) => {
+          const v = monthYear(p.reraPossessionDate);
+          return v ? <span className="text-xs">{v}</span> : muted('Not listed');
+        },
+      },
+    ]),
+
+    // ── Legal & RERA ──
+    ...section('Legal & RERA', [
+      {
+        label: 'RERA ID',
+        optional: true,
+        diff: false,
+        key: (p: Project) => {
+          const ids = p.reraRegistrations?.length ? p.reraRegistrations.map(r => r.reraId) : p.reraId ? [p.reraId] : [];
+          return ids.length ? ids.join(', ') : null;
+        },
+        render: (p: Project) => {
+          const ids = p.reraRegistrations?.length ? p.reraRegistrations.map(r => r.reraId) : p.reraId ? [p.reraId] : [];
+          return ids.length
+            ? <span className="break-all text-xs font-semibold text-[var(--text-secondary)]">{ids.join(', ')}</span>
+            : muted('Not provided');
+        },
+      },
+      {
+        label: 'RERA Valid Until',
+        optional: true,
+        diff: false,
+        key: (p: Project) => monthYear(p.reraExpiry),
+        render: (p: Project) => {
+          const v = monthYear(p.reraExpiry);
+          if (!v) return muted('Not listed');
+          const expired = p.reraExpiry ? new Date(p.reraExpiry).getTime() < nowMs : false;
+          return expired ? no(`${v} (expired)`) : <span className="text-xs">{v}</span>;
+        },
+      },
+      {
+        label: 'Litigation',
+        key: (p: Project) => Number(p.litigation),
+        render: (p: Project) => (p.litigation ? no('Yes') : yes('None')),
+      },
+      {
+        label: 'Commencement Certificate',
+        optional: true,
+        key: (p: Project) => triState(p.commencementCertificate),
+        render: (p: Project) =>
+          p.commencementCertificate === undefined ? muted('Not provided') : p.commencementCertificate ? yes('Received') : no('Not received'),
+      },
+      {
+        label: 'Occupancy Certificate',
+        optional: true,
+        key: (p: Project) => triState(p.occupancyCertificate),
+        render: (p: Project) =>
+          p.occupancyCertificate === undefined ? muted('Not provided') : p.occupancyCertificate ? yes('Received') : no('Not received'),
+      },
+    ]),
+
+    // ── Builder track record ──
+    ...section('Builder track record', [
+      {
+        label: 'Builder Experience',
+        optional: true,
+        best: 'max',
+        key: (p: Project) => p.builderYearsExperience ?? null,
+        render: (p: Project) =>
+          typeof p.builderYearsExperience === 'number'
+            ? <span className="text-sm font-bold">{p.builderYearsExperience} yrs</span>
+            : muted('Not listed'),
+      },
+      {
+        label: 'Projects Delivered',
+        optional: true,
+        best: 'max',
+        key: (p: Project) => p.builderCompletedProjects ?? null,
+        render: (p: Project) =>
+          typeof p.builderCompletedProjects === 'number'
+            ? <span className="text-sm font-bold">{p.builderCompletedProjects}</span>
+            : muted('Not listed'),
+      },
+    ]),
+
+    // ── Location: nearest places ──
+    ...section('Location', NEARBY_ROWS.map(({ category, label }): Row => ({
+      label,
+      optional: true,
+      best: 'min',
+      key: (p: Project) => nearest(p, category)?.meters ?? null,
+      render: (p: Project) => {
+        const n = nearest(p, category);
+        if (!n) return muted('Not listed');
+        return (
+          <div className="space-y-0.5">
+            <p className="text-sm font-bold">{n.distance}</p>
+            <p className="max-w-[180px] truncate text-xs text-[var(--text-muted)]">{n.name}</p>
+          </div>
+        );
+      },
+    }))),
+
+    // ── Financing ──
+    ...section('Financing', [
+      {
+        label: 'Payment Plans',
+        optional: true,
+        key: (p: Project) => {
+          const names = (p.paymentPlans ?? []).map(x => x.name);
+          return names.length ? names.join(', ') : null;
+        },
+        render: (p: Project) => {
+          const names = (p.paymentPlans ?? []).map(x => x.name);
+          return names.length ? (
+            <div className="flex flex-wrap justify-center gap-1 max-w-[200px]">
+              {names.map(n => (
+                <span key={n} className="rounded-full bg-[var(--surface-raised)] px-2 py-0.5 text-xs font-bold text-[var(--text-secondary)]">{n}</span>
+              ))}
+            </div>
+          ) : muted('Not listed');
+        },
+      },
+      {
+        label: 'Bank Approvals',
+        optional: true,
+        key: (p: Project) => (p.bankApprovals?.length ? p.bankApprovals.length : null),
+        render: (p: Project) => {
+          const banks = (p.bankApprovals ?? []).map(b => b.bankName);
+          return banks.length ? (
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold">{banks.length} bank{banks.length !== 1 ? 's' : ''}</p>
+              <p className="max-w-[200px] text-xs text-[var(--text-muted)]">
+                {banks.slice(0, 3).join(', ')}{banks.length > 3 ? ` +${banks.length - 3}` : ''}
+              </p>
+            </div>
+          ) : muted('Not listed');
+        },
+      },
+    ]),
+
+    // ── Pros & cons ──
+    ...section('Pros & cons', [
+      {
+        label: 'Top Pros',
+        optional: true,
+        diff: false,
+        key: (p: Project) => (p.pros?.length ? p.pros.length : null),
+        render: (p: Project) => bulletList(p.pros),
+      },
+      {
+        label: 'Watch Outs',
+        optional: true,
+        diff: false,
+        key: (p: Project) => (p.cons?.length ? p.cons.length : null),
+        render: (p: Project) => bulletList(p.cons),
+      },
+    ]),
+
+    // ── Amenities ──
+    ...section('Amenities', [
+      {
+        label: 'Total Amenities',
+        optional: true,
+        best: 'max',
+        key: (p: Project) => (p.amenities?.length ? p.amenities.length : null),
+        render: (p: Project) => <span className="text-sm font-bold">{p.amenities?.length ?? 0}</span>,
+      },
+      ...allAmenities.map((amenity): Row => ({
+        label: stripAmenityPrefix(amenity),
+        key: (p: Project) => ((p.amenities || []).includes(amenity) ? 1 : 0),
+        render: (p: Project) => (p.amenities || []).includes(amenity)
+          ? yes()
+          : (
+            <span className="text-xs text-[var(--text-muted)]">
+              Not listed<span className="sr-only"> for {p.name}</span>
+            </span>
+          ),
+      })),
+    ]),
   ];
 
   const differs = (row: Row) => {
-    if (!row.key) return false;
+    if (!row.key || row.diff === false) return false;
     const values = projects.map(row.key).filter(v => v !== null);
     return new Set(values).size > 1;
   };
 
-  const freeRows = isGuest ? rows.slice(0, GUEST_LIMITS.compare.visibleRows) : rows;
-  const lockedRows = isGuest ? rows.slice(GUEST_LIMITS.compare.visibleRows) : [];
+  // Hide optional rows nobody has data for; optionally show only rows that differ.
+  const visibleRows = rows.filter(row => {
+    if (row.optional && projects.every(p => row.key?.(p) == null)) return false;
+    if (diffOnly && !differs(row)) return false;
+    return true;
+  });
+
+  // Guest gating is unchanged: the first N rows are free, the rest is blurred.
+  const freeRows = isGuest ? visibleRows.slice(0, GUEST_LIMITS.compare.visibleRows) : visibleRows;
+  const lockedRows = isGuest ? visibleRows.slice(GUEST_LIMITS.compare.visibleRows) : [];
+
+  /** True when this row starts a new section (draw a section header before it). */
+  const showSection = (list: Row[], i: number, prev?: Row) =>
+    !!list[i].section && list[i].section !== (i > 0 ? list[i - 1].section : prev?.section);
+
+  /** True when this project has the best (lowest/highest) numeric value in the row. */
+  const isBest = (row: Row, p: Project) => {
+    if (!row.best || !row.key || projects.length < 2) return false;
+    const vals = projects.map(row.key).filter((v): v is number => typeof v === 'number');
+    if (new Set(vals).size < 2) return false;
+    const target = row.best === 'min' ? Math.min(...vals) : Math.max(...vals);
+    return row.key(p) === target;
+  };
+
+  const renderCell = (row: Row, p: Project, align: 'center' | 'end' = 'center') => (
+    <div className={`flex flex-col gap-1 ${align === 'center' ? 'items-center' : 'items-end'}`}>
+      {row.render(p)}
+      {isBest(row, p) && (
+        <span
+          title={row.best === 'min' ? 'Lowest of the compared projects' : 'Highest of the compared projects'}
+          className="rounded-full bg-[var(--success-light)] px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-[var(--success)]"
+        >
+          Best
+        </span>
+      )}
+    </div>
+  );
 
   const viewDetailsLink = (p: Project) => {
     if (isGuest) {
@@ -412,14 +869,14 @@ function CompareContent() {
   );
 
   const rowHeading = (row: Row, isDifferent: boolean) => (
-    <>
-      {row.label}
+    <span className="flex w-full items-center justify-between gap-2">
+      <span className="min-w-0 break-words">{row.label}</span>
       {isDifferent && (
-        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-black normal-case tracking-normal text-[var(--primary-strong)]">
+        <span className="ml-auto shrink-0 rounded-full border border-[var(--primary)]/20 bg-white px-2 py-0.5 text-[10px] font-black normal-case tracking-normal text-[var(--primary-strong)]">
           Differs
         </span>
       )}
-    </>
+    </span>
   );
 
   return (
@@ -444,6 +901,27 @@ function CompareContent() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <p className="text-xs font-semibold text-[var(--text-muted)]" role="status" aria-live="polite">
+            {visibleRows.length} row{visibleRows.length !== 1 ? 's' : ''}{diffOnly ? ' that differ' : ''}
+          </p>
+          <label className="flex cursor-pointer select-none items-center gap-2 text-xs font-bold text-[var(--text-secondary)]">
+            <input
+              type="checkbox"
+              checked={diffOnly}
+              onChange={e => setDiffOnly(e.target.checked)}
+              className="h-4 w-4"
+            />
+            Differences only
+          </label>
+        </div>
+
+        {diffOnly && visibleRows.length === 0 && (
+          <p className="mb-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--text-secondary)]">
+            These projects match on every compared row. Turn off &quot;Differences only&quot; to see all rows.
+          </p>
+        )}
+
         {/* ── Mobile: row-first stacked sections (no horizontal scroll) ── */}
         <div className="md:hidden space-y-3">
           <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
@@ -461,25 +939,31 @@ function CompareContent() {
           {freeRows.map((row, i) => {
             const isDifferent = differs(row);
             return (
-              <section
-                key={`${row.label}-${i}`}
-                aria-labelledby={`compare-row-${i}`}
-                className={`rounded-[var(--radius)] border border-[var(--border)] p-4 ${
-                  isDifferent ? 'bg-[var(--primary-glow)]' : 'bg-[var(--surface)]'
-                }`}
-              >
-                <h3 id={`compare-row-${i}`} className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
-                  {rowHeading(row, isDifferent)}
-                </h3>
-                <ul className="mt-3 divide-y divide-[var(--border)]">
-                  {projects.map(p => (
-                    <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-                      <span className="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">{p.name}</span>
-                      <div className="shrink-0 text-sm">{row.render(p)}</div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <Fragment key={`${row.label}-${i}`}>
+                {showSection(freeRows, i) && (
+                  <h2 className="px-1 pt-3 text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                    {row.section}
+                  </h2>
+                )}
+                <section
+                  aria-labelledby={`compare-row-${i}`}
+                  className={`rounded-[var(--radius)] border border-[var(--border)] p-4 ${
+                    isDifferent ? 'bg-[var(--primary-glow)]' : 'bg-[var(--surface)]'
+                  }`}
+                >
+                  <h3 id={`compare-row-${i}`} className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+                    {rowHeading(row, isDifferent)}
+                  </h3>
+                  <ul className="mt-3 divide-y divide-[var(--border)]">
+                    {projects.map(p => (
+                      <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+                        <span className="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">{p.name}</span>
+                        <div className="shrink-0 text-sm">{renderCell(row, p, 'end')}</div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </Fragment>
             );
           })}
 
@@ -493,25 +977,31 @@ function CompareContent() {
                 {lockedRows.map((row, i) => {
                   const isDifferent = differs(row);
                   return (
-                    <section
-                      key={`${row.label}-${i}`}
-                      aria-labelledby={`compare-locked-row-${i}`}
-                      className={`rounded-[var(--radius)] border border-[var(--border)] p-4 ${
-                        isDifferent ? 'bg-[var(--primary-glow)]' : 'bg-[var(--surface)]'
-                      }`}
-                    >
-                      <h3 id={`compare-locked-row-${i}`} className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
-                        {rowHeading(row, isDifferent)}
-                      </h3>
-                      <ul className="mt-3 divide-y divide-[var(--border)]">
-                        {projects.map(p => (
-                          <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-                            <span className="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">{p.name}</span>
-                            <div className="shrink-0 text-sm">{row.render(p)}</div>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
+                    <Fragment key={`${row.label}-${i}`}>
+                      {showSection(lockedRows, i, freeRows[freeRows.length - 1]) && (
+                        <h2 className="px-1 pt-3 text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                          {row.section}
+                        </h2>
+                      )}
+                      <section
+                        aria-labelledby={`compare-locked-row-${i}`}
+                        className={`rounded-[var(--radius)] border border-[var(--border)] p-4 ${
+                          isDifferent ? 'bg-[var(--primary-glow)]' : 'bg-[var(--surface)]'
+                        }`}
+                      >
+                        <h3 id={`compare-locked-row-${i}`} className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+                          {rowHeading(row, isDifferent)}
+                        </h3>
+                        <ul className="mt-3 divide-y divide-[var(--border)]">
+                          {projects.map(p => (
+                            <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+                              <span className="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">{p.name}</span>
+                              <div className="shrink-0 text-sm">{renderCell(row, p, 'end')}</div>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    </Fragment>
                   );
                 })}
               </div>
@@ -568,11 +1058,11 @@ function CompareContent() {
             >
               <table
                 className="border-collapse table-fixed"
-                style={{ minWidth: `${projects.length * 240 + 160}px` }}
+                style={{ minWidth: `${projects.length * 240 + 192}px` }}
               >
                 <thead>
                   <tr>
-                    <th className="w-32 sm:w-40 min-w-[128px] sm:min-w-[160px] max-w-[128px] sm:max-w-[160px] p-2 sm:p-3 text-left text-xs font-black text-[var(--text-muted)]
+                    <th className="w-36 sm:w-48 min-w-[144px] sm:min-w-[192px] max-w-[144px] sm:max-w-[192px] p-2 sm:p-3 text-left text-xs font-black text-[var(--text-muted)]
                       uppercase tracking-wider bg-[var(--surface-raised)] border border-[var(--border)]
                       sticky left-0 z-10">
                       Feature
@@ -606,19 +1096,33 @@ function CompareContent() {
                     const isDifferent = differs(row);
                     const rowBg = isDifferent ? 'bg-[var(--primary-glow)]' : i % 2 === 0 ? 'bg-white' : 'bg-[#FAFAF8]';
                     return (
-                      <tr key={`${row.label}-${i}`} className={rowBg}>
-                        <td className={`p-2 sm:p-3 text-xs font-bold text-[var(--text-muted)] border border-[var(--border)]
-                          uppercase tracking-wider sticky left-0 z-10 ${rowBg}`}>
-                          <span className="flex items-center gap-1.5">
-                            {rowHeading(row, isDifferent)}
-                          </span>
-                        </td>
-                        {projects.map(p => (
-                          <td key={p.id} className="w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle">
-                            <div className="flex items-center justify-center">{row.render(p)}</div>
+                      <Fragment key={`${row.label}-${i}`}>
+                        {showSection(freeRows, i) && (
+                          <tr className="bg-[var(--surface-raised)]">
+                            <td className="sticky left-0 z-10 border border-[var(--border)] bg-[var(--surface-raised)] p-2 sm:p-3 text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                              {row.section}
+                            </td>
+                            {projects.map(p => (
+                              <td key={p.id} className="truncate border border-[var(--border)] p-2 text-center text-[11px] font-semibold text-[var(--text-muted)]">
+                                {p.name}
+                              </td>
+                            ))}
+                          </tr>
+                        )}
+                        <tr className={rowBg}>
+                          <td className={`p-2 sm:p-3 text-xs font-bold text-[var(--text-muted)] border border-[var(--border)]
+                            uppercase tracking-wider sticky left-0 z-10 ${rowBg}`}>
+                            <span className="flex items-center gap-1.5">
+                              {rowHeading(row, isDifferent)}
+                            </span>
                           </td>
-                        ))}
-                      </tr>
+                          {projects.map(p => (
+                            <td key={p.id} className="w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle">
+                              {renderCell(row, p)}
+                            </td>
+                          ))}
+                        </tr>
+                      </Fragment>
                     );
                   })}
                   {lockedRows.length > 0 && (
@@ -635,19 +1139,33 @@ function CompareContent() {
                                 const isDifferent = differs(row);
                                 const rowBg = isDifferent ? 'bg-[var(--primary-glow)]' : i % 2 === 0 ? 'bg-white' : 'bg-[#FAFAF8]';
                                 return (
-                                  <tr key={`${row.label}-${i}`} className={rowBg}>
-                                    <td className={`p-2 sm:p-3 text-xs font-bold text-[var(--text-muted)] border border-[var(--border)]
-                                      w-32 sm:w-40 min-w-[128px] sm:min-w-[160px] max-w-[128px] sm:max-w-[160px] uppercase tracking-wider whitespace-nowrap ${rowBg}`}>
-                                      <span className="flex items-center gap-1.5">
-                                        {rowHeading(row, isDifferent)}
-                                      </span>
-                                    </td>
-                                    {projects.map(p => (
-                                      <td key={p.id} className="w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle">
-                                        <div className="flex items-center justify-center">{row.render(p)}</div>
+                                  <Fragment key={`${row.label}-${i}`}>
+                                    {showSection(lockedRows, i, freeRows[freeRows.length - 1]) && (
+                                      <tr className="bg-[var(--surface-raised)]">
+                                        <td className="border border-[var(--border)] bg-[var(--surface-raised)] p-2 sm:p-3 text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                                          {row.section}
+                                        </td>
+                                        {projects.map(p => (
+                                          <td key={p.id} className="truncate border border-[var(--border)] p-2 text-center text-[11px] font-semibold text-[var(--text-muted)]">
+                                            {p.name}
+                                          </td>
+                                        ))}
+                                      </tr>
+                                    )}
+                                    <tr className={rowBg}>
+                                      <td className={`p-2 sm:p-3 text-xs font-bold text-[var(--text-muted)] border border-[var(--border)]
+                                        w-36 sm:w-48 min-w-[144px] sm:min-w-[192px] max-w-[144px] sm:max-w-[192px] uppercase tracking-wider ${rowBg}`}>
+                                        <span className="flex items-center gap-1.5">
+                                          {rowHeading(row, isDifferent)}
+                                        </span>
                                       </td>
-                                    ))}
-                                  </tr>
+                                      {projects.map(p => (
+                                        <td key={p.id} className="w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle">
+                                          {renderCell(row, p)}
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  </Fragment>
                                 );
                               })}
                             </tbody>

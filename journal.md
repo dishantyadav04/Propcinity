@@ -3,7 +3,7 @@
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
 **Last Updated:** 2 November 2026
-**Total Commits:** 329
+**Total Commits:** 330
 **Duration:** ~5 months of active development
 
 ---
@@ -712,6 +712,32 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
+### Phase 29: Compare Page Depth, Section Headers & "Best" Tags (2 November 2026)
+
+**What I was trying to do:** Make the compare table actually useful. It only covered about eight things (Match %, matched-unit price, Location Match, Builder, RERA Status, Possession, Construction, amenity yes/no), even though `Project` already carries pricing, area, EMI inputs, down payment, parking, facing, project specs, certificates, litigation, RERA dates, builder experience, nearby places, payment plans, bank approvals and pros/cons. The "Differs" pill also sat inline after the label and wrapped awkwardly.
+
+**Fix — grouped rows, optional rows, Best tags:**
+- `Row` gained `section`, `optional`, `best` (`min`/`max`) and `diff` flags, plus module-level helpers: `section()`, `muted`, `yes`, `no`, `bulletList`, `unitsOf`, `minMax`, `monthYear`, `avgPricePerSqft`, EMI constants, `parseDistanceM`, `nearest`, `NEARBY_ROWS` and `triState`.
+- About 25 rows now live in 11 sections: Your match, Key facts, Pricing & size, Project specs, Status & timeline, Legal & RERA, Builder track record, Location, Financing, Pros & cons, Amenities. Section header rows repeat the project names in the desktop table, and mobile gets a heading above each group.
+- `optional` rows disappear when no compared project has data, so the table never becomes a wall of "Not listed".
+- Green **Best** appears on the lowest/highest key only when at least two numeric values differ: price from, price/sq ft, EMI, down payment, parking, construction %, builder experience, delivered projects, nearest places, total amenities.
+- EMI uses the same defaults as the project page calculator (85% loan, 8.5%, 20 years) and keeps its explanatory caption.
+- New **Differences only** toggle with a live row count, plus an empty-state message when the projects match on every row. `diff: false` keeps IDs, certificates and pros/cons out of the "Differs" calculation.
+- Guest gating is unchanged: the first four visible rows stay clear; the rest remain inside `GuestGate`, sections included. `visibleRows` is filtered before slicing, so guests always get the first four real rows.
+- Two literal `Date.now()` calls would have tripped `react-hooks/purity`; a stable `nowMs` is captured once with `useState(() => Date.now())` and used for the RERA-expiry check.
+
+**Fix — Differs pill and column width:**
+- `rowHeading` is now a full-width flex row: label wraps on the left, the pill is `ml-auto shrink-0` on the right.
+- Feature column grew from 160px to 192px (`w-36 sm:w-48`, min/max 144/192), and the table `minWidth` uses `+ 192`. The locked-table label cell matches and no longer forces `whitespace-nowrap`.
+
+**Files changed:**
+- `app/compare/page.tsx` — imports, row model + helpers, ~25 grouped rows, filtering/Best/section logic, mobile + desktop JSX, widths
+- `lib/guest-config.ts` — comment only, clarifying the four free rows
+
+**Verification:** `npm run typecheck` clean; `npm run check:no-emoji` clean; `npm test` **75/75 passing**; `npx eslint . --quiet` clean (after replacing the impure `Date.now()` render calls). Manual checks still pending: Differs pill placement on desktop/mobile, section names repeating project names, optional-row hiding, Best tags only on differing values, Differences-only empty state, guest blur with section headers, and 3-4 project scroll/sticky-column behaviour. No `builderScore` or trust score was added.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -778,7 +804,7 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ## Commit Statistics
 
-- **Total commits:** 329
+- **Total commits:** 330
 - **First commit:** 20 April 2026
 - **Last commit:** 2 November 2026
 - **Active development:** ~5 months

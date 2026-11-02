@@ -9,7 +9,7 @@ export const GUEST_LIMITS = {
     mapAllowed: false,       // Map view toggle hidden
   },
   compare: {
-    visibleRows: 4,          // Show first 4 rows (Price, Config, Builder, RERA); rest blurred
+    visibleRows: 4,          // Guests see the first 4 rows ("Key facts": Price From, Config, Builder, RERA Status); rest blurred
   },
   project: {
     // Tab IDs that are freely visible to guests
