@@ -123,20 +123,28 @@ export default function CompareBar() {
                     Compare ({compareItems.length}/{MAX_COMPARE})
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <button onClick={clearAll}
+                    type="button"
                     aria-label="Clear all projects from compare"
-                    className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors
-                      hover:bg-[var(--danger-light)] hover:text-[var(--danger)]">
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    title="Clear all"
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-strong)]
+                      bg-[var(--surface)] text-[var(--text-secondary)] transition-colors
+                      hover:border-[var(--danger)] hover:bg-[var(--danger-light)] hover:text-[var(--danger)]
+                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger)]">
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                   <button onClick={() => setIsExpanded(false)}
+                    type="button"
                     aria-label="Collapse compare bar"
                     aria-expanded={isExpanded}
                     aria-controls={panelId}
-                    className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors
-                      hover:bg-[var(--surface-raised)]">
-                    <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                    title="Collapse"
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-strong)]
+                      bg-[var(--surface)] text-[var(--text-secondary)] transition-colors
+                      hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]
+                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]">
+                    <ChevronDown className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>

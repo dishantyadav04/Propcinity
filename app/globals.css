@@ -91,6 +91,13 @@ optgroup {
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display), Inter, system-ui, sans-serif;
   letter-spacing: -0.02em;
+  /* Syne's tabular figures are wider and heavier; keep display type proportional. */
+  font-variant-numeric: proportional-nums;
+}
+
+.font-display,
+[style*="--font-display"] {
+  font-variant-numeric: proportional-nums;
 }
 
 /* Long-form reading (blog, policy, FAQ) uses 400; 500 is for UI labels. */
