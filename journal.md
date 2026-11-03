@@ -830,6 +830,27 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
+### Phase 33: Compare Fixes, Mobile Thumbnail & Compare Bar Flicker (3 November 2026)
+
+**What I was trying to do:** Remove the Facing row from Compare, show the project thumbnail in the mobile Projects card, tidy the mobile Remove button, and stop the floating compare bar flickering on Dashboard/Explore and overlapping the mobile bottom nav.
+
+**Fix — Facing row:** Deleted the `Facing` row object from `app/compare/page.tsx`. `UnitConfig.facing` and the admin form are untouched. Guest gating unchanged.
+
+**Fix — mobile thumbnail:** `ProjectAvatar` was an inline `<span>` with inline width/height. Inside a plain `<div>` (mobile Projects card) inline elements ignore width/height, so the `fill` image had a 0px box. Added `block` to the avatar and made its wrapper `flex`.
+
+**Fix — Remove button:** `corner` variant is now a 28px round outlined icon button (44px hit area via a pseudo-element), same position on every card.
+
+**Fix — compare bar flicker:** Same cause as the Phase 27 Contact CTA. `AnimatePresence mode="wait"` swapped the pill and panel and painted an empty frame. Both layers are now permanently mounted in one grid cell and transition only opacity/transform/visibility. Removed `backdrop-blur-xl`, scale animations and `layout` scaling on chips, throttled the scroll handler with rAF, and added an 800ms grace period after a manual expand so the next scroll tick cannot collapse it again.
+
+**Fix — bottom nav overlap:** Bar `bottom` is now `calc(4rem + env(safe-area-inset-bottom))` on mobile.
+
+**Files changed:**
+- `app/compare/page.tsx` — removed Facing row, `ProjectAvatar` block, thumbnail wrapper, `removeButton` corner variant
+- `components/property/CompareBar.tsx` — always-mounted layers, rAF scroll handler, safe-area offset
+- `journal.md` — this phase
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |

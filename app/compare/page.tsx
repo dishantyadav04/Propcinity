@@ -44,13 +44,13 @@ function ProjectAvatar({ project, size }: { project: Project; size: number }) {
   const src = project.images?.[0];
   return (
     <span
-      className="relative shrink-0 overflow-hidden rounded-[var(--radius-xs)] bg-[var(--primary-light)]"
+      className="relative block shrink-0 overflow-hidden rounded-[var(--radius-xs)] bg-[var(--primary-light)]"
       style={{ width: size, height: size }}
     >
       {src ? (
         <Image src={src} alt="" fill sizes={`${size}px`} draggable={false} className="object-cover" />
       ) : (
-        <span className="flex h-full w-full items-center justify-center text-xs font-black text-[var(--primary-strong)]">
+        <span className="flex h-full w-full items-center justify-center text-base font-black text-[var(--primary-strong)]">
           {project.name.charAt(0)}
         </span>
       )}
@@ -537,18 +537,6 @@ function CompareContent() {
           return vals.length ? <span className="text-sm font-bold">Up to {Math.max(...vals)} per unit</span> : muted('Not listed');
         },
       },
-      {
-        label: 'Facing',
-        optional: true,
-        key: (p: Project) => {
-          const f = Array.from(new Set(unitsOf(p).flatMap(u => u.facing ?? []))).sort();
-          return f.length ? f.join(', ') : null;
-        },
-        render: (p: Project) => {
-          const f = Array.from(new Set(unitsOf(p).flatMap(u => u.facing ?? []))).sort();
-          return f.length ? <span className="text-xs text-[var(--text-secondary)]">{f.join(', ')}</span> : muted('Not listed');
-        },
-      },
     ]),
 
     // ── Project specs ──
@@ -858,7 +846,9 @@ function CompareContent() {
     );
   };
 
-  // 'center' = under the project name in the desktop header. 'corner' = top-right of a mobile card. 'icon' = round desktop header button.
+  // 'center' = text button under the project name (kept, currently unused).
+  // 'corner' = round icon pinned to the top-right of a mobile card.
+  // 'icon'   = round icon over the desktop header image.
   const removeButton = (p: Project, variant: 'center' | 'corner' | 'icon' = 'center') => (
     <button
       type="button"
@@ -868,13 +858,13 @@ function CompareContent() {
         variant === 'icon'
           ? 'absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/40 text-white shadow-sm backdrop-blur-sm transition-all duration-150 opacity-60 hover:bg-[var(--danger)] hover:opacity-100 [@media(hover:hover)]:hover:scale-110'
           : variant === 'corner'
-            ? 'flex min-h-8 items-center gap-1 rounded-full border border-[var(--border)] bg-white px-2.5 text-xs font-bold text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-light)] hover:text-[var(--danger)]'
+            ? "relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-white text-[var(--text-secondary)] transition-colors before:absolute before:-inset-2 before:content-[''] hover:border-[var(--danger)] hover:bg-[var(--danger-light)] hover:text-[var(--danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
             : 'mx-auto flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-bold text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-light)] hover:text-[var(--danger)]'
       }
-      title={variant === 'icon' ? 'Remove from comparison' : undefined}
+      title={variant === 'center' ? undefined : 'Remove from comparison'}
     >
-      <X className={variant === 'icon' ? 'h-3.5 w-3.5' : 'h-3 w-3'} aria-hidden="true" />
-      {variant !== 'icon' && <>Remove</>}
+      <X className={variant === 'center' ? 'h-3 w-3' : variant === 'corner' ? 'h-3.5 w-3.5' : 'h-3.5 w-3.5'} aria-hidden="true" />
+      {variant === 'center' && <>Remove</>}
     </button>
   );
 
@@ -963,18 +953,18 @@ function CompareContent() {
                     className="grid grid-cols-[56px_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white p-3"
                   >
                     {/* thumbnail spans all three rows */}
-                    <div className="row-span-3 self-center">
+                    <div className="row-span-3 flex items-center self-center">
                       <ProjectAvatar project={p} size={56} />
                     </div>
 
                     {/* row 1: name (left) + Remove (top-right corner) */}
                     <p
-                      className="col-start-2 row-start-1 line-clamp-2 min-w-0 text-sm font-black leading-snug text-[var(--text-primary)]"
+                      className="col-start-2 row-start-1 line-clamp-2 min-w-0 pr-1 text-sm font-black leading-snug text-[var(--text-primary)]"
                       style={{ fontFamily: 'var(--font-display)' }}
                     >
                       {p.name}
                     </p>
-                    <div className="col-start-3 row-start-1 justify-self-end self-start">
+                    <div className="col-start-3 row-start-1 self-start justify-self-end">
                       {removeButton(p, 'corner')}
                     </div>
 
