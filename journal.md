@@ -2,8 +2,8 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 2 November 2026
-**Total Commits:** 331
+**Last Updated:** 3 November 2026
+**Total Commits:** 332
 **Duration:** ~5 months of active development
 
 ---
@@ -763,6 +763,44 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
+### Phase 31: Compare Page Fixes & Site-Wide Tabular Numbers (3 November 2026)
+
+**What I was trying to do:** Stop the compare page overflowing horizontally at phone width, make the selected-project cards and Remove buttons consistent, normalise distance formatting, and make numeric values use equal-width digits across the whole site.
+
+**Fix — removed Pros & cons from Compare:**
+- Deleted the `bulletList` helper and the whole `Pros & cons` section (`Top Pros`, `Watch Outs`). `Project.pros` / `Project.cons` and the project detail page are untouched.
+- Guest gating is unchanged (`GUEST_LIMITS.compare.visibleRows` stays 4). Pros & cons sat after Financing, so deleting it only shifted later Amenities rows upward. **No previously locked row became free**: guests still see the same first four rows (Price From, Config, Builder, RERA Status).
+
+**Fix — consistent selected-project cards:**
+- Mobile cards are now a three-row CSS grid: 56px thumbnail spanning all rows, name in the top-left, Remove in the top-right corner, location below, price chip bottom-left and match chip bottom-right. Pills use `whitespace-nowrap` so they never wrap, and the name may take two lines instead of truncating to a fragment.
+- `removeButton` now has `'center' | 'corner' | 'icon'` variants. Mobile cards use `corner`; the desktop table header uses a 32px round `icon` button absolutely pinned to the top-right of each project column. The centred variant remains available.
+- With a missing price the grid keeps its shape (empty span), and with no saved preferences the match chip is simply absent; the layout does not collapse.
+
+**Fix — stable distances and values:**
+- Added `lib/distance.ts` with `parseDistanceM` (moved out of the compare page) and `formatDistance`. Distance values now render consistently as `800 m`, `1 km`, `1.06 km`; the raw value is kept in the `title` for context.
+- `renderCell` reserves a permanent 24px left gutter for the best-value trend arrow (absolutely positioned) and gives centred cells symmetric `px-6`, so best and non-best cells share the same geometry.
+- Extracted `renderMobileRowItem(row, p)` and used it in both the free and guest-locked lists. Each row is a fixed `minmax(0,1fr) minmax(0,55%)` grid with `min-w-0` and `break-words`; the best row only changes background colour, never geometry. Removed the old `shrink-0` value wrapper that caused the page to widen.
+- Near rows use `line-clamp-2 break-words` for the place name and `whitespace-nowrap tabular-nums` for the distance.
+
+**Fix — tabular numbers site-wide:**
+- `body` now sets `font-variant-numeric: tabular-nums`; `input`, `button`, `select`, `textarea` and `optgroup` inherit it explicitly because form controls reset the font shorthand.
+- Added the `.nums-proportional` opt-out and applied it only to the blog article body (`.blog-content`). No `normal-nums` and no `font-feature-settings` rules exist anywhere.
+- Checked the fonts in a real browser: Plus Jakarta Sans (body) rendered `1111` and `0000` at the same width (38.4px), and Syne (`h1`) also matched (241.2px), so both fonts support tabular figures. No `.font-num` fallback was needed.
+
+**Files changed:**
+- `app/compare/page.tsx` — removed `bulletList` and Pros & cons, imported shared distance helpers, new card grid, `removeButton` variants, gutter `renderCell`, `renderMobileRowItem`, formatted nearby distances, desktop header icon Remove
+- `lib/distance.ts` — new `parseDistanceM` / `formatDistance`
+- `tests/distance.test.ts` — parser and formatter coverage
+- `app/globals.css` — global tabular-nums rule, form-control inheritance, `.nums-proportional`
+- `app/blogs/[slug]/page.tsx` — `.nums-proportional` on the article body only
+- `journal.md` — this phase
+
+**Verification:** `npm run typecheck` clean; `npm test` **80/80 passing** across 13 files; `npm run check:no-emoji` clean; ESLint clean for the changed files. Headless Chrome checks at 360, 375, 414, 768 and 1280px all reported `documentElement.scrollWidth === clientWidth` (zero overflow). At 375px every project card measured the same width, name and Remove x-position; all nearest-distance values shared the same right edge (342px). Desktop header Remove buttons measured 32x32px at the top-right of each project column.
+
+**Not visually verified:** the saved-preferences state (the `% match` chip) was not exercised because the browser session was a guest; its layout is the same flex row as the price chip. Guest-locked rows were intentionally blurred in screenshots, so their row geometry was verified by measurement only.
+
+---
+
 ## Tech Stack Summary
 
 | Layer | Technology |
@@ -829,13 +867,13 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ## Commit Statistics
 
-- **Total commits:** 331
+- **Total commits:** 332
 - **First commit:** 20 April 2026
-- **Last commit:** 2 November 2026
+- **Last commit:** 3 November 2026
 - **Active development:** ~5 months
 - **Most active period:** Late August - Early September 2026 (daily commits)
 - **Longest gap:** 15 May - 26 May 2026 (11 days)
 
 ---
 
-*Last updated: 2 November 2026.*
+*Last updated: 3 November 2026.*

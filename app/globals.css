@@ -65,6 +65,21 @@ body {
   font-weight: 500;
   line-height: 24px;
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums; /* equal-width digits site-wide */
+}
+
+/* Form controls reset the font shorthand, so they must opt in explicitly. */
+input,
+button,
+select,
+textarea,
+optgroup {
+  font-variant-numeric: inherit;
+}
+
+/* Opt-out for long-form reading text where proportional digits look better. */
+.nums-proportional {
+  font-variant-numeric: proportional-nums;
 }
 
 /* @media (pointer: coarse) {

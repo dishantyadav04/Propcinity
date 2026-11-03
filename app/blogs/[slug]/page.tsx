@@ -201,7 +201,7 @@ export default async function BlogDetailPage({
 
         {/* Content */}
         <div
-          className="blog-content prose prose-lg max-w-none pb-12 border-b border-[var(--border)]
+          className="blog-content nums-proportional prose prose-lg max-w-none pb-12 border-b border-[var(--border)]
             [&_h1]:text-2xl [&_h1]:font-black [&_h1]:text-[var(--text-primary)] [&_h1]:mt-12 [&_h1]:mb-4
             [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-[var(--text-primary)] [&_h2]:mt-10 [&_h2]:mb-3
             [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-[var(--text-primary)] [&_h3]:mt-8 [&_h3]:mb-2
