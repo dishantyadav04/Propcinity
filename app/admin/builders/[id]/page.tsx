@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import sanitizeHtml from 'sanitize-html';
 import { SANITIZE_CONFIG } from '@/lib/sanitize';
 import { adminFetch } from '@/lib/admin-fetch';
+import { useBreadcrumbLabel } from '@/components/admin/BreadcrumbLabel';
 
 export default function BuilderDetailPage() {
   const params = useParams();
@@ -18,6 +19,7 @@ export default function BuilderDetailPage() {
   const router = useRouter();
   const [builder, setBuilder] = useState<any>(null);
   const [projects, setProjects] = useState<any[]>([]);
+  useBreadcrumbLabel(builder?.name as string | undefined);
   const [showUpdateForm, setShowUpdateForm] = useState(false);
   const [selectedProject, setSelectedProject] = useState('');
   const [updateForm, setUpdateForm] = useState({

@@ -1,147 +1,268 @@
 'use client'
 
-import { useEffect } from "react"
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import {
-  LayoutDashboard, Building2, HardHat,
-  Users, MessageSquare, Settings, LogOut, ExternalLink, Mail, X, Newspaper
-} from "lucide-react"
-import { cn } from "@/lib/utils"
+  Building2,
+  HardHat,
+  History,
+  LayoutDashboard,
+  Mail,
+  MessageSquare,
+  Newspaper,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  Users,
+  ExternalLink,
+  X,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { useAdminCounts } from '@/hooks/useAdminCounts'
 
-const ADMIN_NAV = [
-  { label: 'Overview',  href: '/admin',              icon: LayoutDashboard },
-  { label: 'Projects',  href: '/admin/projects',      icon: Building2 },
-  { label: 'Blogs',     href: '/admin/blogs',          icon: Newspaper },
-  { label: 'Builders',  href: '/admin/builders',      icon: HardHat },
-  { label: 'Leads',     href: '/admin/leads',         icon: MessageSquare },
-  { label: 'Contact',   href: '/admin/contact',       icon: Mail },
-  { label: 'Users',     href: '/admin/users',         icon: Users },
-  { label: 'Settings',  href: '/admin/settings',      icon: Settings },
+type NavItem = {
+  label: string
+  href: string
+  icon: LucideIcon
+  badgeKey?: 'leadsAttention' | 'unreadContact'
+}
+
+type NavGroup = { label: string | null; items: NavItem[] }
+
+const ADMIN_NAV_GROUPS: NavGroup[] = [
+  { label: null, items: [{ label: 'Overview', href: '/admin', icon: LayoutDashboard }] },
+  {
+    label: 'Sales',
+    items: [
+      { label: 'Leads', href: '/admin/leads', icon: MessageSquare, badgeKey: 'leadsAttention' },
+      { label: 'Contact', href: '/admin/contact', icon: Mail, badgeKey: 'unreadContact' },
+      { label: 'Users', href: '/admin/users', icon: Users },
+    ],
+  },
+  {
+    label: 'Content',
+    items: [
+      { label: 'Projects', href: '/admin/projects', icon: Building2 },
+      { label: 'Builders', href: '/admin/builders', icon: HardHat },
+      { label: 'Blogs', href: '/admin/blogs', icon: Newspaper },
+    ],
+  },
+  {
+    label: 'System',
+    items: [
+      { label: 'Activity', href: '/admin/activity', icon: History },
+      { label: 'Settings', href: '/admin/settings', icon: Settings },
+    ],
+  },
 ]
 
-function SidebarContent({ onNavClick, showHeader = true }: { onNavClick?: () => void; showHeader?: boolean }) {
+const COLLAPSED_KEY = 'admin_sidebar_collapsed'
+
+function readCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(COLLAPSED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function Badge({ count, label }: { count: number; label: string }) {
+  if (count <= 0) return null
+  const display = count > 99 ? '99+' : String(count)
+  return (
+    <span
+      aria-label={`${count} ${label}`}
+      className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1.5 py-0.5 text-[10px] font-black leading-none text-white"
+    >
+      {display}
+    </span>
+  )
+}
+
+function SidebarContent({
+  onNavClick,
+  showHeader = true,
+  collapsed = false,
+  onToggleCollapse,
+}: {
+  onNavClick?: () => void
+  showHeader?: boolean
+  collapsed?: boolean
+  onToggleCollapse?: () => void
+}) {
   const pathname = usePathname()
-  const router = useRouter()
+  const counts = useAdminCounts()
 
   const isActive = (href: string) =>
     href === '/admin' ? pathname === href : pathname.startsWith(href)
 
-  const signOut = async () => {
-    try {
-      await fetch('/api/admin/logout', { method: 'POST' })
-    } catch {
-      // Proceed with redirect even if the request fails
-    }
-    router.replace('/admin/login')
-  }
-
   return (
     <>
       {showHeader && (
-        <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">
-          <Link href="/admin" className="flex items-center gap-3" onClick={onNavClick}>
-            <div className="w-8 h-8 bg-[var(--primary)] rounded-lg flex items-center
-              justify-center text-white font-black text-sm flex-shrink-0">P</div>
-            <div>
-              <span className="text-sm font-black text-white tracking-tight"
-                style={{ fontFamily: 'var(--font-display)' }}>
-                Prop<span className="text-[var(--primary)]">cinity</span>
-              </span>
-              <p className="text-[9px] text-white/30 font-bold uppercase tracking-widest">
-                Admin
-              </p>
+        <div className={cn('flex items-center border-b border-white/5 py-5', collapsed ? 'justify-center px-2' : 'justify-between px-6')}>
+          <Link href="/admin" className="flex items-center gap-3" onClick={onNavClick} aria-label="Propcinity admin home">
+            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--primary)] text-sm font-black text-white">
+              P
             </div>
+            {!collapsed && (
+              <div>
+                <span className="text-sm font-black tracking-tight text-white" style={{ fontFamily: 'var(--font-display)' }}>
+                  Prop<span className="text-[var(--primary)]">cinity</span>
+                </span>
+                <p className="text-[9px] font-bold uppercase tracking-widest text-white/30">Admin</p>
+              </div>
+            )}
           </Link>
         </div>
       )}
 
-      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        {ADMIN_NAV.map(item => {
-          const active = isActive(item.href)
-          return (
-            <Link key={item.href} href={item.href}
-              onClick={onNavClick}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-all",
-                active
-                  ? "bg-[var(--primary)]/15 text-[var(--primary)]"
-                  : "text-white/40 hover:text-white/80 hover:bg-white/5"
-              )}>
-              <item.icon className="w-4 h-4 flex-shrink-0" />
-              {item.label}
-              {active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-[var(--primary)]" />}
-            </Link>
-          )
-        })}
+      <nav className={cn('flex-1 overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')} aria-label="Admin navigation">
+        {ADMIN_NAV_GROUPS.map((group, groupIndex) => (
+          <div key={group.label ?? 'root'} className={groupIndex > 0 ? 'mt-5' : ''}>
+            {group.label && !collapsed && (
+              <p className="mb-1 px-3 text-[10px] font-black uppercase tracking-widest text-white/30">
+                {group.label}
+              </p>
+            )}
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const active = isActive(item.href)
+                const badge = item.badgeKey
+                  ? item.badgeKey === 'leadsAttention'
+                    ? { count: counts.leadsAttention, label: 'leads need attention' }
+                    : { count: counts.unreadContact, label: 'unread contact messages' }
+                  : null
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onNavClick}
+                    title={collapsed ? item.label : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'relative flex items-center rounded-lg text-sm font-semibold transition-all',
+                      collapsed ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-2.5',
+                      active
+                        ? 'bg-[var(--primary-light)] text-[var(--text-primary)]'
+                        : 'text-white/50 hover:bg-white/5 hover:text-white/90',
+                    )}
+                  >
+                    {active && (
+                      <span className="absolute inset-y-1.5 left-0 w-1 rounded-full bg-[var(--primary)]" aria-hidden="true" />
+                    )}
+                    <item.icon className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                    {!collapsed && (
+                      <>
+                        <span>{item.label}</span>
+                        {badge && <Badge count={badge.count} label={badge.label} />}
+                      </>
+                    )}
+                    {collapsed && badge && badge.count > 0 && (
+                      <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[var(--primary)]" aria-hidden="true" />
+                    )}
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      <div className="px-3 py-4 border-t border-white/5 space-y-0.5">
-        <Link href="/" target="_blank"
+      <div className={cn('space-y-0.5 border-t border-white/5 py-4', collapsed ? 'px-2' : 'px-3')}>
+        <Link
+          href="/"
+          target="_blank"
           onClick={onNavClick}
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold
-            text-white/30 hover:text-white/60 hover:bg-white/5 transition-all">
-          <ExternalLink className="w-4 h-4" /> View Site
+          title={collapsed ? 'View live site' : undefined}
+          className={cn(
+            'flex items-center rounded-lg text-sm font-semibold text-white/40 transition-all hover:bg-white/5 hover:text-white/70',
+            collapsed ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-2.5',
+          )}
+        >
+          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          {!collapsed && 'View live site'}
         </Link>
-        <button
-          onClick={signOut}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold
-            text-red-400/60 hover:text-red-400 hover:bg-red-400/5 transition-all">
-          <LogOut className="w-4 h-4" /> Sign Out
-        </button>
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className={cn(
+              'flex w-full items-center rounded-lg text-sm font-semibold text-white/40 transition-all hover:bg-white/5 hover:text-white/70',
+              collapsed ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-2.5',
+            )}
+          >
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            {!collapsed && 'Collapse'}
+          </button>
+        )}
       </div>
     </>
   )
 }
 
 export default function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [collapsed, setCollapsed] = useState(false)
+
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
+    setCollapsed(readCollapsed())
+  }, [])
+
+  useEffect(() => {
+    if (open) document.body.style.overflow = 'hidden'
+    else document.body.style.overflow = ''
     return () => { document.body.style.overflow = '' }
   }, [open])
 
-  const handleMobileNavClick = () => onClose()
+  const toggleCollapsed = () => {
+    setCollapsed((value) => {
+      const next = !value
+      try {
+        window.localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0')
+      } catch {
+        // Sidebar layout is a convenience; storage may be unavailable.
+      }
+      return next
+    })
+  }
 
   return (
     <>
-      {/* Desktop sidebar — always visible, zero dependency on open state */}
-      <aside className="hidden md:flex flex-col bg-[#0E0E14] w-60 sticky top-0 z-0 h-dvh">
-        <SidebarContent />
-      </aside>
-
-      {/* Mobile drawer — controlled by open state */}
-      {open && (
-        <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={onClose} />
-      )}
       <aside
         className={cn(
-          "md:hidden fixed inset-y-0 left-0 z-50 bg-[#0E0E14] flex flex-col w-60 h-dvh transition-transform duration-200",
-          open ? "translate-x-0" : "-translate-x-full",
+          'sticky top-0 z-0 hidden h-dvh flex-col bg-[var(--surface-dark)] transition-[width] duration-200 md:flex',
+          collapsed ? 'w-16' : 'w-60',
         )}
       >
-        <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">
-          <Link href="/admin" className="flex items-center gap-3" onClick={handleMobileNavClick}>
-            <div className="w-8 h-8 bg-[var(--primary)] rounded-lg flex items-center
-              justify-center text-white font-black text-sm flex-shrink-0">P</div>
+        <SidebarContent collapsed={collapsed} onToggleCollapse={toggleCollapsed} />
+      </aside>
+
+      {open && <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={onClose} />}
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 flex h-dvh w-60 flex-col bg-[var(--surface-dark)] transition-transform duration-200 md:hidden',
+          open ? 'translate-x-0' : '-translate-x-full',
+        )}
+      >
+        <div className="flex items-center justify-between border-b border-white/5 px-6 py-5">
+          <Link href="/admin" className="flex items-center gap-3" onClick={onClose}>
+            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--primary)] text-sm font-black text-white">
+              P
+            </div>
             <div>
-              <span className="text-sm font-black text-white tracking-tight"
-                style={{ fontFamily: 'var(--font-display)' }}>
+              <span className="text-sm font-black tracking-tight text-white" style={{ fontFamily: 'var(--font-display)' }}>
                 Prop<span className="text-[var(--primary)]">cinity</span>
               </span>
-              <p className="text-[9px] text-white/30 font-bold uppercase tracking-widest">
-                Admin
-              </p>
+              <p className="text-[9px] font-bold uppercase tracking-widest text-white/30">Admin</p>
             </div>
           </Link>
-          <button onClick={onClose} className="p-1.5 text-white/40 hover:text-white/80 transition-colors">
-            <X className="w-4 h-4" />
+          <button onClick={onClose} aria-label="Close navigation" className="p-1.5 text-white/40 hover:text-white/80">
+            <X className="h-4 w-4" />
           </button>
         </div>
-        <SidebarContent onNavClick={handleMobileNavClick} showHeader={false} />
+        <SidebarContent onNavClick={onClose} showHeader={false} />
       </aside>
     </>
   )

@@ -6,6 +6,7 @@ import { Project } from "@/types/project";
 import PageLoader from "@/components/ui/PageLoader";
 import { useParams } from "next/navigation";
 import { adminFetch } from '@/lib/admin-fetch';
+import { useBreadcrumbLabel } from '@/components/admin/BreadcrumbLabel';
 
 const ProjectForm = dynamic(() => import("@/components/admin/ProjectForm"), {
   ssr: false,
@@ -18,6 +19,7 @@ export default function EditProjectPage() {
   const { id } = useParams();
   const [project, setProject] = useState<Project | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  useBreadcrumbLabel(project?.name);
 
   useEffect(() => {
     const loadProject = async () => {

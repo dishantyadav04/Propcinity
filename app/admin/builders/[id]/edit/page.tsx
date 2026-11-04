@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react';
 import BuilderForm from '@/components/admin/BuilderForm';
 import { useParams } from 'next/navigation';
 import { adminFetch } from '@/lib/admin-fetch';
+import { useBreadcrumbLabel } from '@/components/admin/BreadcrumbLabel';
 
 export default function EditBuilderPage() {
   const params = useParams();
   const id = params?.id as string;
   const [builder, setBuilder] = useState<any>(null);
+  useBreadcrumbLabel(builder?.name as string | undefined);
 
   useEffect(() => {
     if (!id) return;
