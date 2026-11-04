@@ -27,6 +27,7 @@ export type LeadUrlState = {
   page: string
   pageSize: string
   mode: 'list' | 'board'
+  lead: string
 }
 
 export const LEAD_URL_DEFAULTS: LeadUrlState = {
@@ -35,7 +36,7 @@ export const LEAD_URL_DEFAULTS: LeadUrlState = {
   status: '',
   intent: '',
   assigned: '',
-  followUp: 'due',
+  followUp: '',
   journey: '',
   uncontacted: '',
   scope: '',
@@ -43,6 +44,7 @@ export const LEAD_URL_DEFAULTS: LeadUrlState = {
   page: '1',
   pageSize: '20',
   mode: 'list',
+  lead: '',
 }
 
 const FILTER_RESET = {
@@ -55,6 +57,7 @@ const FILTER_RESET = {
   uncontacted: '',
   scope: '',
   page: '1',
+  lead: '',
 } as const
 
 export type LeadView = {

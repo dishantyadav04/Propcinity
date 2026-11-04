@@ -66,7 +66,7 @@ function LeadsPageContent() {
   const [error, setError] = useState('')
   const [counts, setCounts] = useState<LeadCounts | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [openLeadId, setOpenLeadId] = useState<string | null>(null)
+  const [openLeadId, setOpenLeadId] = useState<string | null>(state.lead || null)
   const [pendingMove, setPendingMove] = useState<AdminLead | null>(null)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -77,12 +77,25 @@ function LeadsPageContent() {
   const query = useMemo(() => {
     const params = new URLSearchParams()
     const keys: (keyof LeadUrlState)[] = [
-      'search', 'status', 'intent', 'assigned', 'followUp', 'journey', 'uncontacted', 'scope', 'sort',
+      'search', 'status', 'intent', 'assigned', 'journey', 'uncontacted', 'scope', 'sort',
     ]
     for (const key of keys) {
       const value = state[key]
       if (value) params.set(key, value)
     }
+    // The bare Today view implies due-or-overdue. Any explicit filter makes
+    // the view custom, so this never hides results from other links.
+    const impliedToday = state.view === 'today'
+      && !state.followUp
+      && !state.search
+      && !state.status
+      && !state.intent
+      && !state.assigned
+      && !state.journey
+      && !state.uncontacted
+      && !state.scope
+    const followUp = state.followUp || (impliedToday ? 'due' : '')
+    if (followUp) params.set('followUp', followUp)
     params.set('page', state.page)
     params.set('pageSize', String(pageSize))
     return params.toString()
@@ -134,6 +147,10 @@ function LeadsPageContent() {
   useEffect(() => {
     setSelected(new Set())
   }, [query])
+
+  useEffect(() => {
+    if (state.lead) setOpenLeadId(state.lead)
+  }, [state.lead])
 
   useEffect(() => {
     let alive = true
@@ -204,6 +221,16 @@ function LeadsPageContent() {
   const toggleAll = (checked: boolean) => {
     setSelected(checked ? new Set(leads.map((lead) => lead.id)) : new Set())
   }
+
+  const openLead = useCallback((id: string) => {
+    setOpenLeadId(id)
+    setState({ lead: id })
+  }, [setState])
+
+  const closeLead = useCallback(() => {
+    setOpenLeadId(null)
+    if (state.lead) setState({ lead: '' })
+  }, [setState, state.lead])
 
   const exportCsv = () => {
     const params = new URLSearchParams(query)
@@ -316,7 +343,7 @@ function LeadsPageContent() {
       )}
 
       {isBoard ? (
-        <LeadBoard leads={leads} onOpen={(lead) => setOpenLeadId(lead.id)} onMove={(lead, status) => { void moveLead(lead, status) }} />
+        <LeadBoard leads={leads} onOpen={(lead) => openLead(lead.id)} onMove={(lead, status) => { void moveLead(lead, status) }} />
       ) : (
         <>
           <LeadTable
@@ -325,7 +352,7 @@ function LeadsPageContent() {
             selectedIds={selected}
             onToggleRow={toggleRow}
             onToggleAll={toggleAll}
-            onOpen={(lead) => setOpenLeadId(lead.id)}
+            onOpen={(lead) => openLead(lead.id)}
             emptyState={
               <EmptyState
                 icon={Inbox}
@@ -389,10 +416,10 @@ function LeadsPageContent() {
       <LeadDrawer
         leadId={openLeadId}
         open={openLeadId !== null}
-        onClose={() => setOpenLeadId(null)}
+        onClose={closeLead}
         advisors={advisors}
         onChanged={refresh}
-        onOpenRelated={setOpenLeadId}
+        onOpenRelated={openLead}
       />
 
       <StatusDialog

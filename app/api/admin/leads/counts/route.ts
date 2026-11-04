@@ -19,7 +19,6 @@ export async function GET(req: NextRequest) {
   start.setUTCHours(0, 0, 0, 0)
   const end = new Date(start)
   end.setUTCDate(end.getUTCDate() + 1)
-
   const base = () => supabase.from('leads').select('*', { count: 'exact', head: true })
   const active = () => base().in('status', [...ACTIVE_STATUSES])
 
@@ -40,7 +39,7 @@ export async function GET(req: NextRequest) {
     active().is('first_contacted_at', null),
     active().eq('intent_label', 'hot').is('first_contacted_at', null),
     active().not('next_follow_up_at', 'is', null).lt('next_follow_up_at', now.toISOString()),
-    active().gte('next_follow_up_at', start.toISOString()).lt('next_follow_up_at', end.toISOString()),
+    active().gte('next_follow_up_at', now.toISOString()).lt('next_follow_up_at', end.toISOString()),
     active().is('assigned_to', null),
     active()
       .eq('status', 'site_visit_scheduled')

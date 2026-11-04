@@ -130,7 +130,7 @@ export default function LeadFilters({
         onClear={onClear}
         sort={state.sort}
         sortOptions={LEAD_SORT_OPTIONS}
-        onSortChange={(value) => onPatch({ sort: value, page: '1' })}
+        onSortChange={(value) => onPatch({ sort: value, view: 'custom', page: '1' })}
       >
         <select
           value={state.intent}

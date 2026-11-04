@@ -121,7 +121,7 @@ export default function CommandPalette() {
         id: `lead-${lead.id}`,
         label: lead.name,
         hint: lead.phone ?? lead.booking_ref ?? undefined,
-        href: `/admin/leads?lead=${lead.id}`,
+        href: `/admin/leads?view=all&scope=all&lead=${lead.id}`,
         group: 'Leads',
         icon: MessageSquare,
       })),
