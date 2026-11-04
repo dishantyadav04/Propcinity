@@ -117,6 +117,7 @@ export default function AdminLeadsPage() {
               ...(search && { search }),
               ...(intentFilter && { intent: intentFilter }),
               ...(statusFilter && { status: statusFilter }),
+              ...(journeyFilter && { journey: journeyFilter }),
             });
             window.open(`/api/admin/leads?${params}`, '_blank');
           }}

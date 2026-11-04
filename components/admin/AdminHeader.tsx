@@ -7,6 +7,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/admin': 'Overview',
   '/admin/projects': 'Projects',
   '/admin/builders': 'Builders',
+  '/admin/blogs': 'Blogs',
   '/admin/leads': 'Leads',
   '/admin/contact': 'Contact',
   '/admin/users': 'Users',
