@@ -3,6 +3,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { getActor, isClosedStatus, leadBulkSchema, type Actor } from '@/lib/lead-crm'
+import { logAdminAction } from '@/lib/admin-audit-server'
 
 type BulkLead = {
   id: string
@@ -127,6 +128,14 @@ export async function POST(req: NextRequest) {
       console.error('[admin/leads/bulk] activity insert error:', activityError)
     }
   }
+
+  await logAdminAction(req, {
+    action: 'lead.bulk_updated',
+    entityType: 'lead',
+    entityId: null,
+    summary: `Bulk ${action.replace(/_/g, ' ')} on ${current.length} lead${current.length === 1 ? '' : 's'}`,
+    meta: { action, value, leadIds: current.map((lead) => lead.id) },
+  }, actor)
 
   return NextResponse.json({ updated: current.length }, { headers: noStore() })
 }

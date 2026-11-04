@@ -6,6 +6,7 @@ import { builderSchema } from '@/lib/builder-schema'
 import { noStore } from '@/lib/cache-control'
 import { invalidateCache } from '@/lib/server-cache'
 import { builderCacheKeys } from '@/lib/cache-keys'
+import { logAdminAction } from '@/lib/admin-audit-server'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
   const parsedBody = builderSchema.safeParse(body)
   if (!parsedBody.success) {
     const includeDetails = process.env.NODE_ENV !== 'production' || process.env.ADMIN_DEBUG === 'true'
-    const payload: any = { error: 'Invalid builder payload' }
+    const payload: Record<string, unknown> = { error: 'Invalid builder payload' }
     if (includeDetails) payload.details = parsedBody.error.flatten()
     console.warn('[admin/builders] Validation failed:', includeDetails ? JSON.stringify(payload.details) : '(suppressed)')
     return NextResponse.json(payload, { status: 400 })
@@ -60,6 +61,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
   await invalidateBuilder(data.id)
+  await logAdminAction(req, {
+    action: 'builder.created',
+    entityType: 'builder',
+    entityId: data.id,
+    summary: `Created builder ${data.name}`,
+    meta: { slug: data.slug ?? null },
+  })
   return NextResponse.json({ builder: data })
 }
 
@@ -75,7 +83,7 @@ export async function PUT(req: NextRequest) {
   const parsedBody = builderSchema.safeParse(body)
   if (!parsedBody.success) {
     const includeDetails = process.env.NODE_ENV !== 'production' || process.env.ADMIN_DEBUG === 'true'
-    const payload: any = { error: 'Invalid builder payload' }
+    const payload: Record<string, unknown> = { error: 'Invalid builder payload' }
     if (includeDetails) payload.details = parsedBody.error.flatten()
     console.warn('[admin/builders] Validation failed (PUT):', includeDetails ? JSON.stringify(payload.details) : '(suppressed)')
     return NextResponse.json(payload, { status: 400 })
@@ -116,6 +124,13 @@ export async function PUT(req: NextRequest) {
   }
 
   await invalidateBuilder(id)
+  await logAdminAction(req, {
+    action: 'builder.updated',
+    entityType: 'builder',
+    entityId: id,
+    summary: `Updated builder ${data.name}`,
+    meta: { slug: data.slug ?? null },
+  })
   return NextResponse.json({ builder: data })
 }
 
@@ -126,11 +141,24 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
   const supabase = createAdminSupabaseClient()
   if (!supabase) return NextResponse.json({ error: 'Config error' }, { status: 500 })
+
+  const { data: existing } = await supabase
+    .from('builders')
+    .select('name')
+    .eq('id', id)
+    .maybeSingle()
+
   const { error } = await supabase.from('builders').delete().eq('id', id)
   if (error) {
     console.error('[admin/builders] DB error:', error)
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
   await invalidateBuilder(id)
+  await logAdminAction(req, {
+    action: 'builder.deleted',
+    entityType: 'builder',
+    entityId: id,
+    summary: `Deleted builder ${existing?.name ?? id}`,
+  })
   return NextResponse.json({ success: true })
 }

@@ -135,6 +135,7 @@ export default function RootLayout({
             <ClientLayoutExtras />
             <Toaster
               position="bottom-center"
+              mobileOffset={{ bottom: 'calc(7.5rem + env(safe-area-inset-bottom, 0px))' }}
               closeButton={true}
               duration={4000}
               toastOptions={{

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
+import { logAdminAction } from '@/lib/admin-audit-server'
 
 const advisorSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -65,6 +66,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 
+  await logAdminAction(req, {
+    action: 'advisor.created',
+    entityType: 'advisor',
+    entityId: data.id,
+    summary: `Added advisor ${data.name}`,
+    meta: { phone: data.phone ?? null, email: data.email ?? null },
+  })
+
   return NextResponse.json({ advisor: data }, { headers: noStore() })
 }
 
@@ -104,6 +113,24 @@ export async function PATCH(req: NextRequest) {
     console.error('[admin/advisors] update error:', error)
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
+
+  const changed = Object.keys(update)
+  const onlyActive = changed.length === 1 && changed[0] === 'is_active'
+  const action = onlyActive
+    ? (data.is_active ? 'advisor.reactivated' : 'advisor.deactivated')
+    : 'advisor.updated'
+
+  await logAdminAction(req, {
+    action,
+    entityType: 'advisor',
+    entityId: id,
+    summary: action === 'advisor.deactivated'
+      ? `Deactivated advisor ${data.name}`
+      : action === 'advisor.reactivated'
+        ? `Reactivated advisor ${data.name}`
+        : `Updated advisor ${data.name} (${changed.join(', ')})`,
+    meta: { changed, patch },
+  })
 
   return NextResponse.json({ advisor: data }, { headers: noStore() })
 }

@@ -5,6 +5,7 @@ import { getCities, createCity, updateCity, deleteCity } from '@/services/locati
 import { noStore } from '@/lib/cache-control';
 import { invalidateCache } from '@/lib/server-cache';
 import { locationCacheKeys } from '@/lib/cache-keys';
+import { logAdminAction } from '@/lib/admin-audit-server';
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -25,10 +26,18 @@ export async function POST(request: NextRequest) {
   try {
     const city = await createCity(body.name, body.state);
     await invalidateCache('locations:cities')
+    await logAdminAction(request, {
+      action: 'city.created',
+      entityType: 'city',
+      entityId: city.id,
+      summary: `Created city ${city.name}`,
+      meta: { state: city.state ?? null },
+    });
     return NextResponse.json({ city }, { status: 201 });
-  } catch (err: any) {
+  } catch (err) {
+    console.error('[admin/cities] create error:', err);
     Sentry.captureException(err);
-    return NextResponse.json({ error: err.message || 'Failed to create city' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to create city' }, { status: 500 });
   }
 }
 
@@ -43,10 +52,18 @@ export async function PATCH(request: NextRequest) {
     await updateCity(id, body);
     // A city's name/state can appear in cached locality lists too.
     await Promise.all(locationCacheKeys().map(invalidateCache))
+    await logAdminAction(request, {
+      action: 'city.updated',
+      entityType: 'city',
+      entityId: id,
+      summary: `Updated city ${typeof body.name === 'string' && body.name.trim() ? body.name.trim() : id}`,
+      meta: { fields: Object.keys(body) },
+    });
     return NextResponse.json({ success: true });
-  } catch (err: any) {
+  } catch (err) {
+    console.error('[admin/cities] update error:', err);
     Sentry.captureException(err);
-    return NextResponse.json({ error: err.message || 'Failed to update city' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to update city' }, { status: 500 });
   }
 }
 
@@ -59,9 +76,16 @@ export async function DELETE(request: NextRequest) {
     await deleteCity(id);
     // Deleting a city cascades its localities — bust every locality cache.
     await Promise.all(locationCacheKeys().map(invalidateCache))
+    await logAdminAction(request, {
+      action: 'city.deleted',
+      entityType: 'city',
+      entityId: id,
+      summary: 'Deleted a city and its localities',
+    });
     return NextResponse.json({ success: true });
-  } catch (err: any) {
+  } catch (err) {
+    console.error('[admin/cities] delete error:', err);
     Sentry.captureException(err);
-    return NextResponse.json({ error: err.message || 'Failed to delete city' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to delete city' }, { status: 500 });
   }
 }

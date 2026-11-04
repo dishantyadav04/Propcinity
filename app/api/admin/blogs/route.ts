@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/nextjs'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { blogSchema } from '@/lib/blog-schema'
 import { adminGetAllBlogs, adminCreateBlog, adminGetBlogBySlug } from '@/services/blogs'
+import { logAdminAction } from '@/lib/admin-audit-server'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -37,6 +38,13 @@ export async function POST(request: NextRequest) {
 
   try {
     const id = await adminCreateBlog(parsed.data)
+    await logAdminAction(request, {
+      action: 'blog.created',
+      entityType: 'blog',
+      entityId: id,
+      summary: `Created blog ${parsed.data.title}`,
+      meta: { slug: parsed.data.slug, status: parsed.data.status ?? 'draft' },
+    })
     return NextResponse.json({ success: true, id })
   } catch (err) {
     console.error('[admin/blogs] Create error:', err)

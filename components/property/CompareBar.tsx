@@ -5,17 +5,21 @@ import Image from "next/image";
 import { Project } from "@/types/project";
 import { X, Scale, ArrowRight, Trash2, ChevronUp, ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
 import { formatINR } from "@/lib/finance-calculations";
 import { usePathname } from "next/navigation";
 
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 const MAX_COMPARE = 5;
+const DESKTOP_QUERY = '(min-width: 768px)';
 
 export default function CompareBar() {
   const [compareItems, setCompareItems] = useState<Project[]>([]);
-  const [isExpanded, setIsExpanded] = useState(true);
+  // Mobile starts as the compact pill; desktop starts expanded.
+  // Reading window in the initializer is safe: this component is loaded with ssr:false.
+  const [isExpanded, setIsExpanded] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.matchMedia(DESKTOP_QUERY).matches
+  );
   const pathname = usePathname();
   const lastScrollY = useRef(0);
   const panelId = useId();
@@ -37,6 +41,12 @@ export default function CompareBar() {
     lastScrollY.current = window.scrollY;
     const check = () => {
       rafId.current = null;
+      // Mobile: URL-bar resize and momentum scroll fire scroll events constantly.
+      // Auto-collapsing here is what made the bar flicker. Never auto-collapse on mobile.
+      if (!window.matchMedia(DESKTOP_QUERY).matches) {
+        lastScrollY.current = window.scrollY;
+        return;
+      }
       const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       const currentY = Math.min(Math.max(window.scrollY, 0), maxY); // clamp iOS rubber-banding
       const delta = currentY - lastScrollY.current;
@@ -83,7 +93,11 @@ export default function CompareBar() {
   // Don't show on compare page itself
   if (pathname === '/compare') return null;
 
-  const statusMessage = compareItems.length === 0
+  const hasItems = compareItems.length > 0;
+  const showPill = hasItems && !isExpanded;
+  const showPanel = hasItems && isExpanded;
+
+  const statusMessage = !hasItems
     ? 'Compare list is empty'
     : `${compareItems.length} project${compareItems.length !== 1 ? 's' : ''} in compare`;
 
@@ -91,7 +105,7 @@ export default function CompareBar() {
   // last project is still announced.
   // Both layers stay mounted in the same grid cell and only fade/slide with CSS transitions.
   // No unmount, so there is never an empty frame, and the pill and panel share one bottom edge.
-  const layerBase = 'col-start-1 row-start-1 self-end transition-[opacity,transform,visibility] duration-200 ease-out';
+  const layerBase = 'col-start-1 row-start-1 self-end transform-gpu transition-[opacity,transform,visibility] duration-200 ease-out';
   const layerShown = 'visible pointer-events-auto translate-y-0 opacity-100';
   const layerHidden = 'invisible pointer-events-none translate-y-2 opacity-0';
 
@@ -100,14 +114,8 @@ export default function CompareBar() {
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {statusMessage}
       </p>
-      {compareItems.length > 0 && (
-        <div className="pointer-events-none fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-[60] flex justify-center px-2 pb-2 sm:px-4 md:bottom-0">
-          <motion.div
-            initial={{ y: 100, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="grid w-full max-w-3xl grid-cols-1"
-          >
+      <div className="pointer-events-none fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-[60] flex justify-center px-2 pb-2 sm:px-4 md:bottom-0">
+        <div className="grid w-full max-w-3xl grid-cols-1">
             {/* Collapsed pill. `invisible` also removes it from tab order and the a11y tree. */}
             <button
               type="button"
@@ -115,7 +123,7 @@ export default function CompareBar() {
               aria-expanded={isExpanded}
               aria-controls={panelId}
               aria-label={`Expand compare bar, ${statusMessage}`}
-              className={`${layerBase} ${isExpanded ? layerHidden : layerShown}
+              className={`${layerBase} ${showPill ? layerShown : layerHidden}
                 flex w-full items-center justify-center gap-2 rounded-full border border-white/10
                 bg-[var(--surface-dark)] px-5 py-2.5 text-sm font-black text-white shadow-2xl`}
             >
@@ -127,7 +135,7 @@ export default function CompareBar() {
             {/* Expanded panel. Solid white: no backdrop-blur on a fixed, animating element. */}
             <div
               id={panelId}
-              className={`${layerBase} ${isExpanded ? layerShown : layerHidden}
+              className={`${layerBase} ${showPanel ? layerShown : layerHidden}
                 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-white shadow-2xl`}
             >
               {/* Header row */}
@@ -172,18 +180,12 @@ export default function CompareBar() {
               <div className="flex flex-col items-stretch gap-3 p-3 sm:flex-row sm:items-center">
                 {/* Project slots */}
                 <div className="scrollbar-hide flex w-full min-w-0 items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-                  <AnimatePresence mode="popLayout" initial={false}>
                     {compareItems.map(item => {
                       const minPrice = (item.unitConfigs || []).length
                         ? Math.min(...item.unitConfigs.map(u => u.price)) : 0;
                       return (
-                        <motion.div
+                        <div
                           key={item.id}
-                          layout="position"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                           className="relative flex flex-shrink-0 items-center gap-2 rounded-[var(--radius-xs)]
                             border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-1.5 pr-7"
                         >
@@ -210,7 +212,7 @@ export default function CompareBar() {
                           >
                             <X className="h-3 w-3" aria-hidden="true" />
                           </button>
-                        </motion.div>
+                        </div>
                       );
                     })}
 
@@ -226,7 +228,6 @@ export default function CompareBar() {
                         + Add
                       </Link>
                     )}
-                  </AnimatePresence>
                 </div>
 
                 {/* Compare button — always visible */}
@@ -252,9 +253,8 @@ export default function CompareBar() {
                 </p>
               )}
             </div>
-          </motion.div>
         </div>
-      )}
+      </div>
     </>
   );
 }

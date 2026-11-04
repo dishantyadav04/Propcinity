@@ -7,6 +7,7 @@ import { projectSchema, flattenZodError } from '@/lib/project-schema'
 import { invalidateCache } from '@/lib/server-cache'
 import { projectCacheKeys } from '@/lib/cache-keys'
 import { noStore } from '@/lib/cache-control'
+import { logAdminAction } from '@/lib/admin-audit-server'
 import {
   adminCreateProject,
   adminDeleteProject,
@@ -68,6 +69,13 @@ export async function POST(request: NextRequest) {
   try {
     const id = await adminCreateProject(parsed.data)
     await invalidateProject(parsed.data.slug)
+    await logAdminAction(request, {
+      action: 'project.created',
+      entityType: 'project',
+      entityId: id,
+      summary: `Created project ${parsed.data.name}`,
+      meta: { slug: parsed.data.slug, city: parsed.data.city ?? null },
+    })
     return NextResponse.json({ success: true, id })
   } catch (err) {
     console.error('[admin/projects] Create error:', err)
@@ -106,10 +114,17 @@ export async function PUT(request: NextRequest) {
     // The old slug (if it changed) is only known by the DB. Bust both to be
     // safe — cheap since these are just Redis DELs, not re-fetches.
     await invalidateProject(parsed.data.slug)
+    await logAdminAction(request, {
+      action: 'project.updated',
+      entityType: 'project',
+      entityId: idParsed.data.id,
+      summary: `Updated project ${parsed.data.name}`,
+      meta: { slug: parsed.data.slug },
+    })
     return NextResponse.json({ success: true })
-  } catch (err: any) {
-    console.error('[PUT /api/admin/projects]', err.message)
-    return NextResponse.json({ error: err.message || 'Update failed' }, { status: 500 })
+  } catch (err) {
+    console.error('[PUT /api/admin/projects]', err)
+    return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 }
 
@@ -126,6 +141,13 @@ export async function DELETE(request: NextRequest) {
   const slug = await getProjectSlugById(parsed.data.id)
   await adminDeleteProject(parsed.data.id)
   await invalidateProject(slug ?? undefined)
+  await logAdminAction(request, {
+    action: 'project.deleted',
+    entityType: 'project',
+    entityId: parsed.data.id,
+    summary: `Deleted project ${slug ?? parsed.data.id}`,
+    meta: { slug: slug ?? null },
+  })
   return NextResponse.json({ success: true })
 }
 
@@ -156,5 +178,12 @@ export async function PATCH(request: NextRequest) {
   const slug = await getProjectSlugById(idParsed.data.id)
   await adminTogglePublished(idParsed.data.id, parsed.data.isPublished)
   await invalidateProject(slug ?? undefined)
+  await logAdminAction(request, {
+    action: parsed.data.isPublished ? 'project.published' : 'project.unpublished',
+    entityType: 'project',
+    entityId: idParsed.data.id,
+    summary: `${parsed.data.isPublished ? 'Published' : 'Unpublished'} project ${slug ?? idParsed.data.id}`,
+    meta: { isPublished: parsed.data.isPublished },
+  })
   return NextResponse.json({ success: true, isPublished: parsed.data.isPublished })
 }

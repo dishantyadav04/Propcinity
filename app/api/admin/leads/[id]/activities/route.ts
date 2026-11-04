@@ -4,6 +4,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { getActor, leadActivitySchema, mutateLead } from '@/lib/lead-crm'
+import { auditLeadName, logAdminAction } from '@/lib/admin-audit-server'
 
 const UUID = z.string().uuid()
 
@@ -36,6 +37,19 @@ export async function POST(req: NextRequest, context: RouteContext) {
       activity: parsed.data,
       actor,
     })
+
+    await logAdminAction(req, {
+      action: 'lead.activity_logged',
+      entityType: 'lead',
+      entityId: id,
+      summary: `Logged ${parsed.data.type.replace(/_/g, ' ')} for ${auditLeadName(result.lead)}`,
+      meta: {
+        type: parsed.data.type,
+        outcome: parsed.data.outcome ?? null,
+        autoAdvanced: result.autoAdvanced,
+      },
+    }, actor)
+
     return NextResponse.json(result, { headers: noStore() })
   } catch (error) {
     console.error('[admin/leads/:id/activities] error:', error)

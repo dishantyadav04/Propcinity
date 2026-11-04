@@ -3,7 +3,7 @@
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
 **Last Updated:** 3 November 2026
-**Total Commits:** 335
+**Total Commits:** 334
 **Duration:** ~5 months of active development
 
 ---
@@ -811,7 +811,7 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 **Fix — large numerals:**
 - The site-wide `tabular-nums` rule was also applying to Syne. Syne's tabular figures are wider and heavier; a 26px display price grew from 145px to 156px and looked loose around the decimal.
-- Syne also defaults to **old-style figures**: `0` sat at x-height while `8` reached cap height and `9` dropped below the baseline, so `₹89.00 L` had four different digit sizes on one line. The display rule now asks for `lining-nums proportional-nums`, which gives every digit the same cap height while keeping natural widths. Body copy, tables, distances and form controls keep tabular figures.
+- Added an override so display type (`h1`-`h6`, `.font-display`, and elements with an inline `--font-display` family) uses `proportional-nums`. Body copy, tables, distances and form controls keep tabular figures.
 
 **Fix — Remove button consistency:**
 - Desktop Compare header Remove now uses the same treatment as the Dashboard/Explore card actions: a 28px dark translucent circular icon button at `top-3 right-3`, white icon, backdrop blur, 60% opacity, hover to `--danger`, with a `Remove from comparison` title.
@@ -826,28 +826,7 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 - `components/property/CompareBar.tsx` — visible clear/collapse drawer controls
 - `journal.md` — this phase
 
-**Verification:** `npm run typecheck` clean; `npm test` **80/80 passing**; `npm run check:no-emoji` clean; `npm run build` succeeds. Computed styles confirm display prices are `lining-nums proportional-nums` while body text stays `tabular-nums`. Screenshots show `₹89.00 L` with uniform cap-height digits (the descending `9` and short `0`s are gone), and the Compare header/columns render consistently. The Compare header Remove measures 28x28px at the top-right of each project column. The drawer controls screenshot at 390px and 1280px shows the outlined clear/collapse buttons at 32x32px with `rgb(82, 82, 82)` icons on a white fill.
-
----
-
-### Phase 33: Compare Fixes, Mobile Thumbnail & Compare Bar Flicker (3 November 2026)
-
-**What I was trying to do:** Remove the Facing row from Compare, show the project thumbnail in the mobile Projects card, tidy the mobile Remove button, and stop the floating compare bar flickering on Dashboard/Explore and overlapping the mobile bottom nav.
-
-**Fix — Facing row:** Deleted the `Facing` row object from `app/compare/page.tsx`. `UnitConfig.facing` and the admin form are untouched. Guest gating unchanged.
-
-**Fix — mobile thumbnail:** `ProjectAvatar` was an inline `<span>` with inline width/height. Inside a plain `<div>` (mobile Projects card) inline elements ignore width/height, so the `fill` image had a 0px box. Added `block` to the avatar and made its wrapper `flex`.
-
-**Fix — Remove button:** `corner` variant is now a 28px round outlined icon button (44px hit area via a pseudo-element), same position on every card.
-
-**Fix — compare bar flicker:** Same cause as the Phase 27 Contact CTA. `AnimatePresence mode="wait"` swapped the pill and panel and painted an empty frame. Both layers are now permanently mounted in one grid cell and transition only opacity/transform/visibility. Removed `backdrop-blur-xl`, scale animations and `layout` scaling on chips, throttled the scroll handler with rAF, and added an 800ms grace period after a manual expand so the next scroll tick cannot collapse it again.
-
-**Fix — bottom nav overlap:** Bar `bottom` is now `calc(4rem + env(safe-area-inset-bottom))` on mobile.
-
-**Files changed:**
-- `app/compare/page.tsx` — removed Facing row, `ProjectAvatar` block, thumbnail wrapper, `removeButton` corner variant
-- `components/property/CompareBar.tsx` — always-mounted layers, rAF scroll handler, safe-area offset
-- `journal.md` — this phase
+**Verification:** `npm run typecheck` clean; `npm test` **80/80 passing**; `npm run check:no-emoji` clean; `npm run build` succeeds. Computed styles confirm display prices are `proportional-nums` while body text stays `tabular-nums`. The Compare header Remove measures 28x28px at the top-right of each project column. The drawer controls screenshot at 390px and 1280px shows the outlined clear/collapse buttons at 32x32px with `rgb(82, 82, 82)` icons on a white fill.
 
 ---
 
@@ -917,7 +896,7 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ## Commit Statistics
 
-- **Total Commits:** 335
+- **Total commits:** 334
 - **First commit:** 20 April 2026
 - **Last commit:** 3 November 2026
 - **Active development:** ~5 months

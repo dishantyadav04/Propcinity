@@ -4,6 +4,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { getActor, leadPatchSchema, mutateLead } from '@/lib/lead-crm'
+import { auditLeadName, logAdminAction } from '@/lib/admin-audit-server'
 
 const LEAD_SELECT = '*, projects(name, location, city), advisors(id, name)'
 const UUID = z.string().uuid()
@@ -97,6 +98,16 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       patch: parsed.data,
       actor,
     })
+
+    const changed = Object.keys(parsed.data)
+    await logAdminAction(req, {
+      action: 'lead.updated',
+      entityType: 'lead',
+      entityId: id,
+      summary: `Updated ${auditLeadName(result.lead)}${changed.length > 0 ? ` (${changed.join(', ')})` : ''}`,
+      meta: { changed, patch: parsed.data },
+    }, actor)
+
     return NextResponse.json(result, { headers: noStore() })
   } catch (error) {
     console.error('[admin/leads/:id] update error:', error)

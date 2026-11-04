@@ -13,6 +13,7 @@ import {
 import { invalidateCache } from '@/lib/server-cache'
 import { blogCacheKeys } from '@/lib/cache-keys'
 import { Blog } from '@/types/blog'
+import { logAdminAction } from '@/lib/admin-audit-server'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -64,6 +65,13 @@ export async function PUT(
   try {
     await adminUpdateBlog(id, parsed.data)
     await invalidateBlog(parsed.data.slug)
+    await logAdminAction(request, {
+      action: 'blog.updated',
+      entityType: 'blog',
+      entityId: id,
+      summary: `Updated blog ${parsed.data.title}`,
+      meta: { slug: parsed.data.slug },
+    })
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error('[admin/blogs] Update error:', err)
@@ -86,6 +94,13 @@ export async function DELETE(
   const existing = await adminGetBlogById(id)
   await adminDeleteBlog(id)
   await invalidateBlog(existing?.slug)
+  await logAdminAction(request, {
+    action: 'blog.deleted',
+    entityType: 'blog',
+    entityId: id,
+    summary: `Deleted blog ${existing?.title ?? id}`,
+    meta: { slug: existing?.slug ?? null },
+  })
   return NextResponse.json({ success: true })
 }
 
@@ -110,6 +125,13 @@ export async function PATCH(
     const existing = await adminGetBlogById(id)
     await adminToggleBlogStatus(id, parsed.data.status as Blog['status'])
     await invalidateBlog(existing?.slug)
+    await logAdminAction(request, {
+      action: 'blog.status_changed',
+      entityType: 'blog',
+      entityId: id,
+      summary: `Changed blog status to ${parsed.data.status} for ${existing?.title ?? 'a blog'}`,
+      meta: { status: parsed.data.status, slug: existing?.slug ?? null },
+    })
     return NextResponse.json({ success: true, status: parsed.data.status })
   } catch (err) {
     console.error('[admin/blogs] Toggle status error:', err)
