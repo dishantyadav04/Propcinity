@@ -5,6 +5,7 @@ import { Plus, X, ChevronDown, ChevronRight, Loader2, Edit2, Check, EyeOff, Eye,
 import { City, Locality } from '@/types/location';
 import { toast } from 'sonner';
 import { adminFetch } from '@/lib/admin-fetch';
+import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
 
 // ─── City row ─────────────────────────────────────────────────────────────────
 
@@ -23,6 +24,7 @@ function CityRow({
   onDeactivated: (id: string, active: boolean) => void;
   onDeleted: (id: string) => void;
 }) {
+  const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(city.name);
   const [busy, setBusy] = useState(false);
@@ -71,7 +73,13 @@ function CityRow({
   };
 
   const deleteCity = async () => {
-    if (!confirm(`Delete city "${city.name}" and all its localities? This cannot be undone.`)) return;
+    const ok = await confirm({
+      title: `Delete city "${city.name}"?`,
+      description: 'This removes the city and all of its localities. This cannot be undone.',
+      confirmLabel: 'Delete city',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       const res = await adminFetch(`/api/admin/cities?id=${city.id}`, {
@@ -172,6 +180,7 @@ function CityRow({
 // ─── Locality list (per-city) ─────────────────────────────────────────────────
 
 function LocalityList({ cityId }: { cityId: string }) {
+  const confirm = useConfirm();
   const [localities, setLocalities] = useState<Locality[]>([]);
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState('');
@@ -225,7 +234,13 @@ function LocalityList({ cityId }: { cityId: string }) {
   };
 
   const deleteLocality = async (loc: Locality) => {
-    if (!confirm(`Delete locality "${loc.name}"?`)) return;
+    const ok = await confirm({
+      title: `Delete locality "${loc.name}"?`,
+      description: 'Projects using this locality keep their current location text.',
+      confirmLabel: 'Delete locality',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       const res = await adminFetch(`/api/admin/localities?id=${loc.id}`, {
         method: 'DELETE',

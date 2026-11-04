@@ -15,6 +15,7 @@ import { adminFetch } from '@/lib/admin-fetch';
 import { slugify } from '@/lib/utils';
 import ProjectFormSectionNav, { type FormSection } from './ProjectFormSectionNav';
 import type { Builder } from '@/types/builder';
+import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
 
 const FORM_SECTIONS: FormSection[] = [
   { id: 'basic-info', label: 'Basic Info' },
@@ -33,6 +34,7 @@ interface ProjectFormProps {
 
 export default function ProjectForm({ initialData }: ProjectFormProps) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [isLoading, setIsLoading] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [builders, setBuilders] = useState<Builder[]>([]);
@@ -189,7 +191,13 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
   }, [selectedCityId]);
 
   const deleteCity = async (id: string, name: string) => {
-    if (!window.confirm(`Delete "${name}"? This also deletes all of its localities and can't be undone.`)) return;
+    const ok = await confirm({
+      title: `Delete "${name}"?`,
+      description: 'This also deletes all of its localities and cannot be undone.',
+      confirmLabel: 'Delete city',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setDeletingCityId(id);
     try {
       const res = await adminFetch(`/api/admin/cities?id=${id}`, { method: 'DELETE' });
@@ -234,7 +242,13 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
   };
 
   const deleteLocality = async (id: string, name: string) => {
-    if (!window.confirm(`Delete "${name}"?`)) return;
+    const ok = await confirm({
+      title: `Delete "${name}"?`,
+      description: 'The locality is removed from the library. Existing project text is unchanged.',
+      confirmLabel: 'Delete locality',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setDeletingLocalityId(id);
     try {
       const res = await adminFetch(`/api/admin/localities?id=${id}`, { method: 'DELETE' });

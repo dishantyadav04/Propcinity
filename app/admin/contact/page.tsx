@@ -3,12 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Mail, Search, Clock, CheckCircle2, MessageSquare, Send, X } from 'lucide-react';
 import { adminFetch } from '@/lib/admin-fetch';
-
-const STATUS_STYLE: Record<string, string> = {
-  new: 'bg-blue-50 text-blue-700 border-blue-200',
-  read: 'bg-gray-100 text-gray-600 border-gray-200',
-  replied: 'bg-green-50 text-green-700 border-green-200',
-};
+import StatusBadge from '@/components/admin/ui/StatusBadge';
 
 export default function AdminContactPage() {
   const [messages, setMessages] = useState<any[]>([]);
@@ -148,9 +143,7 @@ export default function AdminContactPage() {
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-2 flex-shrink-0">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border capitalize ${STATUS_STYLE[msg.status] || STATUS_STYLE.new}`}>
-                      {msg.status}
-                    </span>
+                    <StatusBadge kind="contact" value={msg.status} />
                     <div className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
                       <Clock className="w-3 h-3" />
                       {new Date(msg.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -170,13 +163,10 @@ export default function AdminContactPage() {
                       <button
                         key={s}
                         onClick={() => updateStatus(msg.id, s)}
-                        className={`text-xs font-bold px-3 py-1 rounded-full border capitalize transition-all ${
-                          msg.status === s
-                            ? STATUS_STYLE[s]
-                            : 'bg-transparent text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--border-strong)]'
-                        }`}
+                        aria-pressed={msg.status === s}
+                        className="rounded-full transition-opacity hover:opacity-80"
                       >
-                        {s}
+                        <StatusBadge kind="contact" value={s} className={msg.status === s ? '' : 'opacity-50'} />
                       </button>
                     ))}
                     {msg.email && (

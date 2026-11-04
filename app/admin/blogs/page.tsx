@@ -6,8 +6,10 @@ import Link from "next/link";
 import { Plus, Edit, Trash2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { adminFetch } from '@/lib/admin-fetch';
+import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
 
 export default function AdminBlogsPage() {
+  const confirm = useConfirm();
   const [blogs, setBlogs] = useState<Blog[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -33,8 +35,14 @@ export default function AdminBlogsPage() {
     loadBlogs(page);
   }, [page]);
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Delete this blog post?')) return;
+  const handleDelete = async (id: string, title: string) => {
+    const ok = await confirm({
+      title: `Delete "${title}"?`,
+      description: 'This permanently removes the blog post. This cannot be undone.',
+      confirmLabel: 'Delete post',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       const res = await adminFetch(`/api/admin/blogs/${id}`, {
         method: 'DELETE',
@@ -152,7 +160,7 @@ export default function AdminBlogsPage() {
                     <Link href={`/admin/blogs/${blog.id}/edit`} className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
                       <Edit className="w-4 h-4" />
                     </Link>
-                    <button onClick={() => handleDelete(blog.id)} className="p-2 text-[var(--text-muted)] hover:text-[var(--danger)]">
+                    <button onClick={() => handleDelete(blog.id, blog.title)} className="p-2 text-[var(--text-muted)] hover:text-[var(--danger)]">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>

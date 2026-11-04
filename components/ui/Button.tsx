@@ -1,6 +1,10 @@
+'use client'
+
+import { forwardRef } from 'react'
+import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type ButtonSize = 'sm' | 'md'
 
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -10,6 +14,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
     'border border-[var(--border-strong)] bg-transparent text-[var(--text-primary)] hover:border-[var(--primary)]',
   ghost:
     'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]',
+  danger:
+    'bg-[var(--danger)] text-white shadow-[var(--shadow-sm)] hover:opacity-90',
 }
 
 const SIZES: Record<ButtonSize, string> = {
@@ -20,30 +26,46 @@ const SIZES: Record<ButtonSize, string> = {
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
   size?: ButtonSize
+  loading?: boolean
 }
 
 /**
  * The shared button treatment. Keep colours on the CSS tokens so the black +
  * orange brand and focus ring stay consistent across the app.
  */
-export default function Button({
-  variant = 'primary',
-  size = 'md',
-  className,
-  type = 'button',
-  ...props
-}: ButtonProps) {
+const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = 'primary',
+    size = 'md',
+    loading = false,
+    className,
+    type = 'button',
+    disabled,
+    children,
+    ...props
+  },
+  ref,
+) {
   return (
     <button
+      ref={ref}
       type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-[var(--radius)] font-bold transition-all',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
         'disabled:cursor-not-allowed disabled:opacity-50',
         VARIANTS[variant],
         SIZES[size],
         className
       )}
       {...props}
-    />
+    >
+      {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+      {children}
+    </button>
   )
-}
+})
+
+export default Button

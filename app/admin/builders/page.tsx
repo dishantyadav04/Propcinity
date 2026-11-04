@@ -10,10 +10,12 @@ import { toast } from 'sonner';
 import { adminFetch } from '@/lib/admin-fetch';
 import { createResourceCache } from '@/lib/client-cache';
 import type { Builder } from '@/types/builder';
+import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
 
 const buildersCache = createResourceCache<Builder[]>('admin:builders', 20 * 1000);
 
 export default function BuildersPage() {
+  const confirm = useConfirm();
   const [builders, setBuilders] = useState<Builder[]>(buildersCache.get() ?? []);
   const [isLoading, setIsLoading] = useState(buildersCache.get() === null);
   const [search, setSearch] = useState('');
@@ -41,7 +43,13 @@ export default function BuildersPage() {
   useEffect(() => { load(); }, []);
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Delete builder "${name}"? This will unlink all associated projects.`)) return;
+    const ok = await confirm({
+      title: `Delete builder "${name}"?`,
+      description: 'All associated projects will be unlinked from this builder.',
+      confirmLabel: 'Delete builder',
+      tone: 'danger',
+    });
+    if (!ok) return;
     const res = await adminFetch(`/api/admin/builders?id=${id}`, { method: 'DELETE' });
     if (res.ok) {
       toast.success('Builder deleted');

@@ -6,8 +6,11 @@ import Link from "next/link";
 import { Plus, Edit, Trash2, ExternalLink, Search, Circle, CircleDot } from "lucide-react";
 import { formatINR } from "@/lib/finance-calculations";
 import { adminFetch } from '@/lib/admin-fetch';
+import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
+import { toast } from 'sonner';
 
 export default function AdminProjectsPage() {
+  const confirm = useConfirm();
   const [projects, setProjects] = useState<Project[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -40,7 +43,13 @@ export default function AdminProjectsPage() {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    const ok = await confirm({
+      title: `Delete "${name}"?`,
+      description: 'This permanently removes the project and its data. This cannot be undone.',
+      confirmLabel: 'Delete project',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       const res = await adminFetch(`/api/admin/projects?id=${id}`, {
         method: 'DELETE',
@@ -48,8 +57,9 @@ export default function AdminProjectsPage() {
       if (!res.ok) throw new Error('Failed');
       setProjects(prev => prev.filter(p => p.id !== id));
       setTotal(prev => prev - 1);
+      toast.success('Project deleted');
     } catch {
-      alert('Failed to delete project. Please try again.');
+      toast.error('Failed to delete project. Please try again.');
     }
   };
 
@@ -65,8 +75,9 @@ export default function AdminProjectsPage() {
       setProjects(prev =>
         prev.map(p => p.id === id ? { ...p, isPublished: !current } : p)
       );
+      toast.success(current ? 'Project unpublished' : 'Project published');
     } catch {
-      alert('Failed to update publish status');
+      toast.error('Failed to update publish status');
     } finally {
       setTogglingId(null);
     }
