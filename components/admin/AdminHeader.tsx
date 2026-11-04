@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useAdminCounts } from '@/hooks/useAdminCounts'
 import { useBreadcrumbValue } from '@/components/admin/BreadcrumbLabel'
+import ActingAsSelector from '@/components/admin/ActingAsSelector'
 
 const SEGMENT_LABELS: Record<string, string> = {
   projects: 'Projects',
@@ -137,6 +138,9 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
+        <div className="hidden sm:block">
+          <ActingAsSelector compact />
+        </div>
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event('admin:command'))}

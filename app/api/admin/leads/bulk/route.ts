@@ -1,0 +1,132 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { isAdminAuthenticated } from '@/lib/admin-auth'
+import { createAdminSupabaseClient } from '@/lib/supabase-server'
+import { noStore } from '@/lib/cache-control'
+import { getActor, isClosedStatus, leadBulkSchema, type Actor } from '@/lib/lead-crm'
+
+type BulkLead = {
+  id: string
+  status: string
+  assigned_to: string | null
+  first_contacted_at: string | null
+}
+
+function activity(
+  leadId: string,
+  type: 'assignment' | 'status_change' | 'follow_up',
+  actor: Actor,
+  meta: Record<string, unknown>,
+) {
+  return { lead_id: leadId, type, meta, actor_id: actor.id, actor_name: actor.name }
+}
+
+export async function POST(req: NextRequest) {
+  if (!await isAdminAuthenticated(req)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const body = await req.json().catch(() => null)
+  const parsed = leadBulkSchema.safeParse(body)
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid bulk action' }, { status: 400 })
+  }
+
+  const supabase = createAdminSupabaseClient()
+  if (!supabase) return NextResponse.json({ error: 'Config error' }, { status: 500 })
+
+  const { ids, action, value, lost_reason: lostReason, site_visit_at: siteVisitAt } = parsed.data
+
+  const { data, error } = await supabase
+    .from('leads')
+    .select('id, status, assigned_to, first_contacted_at')
+    .in('id', ids)
+
+  if (error) {
+    console.error('[admin/leads/bulk] load error:', error)
+    return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
+  }
+
+  const current = (data ?? []) as BulkLead[]
+  if (current.length === 0) {
+    return NextResponse.json({ updated: 0 }, { headers: noStore() })
+  }
+
+  const actor = await getActor(req, supabase)
+  const now = new Date().toISOString()
+  const update: Record<string, unknown> = {}
+  const activityRows: Record<string, unknown>[] = []
+
+  if (action === 'assign') {
+    const nextAssignee = value === 'unassigned' ? null : value
+    update.assigned_to = nextAssignee
+    update.assigned_at = now
+    for (const lead of current) {
+      if (lead.assigned_to !== nextAssignee) {
+        activityRows.push(activity(lead.id, 'assignment', actor, {
+          from: lead.assigned_to,
+          to: nextAssignee,
+        }))
+      }
+    }
+  }
+
+  if (action === 'status') {
+    update.status = value
+    update.status_changed_at = now
+    if (isClosedStatus(value)) {
+      update.next_follow_up_at = null
+      update.lost_reason = lostReason ?? null
+    }
+    if (value === 'site_visit_scheduled' && siteVisitAt) {
+      update.site_visit_at = siteVisitAt
+    }
+    for (const lead of current) {
+      if (lead.status !== value) {
+        activityRows.push(activity(lead.id, 'status_change', actor, {
+          from: lead.status,
+          to: value,
+        }))
+      }
+    }
+
+    if (value !== 'new') {
+      const touched = current.filter((lead) => !lead.first_contacted_at).map((lead) => lead.id)
+      if (touched.length > 0) {
+        const { error: contactError } = await supabase
+          .from('leads')
+          .update({ first_contacted_at: now })
+          .in('id', touched)
+          .is('first_contacted_at', null)
+        if (contactError) {
+          console.error('[admin/leads/bulk] first contact update error:', contactError)
+        }
+      }
+    }
+  }
+
+  if (action === 'follow_up') {
+    update.next_follow_up_at = value
+    for (const lead of current) {
+      activityRows.push(activity(lead.id, 'follow_up', actor, { next: value }))
+    }
+  }
+
+  const { error: updateError } = await supabase
+    .from('leads')
+    .update(update)
+    .in('id', current.map((lead) => lead.id))
+
+  if (updateError) {
+    console.error('[admin/leads/bulk] update error:', updateError)
+    return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
+  }
+
+  if (activityRows.length > 0) {
+    const { error: activityError } = await supabase.from('lead_activities').insert(activityRows)
+    if (activityError) {
+      console.error('[admin/leads/bulk] activity insert error:', activityError)
+    }
+  }
+
+  return NextResponse.json({ updated: current.length }, { headers: noStore() })
+}

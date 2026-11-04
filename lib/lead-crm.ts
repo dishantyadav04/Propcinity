@@ -1,0 +1,292 @@
+import { z } from 'zod'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { LeadActivityOutcome, LeadActivityType, LeadStatus } from '@/types/admin-lead'
+
+export const ACTIVE_STATUSES = [
+  'new',
+  'contacted',
+  'site_visit_scheduled',
+  'site_visit_done',
+  'qualified',
+  'negotiating',
+] as const
+
+export const CLOSED_STATUSES = ['closed_won', 'closed_lost', 'rejected'] as const
+
+export const LOST_REASONS = [
+  'budget_mismatch',
+  'chose_competitor',
+  'not_interested',
+  'unreachable',
+  'location_mismatch',
+  'postponed',
+  'duplicate',
+  'other',
+] as const
+
+export const LOST_REASON_LABELS: Record<(typeof LOST_REASONS)[number], string> = {
+  budget_mismatch: 'Budget mismatch',
+  chose_competitor: 'Chose a competitor',
+  not_interested: 'Not interested',
+  unreachable: 'Unreachable',
+  location_mismatch: 'Location mismatch',
+  postponed: 'Postponed',
+  duplicate: 'Duplicate lead',
+  other: 'Other',
+}
+
+export const MAX_BULK_LEADS = 100
+
+export const CLIENT_ACTIVITY_TYPES = [
+  'note',
+  'call',
+  'whatsapp',
+  'email',
+  'follow_up',
+  'site_visit',
+] as const
+
+export const ACTIVITY_OUTCOMES = [
+  'connected',
+  'no_answer',
+  'busy',
+  'wrong_number',
+  'callback_requested',
+  'not_interested',
+] as const
+
+export const CONTACT_ACTIVITY_TYPES: ReadonlySet<LeadActivityType> = new Set(['call', 'whatsapp', 'email'])
+
+const isoDateTime = z.string().datetime({ offset: true })
+const statusEnum = z.enum([
+  'new',
+  'contacted',
+  'site_visit_scheduled',
+  'site_visit_done',
+  'qualified',
+  'negotiating',
+  'closed_won',
+  'closed_lost',
+  'rejected',
+])
+
+export const leadPatchSchema = z
+  .object({
+    status: statusEnum.optional(),
+    lost_reason: z.enum(LOST_REASONS).nullable().optional(),
+    site_visit_at: isoDateTime.nullable().optional(),
+    assigned_to: z.string().uuid().nullable().optional(),
+    next_follow_up_at: isoDateTime.nullable().optional(),
+  })
+  .refine((data) => {
+    if (data.status === 'closed_lost' || data.status === 'rejected') {
+      return Boolean(data.lost_reason)
+    }
+    return true
+  }, { message: 'A lost reason is required when closing a lead', path: ['lost_reason'] })
+  .refine((data) => {
+    if (data.status === 'site_visit_scheduled') {
+      if (!data.site_visit_at) return false
+      return new Date(data.site_visit_at).getTime() > Date.now()
+    }
+    return true
+  }, { message: 'A future site visit date is required', path: ['site_visit_at'] })
+
+export const leadActivitySchema = z.object({
+  type: z.enum(CLIENT_ACTIVITY_TYPES),
+  outcome: z.enum(ACTIVITY_OUTCOMES).optional(),
+  body: z.string().trim().max(5000).optional(),
+  nextFollowUpAt: isoDateTime.optional(),
+  siteVisitAt: isoDateTime.optional(),
+})
+
+export const leadBulkSchema = z
+  .object({
+    ids: z.array(z.string().uuid()).min(1).max(MAX_BULK_LEADS),
+    action: z.enum(['assign', 'status', 'follow_up']),
+    value: z.string().trim().min(1),
+    lost_reason: z.enum(LOST_REASONS).optional(),
+    site_visit_at: isoDateTime.optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.action === 'assign' && data.value !== 'unassigned' && !z.string().uuid().safeParse(data.value).success) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid advisor id', path: ['value'] })
+    }
+    if (data.action === 'status') {
+      const parsed = statusEnum.safeParse(data.value)
+      if (!parsed.success) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid status', path: ['value'] })
+      }
+      if ((data.value === 'closed_lost' || data.value === 'rejected') && !data.lost_reason) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'A lost reason is required', path: ['lost_reason'] })
+      }
+      if (data.value === 'site_visit_scheduled') {
+        if (!data.site_visit_at || new Date(data.site_visit_at).getTime() <= Date.now()) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'A future site visit date is required', path: ['site_visit_at'] })
+        }
+      }
+    }
+    if (data.action === 'follow_up' && !isoDateTime.safeParse(data.value).success) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid follow-up date', path: ['value'] })
+    }
+  })
+
+export type LeadPatchInput = z.infer<typeof leadPatchSchema>
+export type LeadActivityInput = z.infer<typeof leadActivitySchema>
+export type LeadBulkInput = z.infer<typeof leadBulkSchema>
+
+export type Actor = { id: string | null; name: string }
+
+export function normalizePhone(value: string | null | undefined): string {
+  return (value ?? '').replace(/\D/g, '').slice(-10)
+}
+
+export function isClosedStatus(status: string): boolean {
+  return (CLOSED_STATUSES as readonly string[]).includes(status)
+}
+
+export function statusLabel(status: string): string {
+  return status.replace(/_/g, ' ')
+}
+
+/** Resolve the optional "acting as" advisor from the request header. */
+export async function getActor(req: Request, supabase: SupabaseClient): Promise<Actor> {
+  const actorId = req.headers.get('x-admin-actor')
+  if (!actorId || !z.string().uuid().safeParse(actorId).success) {
+    return { id: null, name: 'Admin' }
+  }
+
+  const { data, error } = await supabase
+    .from('advisors')
+    .select('id, name, is_active')
+    .eq('id', actorId)
+    .maybeSingle()
+
+  if (error || !data || data.is_active === false) {
+    return { id: null, name: 'Admin' }
+  }
+  return { id: data.id as string, name: data.name as string }
+}
+
+type ActivityInsert = {
+  lead_id: string
+  type: LeadActivityType
+  outcome: LeadActivityOutcome | null
+  body: string | null
+  meta: Record<string, unknown>
+  actor_id: string | null
+  actor_name: string
+}
+
+function activityRow(
+  leadId: string,
+  type: LeadActivityType,
+  actor: Actor,
+  options: {
+    outcome?: LeadActivityOutcome | null
+    body?: string | null
+    meta?: Record<string, unknown>
+  } = {},
+): ActivityInsert {
+  return {
+    lead_id: leadId,
+    type,
+    outcome: options.outcome ?? null,
+    body: options.body ?? null,
+    meta: options.meta ?? {},
+    actor_id: actor.id,
+    actor_name: actor.name,
+  }
+}
+
+export async function mutateLead({
+  supabase,
+  leadId,
+  patch = {},
+  activity,
+  actor,
+}: {
+  supabase: SupabaseClient
+  leadId: string
+  patch?: LeadPatchInput
+  activity?: LeadActivityInput
+  actor: Actor
+}): Promise<{ lead: Record<string, unknown>; autoAdvanced: boolean; activities: Record<string, unknown>[] }> {
+  const { data: current, error } = await supabase.from('leads').select('*').eq('id', leadId).single()
+  if (error || !current) throw new Error('Lead not found')
+
+  const now = new Date().toISOString()
+  const currentStatus = current.status as LeadStatus
+  const update: Record<string, unknown> = { ...patch }
+  const activityRows: ActivityInsert[] = []
+  let autoAdvanced = false
+
+  if (patch.status && patch.status !== currentStatus) {
+    update.status_changed_at = now
+    if (isClosedStatus(patch.status)) update.next_follow_up_at = null
+    activityRows.push(activityRow(leadId, 'status_change', actor, {
+      meta: { from: currentStatus, to: patch.status },
+    }))
+  }
+
+  if (patch.assigned_to !== undefined && patch.assigned_to !== current.assigned_to) {
+    update.assigned_at = now
+    activityRows.push(activityRow(leadId, 'assignment', actor, {
+      meta: { from: current.assigned_to ?? null, to: patch.assigned_to },
+    }))
+  }
+
+  if (activity) {
+    activityRows.push(activityRow(leadId, activity.type, actor, {
+      outcome: activity.outcome,
+      body: activity.body,
+    }))
+
+    if (CONTACT_ACTIVITY_TYPES.has(activity.type)) {
+      update.last_contacted_at = now
+      if (!current.first_contacted_at) update.first_contacted_at = now
+      update.next_follow_up_at = activity.nextFollowUpAt ?? current.next_follow_up_at ?? null
+
+      if (currentStatus === 'new' && !patch.status) {
+        update.status = 'contacted'
+        update.status_changed_at = now
+        autoAdvanced = true
+        activityRows.push(activityRow(leadId, 'status_change', actor, {
+          meta: { from: 'new', to: 'contacted', auto: true },
+        }))
+      }
+    } else if (activity.type === 'follow_up') {
+      update.next_follow_up_at = activity.nextFollowUpAt ?? current.next_follow_up_at ?? null
+    } else if (activity.type === 'site_visit') {
+      if (activity.siteVisitAt) update.site_visit_at = activity.siteVisitAt
+    }
+  }
+
+  if (patch.status && patch.status !== 'new' && !current.first_contacted_at) {
+    update.first_contacted_at = now
+  }
+
+  const { data: updated, error: updateError } = await supabase
+    .from('leads')
+    .update(update)
+    .eq('id', leadId)
+    .select('*, projects(name, location, city), advisors(id, name)')
+    .single()
+
+  if (updateError || !updated) throw new Error('Failed to update lead')
+
+  let inserted: Record<string, unknown>[] = []
+  if (activityRows.length > 0) {
+    const { data: rows, error: activityError } = await supabase
+      .from('lead_activities')
+      .insert(activityRows)
+      .select()
+    if (activityError) {
+      console.error('[lead-crm] activity insert failed:', activityError)
+    } else {
+      inserted = (rows ?? []) as Record<string, unknown>[]
+    }
+  }
+
+  return { lead: updated as Record<string, unknown>, autoAdvanced, activities: inserted }
+}
