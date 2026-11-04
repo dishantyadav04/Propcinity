@@ -8,7 +8,7 @@ import NearbyLocationsForm from "./NearbyLocationsForm";
 import ImageUpload from "./ImageUpload";
 import UnitConfigForm from "./UnitConfigForm";
 import AdminMapPreview from "./AdminMapPreview";
-import { Save, Plus, X, Loader2, Trash2, ChevronDown } from "lucide-react";
+import { Save, Plus, X, Loader2, Trash2, ChevronDown, History } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { adminFetch } from '@/lib/admin-fetch';
@@ -16,6 +16,7 @@ import { slugify } from '@/lib/utils';
 import ProjectFormSectionNav, { type FormSection } from './ProjectFormSectionNav';
 import type { Builder } from '@/types/builder';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
+import Button from '@/components/ui/Button';
 
 const FORM_SECTIONS: FormSection[] = [
   { id: 'basic-info', label: 'Basic Info' },
@@ -32,9 +33,47 @@ interface ProjectFormProps {
   initialData?: Project;
 }
 
+type LocalProjectDraft = {
+  savedAt: string;
+  project: Partial<Project>;
+  selectedBuilderId: string;
+  locationSearch: string;
+  landParcelInput: string;
+  latInput: string;
+  lngInput: string;
+  selectedCityId: string;
+};
+
+function readLocalDraft(key: string): LocalProjectDraft | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LocalProjectDraft>;
+    if (!parsed || typeof parsed !== 'object' || !parsed.project) return null;
+    if (typeof parsed.project !== 'object' || Array.isArray(parsed.project)) return null;
+    return {
+      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
+      project: parsed.project,
+      selectedBuilderId: parsed.selectedBuilderId ?? '',
+      locationSearch: parsed.locationSearch ?? '',
+      landParcelInput: parsed.landParcelInput ?? '',
+      latInput: parsed.latInput ?? '',
+      lngInput: parsed.lngInput ?? '',
+      selectedCityId: parsed.selectedCityId ?? '',
+    };
+  } catch {
+    return null;
+  }
+}
+
 export default function ProjectForm({ initialData }: ProjectFormProps) {
   const router = useRouter();
   const confirm = useConfirm();
+  const draftKey = `project-draft:${initialData?.id ?? 'new'}`;
+  const [isDirty, setIsDirty] = useState(false);
+  const [storedDraft, setStoredDraft] = useState<LocalProjectDraft | null>(null);
+  const [autosavedAt, setAutosavedAt] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [builders, setBuilders] = useState<Builder[]>([]);
@@ -144,6 +183,56 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
     if (initialData?.landParcelAcres != null) setLandParcelInput(String(initialData.landParcelAcres));
   }, [initialData?.lat, initialData?.lng, initialData?.landParcelAcres]);
 
+  useEffect(() => {
+    setStoredDraft(readLocalDraft(draftKey));
+  }, [draftKey]);
+
+  // Autosave edits locally so a refresh, crash, or accidental tab close does
+  // not lose a long project form. Only runs after the user changes something.
+  useEffect(() => {
+    if (!isDirty) return;
+    const timer = setTimeout(() => {
+      const draft: LocalProjectDraft = {
+        savedAt: new Date().toISOString(),
+        project,
+        selectedBuilderId,
+        locationSearch,
+        landParcelInput,
+        latInput,
+        lngInput,
+        selectedCityId,
+      };
+      try {
+        window.localStorage.setItem(draftKey, JSON.stringify(draft));
+        setAutosavedAt(draft.savedAt);
+        setStoredDraft(null);
+      } catch {
+        // Quota exceeded or storage blocked: keep editing, just skip autosave.
+      }
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [
+    project,
+    selectedBuilderId,
+    locationSearch,
+    landParcelInput,
+    latInput,
+    lngInput,
+    selectedCityId,
+    isDirty,
+    draftKey,
+  ]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const guard = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', guard);
+    return () => window.removeEventListener('beforeunload', guard);
+  }, [isDirty]);
+
   // Fetch builders on mount
   useEffect(() => {
     adminFetch('/api/admin/builders')
@@ -210,8 +299,8 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         setProject(prev => ({ ...prev, city: '', location: '' }));
       }
       toast.success('City deleted');
-    } catch (e: any) {
-      toast.error(e.message || 'Failed to delete city');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to delete city');
     } finally {
       setDeletingCityId(null);
     }
@@ -234,8 +323,8 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       setNewLocalityName('');
       setAddLocalityOpen(false);
       toast.success('Locality added');
-    } catch (e: any) {
-      toast.error(e.message || 'Failed to add locality');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to add locality');
     } finally {
       setSavingLocality(false);
     }
@@ -259,8 +348,8 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         setProject(prev => ({ ...prev, location: '' }));
       }
       toast.success('Locality deleted');
-    } catch (e: any) {
-      toast.error(e.message || 'Failed to delete locality');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to delete locality');
     } finally {
       setDeletingLocalityId(null);
     }
@@ -400,10 +489,18 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
           ? (initialData ? "Project updated" : "Project published")
           : "Draft saved"
       );
+      setIsDirty(false);
+      setStoredDraft(null);
+      setAutosavedAt(null);
+      try {
+        window.localStorage.removeItem(draftKey);
+      } catch {
+        // Ignore storage failures after a successful server save.
+      }
       router.push('/admin/projects');
       router.refresh();
-    } catch (err: any) {
-      toast.error(err.message || "Something went wrong");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setIsLoading(false);
       setIsSavingDraft(false);
@@ -419,8 +516,64 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
     saveProject(false);
   };
 
+  const restoreLocalDraft = () => {
+    if (!storedDraft) return;
+    setProject(storedDraft.project);
+    setSelectedBuilderId(storedDraft.selectedBuilderId);
+    setLocationSearch(storedDraft.locationSearch);
+    setLandParcelInput(storedDraft.landParcelInput);
+    setLatInput(storedDraft.latInput);
+    setLngInput(storedDraft.lngInput);
+    setSelectedCityId(storedDraft.selectedCityId);
+    setStoredDraft(null);
+    setIsDirty(true);
+    toast.success('Unsaved draft restored');
+  };
+
+  const discardLocalDraft = () => {
+    try {
+      window.localStorage.removeItem(draftKey);
+    } catch {
+      // Ignore storage failures.
+    }
+    setStoredDraft(null);
+    setAutosavedAt(null);
+    toast.success('Local draft discarded');
+  };
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 max-w-6xl">
+    <form
+      onSubmit={handleSubmit}
+      onChange={() => setIsDirty(true)}
+      className="space-y-8 max-w-6xl"
+    >
+      {storedDraft && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-[var(--radius)] border border-[var(--warning)]/40 bg-[var(--warning-light)] p-4 sm:flex-row sm:items-center"
+        >
+          <History className="h-5 w-5 shrink-0 text-[var(--warning)]" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-[var(--text-primary)]">Unsaved draft found on this device</p>
+            <p className="text-xs text-[var(--text-muted)]">
+              Saved {new Date(storedDraft.savedAt).toLocaleString('en-IN')}. Restore it or discard it before editing.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" onClick={restoreLocalDraft}>Restore draft</Button>
+            <Button size="sm" variant="ghost" onClick={discardLocalDraft}>Discard</Button>
+          </div>
+        </div>
+      )}
+
+      <p className="min-h-4 text-xs text-[var(--text-muted)]" aria-live="polite">
+        {autosavedAt
+          ? `Draft autosaved locally at ${new Date(autosavedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}.`
+          : isDirty
+            ? 'Saving a local draft…'
+            : ''}
+      </p>
+
       <ProjectFormSectionNav sections={FORM_SECTIONS} />
       {/* Basic Info */}
       <div id="basic-info" className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)]">
@@ -624,8 +777,8 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                         setNewCityName('');
                         setNewCityState('');
                         toast.success('City added');
-                      } catch (e: any) {
-                        toast.error(e.message || 'Failed to add city');
+                      } catch (error) {
+                        toast.error(error instanceof Error ? error.message : 'Failed to add city');
                       } finally {
                         setSavingCity(false);
                       }
@@ -882,7 +1035,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
             <label className="text-[10px] text-[var(--text-muted)] uppercase font-bold">Construction Status</label>
             <select
               value={project.constructionStatus || 'under_construction'}
-              onChange={(e) => setProject({ ...project, constructionStatus: e.target.value as any })}
+              onChange={(e) => setProject({ ...project, constructionStatus: e.target.value as Project['constructionStatus'] })}
               className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.construction_status ? 'border-red-500' : 'border-[var(--border)]'}`}
             >
               <option value="pre_launch">Pre-Launch</option>
@@ -1161,7 +1314,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         <div className="max-w-xs">
           <select
             value={project.reraStatus || 'not_registered'}
-            onChange={(e) => setProject({ ...project, reraStatus: e.target.value as any })}
+            onChange={(e) => setProject({ ...project, reraStatus: e.target.value as Project['reraStatus'] })}
             className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.rera_status ? 'border-red-500' : 'border-[var(--border)]'}`}
           >
             <option value="registered">Registered</option>
