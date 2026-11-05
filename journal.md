@@ -905,4 +905,28 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
-*Last updated: 3 November 2026.*
+## Admin Panel UX Overhaul & Lead CRM (3-5 November 2026)
+
+**What I was trying to do:** Turn the admin panel from a collection of forms into a fast daily workspace, and give the sales side a real lead pipeline with accountability.
+
+- Added a shared admin UI kit (Button variants and loading states, Badge, PageHeader, StatusBadge, EmptyState, FilterBar, Drawer, DataTable, BulkBar, ConfirmDialog/Modal with focus trapping) and removed native `confirm`/`alert` calls.
+- Rebuilt navigation with grouped, collapsible sections, live count badges, real breadcrumbs, a rewritten header with search and an "Acting as" advisor selector, plus a Cmd/Ctrl+K command palette.
+- Built the lead CRM workspace: saved views, desktop table and mobile cards, a drag-and-drop stage board, lead drawer with SLA, score explanation and activity timeline, quick logging, status/lost-reason dialogs, bulk actions and keyboard shortcuts.
+- Added the CRM schema (advisors, lead activity timeline, assignment and contact timestamps, follow-ups, site visits) and an O(1) dashboard stats RPC with a count-query fallback.
+- Rebuilt the Overview around an attention queue, KPI grid, pipeline and intent breakdowns, with deep links into filtered lead views.
+- Rewrote Settings as Notifications, Locations, Advisors and Access tabs, including advisor CRUD, and added local autosave/draft recovery plus a before-unload guard to the project form.
+- Added an append-only `admin_audit_log` migration, a non-blocking audit helper wired into admin writes, and `/admin/activity` with search, entity and advisor filters, mobile cards and deep links back to leads.
+- Fixed the notification-email setting key mismatch (`lead_notification_email`) and tightened settings validation.
+
+**Key decisions:**
+- One shared password plus TOTP stays the auth model; advisors are attribution labels, not separate logins.
+- Lead priority sorts by intent score, then oldest first; SLA windows are 2h hot, 24h warm, 72h cold.
+- New CRM migrations are additive only because `leads` predates them.
+- Audit writes never block or fail the mutation they describe.
+- `@dnd-kit/core` is the only new dependency, used for the pipeline board.
+
+**Verification:** `npm run typecheck`, `npm test` (19 files / 115 tests) and `npm run check:no-emoji` pass. Live databases still need `20261102_lead_crm.sql`, `20261103_dashboard_stats.sql` and `20261104_admin_audit_log.sql` applied.
+
+---
+
+*Last updated: 5 November 2026.*
