@@ -929,4 +929,25 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
+## Admin Login, Leads & Flicker Fixes (5 November 2026)
+
+**What I was trying to do:** Stop the admin login page from reloading itself on mobile, make the lead list load again, and remove the flash/re-rank that made Dashboard and Explore feel unstable.
+
+- Fixed the mobile login loop: `/admin/login` no longer mounts `Sidebar`/`AdminHeader` (and their authed count polling), `adminFetch` refuses to redirect while already on a login path, and successful login now does a hard navigation so the new cookie is always sent.
+- Restored the leads query by moving the filter/sort helpers out of the route file, where only `GET` may be exported, and added Postgres `code`/`message`/`details` to the server logs while keeping them out of client responses.
+- Made new consultation and callback leads immediately due for follow-up so they appear in the default "Today" view, and added a backfill migration for existing `new` consultation leads. Cold-pool leads intentionally stay out of Today.
+- Added an opacity-only `page-enter` fade on route changes; no transform is animated, so fixed-position BottomNav, toasts and sticky bars keep working.
+- Stabilised Dashboard: an `intentChecked` gate prevents the "No matches yet" flash while the cloud intent is fetched, intent objects are compared before state updates so mobile focus/visibility events do not re-rank the grid, and card layout animation was removed.
+- Made Explore derive its filtered list with `useMemo` instead of syncing it through an effect, fades the grid in only after local preferences are read, and removed the per-card entrance animation that replayed on every filter, sort or intent change.
+
+**Key decisions:**
+- Confidence in the UI comes from gating on readiness (`intentChecked`, `prefsReady`) rather than from animating the transition between stale and fresh data.
+- Only opacity is animated at page level; card-level entrance animation was removed where it caused repeated blinks.
+- The route handlers stay thin: reusable lead query logic belongs in `lib/lead-filters.ts`.
+- Production SQL remains a deliberate manual step; migrations are not applied from application code.
+
+**Verification:** `npx tsc --noEmit`, `npm test` (19 files / 115 tests), `npm run build` and `npx eslint --quiet .` pass. Production still needs `20261102_lead_crm.sql`, `20261103_dashboard_stats.sql`, `20261104_admin_audit_log.sql` and `20261105_backfill_new_lead_followups.sql` applied in that order, plus the Redis, admin auth and Supabase service-role env vars.
+
+---
+
 *Last updated: 5 November 2026.*
