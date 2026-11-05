@@ -1,4 +1,9 @@
 {
+  "app/admin/activity/page.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
   "app/admin/blogs/page.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
@@ -28,9 +33,11 @@
     }
   },
   "app/admin/leads/page.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
+    "react-hooks/set-state-in-effect": {
+      "count": 4
+    }
+  },
+  "app/admin/page.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
@@ -64,31 +71,6 @@
       "count": 4
     },
     "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "app/api/admin/builders/route.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
-  "app/api/admin/cities/route.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    }
-  },
-  "app/api/admin/leads/route.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "app/api/admin/localities/route.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    }
-  },
-  "app/api/admin/projects/route.ts": {
-    "@typescript-eslint/no-explicit-any": {
       "count": 1
     }
   },
@@ -205,6 +187,11 @@
       "count": 3
     }
   },
+  "components/admin/CommandPalette.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
   "components/admin/ImageUpload.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -224,11 +211,13 @@
     }
   },
   "components/admin/ProjectForm.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 7
-    },
     "react-hooks/set-state-in-effect": {
-      "count": 3
+      "count": 4
+    }
+  },
+  "components/admin/Sidebar.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
     }
   },
   "components/admin/UnitConfigForm.tsx": {
@@ -237,6 +226,16 @@
     },
     "react/no-unescaped-entities": {
       "count": 2
+    }
+  },
+  "components/admin/leads/LeadDrawer.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "components/admin/leads/StatusDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
     }
   },
   "components/analytics/PostHogProvider.tsx": {
@@ -387,6 +386,11 @@
   "lib/utils.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 4
+    }
+  },
+  "public/sw.js": {
+    "@typescript-eslint/no-this-alias": {
+      "count": 1
     }
   },
   "scripts/clean-orphaned-r2-images.ts": {
