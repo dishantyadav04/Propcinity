@@ -5,6 +5,7 @@ import { getLocalitiesByCity, createLocality, updateLocality, deleteLocality } f
 import { noStore } from '@/lib/cache-control';
 import { invalidateCache } from '@/lib/server-cache';
 import { locationCacheKeys } from '@/lib/cache-keys';
+import { logAdminAction } from '@/lib/admin-audit-server';
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -27,10 +28,18 @@ export async function POST(request: NextRequest) {
   try {
     const locality = await createLocality(body.city_id, body.name);
     await Promise.all(locationCacheKeys(body.city_id).map(invalidateCache))
+    await logAdminAction(request, {
+      action: 'locality.created',
+      entityType: 'locality',
+      entityId: locality.id,
+      summary: `Created locality ${locality.name}`,
+      meta: { cityId: body.city_id },
+    });
     return NextResponse.json({ locality }, { status: 201 });
-  } catch (err: any) {
+  } catch (err) {
+    console.error('[admin/localities] create error:', err);
     Sentry.captureException(err);
-    return NextResponse.json({ error: err.message || 'Failed to create locality' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to create locality' }, { status: 500 });
   }
 }
 
@@ -46,10 +55,18 @@ export async function PATCH(request: NextRequest) {
     // We don't know the old city_id here, so bust every locality list —
     // cheap (Redis DELs), and correct even if the locality moved cities.
     await invalidateCache('locations:localities:*')
+    await logAdminAction(request, {
+      action: 'locality.updated',
+      entityType: 'locality',
+      entityId: id,
+      summary: `Updated locality ${typeof body.name === 'string' && body.name.trim() ? body.name.trim() : id}`,
+      meta: { fields: Object.keys(body) },
+    });
     return NextResponse.json({ success: true });
-  } catch (err: any) {
+  } catch (err) {
+    console.error('[admin/localities] update error:', err);
     Sentry.captureException(err);
-    return NextResponse.json({ error: err.message || 'Failed to update locality' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to update locality' }, { status: 500 });
   }
 }
 
@@ -61,9 +78,16 @@ export async function DELETE(request: NextRequest) {
   try {
     await deleteLocality(id);
     await invalidateCache('locations:localities:*')
+    await logAdminAction(request, {
+      action: 'locality.deleted',
+      entityType: 'locality',
+      entityId: id,
+      summary: 'Deleted a locality',
+    });
     return NextResponse.json({ success: true });
-  } catch (err: any) {
+  } catch (err) {
+    console.error('[admin/localities] delete error:', err);
     Sentry.captureException(err);
-    return NextResponse.json({ error: err.message || 'Failed to delete locality' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to delete locality' }, { status: 500 });
   }
 }

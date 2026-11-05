@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { Resend } from 'resend'
+import { logAdminAction } from '@/lib/admin-audit-server'
 
 export async function POST(request: NextRequest) {
   if (!await isAdminAuthenticated(request))
@@ -50,6 +51,14 @@ export async function POST(request: NextRequest) {
     .from('contact_messages')
     .update({ status: 'replied' })
     .eq('id', messageId)
+
+  await logAdminAction(request, {
+    action: 'contact.replied',
+    entityType: 'contact',
+    entityId: messageId,
+    summary: `Replied to contact ${msg.name ?? 'message'}`,
+    meta: { email: msg.email },
+  })
 
   return NextResponse.json({ success: true })
 }
