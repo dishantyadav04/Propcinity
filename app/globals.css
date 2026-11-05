@@ -268,3 +268,11 @@ body { overflow-x: hidden; }
     corner-shape: round;
   }
 }
+
+@keyframes page-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.page-enter {
+  animation: page-enter 180ms ease-out backwards;
+}

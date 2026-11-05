@@ -2,13 +2,12 @@
 'use client'
 
 import { Suspense, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Loader2, ShieldCheck } from 'lucide-react'
 
 type Step = 'password' | 'totp'
 
 function LoginForm() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const rawFrom = searchParams?.get('from') || '/admin'
   const from = rawFrom.startsWith('/') && !rawFrom.startsWith('//') ? rawFrom : '/admin'
@@ -37,7 +36,7 @@ function LoginForm() {
     const data = await res.json().catch(() => ({}))
 
     if (res.ok && data.success) {
-      router.replace(from)
+      window.location.replace(from)
       return
     }
 

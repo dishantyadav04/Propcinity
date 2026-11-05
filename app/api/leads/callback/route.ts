@@ -94,6 +94,7 @@ export async function POST(request: NextRequest) {
       trigger_source: leadData.triggerSource || 'ai_chat_callback',
       journey_stage: 'consultation_requested',
       status: 'new',
+      next_follow_up_at: new Date().toISOString(),
       booking_ref: bookingRef,
     })
     .select('id')

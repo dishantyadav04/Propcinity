@@ -110,6 +110,7 @@ export async function POST(request: NextRequest) {
           trigger_source: 'consultation_sheet|upgraded_from_onboarding',
           journey_stage: 'consultation_requested',
           status: 'new',
+          next_follow_up_at: new Date().toISOString(),
         })
         .eq('id', coldLead.id)
 
@@ -145,6 +146,7 @@ export async function POST(request: NextRequest) {
           trigger_source: leadData.triggerSource || 'consultation_sheet',
           journey_stage: 'consultation_requested',
           status: 'new',
+          next_follow_up_at: new Date().toISOString(),
           booking_ref: bookingRef,
         })
         .select('id')
@@ -194,6 +196,7 @@ export async function POST(request: NextRequest) {
         ].join('|'),
         journey_stage: 'consultation_requested',
         status: 'new',
+        next_follow_up_at: new Date().toISOString(),
         booking_ref: bookingRef,
       })
       .select('id')

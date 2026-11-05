@@ -100,7 +100,6 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const { isGuest: isGuestRaw, isChecking } = useGuestMode();
   const isGuest = !isChecking && isGuestRaw;
   const [projects, setProjects] = useState<Project[]>(initialProjects);
-  const [filtered, setFiltered] = useState<Project[]>(initialProjects);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(initialProjects.length > 0 ? initialProjects[0] : null);
 
@@ -203,6 +202,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [userIntent, setUserIntent] = useState<any>(null);
   const [hasPreferences, setHasPreferences] = useState(false);
+  const [prefsReady, setPrefsReady] = useState(false);
   const [showAllProjects, setShowAllProjects] = useState(false);
 
   // Weighted score maps — computed from projects + user intent
@@ -252,15 +252,6 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     return () => document.removeEventListener('keydown', onKey);
   }, [showFilters]);
   const sortMenuId = useId();
-
-  // Skip the card entrance animation on the very first render so cards appear
-  // instantly instead of fading in from opacity 0 (which read as a blank flash
-  // after the loading skeleton). Later renders (filter/sort changes, newly
-  // entering cards) still animate.
-  const hasRenderedOnce = useRef(false);
-  useEffect(() => {
-    if (!isLoading) hasRenderedOnce.current = true;
-  });
 
   const handleSortToggle = (event?: React.MouseEvent<HTMLButtonElement>) => {
     if (!sortOpen && sortButtonRef.current) {
@@ -319,6 +310,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     setSavedIds(saved);
     setCompareIds(compareItems.map(p => p.id));
     setHasPreferences(!!intent);
+    setPrefsReady(true);
   }, []);
 
   // Preferences changed on another device (CloudSync) → re-score with the new ones
@@ -360,7 +352,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
 
 
 
-  const applyFilters = useCallback(() => {
+  const filtered = useMemo(() => {
     let result = [...projects];
 
     // City is a hard filter, like the scorer's city rule.
@@ -456,14 +448,15 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
       );
     }
 
-    setFiltered(result);
-    if (result.length > 0 && !result.find(p => p.id === selectedProject?.id)) {
-      setSelectedProject(result[0]);
-    }
+    return result;
   }, [projects, debouncedSearchQuery, sortBy, typeFilter, budgetFilter, statusFilter, bhkFilter, cityFilter,
-    userIntent, showAllProjects, selectedProject?.id, scoreMap]);
+    userIntent, showAllProjects, scoreMap]);
 
-  useEffect(() => { applyFilters(); }, [applyFilters]);
+  useEffect(() => {
+    if (filtered.length > 0 && !filtered.some(p => p.id === selectedProject?.id)) {
+      setSelectedProject(filtered[0]);
+    }
+  }, [filtered, selectedProject?.id]);
 
   useEffect(() => {
     setVisibleCount(PROJECT_PAGE_SIZE);
@@ -986,7 +979,11 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
       </div>
 
       {/* Main content */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-6">
+      <div
+        className={`max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-6 transition-opacity duration-200 ${
+          prefsReady ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
             {[1, 2, 3, 4, 5, 6].map(i => (
@@ -1023,12 +1020,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
             {visibleProjects.map((project, index) => (
-              <motion.div key={project.id}
-                initial={hasRenderedOnce.current ? { opacity: 0, y: 16 } : false}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(index * 0.04, 0.3), duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                className="relative group"
-              >
+              <div key={project.id} className="relative group">
                 <ProjectCard
                   project={project}
                   index={index}
@@ -1073,7 +1065,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                     : <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   }
                 </button>
-              </motion.div>
+              </div>
             ))}
 
             {/* Guest placeholder cards */}
@@ -1096,10 +1088,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                 ? Math.min(...project.unitConfigs.map(u => u.price)) : 0;
               const configs = Array.from(new Set((project.unitConfigs || []).map(u => u.type || 'Unit')));
               return (
-                <motion.div key={project.id}
-                  initial={hasRenderedOnce.current ? { opacity: 0, y: 10 } : false}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(index * 0.03, 0.2), duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                <div key={project.id}
                   className="relative bg-white border border-[var(--border)] rounded-[var(--radius)]
                     shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow)] transition-shadow"
                 >
@@ -1174,7 +1163,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       </span>
                     </button>
                   </div>
-                </motion.div>
+                </div>
               );
             })}
           </div>

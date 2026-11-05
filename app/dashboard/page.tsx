@@ -70,6 +70,7 @@ export default function DashboardPage() {
   );
   const [isLoading, setIsLoading] = useState(() => projectsCache.getStale() === null);
   const [storageReady, setStorageReady] = useState(() => typeof window !== 'undefined');
+  const [intentChecked, setIntentChecked] = useState(false);
 
   // curated + rejected come from one shared hook (also used by Explorer)
   const { curatedIds, rejectedIds, ready: selectionReady } = useDashboardSelection(true);
@@ -91,20 +92,26 @@ export default function DashboardPage() {
       const intent = storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null);
       const name = (intent as any)?.name?.split(' ')[0] || '';
 
-      setUserIntent(intent);
+      // Keep the same object when nothing changed so focus/visibility events
+      // (very frequent on mobile) do not re-rank and re-render every card.
+      setUserIntent(prev => (JSON.stringify(prev) === JSON.stringify(intent) ? prev : intent));
       setUserName(name);
       setStorageReady(true);
 
-      // If no local intent, try to pull from Supabase (cross-device fallback)
-      if (!intent) {
-        fetchIntentFromSupabase().then(remoteIntent => {
-          if (remoteIntent) {
-            storage.set(STORAGE_KEYS.USER_INTENT, remoteIntent);
-            setUserIntent(remoteIntent as UserIntent);
-            const remoteName = (remoteIntent as any)?.name?.split(' ')[0] || '';
-            if (remoteName) setUserName(remoteName);
-          }
-        });
+      if (intent) {
+        setIntentChecked(true);
+      } else {
+        fetchIntentFromSupabase()
+          .then(remoteIntent => {
+            if (remoteIntent) {
+              storage.set(STORAGE_KEYS.USER_INTENT, remoteIntent);
+              setUserIntent(remoteIntent as UserIntent);
+              const remoteName = (remoteIntent as any)?.name?.split(' ')[0] || '';
+              if (remoteName) setUserName(remoteName);
+            }
+          })
+          .catch(() => undefined)
+          .finally(() => setIntentChecked(true));
       }
     };
 
@@ -216,6 +223,7 @@ export default function DashboardPage() {
     isChecking ||
     isLoading ||
     !storageReady ||
+    !intentChecked ||
     !selectionReady ||
     (curatedIds.length > 0 && projects.length === 0);
 
@@ -275,9 +283,9 @@ export default function DashboardPage() {
       </div>
 
       <SectionContainer wide className="py-6">
-        <AnimatePresence mode="popLayout">
+        <AnimatePresence initial={false}>
           {displayResults.length === 0 ? (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
               className="flex flex-col items-center justify-center py-24 text-center space-y-5">
               <div className="w-20 h-20 bg-[var(--primary-light)] rounded-full flex items-center justify-center">
                 <Sparkles className="w-9 h-9 text-[var(--primary)]" />
@@ -293,11 +301,10 @@ export default function DashboardPage() {
               </Link>
             </motion.div>
           ) : (
-            <div className="space-y-6">
+            <div key="grid" className="space-y-6">
               <div className="card-grid">
                 {displayResults.map((project, index) => (
                   <motion.div key={project.id}
-                    layout="position"
                     initial={hasRenderedOnce.current ? { opacity: 0 } : false}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}

@@ -33,8 +33,11 @@ export async function adminFetch(input: RequestInfo | URL, init?: RequestInit): 
   const res = await fetch(input, { credentials: 'include', ...init, headers })
 
   if (res.status === 401 && typeof window !== 'undefined') {
+    if (window.location.pathname.startsWith('/admin/login')) {
+      throw new Error('Unauthorized')
+    }
     toast.error('Your session expired — signing you back in.')
-    const from = window.location.pathname
+    const from = window.location.pathname + window.location.search
     window.location.replace(`/admin/login?from=${encodeURIComponent(from)}`)
     throw new Error('Unauthorized — redirecting to login')
   }
