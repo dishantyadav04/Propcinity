@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 
 export type ActiveFilter = {
@@ -32,6 +33,7 @@ export default function FilterBar({
   inputRef?: React.RefObject<HTMLInputElement | null>
 }) {
   const hasFilters = search.length > 0 || filters.length > 0
+  const [sheetOpen, setSheetOpen] = useState(false)
 
   return (
     <div className="space-y-3">
@@ -58,20 +60,63 @@ export default function FilterBar({
           )}
         </div>
 
-        {sortOptions && onSortChange && (
-          <select
-            value={sort}
-            onChange={(event) => onSortChange(event.target.value)}
-            aria-label="Sort"
-            className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
-          >
-            {sortOptions.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
+        <button
+          type="button"
+          onClick={() => setSheetOpen(true)}
+          aria-label="Open filters"
+          className="relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] sm:hidden"
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          Filters
+          {filters.length > 0 && (
+            <span className="rounded-full bg-[var(--primary)] px-1.5 text-[10px] font-black text-white">{filters.length}</span>
+          )}
+        </button>
+
+        {sheetOpen && (
+          <div className="fixed inset-0 z-40 bg-black/40 sm:hidden" onClick={() => setSheetOpen(false)} aria-hidden="true" />
         )}
 
-        {children}
+        {/* One copy of the controls: bottom sheet on mobile, inline row on desktop (display: contents) */}
+        <div
+          className={`${
+            sheetOpen
+              ? 'fixed inset-x-0 bottom-0 z-50 grid max-h-[80dvh] grid-cols-2 gap-3 overflow-y-auto rounded-t-2xl border-t border-[var(--border)] bg-[var(--surface)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]'
+              : 'hidden'
+          } sm:contents`}
+          role={sheetOpen ? 'dialog' : undefined}
+          aria-label="Filters"
+        >
+          <div className="col-span-2 flex items-center justify-between sm:hidden">
+            <p className="text-sm font-black text-[var(--text-primary)]">Filters</p>
+            <button type="button" onClick={() => setSheetOpen(false)} aria-label="Close filters" className="rounded p-2 text-[var(--text-muted)]">
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          {sortOptions && onSortChange && (
+            <select
+              value={sort}
+              onChange={(event) => onSortChange(event.target.value)}
+              aria-label="Sort"
+              className="col-span-2 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none sm:col-span-1 sm:min-h-0 sm:w-auto sm:py-2.5"
+            >
+              {sortOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          )}
+
+          {children}
+
+          <button
+            type="button"
+            onClick={() => setSheetOpen(false)}
+            className="col-span-2 min-h-11 rounded-[var(--radius-xs)] bg-[var(--primary)] text-sm font-bold text-white sm:hidden"
+          >
+            Show results
+          </button>
+        </div>
       </div>
 
       {(filters.length > 0 || hasFilters) && (

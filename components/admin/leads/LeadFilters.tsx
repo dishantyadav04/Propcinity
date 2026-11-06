@@ -19,7 +19,7 @@ import {
 import type { Advisor, LeadCounts } from '@/types/admin-lead'
 import type { RefObject } from 'react'
 
-const SELECT_CLASS = 'min-h-11 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none sm:min-h-9'
+const SELECT_CLASS = 'min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none sm:min-h-9 sm:w-auto'
 
 export default function LeadFilters({
   state,
@@ -94,7 +94,7 @@ export default function LeadFilters({
 
   return (
     <div className="space-y-3">
-      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Saved views">
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Saved views">
         {LEAD_VIEWS.map((view) => {
           const active = state.view === view.id
           const count = viewCount(view.id as LeadViewId, counts)

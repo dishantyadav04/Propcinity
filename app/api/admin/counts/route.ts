@@ -25,6 +25,8 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     leadsAttention: (newLeads.count ?? 0) + (overdue.count ?? 0),
+    leadsNew: newLeads.count ?? 0,
+    leadsOverdue: overdue.count ?? 0,
     unreadContact: unreadContact.count ?? 0,
   }, { headers: noStore() })
 }

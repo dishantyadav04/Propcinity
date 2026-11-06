@@ -36,6 +36,14 @@ export async function adminFetch(input: RequestInfo | URL, init?: RequestInit): 
     if (window.location.pathname.startsWith('/admin/login')) {
       throw new Error('Unauthorized')
     }
+    const KEY = 'admin_401_redirects'
+    let recent: number[] = []
+    try {
+      const now = Date.now()
+      recent = (JSON.parse(sessionStorage.getItem(KEY) || '[]') as number[]).filter((t) => now - t < 15000)
+      if (recent.length < 2) sessionStorage.setItem(KEY, JSON.stringify([...recent, now]))
+    } catch {}
+    if (recent.length >= 2) throw new Error('Unauthorized — redirect loop stopped')
     toast.error('Your session expired — signing you back in.')
     const from = window.location.pathname + window.location.search
     window.location.replace(`/admin/login?from=${encodeURIComponent(from)}`)

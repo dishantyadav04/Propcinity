@@ -36,7 +36,14 @@ function LoginForm() {
     const data = await res.json().catch(() => ({}))
 
     if (res.ok && data.success) {
-      window.location.replace(from)
+      // Confirm the browser actually kept the cookie before navigating (prevents a redirect loop).
+      const check = await fetch('/api/admin/counts', { credentials: 'include', cache: 'no-store' }).catch(() => null)
+      if (check?.ok) {
+        window.location.assign(from)
+        return
+      }
+      setError('Signed in, but this browser blocked the session cookie. Turn off private mode / cross-site tracking prevention or try another browser.')
+      setLoading(false)
       return
     }
 

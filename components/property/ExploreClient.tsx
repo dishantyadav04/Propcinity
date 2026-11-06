@@ -22,7 +22,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { fadeIn, sheetSpring } from '@/lib/motion';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { addToCompare } from '@/lib/utils';
@@ -97,6 +98,7 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
 
 function ExplorePageContent({ initialProjects }: { initialProjects: Project[] }) {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const { isGuest: isGuestRaw, isChecking } = useGuestMode();
   const isGuest = !isChecking && isGuestRaw;
   const [projects, setProjects] = useState<Project[]>(initialProjects);
@@ -793,10 +795,10 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       role="menu"
                       aria-label="Sort projects by"
                       onKeyDown={handleSortMenuKeyDown}
-                      initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                      initial={reduceMotion ? false : { opacity: 0, y: -8, scale: 0.96 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                      transition={{ duration: 0.12 }}
+                      transition={reduceMotion ? { duration: 0 } : { duration: 0.12 }}
                       style={{ position: 'fixed', top: sortMenuPos.top, right: sortMenuPos.right }}
                       className="z-[999] w-52
                         bg-white border border-[var(--border)] rounded-[var(--radius)]
@@ -1187,10 +1189,10 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
             {showFilters && (
               <motion.div
                 key="filters-layer"
-                initial={{ opacity: 0 }}
+                initial={reduceMotion ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
+                transition={reduceMotion ? { duration: 0 } : fadeIn}
                 className="fixed inset-0 z-[100] bg-black/50"
                 onClick={() => setShowFilters(false)}
               >
@@ -1198,10 +1200,10 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   role="dialog"
                   aria-modal="true"
                   aria-label="Filters"
-                  initial={{ y: '100%' }}
+                  initial={reduceMotion ? false : { y: '100%' }}
                   animate={{ y: 0 }}
                   exit={{ y: '100%' }}
-                  transition={{ type: 'tween', duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  transition={reduceMotion ? { duration: 0 } : sheetSpring}
                   onClick={(e) => e.stopPropagation()}
                   className="absolute bottom-0 left-0 right-0 flex max-h-[85vh] flex-col rounded-t-[20px] border-t border-[var(--border)] bg-[var(--surface)]"
                 >

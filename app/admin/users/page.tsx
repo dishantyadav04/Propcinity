@@ -1,17 +1,34 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Search, Users, MapPin, Target, Clock, Wallet } from 'lucide-react';
+import { Search, Users, MapPin, Target, Clock, Wallet, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { adminFetch } from '@/lib/admin-fetch';
 import { createResourceCache } from '@/lib/client-cache';
 import { formatIndianPrice } from '@/lib/utils';
+import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
+
+type AdminUser = {
+  id: string
+  display_name?: string | null
+  email?: string | null
+  phone?: string | null
+  location?: string | null
+  work_location?: string | null
+  purpose?: string | null
+  timeline?: string | null
+  budget?: { min?: number | null; max?: number | null } | null
+  property_types?: string[]
+  updated_at?: string | null
+}
 
 // 20s TTL — short enough that admin data still feels fresh, long enough to
 // skip a full refetch when just switching tabs and coming back.
-const usersCache = createResourceCache<any[]>('admin:users', 20 * 1000);
+const usersCache = createResourceCache<AdminUser[]>('admin:users', 20 * 1000);
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<any[]>(usersCache.get() ?? []);
+  const confirm = useConfirm();
+  const [users, setUsers] = useState<AdminUser[]>(usersCache.get() ?? []);
   const [isLoading, setIsLoading] = useState(usersCache.get() === null);
   const [search, setSearch] = useState('');
 
@@ -30,7 +47,7 @@ export default function AdminUsersPage() {
       })
       .then(d => {
         if (d.error) console.error('[admin/users] Response error:', d.error);
-        const list = d.users || [];
+        const list = (d.users || []) as AdminUser[];
         setUsers(list);
         usersCache.set(list);
       })
@@ -48,14 +65,38 @@ export default function AdminUsersPage() {
     );
   });
 
-  const formatBudget = (budget: any) => {
+  const formatBudget = (budget: AdminUser['budget']) => {
     if (!budget?.min && !budget?.max) return 'Not set';
-    const fmt = (v: number) => formatIndianPrice(v, 1).replace(' ', '');
+    const fmt = (v?: number | null) => (v ? formatIndianPrice(v, 1).replace(' ', '') : '—');
     return `${fmt(budget.min)} – ${fmt(budget.max)}`;
   };
 
+  const handleDelete = async (user: AdminUser) => {
+    const ok = await confirm({
+      title: 'Delete user?',
+      description: `This permanently deletes ${user.display_name || user.email || 'this user'}, their profile, preferences and saved data. Their leads are kept but unlinked.`,
+      confirmLabel: 'Delete user',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    const res = await adminFetch('/api/admin/users', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: [user.id] }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.failed?.length) {
+      toast.error(data.error || 'Could not delete user');
+      return;
+    }
+    const next = users.filter(u => u.id !== user.id);
+    setUsers(next);
+    usersCache.set(next);
+    toast.success('User deleted');
+  };
+
   return (
-    <div className="p-6 sm:p-8 space-y-6 max-w-6xl">
+    <div className="p-0 space-y-6 max-w-6xl">
       <div>
         <h1 className="text-2xl font-black text-[var(--text-primary)]"
           style={{ fontFamily: 'var(--font-display)' }}>Users</h1>
@@ -99,11 +140,39 @@ export default function AdminUsersPage() {
             })}
           </div>
 
-          <div className="bg-white border border-[var(--border)] rounded-[var(--radius)] overflow-hidden">
+          <ul className="space-y-3 md:hidden">
+            {filtered.map(user => (
+              <li key={user.id} className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[var(--text-primary)]">{user.display_name || '—'}</p>
+                    <p className="truncate text-xs text-[var(--text-muted)]">{user.email || '—'}</p>
+                    {user.phone && <p className="text-xs text-[var(--text-muted)]">{user.phone}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(user)}
+                    aria-label="Delete user"
+                    className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-xs)] text-[var(--danger)] hover:bg-[var(--danger-light)]"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                  <div><dt className="text-[var(--text-muted)]">City</dt><dd className="font-semibold">{user.location || '—'}</dd></div>
+                  <div><dt className="text-[var(--text-muted)]">Purpose</dt><dd className="font-semibold capitalize">{user.purpose || '—'}</dd></div>
+                  <div><dt className="text-[var(--text-muted)]">Budget</dt><dd className="font-semibold">{formatBudget(user.budget)}</dd></div>
+                  <div><dt className="text-[var(--text-muted)]">Timeline</dt><dd className="font-semibold">{user.timeline || '—'}</dd></div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-white md:block">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--surface-raised)]/50">
-                  {['User', 'City', 'Purpose', 'Budget', 'BHK Type', 'Timeline', 'Updated'].map(h => (
+                  {['User', 'City', 'Purpose', 'Budget', 'BHK Type', 'Timeline', 'Updated', 'Actions'].map(h => (
                     <th key={h} className="px-4 py-3 text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
                       {h}
                     </th>
@@ -111,8 +180,8 @@ export default function AdminUsersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {filtered.map((user, i) => (
-                  <tr key={i} className="hover:bg-[var(--surface-raised)]/30 transition-colors">
+                {filtered.map((user) => (
+                  <tr key={user.id} className="hover:bg-[var(--surface-raised)]/30 transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-full bg-[var(--primary-light)] flex items-center justify-center flex-shrink-0">
@@ -167,6 +236,16 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="px-4 py-3 text-xs text-[var(--text-muted)]">
                       {user.updated_at ? new Date(user.updated_at).toLocaleDateString('en-IN') : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(user)}
+                        aria-label={`Delete ${user.display_name || user.email || 'user'}`}
+                        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-xs)] text-[var(--danger)] hover:bg-[var(--danger-light)]"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
                     </td>
                   </tr>
                 ))}

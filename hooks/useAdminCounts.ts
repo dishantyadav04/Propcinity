@@ -5,10 +5,12 @@ import { adminFetch } from '@/lib/admin-fetch'
 
 export type AdminCounts = {
   leadsAttention: number
+  leadsNew: number
+  leadsOverdue: number
   unreadContact: number
 }
 
-const EMPTY: AdminCounts = { leadsAttention: 0, unreadContact: 0 }
+const EMPTY: AdminCounts = { leadsAttention: 0, leadsNew: 0, leadsOverdue: 0, unreadContact: 0 }
 
 let snapshot: AdminCounts = EMPTY
 let started = false
@@ -26,9 +28,16 @@ async function load() {
     const data = await res.json() as Partial<AdminCounts>
     const next: AdminCounts = {
       leadsAttention: Number(data.leadsAttention) || 0,
+      leadsNew: Number(data.leadsNew) || 0,
+      leadsOverdue: Number(data.leadsOverdue) || 0,
       unreadContact: Number(data.unreadContact) || 0,
     }
-    if (next.leadsAttention !== snapshot.leadsAttention || next.unreadContact !== snapshot.unreadContact) {
+    if (
+      next.leadsAttention !== snapshot.leadsAttention ||
+      next.leadsNew !== snapshot.leadsNew ||
+      next.leadsOverdue !== snapshot.leadsOverdue ||
+      next.unreadContact !== snapshot.unreadContact
+    ) {
       snapshot = next
       emit()
     }

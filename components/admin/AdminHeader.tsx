@@ -170,20 +170,30 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
           </button>
 
           {bellOpen && (
-            <div className="absolute right-0 top-11 z-50 w-72 overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)]">
+            <div className="fixed inset-x-3 top-[3.75rem] z-50 overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-72">
               <p className="border-b border-[var(--border)] px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
                 Needs attention
               </p>
-              <Link
-                href="/admin/leads?view=today"
-                onClick={() => setBellOpen(false)}
-                className="flex items-center justify-between gap-2 px-4 py-3 text-sm hover:bg-[var(--surface-raised)]"
+              <button
+                type="button"
+                onClick={() => { setBellOpen(false); router.push('/admin/leads?view=custom&status=new') }}
+                className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm hover:bg-[var(--surface-raised)]"
               >
-                <span className="font-semibold text-[var(--text-primary)]">Leads needing attention</span>
+                <span className="font-semibold text-[var(--text-primary)]">New leads</span>
                 <span className="rounded-full bg-[var(--danger-light)] px-2 py-0.5 text-xs font-black text-[var(--danger)]">
-                  {counts.leadsAttention}
+                  {counts.leadsNew}
                 </span>
-              </Link>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setBellOpen(false); router.push('/admin/leads?view=overdue&followUp=overdue') }}
+                className="flex w-full items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3 text-left text-sm hover:bg-[var(--surface-raised)]"
+              >
+                <span className="font-semibold text-[var(--text-primary)]">Overdue follow-ups</span>
+                <span className="rounded-full bg-[var(--danger-light)] px-2 py-0.5 text-xs font-black text-[var(--danger)]">
+                  {counts.leadsOverdue}
+                </span>
+              </button>
               <Link
                 href="/admin/contact"
                 onClick={() => setBellOpen(false)}

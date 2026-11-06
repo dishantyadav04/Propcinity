@@ -311,7 +311,7 @@ function LeadsPageContent() {
                 Board
               </button>
             </div>
-            <Button variant="secondary" size="sm" onClick={() => setShortcutsOpen(true)} aria-label="Keyboard shortcuts">
+            <Button className="hidden sm:inline-flex" variant="secondary" size="sm" onClick={() => setShortcutsOpen(true)} aria-label="Keyboard shortcuts">
               <Keyboard className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Shortcuts</span>
             </Button>

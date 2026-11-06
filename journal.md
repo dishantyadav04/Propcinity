@@ -2,7 +2,7 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 3 November 2026
+**Last Updated:** 6 November 2026
 **Total Commits:** 334
 **Duration:** ~5 months of active development
 
@@ -950,4 +950,63 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
-*Last updated: 5 November 2026.*
+## Admin Mobile Fixes: Login Loop, Flicker, User Delete, Leads Filters & Bell (6 November 2026)
+
+**What I was trying to do:** Fix five mobile-facing problems in one pass — the production admin login that reloaded forever, flickering page/card animations, missing user deletion, a cluttered mobile leads filter row, and a notification bell whose links landed on empty views.
+
+**1. Admin login loop (three root causes):**
+- `app/sw.ts` now puts `/admin` and `/api/` in a `NetworkOnly` runtime-cache rule ahead of `defaultCache`, so a cached admin HTML/redirect can never loop. The offline fallback also refuses `/admin` documents. The reason is commented in the file.
+- The admin session cookie changed from `sameSite: 'strict'` to `'lax'`.
+- `POST /api/admin/auth` now refuses to issue a session in production when Redis is not configured (503 with an actionable error), instead of creating a cookie that `proxy.ts` can never validate.
+- The login form verifies `/api/admin/counts` with the new cookie before navigating, and shows a private-mode/tracking-prevention message if the cookie was dropped.
+- `adminFetch` keeps a 15-second, max-two-redirect memory in `sessionStorage` and stops a runaway 401 redirect loop.
+
+**2. Flicker / animation timing:**
+- `PageTransition` skips the keyed `page-enter` wrapper for `/admin`, so the persistent admin sidebar/header no longer remount and fade on every route change.
+- `.page-enter` eased to 260ms with the shared cubic-bezier.
+- New `lib/motion.ts` exports `EASE`, `fadeIn` and `sheetSpring`.
+- Dashboard cards/empty state and Explore's sort menu/filter sheet use the shared transitions, respect `useReducedMotion()`, and the mobile sheet no longer uses a spring. Dashboard's `hasRenderedOnce` flag is set from an effect keyed on the skeleton state.
+
+**3. Delete users:**
+- `DELETE /api/admin/users` accepts 1–50 UUIDs, deletes `user_intents` and `user_profiles`, then `auth.admin.deleteUser` (leads stay via `ON DELETE SET NULL`), and writes a `user.deleted` audit entry. `user` was added to the audit entity union/labels.
+- The Users page gets a destructive confirm dialog, a delete action column, mobile user cards, `key={user.id}`, and drops its own page padding because the admin layout already pads.
+- User typing replaced the previous `any`s so the file lints clean.
+
+**4. Mobile leads filters:**
+- `FilterBar` now shows search plus a `Filters` button on mobile; the button opens a 2-column bottom sheet with sort and the page's selects, a safe-area footer and a backdrop. Desktop keeps the original inline row via `sm:contents`.
+- `LeadFilters` selects are full-width in the sheet and auto-width on desktop; the saved-view pill row hides its scrollbar.
+- The keyboard-shortcuts button is hidden below `sm` (no keyboard on phones).
+
+**5. Notification bell:**
+- `/api/admin/counts` additively returns `leadsNew` and `leadsOverdue` alongside the existing `leadsAttention` and `unreadContact`; `useAdminCounts` tracks all four.
+- The bell dropdown is full-width under the header on mobile and an anchored 72-wide popover from `sm` up. The old "Leads needing attention → Today" link was replaced by two rows: New leads → `status=new`, Overdue follow-ups → `followUp=overdue` (explicit filter so the view is not empty). Both use `router.push`, so they work while already on `/admin/leads`.
+
+**Files changed:**
+- `app/sw.ts` — `NetworkOnly` admin/API rule, offline fallback guard
+- `app/api/admin/auth/route.ts` — Redis config guard, `sameSite: 'lax'`
+- `app/admin/login/page.tsx` — post-login cookie verification
+- `lib/admin-fetch.ts` — 401 redirect loop guard
+- `components/ui/PageTransition.tsx` — no keyed wrapper for `/admin`
+- `app/globals.css` — 260ms page-enter easing
+- **new** `lib/motion.ts` — shared motion tokens
+- `app/dashboard/page.tsx` — shared fade, reduced-motion, stable first-render flag
+- `components/property/ExploreClient.tsx` — shared fade/sheet transitions, reduced-motion
+- `app/api/admin/users/route.ts` — `DELETE` handler + audit log
+- `app/admin/users/page.tsx` — delete action, confirm dialog, mobile cards, typed users, padding
+- `types/admin-audit.ts`, `lib/admin-audit.ts` — `user` audit entity + label
+- `components/admin/ui/FilterBar.tsx` — mobile filter sheet
+- `components/admin/leads/LeadFilters.tsx` — responsive selects, hidden pill scrollbar
+- `app/admin/leads/page.tsx` — hide shortcuts button on mobile
+- `app/api/admin/counts/route.ts` — additive `leadsNew` / `leadsOverdue`
+- `hooks/useAdminCounts.ts` — new count fields
+- `components/admin/AdminHeader.tsx` — responsive bell dropdown, correct destinations
+- `eslint-suppressions.json` — removed the now-unused `any` suppressions for the typed Users page
+- `journal.md` — this phase
+
+**Verification:** `npm run typecheck`, `npm test` (19 files / 115 tests), `npm run check:no-emoji`, `npx eslint . --quiet` and `npm run build` pass. A webpack build confirms Serwist bundles `/sw.js` with the new rules. Manual real-device QA still pending: iOS Safari/Android Chrome login + refresh, admin navigation without shell fade, users delete on mobile, leads filter sheet, and bell navigation from both `/admin/leads` and other admin pages.
+
+**Deploy notes:** confirm `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_PASSWORD` and `ADMIN_TOTP_SECRET` exist in the production/hosting environment (the AWS migration is an easy place to lose them). Existing users should clear site data once so the old service worker and its cached `/admin` pages are dropped; the new worker then takes over on the next visit.
+
+---
+
+*Last updated: 6 November 2026.*

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
+import { logAdminAction } from '@/lib/admin-audit-server'
 
 export async function GET(req: NextRequest) {
   if (!await isAdminAuthenticated(req)) {
@@ -40,4 +41,44 @@ export async function GET(req: NextRequest) {
   }))
 
   return NextResponse.json({ users: merged })
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export async function DELETE(req: NextRequest) {
+  if (!await isAdminAuthenticated(req)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  const supabase = createAdminSupabaseClient()
+  if (!supabase) return NextResponse.json({ error: 'Config error' }, { status: 500 })
+
+  const body = await req.json().catch(() => ({}))
+  const ids: string[] = Array.isArray(body.ids)
+    ? body.ids.filter((id: unknown): id is string => typeof id === 'string' && UUID_RE.test(id))
+    : []
+  if (ids.length === 0 || ids.length > 50) {
+    return NextResponse.json({ error: 'Provide 1–50 valid user ids' }, { status: 400 })
+  }
+
+  const failed: string[] = []
+  for (const id of ids) {
+    await supabase.from('user_intents').delete().eq('user_id', id)
+    await supabase.from('user_profiles').delete().eq('id', id)
+    const { error } = await supabase.auth.admin.deleteUser(id)
+    if (error && !/not found/i.test(error.message)) {
+      console.error('[admin/users] delete failed', id, error.message)
+      failed.push(id)
+    }
+  }
+
+  const deleted = ids.length - failed.length
+  await logAdminAction(req, {
+    action: 'user.deleted',
+    entityType: 'user',
+    entityId: ids.length === 1 ? ids[0] : null,
+    summary: `Deleted ${deleted} user${deleted === 1 ? '' : 's'}${failed.length > 0 ? ` (${failed.length} failed)` : ''}`,
+    meta: { userIds: ids, failed },
+  })
+
+  return NextResponse.json({ deleted, failed })
 }

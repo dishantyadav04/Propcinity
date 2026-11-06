@@ -9,6 +9,7 @@ export const AUDIT_ENTITY_TYPES = [
   'city',
   'locality',
   'contact',
+  'user',
 ] as const
 
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number]

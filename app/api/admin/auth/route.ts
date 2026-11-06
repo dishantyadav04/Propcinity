@@ -10,6 +10,7 @@ import {
   storeSessionToken,
 } from '@/lib/admin-auth'
 import { adminLoginLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
+import { isRedisConfigured } from '@/lib/redis'
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request)
@@ -44,6 +45,14 @@ export async function POST(request: NextRequest) {
 
   console.info(`[admin-auth] Successful login from ${ip} at ${new Date().toISOString()}`)
 
+  if (process.env.NODE_ENV === 'production' && !isRedisConfigured()) {
+    console.error('[admin-auth] UPSTASH_REDIS_REST_URL/TOKEN missing — cannot issue a valid admin session')
+    return NextResponse.json(
+      { error: 'Server misconfigured: session store unavailable. Check Redis env vars.' },
+      { status: 503 }
+    )
+  }
+
   const token = generateSessionToken()
   await storeSessionToken(token)
 
@@ -51,7 +60,7 @@ export async function POST(request: NextRequest) {
   response.cookies.set(ADMIN_COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
+    sameSite: 'lax',
     maxAge: ADMIN_COOKIE_MAX_AGE,
     path: '/',
   })

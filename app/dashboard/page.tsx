@@ -10,7 +10,8 @@ import { Sparkles, X, ArrowRight, Plus } from 'lucide-react';
 import Link from 'next/link';
 import Skeleton from '@/components/ui/Skeleton';
 import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { fadeIn } from '@/lib/motion';
 import { getWeightedMatchPercent } from '@/lib/match-score';
 import { bhkMatchLevel } from '@/lib/matched-units';
 import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
@@ -232,9 +233,10 @@ export default function DashboardPage() {
   // opacity 0 (which read as a blank flash). Later renders (filter changes,
   // re-adds) still animate.
   const hasRenderedOnce = useRef(false);
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
     if (!showSkeleton) hasRenderedOnce.current = true;
-  });
+  }, [showSkeleton]);
 
   // Server redirect (Task 3) handles this first; these are client-side fallbacks
   if (isGuest && !isChecking) return null
@@ -285,7 +287,8 @@ export default function DashboardPage() {
       <SectionContainer wide className="py-6">
         <AnimatePresence initial={false}>
           {displayResults.length === 0 ? (
-            <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            <motion.div key="empty" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }}
+              transition={reduceMotion ? { duration: 0 } : fadeIn}
               className="flex flex-col items-center justify-center py-24 text-center space-y-5">
               <div className="w-20 h-20 bg-[var(--primary-light)] rounded-full flex items-center justify-center">
                 <Sparkles className="w-9 h-9 text-[var(--primary)]" />
@@ -305,9 +308,9 @@ export default function DashboardPage() {
               <div className="card-grid">
                 {displayResults.map((project, index) => (
                   <motion.div key={project.id}
-                    initial={hasRenderedOnce.current ? { opacity: 0 } : false}
+                    initial={reduceMotion ? false : hasRenderedOnce.current ? { opacity: 0 } : false}
                     animate={{ opacity: 1 }}
-                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                    transition={reduceMotion ? { duration: 0 } : fadeIn}
                     className="relative group"
                   >
                     <ProjectCard
