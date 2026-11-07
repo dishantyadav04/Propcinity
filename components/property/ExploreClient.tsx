@@ -518,6 +518,20 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const hasGuestLockedProjects = isGuest && filtered.length > guestVisibleLimit;
   const canLoadMoreProjects = hasMoreProjects && !hasGuestLockedProjects;
 
+  // Replay the eased entrance whenever the result set changes. "Load more"
+  // is intentionally excluded so appending cards does not re-animate the page.
+  const resultsAnimationKey = [
+    viewMode,
+    debouncedSearchQuery,
+    typeFilter,
+    budgetFilter,
+    statusFilter,
+    bhkFilter,
+    cityFilter,
+    sortBy,
+    showAllProjects ? 'all' : 'prefs',
+  ].join('|');
+
   const filterPanel = (
     <div id={filterPanelId} className="flex min-h-0 flex-col">
       <div className="flex items-center justify-between px-4 pb-2 pt-4 sm:px-6">
@@ -986,6 +1000,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           prefsReady ? 'opacity-100' : 'opacity-0'
         }`}
       >
+        <div key={resultsAnimationKey} className="animate-tab-in min-h-[55vh]">
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
             {[1, 2, 3, 4, 5, 6].map(i => (
@@ -1170,6 +1185,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
             })}
           </div>
         )}
+        </div>
         {canLoadMoreProjects && (
           <div className="flex justify-center pt-6">
             <Button

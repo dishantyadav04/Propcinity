@@ -12,6 +12,7 @@ export default function Modal({
   children,
   footer,
   className,
+  initialFocusRef,
 }: {
   open: boolean
   onClose: () => void
@@ -20,23 +21,33 @@ export default function Modal({
   children: React.ReactNode
   footer?: React.ReactNode
   className?: string
+  /** Optional element that should receive focus when the dialog opens. */
+  initialFocusRef?: React.RefObject<HTMLElement | null>
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const onCloseRef = useRef(onClose)
+
+  // Keep the latest handler without re-running the focus/scroll effect on
+  // every parent render. Inline `onClose` props used to remount focus on
+  // every keystroke, moving the caret to the close button.
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!open) return
     const previous = document.activeElement as HTMLElement | null
     const originalOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    closeRef.current?.focus()
+    ;(initialFocusRef?.current ?? closeRef.current)?.focus()
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
         // Capture phase: keep an underlying drawer from also closing.
         event.stopPropagation()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab' || !panelRef.current) return
@@ -61,13 +72,13 @@ export default function Modal({
       document.body.style.overflow = originalOverflow
       previous?.focus?.()
     }
-  }, [open, onClose])
+  }, [open, initialFocusRef])
 
   if (!open) return null
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 z-[110] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
       role="presentation"
       onClick={onClose}
     >

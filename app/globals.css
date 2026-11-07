@@ -276,3 +276,31 @@ body { overflow-x: hidden; }
 .page-enter {
   animation: page-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* --- Tab / data-change entrances (mobile Dashboard + Explorer) --- */
+@keyframes tab-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes drawer-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.animate-tab-in  { animation: tab-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-fade-in { animation: fade-in 220ms ease-out both; }
+.animate-drawer-in { animation: drawer-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tab-in,
+  .animate-fade-in,
+  .animate-drawer-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

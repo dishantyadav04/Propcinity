@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   Bell,
@@ -222,6 +222,7 @@ export default function AdminSettingsPage() {
 function AdvisorManager() {
   const advisors = useAdvisors()
   const confirm = useConfirm()
+  const nameRef = useRef<HTMLInputElement>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Advisor | null>(null)
   const [name, setName] = useState('')
@@ -393,6 +394,7 @@ function AdvisorManager() {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
+        initialFocusRef={nameRef}
         title={editing ? 'Edit advisor' : 'Add advisor'}
         description="Advisors are names for assignment and attribution, not separate logins."
         footer={
@@ -408,6 +410,7 @@ function AdvisorManager() {
           <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
             Name
             <input
+              ref={nameRef}
               value={name}
               onChange={(event) => setName(event.target.value)}
               autoComplete="off"

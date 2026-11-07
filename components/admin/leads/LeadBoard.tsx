@@ -13,7 +13,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
-import { Building2, CalendarDays, GripVertical } from 'lucide-react'
+import { Building2, CalendarDays } from 'lucide-react'
 import { AdvisorAvatar, IntentBadge } from '@/components/admin/leads/shared'
 import { BOARD_STATUSES, isOverdue } from '@/lib/lead-format'
 import { relativeTime } from '@/lib/lead-sla'
@@ -134,25 +134,18 @@ function BoardCard({ lead, onOpen }: { lead: AdminLead; onOpen: (lead: AdminLead
   return (
     <div
       ref={setNodeRef}
-      className={`rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-[var(--shadow-sm)] ${isDragging ? 'opacity-40' : ''}`}
+      {...attributes}
+      {...listeners}
+      className={`cursor-grab touch-manipulation select-none rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-[var(--shadow-sm)] active:cursor-grabbing ${isDragging ? 'opacity-40' : ''}`}
     >
       <button
         type="button"
         onClick={() => onOpen(lead)}
+        onKeyDown={(event) => event.stopPropagation()}
         className="block w-full text-left"
         aria-label={`Open ${lead.name}`}
       >
         <BoardCardContent lead={lead} />
-      </button>
-      <button
-        type="button"
-        {...attributes}
-        {...listeners}
-        aria-label={`Move ${lead.name} to another stage`}
-        className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-[var(--radius-xs)] border border-dashed border-[var(--border)] text-[10px] font-bold text-[var(--text-muted)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
-      >
-        <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
-        Drag to move
       </button>
     </div>
   )

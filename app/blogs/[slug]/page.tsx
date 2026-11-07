@@ -15,6 +15,16 @@ export async function generateStaticParams() {
   return slugs.map(slug => ({ slug }))
 }
 
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://propcinity.in'
+// Static 1200x630 fallback used when a post has neither an OG nor a cover image.
+const DEFAULT_OG_IMAGE = `${SITE_URL}/og-default.png`
+
+function absoluteImageUrl(src?: string | null): string | null {
+  if (!src) return null
+  if (/^https?:\/\//i.test(src)) return src
+  return `${SITE_URL}${src.startsWith('/') ? '' : '/'}${src}`
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -26,28 +36,34 @@ export async function generateMetadata({
 
   const title = blog.metaTitle || blog.title
   const description = blog.metaDescription || blog.excerpt || undefined
-  const ogImg = blog.ogImage || blog.coverImage
+  // Priority: explicit OG image → the blog's own cover image → site default.
+  const ogImg =
+    absoluteImageUrl(blog.ogImage) ??
+    absoluteImageUrl(blog.coverImage) ??
+    DEFAULT_OG_IMAGE
   const publishedTime = blog.publishedAt || undefined
 
   return {
+    metadataBase: new URL(SITE_URL),
     title: `${title} — Propcinity Blog`,
     description,
     alternates: {
-      canonical: blog.canonicalUrl || `https://propcinity.in/blogs/${blog.slug}`,
+      canonical: blog.canonicalUrl || `${SITE_URL}/blogs/${blog.slug}`,
     },
     openGraph: {
       title,
       description,
       type: 'article',
+      url: `${SITE_URL}/blogs/${blog.slug}`,
       publishedTime,
-      images: ogImg ? [{ url: ogImg, width: 1200, height: 630 }] : undefined,
+      images: [{ url: ogImg, width: 1200, height: 630, alt: blog.title }],
       authors: [blog.authorName],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: ogImg ? [ogImg] : undefined,
+      images: [ogImg],
     },
   }
 }

@@ -73,18 +73,18 @@ export default function BuildersPage() {
 
   return (
     <div className="p-6 sm:p-8 space-y-6 max-w-6xl">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-black text-[var(--text-primary)]"
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-black tracking-tight text-[var(--text-primary)]"
             style={{ fontFamily: 'var(--font-display)' }}>Builders</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-0.5">
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
             {builders.length} builder profile{builders.length !== 1 ? 's' : ''}
           </p>
         </div>
         <Link href="/admin/builders/new"
-          className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-white
-            text-sm font-bold rounded-[var(--radius)] hover:opacity-90 transition-opacity">
-          <Plus className="w-4 h-4" /> Add Builder
+          className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius)] bg-[var(--primary)] px-5 text-sm font-bold leading-none text-white transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] sm:w-auto">
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Add Builder</span>
         </Link>
       </div>
 

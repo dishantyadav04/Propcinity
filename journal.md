@@ -1009,4 +1009,58 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
-*Last updated: 6 November 2026.*
+## UI Fix Pass: Drawer, Mobile Headers, Kanban, Motion, Advisor Focus, Blog OG (7 November 2026)
+
+**What I was trying to do:** Fix seven reported UI defects without touching API contracts, database schema or business logic: the lead drawer being clipped by the admin layout, mobile admin page headers, the Kanban "Drag to move" label, abrupt Dashboard/Explorer transitions, the Add-advisor input losing focus, and blog OG/Twitter images.
+
+**1. Lead drawer fills the viewport** (`components/admin/ui/Drawer.tsx`)
+- The shared `Drawer` now renders through `createPortal(..., document.body)` once mounted, so the admin layout's rounded/transformed/overflow container can no longer clip or offset it.
+- Backdrop and panel both cover the full viewport: `fixed inset-0 z-[100]`, panel `absolute inset-y-0 right-0 h-dvh w-full ... md:max-w-xl`.
+- Header and footer are `shrink-0`; the middle section is `min-h-0 flex-1 overflow-y-auto overscroll-contain`, so only the body scrolls. Safe-area padding was added to the header top and footer bottom.
+- The focus/scroll-lock/Escape effect now depends only on `open`; the latest `onClose` lives in a ref, so inline handlers cannot re-run it.
+- `Modal` moved to `z-[110]` and `ConfirmDialog` to `z-[120]` so dialogs opened from the lead drawer stay above it.
+
+**2. Mobile admin headers** (`app/admin/projects`, `app/admin/blogs`, `app/admin/builders`)
+- Headers now stack on mobile (`flex-col gap-4`) and switch to a row at `sm`.
+- Primary links are `h-11 w-full justify-center whitespace-nowrap leading-none` on mobile and `sm:w-auto` on desktop; the icon is `shrink-0`. Description text can no longer run under the button.
+- Users and Leads had no matching primary-action header, so they were left alone.
+
+**3. Kanban card** (`components/admin/leads/LeadBoard.tsx`)
+- Removed the dashed "Drag to move" button and the unused `GripVertical` import.
+- dnd-kit `attributes`/`listeners` now sit on the card root with `cursor-grab active:cursor-grabbing select-none touch-manipulation`. The open button stops keydown propagation so Enter/Space still opens the lead instead of starting a keyboard drag.
+
+**4. Dashboard and Explorer motion** (`app/globals.css`, `app/dashboard/page.tsx`, `components/property/ExploreClient.tsx`)
+- Added `tab-in` (280ms), `fade-in` (220ms) and `drawer-in` (280ms) keyframes with `prefers-reduced-motion` overrides.
+- Dashboard's result container gets `animate-tab-in`; card fades are staggered by `min(index, 8) * 40ms` after the first render.
+- Explorer gets a `resultsAnimationKey` built from view mode, search, filters, sort and preference mode. The keyed results wrapper replays `animate-tab-in` on data changes, has `min-h-[55vh]` to stop the page collapsing, and deliberately excludes `visibleCount` so "Load more" does not re-animate the list.
+- Neither page has a real tab strip; the existing skeleton heights were already matched, so no skeleton redesign was needed.
+
+**5. Add-advisor focus** (`components/admin/ui/Modal.tsx`, `app/admin/settings/page.tsx`)
+- Root cause: the dialog effect depended on `onClose`, which is an inline arrow in `AdvisorManager`. Every keystroke re-ran the effect, restored focus to the opener and then focused the close X.
+- `Modal` now stores `onClose` in a ref and its effect depends only on `open`.
+- Added an optional `initialFocusRef`; the advisor form passes a ref to the Name input, so it receives focus instead of the X.
+
+**6. Blog OG/Twitter images** (`app/blogs/[slug]/page.tsx`, `public/og-default.png`)
+- Metadata now resolves images in priority order: explicit `ogImage` -> `coverImage` -> `/og-default.png`.
+- Relative image paths are expanded against `NEXT_PUBLIC_APP_URL` (or `https://propcinity.in`), `metadataBase` and `openGraph.url` are set, and both `openGraph.images` and `twitter.images` are always populated.
+- Added a static 1200x630 `public/og-default.png` because the existing `/opengraph-image` route fails in dev with a Google Fonts buffer error. The default asset is branded black/orange and sets the "Propcinity" wordmark in Syne ExtraBold (800), matching the site's `--font-display`.
+
+**Files changed**
+- `components/admin/ui/Drawer.tsx`: portal, full-viewport layout, stable effect
+- `components/admin/ui/Modal.tsx`: stable `onClose` ref, `initialFocusRef`, z-index
+- `components/admin/ui/ConfirmDialog.tsx`: z-index above the drawer
+- `app/admin/settings/page.tsx`: Name ref passed to the advisor modal
+- `app/admin/projects/page.tsx`, `app/admin/blogs/page.tsx`, `app/admin/builders/page.tsx`: responsive headers
+- `components/admin/leads/LeadBoard.tsx`: removed drag label, moved drag handlers to the card
+- `components/property/ExploreClient.tsx`: keyed eased results transition
+- `app/dashboard/page.tsx`: container entrance + staggered card fades
+- `app/globals.css`: tab/fade/drawer motion tokens
+- `app/blogs/[slug]/page.tsx`: absolute OG/Twitter image fallback chain
+- `public/og-default.png` (new): 1200x630 Syne ExtraBold fallback
+- `.tmp-gen-og.mjs` (temporary): one-off Satori renderer, deleted after use
+
+**Verification:** `npm run typecheck`, `npm test` (19 files / 115 tests), `npx eslint . --quiet` and `npm run build` pass. Live smoke test on `/explore` and `/blogs` produced no console errors. The only seeded blog has an empty `ogImage` column and a `coverImage`, and its rendered `og:image` now equals that cover image, confirming the fallback. `public/og-default.png` serves as `image/png` at 1200x630. Full 390px admin flow still needs a logged-in device pass.
+
+---
+
+*Last updated: 7 November 2026.*

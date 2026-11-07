@@ -1,8 +1,11 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+
+const subscribe = () => () => {}
 
 export default function Drawer({
   open,
@@ -23,6 +26,15 @@ export default function Drawer({
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const onCloseRef = useRef(onClose)
+  // false during SSR/hydration, true once running in the browser.
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false)
+
+  // Keep the latest handler without re-running the focus/scroll effect on
+  // every parent render (inline `onClose={() => ...}` changes each keystroke).
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!open) return
@@ -34,7 +46,7 @@ export default function Drawer({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab' || !panelRef.current) return
@@ -59,24 +71,30 @@ export default function Drawer({
       document.body.style.overflow = originalOverflow
       previous?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
 
-  if (!open) return null
+  if (!mounted || !open) return null
 
-  return (
-    <div className="fixed inset-0 z-50" role="presentation">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
+  return createPortal(
+    // Portal to <body>: no parent transform/overflow/rounding can clip or
+    // offset the panel. The backdrop and panel both cover the full viewport.
+    <div className="fixed inset-0 z-[100]" role="presentation">
+      <div
+        className="animate-fade-in absolute inset-0 bg-black/50"
+        onClick={onClose}
+        aria-hidden="true"
+      />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="drawer-title"
         className={cn(
-          'absolute inset-y-0 right-0 flex w-full flex-col bg-[var(--surface)] shadow-[var(--shadow-lg)] md:max-w-xl',
+          'animate-drawer-in absolute inset-y-0 right-0 flex h-dvh w-full flex-col bg-[var(--surface)] shadow-[var(--shadow-lg)] md:max-w-xl',
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-4 py-4 sm:px-6">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border)] px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
           <div className="min-w-0">
             <h2 id="drawer-title" className="text-lg font-black text-[var(--text-primary)]">{title}</h2>
             {description && <div className="mt-0.5 text-sm text-[var(--text-muted)]">{description}</div>}
@@ -91,13 +109,14 @@ export default function Drawer({
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">{children}</div>
         {footer && (
-          <div className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-6">
+          <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
             {footer}
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

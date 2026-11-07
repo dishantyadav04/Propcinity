@@ -304,13 +304,16 @@ export default function DashboardPage() {
               </Link>
             </motion.div>
           ) : (
-            <div key="grid" className="space-y-6">
+            <div key="grid" className="animate-tab-in space-y-6">
               <div className="card-grid">
                 {displayResults.map((project, index) => (
                   <motion.div key={project.id}
                     initial={reduceMotion ? false : hasRenderedOnce.current ? { opacity: 0 } : false}
                     animate={{ opacity: 1 }}
-                    transition={reduceMotion ? { duration: 0 } : fadeIn}
+                    transition={reduceMotion ? { duration: 0 } : {
+                      ...fadeIn,
+                      delay: hasRenderedOnce.current ? Math.min(index, 8) * 0.04 : 0,
+                    }}
                     className="relative group"
                   >
                     <ProjectCard
