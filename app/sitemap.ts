@@ -1,6 +1,11 @@
 import { MetadataRoute } from 'next'
 import { getPublishedProjectsForSitemap } from '@/services/projects'
 import { getPublishedBlogsForSitemap } from '@/services/blogs'
+import { PUBLIC_STATIC_PATHS } from '@/lib/seo'
+
+// Rebuild hourly so unpublished / renamed projects and new blogs don't sit in a
+// build-time snapshot until the next deploy.
+export const revalidate = 3600
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://propcinity.in'
 
@@ -39,20 +44,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] Failed to load blogs:', err)
   }
 
-  // Static, always-public marketing/informational pages.
-  // Deliberately excluded: /dashboard, /profile*, /saved, /onboarding,
-  // /ai-chat, /auth/*, /admin/* — all require auth or are private/no-index.
+  // Static public pages come from PUBLIC_STATIC_PATHS (lib/seo.ts), so a new page can't be forgotten.
+  // Per-page hints below are optional; anything not listed gets a sensible default.
+  const STATIC_HINTS: Record<string, { changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly'; priority: number }> = {
+    '/explore': { changeFrequency: 'daily', priority: 0.9 },
+    '/blogs': { changeFrequency: 'daily', priority: 0.8 },
+    '/compare': { changeFrequency: 'weekly', priority: 0.7 },
+    '/about': { changeFrequency: 'monthly', priority: 0.6 },
+    '/faq': { changeFrequency: 'monthly', priority: 0.6 },
+    '/contact': { changeFrequency: 'monthly', priority: 0.5 },
+    '/privacy-policy': { changeFrequency: 'yearly', priority: 0.3 },
+    '/terms-and-conditions': { changeFrequency: 'yearly', priority: 0.3 },
+    '/cookies': { changeFrequency: 'yearly', priority: 0.3 },
+  }
+  const DEFAULT_HINT = { changeFrequency: 'monthly' as const, priority: 0.5 }
+
   const staticEntries: MetadataRoute.Sitemap = [
     { url: BASE_URL, lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
-    { url: `${BASE_URL}/explore`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
-    { url: `${BASE_URL}/compare`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${BASE_URL}/blogs`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
-    { url: `${BASE_URL}/about`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${BASE_URL}/faq`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${BASE_URL}/contact`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${BASE_URL}/privacy-policy`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${BASE_URL}/terms-and-conditions`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${BASE_URL}/cookies`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
+    ...PUBLIC_STATIC_PATHS.map((path) => ({
+      url: `${BASE_URL}${path}`,
+      lastModified: new Date(),
+      ...(STATIC_HINTS[path] ?? DEFAULT_HINT),
+    })),
   ]
 
   return [...staticEntries, ...projectEntries, ...blogEntries]

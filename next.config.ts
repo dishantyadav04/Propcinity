@@ -50,6 +50,19 @@ const nextConfig: NextConfig = {
         destination: '/privacy-policy',
         permanent: true,
       },
+
+      // ── Old project slugs (Google still has these) → current slugs ──────────
+      { source: '/projects/vtp-volare-hinjewadi',  destination: '/projects/vtp-volare', permanent: true },
+      { source: '/projects/vtp-volare-hinjewadi-', destination: '/projects/vtp-volare', permanent: true },
+      { source: '/projects/hiranandani-and-krisala-everlyn-hinjewadi',  destination: '/projects/hiranandani-and-krisala-everlyn', permanent: true },
+      // TODO(me): confirm "everland" is a duplicate of "everlyn" (see Manual step 1b) before keeping this line
+      { source: '/projects/hiranandani-and-krisala-everland-hinjewadi', destination: '/projects/hiranandani-and-krisala-everlyn', permanent: true },
+      // TODO(me): fill the 4 below with the CURRENT slugs from Manual step 1a, then uncomment
+      // { source: '/projects/vtp-monarque-hinjewadi',  destination: '/projects/<CURRENT_MONARQUE_SLUG>', permanent: true },
+      // { source: '/projects/vtp-monarque-hinjewadi-', destination: '/projects/<CURRENT_MONARQUE_SLUG>', permanent: true },
+      // { source: '/projects/godrej-aqua-retreat-hinjewadi', destination: '/projects/<CURRENT_GODREJ_SLUG>', permanent: true },
+      // { source: '/projects/shapoorji-joyville-vyomora-hinjewadi', destination: '/projects/<CURRENT_SHAPOORJI_SLUG>', permanent: true },
+      // { source: '/projects/lodha-sylvan-hinjewadi', destination: '/projects/<CURRENT_LODHA_SLUG>', permanent: true },
     ]
   },
 

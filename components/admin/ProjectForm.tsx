@@ -584,7 +584,17 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
             <input
               type="text"
               value={project.name}
-              onChange={(e) => setProject({...project, name: e.target.value, slug: slugify(e.target.value).replace(/_/g, '-').replace(/^-+|-+$/g, '')})}
+              onChange={(e) =>
+                setProject({
+                  ...project,
+                  name: e.target.value,
+                  // Auto-generate the slug ONLY for brand-new projects. Editing an existing
+                  // project must never change its URL (it would break indexed links).
+                  ...(initialData?.slug
+                    ? {}
+                    : { slug: slugify(e.target.value).replace(/_/g, '-').replace(/^-+|-+$/g, '') }),
+                })
+              }
               className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.name ? 'border-red-500' : 'border-[var(--border)]'}`}
               placeholder="e.g. Godrej Woodsville"
               required

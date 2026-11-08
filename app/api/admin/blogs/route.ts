@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import * as Sentry from '@sentry/nextjs'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { blogSchema } from '@/lib/blog-schema'
@@ -38,6 +39,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const id = await adminCreateBlog(parsed.data)
+    revalidatePath('/blogs')
+    revalidatePath('/sitemap.xml')
     await logAdminAction(request, {
       action: 'blog.created',
       entityType: 'blog',

@@ -10,9 +10,9 @@ export default function NotFound() {
       <p className="text-[var(--text-secondary)] max-w-sm mx-auto mb-8">
         The page you are looking for doesn't exist or has been moved.
       </p>
-      <Link href="/dashboard"
+      <Link href="/"
         className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--primary)] text-white text-sm font-bold rounded-[var(--radius)] hover:opacity-90 transition-opacity">
-        <Home className="w-4 h-4" /> Back to Dashboard
+        <Home className="w-4 h-4" /> Back to Home
       </Link>
     </div>
   );

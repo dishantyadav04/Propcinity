@@ -4,6 +4,12 @@ import FadeIn from "@/components/ui/FadeIn";
 import { DesktopStats, MobileStats } from "@/components/home/HomeStats";
 import { CRITERIA_ICONS } from "@/components/property/MatchBreakdown";
 import { CRITERIA_LABELS, CRITERIA_ORDER, CRITERIA_DESCRIPTIONS } from "@/lib/match-labels";
+import type { Metadata } from 'next'
+import { canonicalUrl } from '@/lib/seo'
+
+export const metadata: Metadata = {
+  alternates: { canonical: canonicalUrl('/') },
+}
 
 // Inline SVG background — architectural city silhouette
 function CitySilhouette() {

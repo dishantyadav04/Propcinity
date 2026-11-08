@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 
 export async function GET(request: NextRequest) {
@@ -21,6 +22,12 @@ export async function GET(request: NextRequest) {
     .select('id, slug, title')
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  if (data && data.length > 0) {
+    revalidatePath('/blogs')
+    revalidatePath('/sitemap.xml')
+    for (const b of data) revalidatePath(`/blogs/${b.slug}`)
+  }
 
   return NextResponse.json({ published: data?.length ?? 0, items: data })
 }

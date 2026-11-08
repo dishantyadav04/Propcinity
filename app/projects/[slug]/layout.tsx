@@ -1,5 +1,8 @@
 import { Metadata } from 'next'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { getProjectBySlugCached } from '@/services/projects'
+import { canonicalUrl } from '@/lib/seo'
+import { resolveSlugRedirect } from '@/services/slug-redirects'
 
 export async function generateMetadata({
   params,
@@ -12,7 +15,7 @@ export async function generateMetadata({
   if (!project) return {}
 
   const ogImage = (project as any).ogImage || project.images?.[0] || null
-  const canonical = `https://propcinity.in/projects/${project.slug}`
+  const canonical = canonicalUrl(`/projects/${project.slug}`)
 
   const description = project.description?.slice(0, 160)
     || `${project.name} in ${project.location}, ${project.city}. ${project.unitConfigs?.length ? project.unitConfigs.map(u => u.type || 'Unit').join(', ') + ' available.' : ''} Explore pricing, floor plans, RERA status and more.`
@@ -44,10 +47,20 @@ export async function generateMetadata({
   }
 }
 
-export default function ProjectSlugLayout({
+export default async function ProjectSlugLayout({
   children,
+  params,
 }: {
   children: React.ReactNode
+  params: Promise<{ slug: string }>
 }) {
+  const { slug } = await params
+  // Memoized per request (React cache), so this does not add a second DB call.
+  const project = await getProjectBySlugCached(slug)
+  if (!project) {
+    const target = await resolveSlugRedirect('project', slug)
+    if (target && target !== slug) permanentRedirect(`/projects/${target}`)
+    notFound()
+  }
   return <>{children}</>
 }

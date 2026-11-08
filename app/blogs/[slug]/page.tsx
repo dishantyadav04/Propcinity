@@ -1,5 +1,6 @@
 import { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { resolveSlugRedirect } from '@/services/slug-redirects'
 import Script from 'next/script'
 import Link from 'next/link'
 import { getBlogBySlugCached, getRelatedBlogs, getAllPublishedBlogSlugs } from '@/services/blogs'
@@ -75,7 +76,11 @@ export default async function BlogDetailPage({
 }) {
   const { slug } = await params
   const blog = await getBlogBySlugCached(slug)
-  if (!blog) notFound()
+  if (!blog) {
+    const target = await resolveSlugRedirect('blog', slug)
+    if (target && target !== slug) permanentRedirect(`/blogs/${target}`)
+    notFound()
+  }
 
   const related = await getRelatedBlogs(blog.id, blog.category, 3)
 
@@ -84,9 +89,9 @@ export default async function BlogDetailPage({
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://propcinity.in" },
-      { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://propcinity.in/blogs" },
-      { "@type": "ListItem", "position": 3, "name": blog.title, "item": `https://propcinity.in/blogs/${blog.slug}` },
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL },
+      { "@type": "ListItem", "position": 2, "name": "Blog", "item": `${SITE_URL}/blogs` },
+      { "@type": "ListItem", "position": 3, "name": blog.title, "item": `${SITE_URL}/blogs/${blog.slug}` },
     ],
   }
 
@@ -108,7 +113,7 @@ export default async function BlogDetailPage({
     "description": blog.metaDescription || blog.excerpt || undefined,
     "mainEntityOfPage": {
       "@type": "WebPage",
-      "@id": `https://propcinity.in/blogs/${blog.slug}`,
+      "@id": `${SITE_URL}/blogs/${blog.slug}`,
     },
   }
 

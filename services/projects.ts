@@ -302,8 +302,12 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
     .single()
 
   if (error) {
+    // PGRST116 = "no rows" from .single() → genuinely not found (404 is correct).
+    if (error.code === 'PGRST116') return null
+    // Any other error is a transient/infra failure. Throw so the page returns a 5xx
+    // (Google retries) instead of rendering a noindex "not found" page.
     console.error('[getProjectBySlug] Supabase error:', error.message, error.code)
-    return null
+    throw error
   }
   if (!project) return null
 

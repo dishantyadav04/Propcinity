@@ -110,10 +110,11 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
+    // Read the slug BEFORE the update so we can bust the old URL's caches if it changes.
+    const oldSlug = await getProjectSlugById(idParsed.data.id)
     await adminUpdateProject(idParsed.data.id, parsed.data)
-    // The old slug (if it changed) is only known by the DB. Bust both to be
-    // safe — cheap since these are just Redis DELs, not re-fetches.
     await invalidateProject(parsed.data.slug)
+    if (oldSlug && oldSlug !== parsed.data.slug) await invalidateProject(oldSlug)
     await logAdminAction(request, {
       action: 'project.updated',
       entityType: 'project',

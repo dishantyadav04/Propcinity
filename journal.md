@@ -1072,4 +1072,38 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
+## Google Indexing Fix + Permanent Slug Hygiene (8 November 2026)
+
+**What I was trying to do:** Stop published project pages from being reported as `noindex`, fix the `www` vs apex host mismatch, give every public page one correct canonical, keep the sitemap fresh without a deploy, and make sure a slug change can never silently kill an indexed URL again.
+
+**Part 1 — indexing fixes**
+- `app/robots.ts`: removed trailing slashes so `/dashboard` (not just `/dashboard/`) is disallowed. The list now comes from `PRIVATE_PATHS` in `lib/seo.ts`.
+- Canonicals: removed the site-wide homepage canonical from `app/layout.tsx` (it was being inherited by `/blogs` and others), added it to `app/page.tsx` for `/` only, and added `/blogs` in `app/blogs/layout.tsx`.
+- `app/sitemap.ts`: `revalidate = 3600`, and static entries now come from `PUBLIC_STATIC_PATHS` with per-path hints.
+- `services/projects.ts`: `getProjectBySlug` now returns `null` only for `PGRST116` ("no rows"). Any other Supabase error is thrown, so `/projects/[slug]` returns a 5xx that Google retries instead of a 200 `noindex` "not found" page. The public detail API catches this and returns `503`.
+- `next.config.ts`: permanent redirects from the old `-hinjewadi` project slugs Google still has to the current slugs. The four unknown current slugs are left as commented TODOs for the manual DB check.
+- Hardcoded `https://propcinity.in` replaced with `canonicalUrl()` / `SITE_URL` in the project layout, blog JSON-LD and organization schema.
+- 404 CTA now points to `/` instead of `/dashboard`; footer's Dashboard and AI Chat links are `rel="nofollow"`.
+
+**Part 2 — make it permanent**
+- `components/admin/ProjectForm.tsx`: the slug is auto-generated only for new projects. Renaming an existing project no longer changes its URL.
+- New migration `supabase/migrations/20261107_slug_redirects.sql`: a `slug_redirects` table plus `record_slug_change()` triggers on `projects` and `blogs`. Old slugs are recorded, chains are collapsed (`A→B`, `B→C` becomes `A→C`), renames-back delete the stale redirect, and the table is publicly readable.
+- New `services/slug-redirects.ts`: cookie-free lookup.
+- `proxy.ts` now validates `/projects/<slug>` and `/blogs/<slug>` **before rendering** (short-lived in-memory cache, anon `projects_public`/`blogs` lookup, then `slug_redirects`). Unknown slug → real HTTP 404; renamed slug → real 308. Router prefetches skip the check, and infra errors fail open. The layout/page checks remain as a fallback. This was necessary because Next streams `notFound()` from a rendered page as HTTP 200 plus `<meta name="robots" content="noindex">` — the original layout-only fix still returned 200 in production.
+- `app/blogs/[slug]/page.tsx` (via `services/slug-redirects`) redirects old blog slugs as a fallback when the proxy does not catch the request.
+- Admin project `PUT` reads the old slug before updating and busts both old and new caches.
+- Blog admin create/update/delete/status routes and the scheduled-publish cron now revalidate `/sitemap.xml` (and `/blogs` plus the published slugs).
+- New `PUBLIC_STATIC_PATHS` / `PRIVATE_PATHS` / `NOINDEX_PATHS` lists in `lib/seo.ts`, consumed by robots, sitemap and the new `tests/seo-route-coverage.test.ts`. A new static `page.tsx` that is not classified now fails the test.
+
+**Manual steps still required (not run from code):**
+- Run `20261107_slug_redirects.sql` in the Supabase SQL editor (prod and staging).
+- Fill the four commented redirect TODO lines in `next.config.ts` from `select slug from projects_public order by slug;`.
+- Make `propcinity.in` the primary host and 308 `www` → apex (Vercel + ALB/CloudFront).
+- Set `NEXT_PUBLIC_APP_URL=https://propcinity.in` in production.
+- Submit the sitemap, validate the noindex fix and request indexing in Search Console.
+
+**Verification:** `npm run typecheck`, `npx eslint . --quiet`, `npm test` (20 files / 117 tests) and `npm run build` pass. Production-build smoke test on `localhost:3000`: `/projects/vtp-volare` → 200 with one apex canonical and no `noindex` meta; `/projects/definitely-not-a-real-project` → real **404**; both old `-hinjewadi` URLs → **308** `/projects/vtp-volare`; `/blogs/definitely-not-a-real-blog` → real **404**; `/` and `/blogs` canonicals correct. The proxy also keeps the extra Supabase lookup off the hot path with a 60-second in-memory slug cache.
+
+---
+
 *Last updated: 8 November 2026.*

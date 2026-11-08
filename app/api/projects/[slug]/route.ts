@@ -8,12 +8,16 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await params
-  const project = await cached(
-    `projects:detail:${slug}`,
-    5 * 60 * 1000,
-    () => getProjectBySlug(slug),
-    { staleWhileRevalidateMs: 10 * 60 * 1000 }
-  )
-  if (!project) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: noStore() })
-  return NextResponse.json(project, { headers: CACHE_PRESETS.DETAIL })
+  try {
+    const project = await cached(
+      `projects:detail:${slug}`,
+      5 * 60 * 1000,
+      () => getProjectBySlug(slug),
+      { staleWhileRevalidateMs: 10 * 60 * 1000 }
+    )
+    if (!project) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: noStore() })
+    return NextResponse.json(project, { headers: CACHE_PRESETS.DETAIL })
+  } catch {
+    return NextResponse.json({ error: 'Service unavailable' }, { status: 503, headers: noStore() })
+  }
 }

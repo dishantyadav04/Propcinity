@@ -48,10 +48,10 @@ export default function Footer() {
             <p className={sectionHeadingClass}>Explore</p>
             <ul className="space-y-2">
               <li><Link href="/explore" className={linkClass}>Explore</Link></li>
-              <li><Link href="/ai-chat" className={linkClass}>AI Chat</Link></li>
+              <li><Link href="/ai-chat" rel="nofollow" className={linkClass}>AI Chat</Link></li>
               <li><Link href="/compare" className={linkClass}>Compare</Link></li>
               <li><Link href="/blogs" className={linkClass}>Blogs</Link></li>
-              <li><Link href="/dashboard" className={linkClass}>Dashboard</Link></li>
+              <li><Link href="/dashboard" rel="nofollow" className={linkClass}>Dashboard</Link></li>
             </ul>
           </div>
 

@@ -25,6 +25,7 @@ async function invalidateBlog(slug?: string) {
   await Promise.all(blogCacheKeys(slug ?? '').map(invalidateCache))
   if (slug) revalidatePath(`/blogs/${slug}`)
   revalidatePath('/blogs')
+  revalidatePath('/sitemap.xml')
 }
 
 export async function GET(

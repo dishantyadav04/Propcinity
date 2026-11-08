@@ -54,9 +54,6 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
     title: 'Propcinity',
   },
-  alternates: {
-    canonical: canonicalUrl('/'),
-  },
   openGraph: {
     siteName: 'Propcinity',
     title: 'Propcinity — Find the Right Property',
@@ -88,7 +85,7 @@ export default function RootLayout({
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": "Propcinity",
-    "url": "https://propcinity.in",
+    "url": canonicalUrl('/'),
     "description": "Propcinity is a real estate channel partner platform that uses AI to curate property matches for buyers in Pune and negotiates with developers on the buyer's behalf, at no cost to buyers.",
     "areaServed": { "@type": "City", "name": "Pune" },
     "contactPoint": {
