@@ -1063,4 +1063,13 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
-*Last updated: 7 November 2026.*
+## Admin Scroll Freeze + Kanban Drop Latency (7-8 November 2026)
+
+- **Admin scroll freeze:** a Chromium trace of `/admin/projects` showed a 759 ms main-thread task caused by Sentry Replay serialising every stylesheet (`stringifyRule` / `stringifyStylesheet` / `serializeElementNode`). `instrumentation-client.ts` now skips `replayIntegration` and sets both replay sample rates to 0 for `/admin`, while leaving Replay untouched on the public site. PostHog session recording was also active on admin (the `/s/` requests were present); it is not changed here and remains a follow-up if admin scrolling is still heavy on a consented browser.
+- **Kanban drop latency:** `moveLead` in `app/admin/leads/page.tsx` now moves the card to the target column immediately, then sends the PATCH. It rolls back only when the same card is still at the optimistic status and the PATCH fails; success still triggers the normal list refresh.
+
+**Verification:** `npm run typecheck`, `npx eslint . --quiet` and `npm test` (19 files / 115 tests) passed after these changes.
+
+---
+
+*Last updated: 8 November 2026.*

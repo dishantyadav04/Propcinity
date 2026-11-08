@@ -245,6 +245,14 @@ function LeadsPageContent() {
       setPendingMove(lead)
       return
     }
+
+    // Move the card immediately so the drop never waits for the network.
+    // The server response and the follow-up refresh then reconcile the board.
+    const previousStatus = lead.status
+    setLeads((current) => current.map((item) => (
+      item.id === lead.id ? { ...item, status } : item
+    )))
+
     try {
       const res = await adminFetch(`/api/admin/leads/${lead.id}`, {
         method: 'PATCH',
@@ -252,12 +260,23 @@ function LeadsPageContent() {
         body: JSON.stringify({ status }),
       })
       if (!res.ok) {
+        // Only roll back if this card has not been moved again meanwhile.
+        setLeads((current) => current.map((item) => (
+          item.id === lead.id && item.status === status
+            ? { ...item, status: previousStatus }
+            : item
+        )))
         toast.error('Could not move this lead')
         return
       }
       toast.success(`${lead.name} moved to ${status.replace(/_/g, ' ')}`)
       refresh()
     } catch {
+      setLeads((current) => current.map((item) => (
+        item.id === lead.id && item.status === status
+          ? { ...item, status: previousStatus }
+          : item
+      )))
       toast.error('Could not move this lead')
     }
   }

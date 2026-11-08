@@ -11,11 +11,18 @@ const productionTraceSampleRate = Number.isFinite(configuredProductionTraceSampl
   ? configuredProductionTraceSampleRate
   : 0.15;
 
+// Session Replay serialises every stylesheet and DOM node it records. On the
+// data-dense admin screens (large tables and the project form) that work blocks
+// the main thread for hundreds of milliseconds while scrolling, and it also
+// captures lead PII. Keep Replay off the whole /admin area.
+const isAdminRoute =
+  typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
+
 Sentry.init({
   dsn: "https://cbf495551b261dd7a0f809052a464920@o4511584789921792.ingest.us.sentry.io/4511584914374656",
 
   // Add optional integrations for additional features
-  integrations: [Sentry.replayIntegration()],
+  integrations: isAdminRoute ? [] : [Sentry.replayIntegration()],
 
   // Known non-actionable noise from third-party in-app browsers (Facebook/Instagram,
   // and similar embedded WebViews) whose own JS bridges fail independently of our code.
@@ -33,10 +40,10 @@ Sentry.init({
   // Define how likely Replay events are sampled.
   // This sets the sample rate to be 10%. You may want this to be 100% while
   // in development and sample at a lower rate in production
-  replaysSessionSampleRate: 0.1,
+  replaysSessionSampleRate: isAdminRoute ? 0 : 0.1,
 
   // Define how likely Replay events are sampled when an error occurs.
-  replaysOnErrorSampleRate: 1.0,
+  replaysOnErrorSampleRate: isAdminRoute ? 0 : 1.0,
 
   // Enable sending user PII (Personally Identifiable Information)
   // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#sendDefaultPii
