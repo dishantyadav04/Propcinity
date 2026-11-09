@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Project } from "@/types/project";
 import Link from "next/link";
-import { Plus, Edit, Trash2, ExternalLink, Search, Circle, CircleDot, Copy } from "lucide-react";
+import { Plus, Edit, Trash2, ExternalLink, Search, Circle, CircleDot, Copy, Eye } from "lucide-react";
 import { formatINR } from "@/lib/finance-calculations";
 import { adminFetch } from '@/lib/admin-fetch';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
@@ -210,9 +210,19 @@ export default function AdminProjectsPage() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex justify-end gap-2">
-                      <Link href={`/projects/${project.slug}`} target="_blank" className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
-                        <ExternalLink className="w-4 h-4" />
+                      <Link
+                        href={`/admin/projects/${project.id}/preview`}
+                        target="_blank"
+                        aria-label={`Preview ${project.name}`}
+                        title="Preview"
+                        className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
+                        <Eye className="w-4 h-4" />
                       </Link>
+                      {project.isPublished && (
+                        <Link href={`/projects/${project.slug}`} target="_blank" className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
+                          <ExternalLink className="w-4 h-4" />
+                        </Link>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleClone(project.id)}

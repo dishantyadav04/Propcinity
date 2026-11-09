@@ -292,6 +292,22 @@ export async function getPublishedProjectsForSitemap(): Promise<{ slug: string; 
   return (data ?? []).map((row) => ({ slug: row.slug as string, updatedAt: row.updated_at as string | null }))
 }
 
+/** Admin-only read by id, including unpublished projects, for previews. */
+export async function adminGetProjectById(id: string): Promise<Project | null> {
+  const supabase = createAdminSupabaseClient()
+  if (!supabase) return null
+  const { data, error } = await supabase
+    .from('projects')
+    .select('*, unit_configs(*)')
+    .eq('id', id)
+    .single()
+  if (error || !data) return null
+  const row = data as SupabaseProjectRow & Record<string, unknown> & {
+    unit_configs?: SupabaseUnitConfigRow[]
+  }
+  return mapProject(row, row.unit_configs ?? [])
+}
+
 export async function getProjectBySlug(slug: string): Promise<Project | null> {
   const supabase = await createServerSupabaseClient()
   if (!supabase) {

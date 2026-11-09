@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { Project } from "@/types/project";
 import PageLoader from "@/components/ui/PageLoader";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { adminFetch } from '@/lib/admin-fetch';
 import { useBreadcrumbLabel } from '@/components/admin/BreadcrumbLabel';
@@ -103,9 +104,18 @@ export default function EditProjectPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>Edit Project</h1>
-        <p className="text-sm text-[var(--text-muted)]">Updating audit data for {project.name}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>Edit Project</h1>
+          <p className="text-sm text-[var(--text-muted)]">Updating audit data for {project.name}</p>
+        </div>
+        <Link
+          href={`/admin/projects/${id}/preview`}
+          target="_blank"
+          className="inline-flex h-10 items-center gap-2 rounded-[var(--radius)] border border-[var(--border)] px-4 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--surface-raised)]"
+        >
+          Preview
+        </Link>
       </div>
       <ProjectForm initialData={project} />
     </div>
