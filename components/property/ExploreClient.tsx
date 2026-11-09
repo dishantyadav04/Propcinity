@@ -14,11 +14,12 @@ import GuestGate from '@/components/ui/GuestGate';
 import { getWeightedMatchDetails, getWeightedMatchPercent, TIER_FAIR } from '@/lib/match-score';
 import { displayCity, sameCity } from '@/lib/cities';
 import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
+import { compareBy, minUnitPrice, medianPricePerSqft, possessionTime } from '@/lib/project-metrics';
 import {
   Search, SlidersHorizontal, X, LayoutGrid, List,
   Building2, MapPin, Star, LayoutDashboard,
   ChevronDown, TrendingUp, ShieldCheck, Check,
-  ArrowUpDown, Sparkles, Plus, Lock, ArrowUp, ArrowDown, Heart, type LucideIcon
+  ArrowUpDown, Sparkles, Plus, Lock, ArrowUp, ArrowDown, Heart, Ruler, CalendarClock, type LucideIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -40,7 +41,10 @@ const MapView = dynamic(() => import('@/components/map/MapView'), {
   loading: () => <div className="h-full w-full bg-[var(--surface-raised)] animate-pulse" />,
 });
 
-type SortOption = 'relevance' | 'price_asc' | 'price_desc' | 'newest';
+type SortOption =
+  | 'relevance' | 'price_asc' | 'price_desc'
+  | 'ppsf_asc' | 'ppsf_desc' | 'possession_asc'
+  | 'newest'; // key kept for old URLs; it means "latest possession"
 type ViewMode = 'grid' | 'list';
 const PROJECT_PAGE_SIZE = 12;
 
@@ -48,7 +52,10 @@ const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
   { value: 'relevance', label: 'Best Match', icon: Star },
   { value: 'price_asc', label: 'Price: Low → High', icon: ArrowUp },
   { value: 'price_desc', label: 'Price: High → Low', icon: ArrowDown },
-  { value: 'newest', label: 'Newest First', icon: Sparkles },
+  { value: 'ppsf_asc', label: 'Price per sq ft: Low → High', icon: Ruler },
+  { value: 'ppsf_desc', label: 'Price per sq ft: High → Low', icon: Ruler },
+  { value: 'possession_asc', label: 'Possession: Earliest first', icon: CalendarClock },
+  { value: 'newest', label: 'Possession: Latest first', icon: Sparkles },
 ];
 
 const TYPE_LABELS: Record<string, string> = {
@@ -420,34 +427,23 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     // Browsing a city other than the one in the intent skips the score floor, because
     // every project there is legitimately "Different city" rather than a bad match.
     const browsingAnotherCity = Boolean(cityFilter) && Boolean(userIntent) && !sameCity(cityFilter, userIntent.city);
+
+    // Score floor: hide poor matches unless the user chose "show all"
     if (!showAllProjects && userIntent && !browsingAnotherCity) {
-      const scored = result
-        .map(p => ({ project: p, score: scoreMap.get(p.id) ?? 0 }))
-        .filter(x => x.score >= TIER_FAIR);
-      result = scored.map(x => x.project);
-
-      // Default sort for relevance mode
-      if (sortBy === 'relevance') {
-        const sMap = new Map(scored.map(x => [x.project.id, x.score]));
-        result.sort((a, b) => (sMap.get(b.id) || 0) - (sMap.get(a.id) || 0));
-      }
+      result = result.filter(p => (scoreMap.get(p.id) ?? 0) >= TIER_FAIR);
     }
 
-    // Explicit sort (overrides relevance)
-    if (sortBy === 'price_asc') {
-      result.sort((a, b) =>
-        (a.unitConfigs?.[0]?.price || 0) - (b.unitConfigs?.[0]?.price || 0)
-      );
-    }
-    if (sortBy === 'price_desc') {
-      result.sort((a, b) =>
-        (b.unitConfigs?.[0]?.price || 0) - (a.unitConfigs?.[0]?.price || 0)
-      );
-    }
-    if (sortBy === 'newest') {
-      result.sort((a, b) =>
-        new Date(b.possessionDate || 0).getTime() - new Date(a.possessionDate || 0).getTime()
-      );
+    // Sorting. "Best Match" now also works in "show all" mode.
+    switch (sortBy) {
+      case 'relevance':
+        if (userIntent) result.sort((a, b) => (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0));
+        break;
+      case 'price_asc':      result.sort(compareBy(minUnitPrice, 'asc')); break;
+      case 'price_desc':     result.sort(compareBy(minUnitPrice, 'desc')); break;
+      case 'ppsf_asc':       result.sort(compareBy(medianPricePerSqft, 'asc')); break;
+      case 'ppsf_desc':      result.sort(compareBy(medianPricePerSqft, 'desc')); break;
+      case 'possession_asc': result.sort(compareBy(possessionTime, 'asc')); break;
+      case 'newest':         result.sort(compareBy(possessionTime, 'desc')); break;
     }
 
     return result;
@@ -825,7 +821,9 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       </div>
                       <div className="p-1.5 space-y-0.5">
                         {SORT_OPTIONS.map((opt, index) => {
-                          const locked = isGuest && opt.value !== 'relevance';
+                          // Guests can use Best Match and possession sorting; price and
+                          // price-per-sq-ft stay locked behind sign-up.
+                          const locked = isGuest && ['price_asc', 'price_desc', 'ppsf_asc', 'ppsf_desc'].includes(opt.value);
                           const OptionIcon = opt.icon;
                           return (
                             <button key={opt.value}
