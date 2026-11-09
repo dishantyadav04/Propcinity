@@ -821,9 +821,9 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       </div>
                       <div className="p-1.5 space-y-0.5">
                         {SORT_OPTIONS.map((opt, index) => {
-                          // Guests can use Best Match and possession sorting; price and
-                          // price-per-sq-ft stay locked behind sign-up.
-                          const locked = isGuest && ['price_asc', 'price_desc', 'ppsf_asc', 'ppsf_desc'].includes(opt.value);
+                          // Guests only get Best Match; price, price-per-sq-ft and
+                          // possession sorting require an account.
+                          const locked = isGuest && opt.value !== 'relevance';
                           const OptionIcon = opt.icon;
                           return (
                             <button key={opt.value}
