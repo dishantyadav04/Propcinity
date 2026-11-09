@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import * as Sentry from '@sentry/nextjs'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { projectSchema, flattenZodError } from '@/lib/project-schema'
-import { invalidateCache } from '@/lib/server-cache'
-import { projectCacheKeys } from '@/lib/cache-keys'
+import { invalidateProject } from '@/lib/cache-invalidation'
 import { noStore } from '@/lib/cache-control'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import {
@@ -18,15 +16,6 @@ import {
 } from '@/services/projects'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-/** Bust every cache layer touched by a project create/update/delete/publish. */
-async function invalidateProject(slug?: string) {
-  await Promise.all(projectCacheKeys(slug).map(invalidateCache))
-  // Static /projects/[slug] page + the /explore listing page.
-  if (slug) revalidatePath(`/projects/${slug}`)
-  revalidatePath('/explore')
-  revalidatePath('/sitemap.xml')
-}
 
 const idSchema = z.object({
   id: z.string().uuid(),
