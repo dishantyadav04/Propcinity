@@ -5,6 +5,7 @@ export type LeadViewId =
   | 'hot'
   | 'uncontacted'
   | 'overdue'
+  | 'stale'
   | 'unassigned'
   | 'site_visits'
   | 'cold_pool'
@@ -22,6 +23,7 @@ export type LeadUrlState = {
   followUp: string
   journey: string
   uncontacted: string
+  stale: string
   scope: string
   sort: string
   page: string
@@ -39,6 +41,7 @@ export const LEAD_URL_DEFAULTS: LeadUrlState = {
   followUp: '',
   journey: '',
   uncontacted: '',
+  stale: '',
   scope: '',
   sort: 'priority',
   page: '1',
@@ -55,6 +58,7 @@ const FILTER_RESET = {
   followUp: '',
   journey: '',
   uncontacted: '',
+  stale: '',
   scope: '',
   page: '1',
   lead: '',
@@ -71,6 +75,7 @@ export const LEAD_VIEWS: LeadView[] = [
   { id: 'hot', label: 'Hot', params: { intent: 'hot', uncontacted: '1' } },
   { id: 'uncontacted', label: 'Uncontacted', params: { uncontacted: '1' } },
   { id: 'overdue', label: 'Overdue', params: { followUp: 'overdue' } },
+  { id: 'stale', label: 'Stale', params: { stale: '1' } },
   { id: 'unassigned', label: 'Unassigned', params: { assigned: 'unassigned' } },
   { id: 'site_visits', label: 'Site visits', params: { status: 'site_visit_scheduled', sort: 'follow_up' } },
   { id: 'cold_pool', label: 'Cold pool', params: { journey: 'onboarding' } },
@@ -107,6 +112,8 @@ export function viewCount(id: LeadViewId, counts: LeadCounts | null): number | n
       return counts.uncontacted
     case 'overdue':
       return counts.overdue
+    case 'stale':
+      return counts.stale
     case 'unassigned':
       return counts.unassigned
     case 'site_visits':

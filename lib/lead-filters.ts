@@ -3,6 +3,15 @@ import { ACTIVE_STATUSES, CLOSED_STATUSES } from '@/lib/lead-crm'
 
 export type LeadSelectQuery = ReturnType<ReturnType<SupabaseClient['from']>['select']>
 
+/** A lead is stale when it has had no contact for this long and nothing is scheduled. */
+export const STALE_AFTER_DAYS = 7
+
+export function staleCutoffIso(now = new Date()): string {
+  const cutoff = new Date(now)
+  cutoff.setUTCDate(cutoff.getUTCDate() - STALE_AFTER_DAYS)
+  return cutoff.toISOString()
+}
+
 function dayBounds(now = new Date()) {
   const start = new Date(now)
   start.setUTCHours(0, 0, 0, 0)
@@ -73,6 +82,16 @@ export function applyLeadFilters(query: LeadSelectQuery, searchParams: URLSearch
 
   if (searchParams.get('uncontacted') === '1') {
     next = next.is('first_contacted_at', null)
+  }
+
+  if (searchParams.get('stale') === '1') {
+    // Created more than a week ago, nothing scheduled, and never contacted or
+    // not contacted in the last week. Leads with a future follow-up are not stale.
+    const cutoff = staleCutoffIso(now)
+    next = next
+      .lt('created_at', cutoff)
+      .is('next_follow_up_at', null)
+      .or(`last_contacted_at.is.null,last_contacted_at.lt.${cutoff}`)
   }
 
   const project = searchParams.get('project') ?? ''

@@ -16,6 +16,7 @@ import {
   type LeadUrlState,
   type LeadViewId,
 } from '@/lib/lead-views'
+import { STALE_AFTER_DAYS } from '@/lib/lead-filters'
 import type { Advisor, LeadCounts } from '@/types/admin-lead'
 import type { RefObject } from 'react'
 
@@ -89,6 +90,13 @@ export default function LeadFilters({
       key: 'uncontacted',
       label: 'Never contacted',
       onRemove: () => remove({ uncontacted: '' }),
+    })
+  }
+  if (state.stale === '1') {
+    activeFilters.push({
+      key: 'stale',
+      label: `No contact in ${STALE_AFTER_DAYS} days`,
+      onRemove: () => remove({ stale: '' }),
     })
   }
 

@@ -166,6 +166,7 @@ function LeadsPageContent() {
             uncontacted: Number(data.uncontacted) || 0,
             hotUncontacted: Number(data.hotUncontacted) || 0,
             overdue: Number(data.overdue) || 0,
+            stale: Number(data.stale) || 0,
             dueToday: Number(data.dueToday) || 0,
             unassigned: Number(data.unassigned) || 0,
             siteVisitsThisWeek: Number(data.siteVisitsThisWeek) || 0,

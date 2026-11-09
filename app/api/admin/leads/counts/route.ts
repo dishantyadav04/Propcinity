@@ -3,6 +3,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { ACTIVE_STATUSES } from '@/lib/lead-crm'
+import { staleCutoffIso } from '@/lib/lead-filters'
 
 export async function GET(req: NextRequest) {
   if (!await isAdminAuthenticated(req)) {
@@ -22,6 +23,8 @@ export async function GET(req: NextRequest) {
   const base = () => supabase.from('leads').select('*', { count: 'exact', head: true })
   const active = () => base().in('status', [...ACTIVE_STATUSES])
 
+  const staleCutoff = staleCutoffIso(now)
+
   const [
     all,
     coldPool,
@@ -29,6 +32,7 @@ export async function GET(req: NextRequest) {
     uncontacted,
     hotUncontacted,
     overdue,
+    stale,
     dueToday,
     unassigned,
     siteVisits,
@@ -39,6 +43,10 @@ export async function GET(req: NextRequest) {
     active().is('first_contacted_at', null),
     active().eq('intent_label', 'hot').is('first_contacted_at', null),
     active().not('next_follow_up_at', 'is', null).lt('next_follow_up_at', now.toISOString()),
+    active()
+      .lt('created_at', staleCutoff)
+      .is('next_follow_up_at', null)
+      .or(`last_contacted_at.is.null,last_contacted_at.lt.${staleCutoff}`),
     active().gte('next_follow_up_at', now.toISOString()).lt('next_follow_up_at', end.toISOString()),
     active().is('assigned_to', null),
     active()
@@ -54,6 +62,7 @@ export async function GET(req: NextRequest) {
     uncontacted: uncontacted.count ?? 0,
     hotUncontacted: hotUncontacted.count ?? 0,
     overdue: overdue.count ?? 0,
+    stale: stale.count ?? 0,
     dueToday: dueToday.count ?? 0,
     unassigned: unassigned.count ?? 0,
     siteVisitsThisWeek: siteVisits.count ?? 0,

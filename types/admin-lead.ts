@@ -118,6 +118,7 @@ export interface LeadCounts {
   uncontacted: number
   hotUncontacted: number
   overdue: number
+  stale: number
   dueToday: number
   unassigned: number
   siteVisitsThisWeek: number
