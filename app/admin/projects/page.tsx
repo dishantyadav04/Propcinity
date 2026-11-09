@@ -8,6 +8,7 @@ import { Plus, Edit, Trash2, ExternalLink, Search, Circle, CircleDot, Copy, Eye 
 import { formatINR } from "@/lib/finance-calculations";
 import { adminFetch } from '@/lib/admin-fetch';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
+import ProjectCsvImport from '@/components/admin/ProjectCsvImport';
 import { toast } from 'sonner';
 
 export default function AdminProjectsPage() {
@@ -118,13 +119,16 @@ export default function AdminProjectsPage() {
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>Projects</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">Manage your property listings and data · {total} total</p>
         </div>
-        <Link
-          href="/admin/projects/new"
-          className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius)] bg-[var(--primary)] px-5 text-sm font-bold leading-none text-white transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] sm:w-auto"
-        >
-          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>New Project</span>
-        </Link>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <ProjectCsvImport onImported={() => loadProjects(1, debouncedLocation)} />
+          <Link
+            href="/admin/projects/new"
+            className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius)] bg-[var(--primary)] px-5 text-sm font-bold leading-none text-white transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] sm:w-auto"
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>New Project</span>
+          </Link>
+        </div>
       </div>
 
       <div className="relative max-w-xs">

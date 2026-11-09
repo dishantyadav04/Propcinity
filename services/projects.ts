@@ -558,6 +558,58 @@ export async function adminCloneProject(id: string): Promise<{ id: string; slug:
   return { id: created.id, slug }
 }
 
+export interface ProjectImportInput {
+  line: number
+  name: string
+  payload: Record<string, unknown>
+}
+
+export interface ProjectImportResult {
+  created: { line: number; id: string; slug: string }[]
+  failed: { line: number; name: string; error: string }[]
+}
+
+/**
+ * Insert parsed CSV rows one by one so a bad row cannot roll back the batch.
+ * Slug collisions are retried with -2, -3, ... instead of failing the import.
+ */
+export async function adminImportProjects(rows: ProjectImportInput[]): Promise<ProjectImportResult> {
+  const supabase = createAdminSupabaseClient()
+  if (!supabase) throw new Error('Database not configured')
+
+  const result: ProjectImportResult = { created: [], failed: [] }
+
+  for (const row of rows) {
+    const baseSlug = String(row.payload.slug || '').trim()
+    let saved = false
+    let failure = 'Could not save this row.'
+
+    for (let attempt = 1; attempt <= 20; attempt++) {
+      const slug = attempt === 1 ? baseSlug : `${baseSlug}-${attempt}`
+      const { data, error } = await supabase
+        .from('projects')
+        .insert({ ...row.payload, slug })
+        .select('id')
+        .single()
+
+      if (!error && data) {
+        result.created.push({ line: row.line, id: data.id, slug })
+        saved = true
+        break
+      }
+      if (error?.code !== '23505') {
+        console.error('[adminImportProjects] insert failed:', error?.message)
+        break
+      }
+      failure = 'Could not find a free slug for this row.'
+    }
+
+    if (!saved) result.failed.push({ line: row.line, name: row.name, error: failure })
+  }
+
+  return result
+}
+
 export async function adminUpdateProject(
   id: string,
   projectData: Record<string, unknown>
