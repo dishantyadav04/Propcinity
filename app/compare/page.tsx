@@ -21,6 +21,8 @@ import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { projectsCache } from "@/lib/projects-client-cache";
 import { INTENT_EVENT } from "@/lib/cloud-sync";
 import ShareComparisonButton from "@/components/property/ShareComparisonButton";
+import AskAIModal from "@/components/ai/AskAIModal";
+import { safeInternalPath } from "@/lib/safe-redirect";
 
 type Row = {
   label: string;
@@ -139,6 +141,7 @@ function CompareContent() {
   const searchParams = useSearchParams();
   const idsParam = searchParams?.get('ids');
   const [diffOnly, setDiffOnly] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   // Stable timestamp for date comparisons, captured once instead of calling Date.now() during render.
   const [nowMs] = useState(() => Date.now());
 
@@ -915,6 +918,22 @@ function CompareContent() {
             Comparing {projects.length} Project{projects.length !== 1 ? 's' : ''}
           </h2>
           <ShareComparisonButton projects={projects.map((p) => ({ id: p.id, name: p.name }))} />
+          {projects.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (isGuest) {
+                  const next = encodeURIComponent(safeInternalPath(window.location.pathname + window.location.search));
+                  router.push(`/auth/signin?next=${next}`);
+                  return;
+                }
+                setAiOpen(true);
+              }}
+              className="rounded-[var(--radius-xs)] bg-[var(--primary)] px-3 py-2 text-sm font-bold text-white"
+            >
+              Ask AI which fits me
+            </button>
+          )}
           <Link href="/explore"
             className="text-xs font-bold text-[var(--primary-strong)] flex items-center gap-1">
             <Plus className="w-3.5 h-3.5" /> Add More
@@ -1241,6 +1260,16 @@ function CompareContent() {
           </div>
         </div>
       </div>
+
+      {aiOpen && projects.length >= 2 && (
+        <AskAIModal
+          isOpen={aiOpen}
+          onClose={() => setAiOpen(false)}
+          project={projects[0]}
+          compareProjects={projects.slice(1, 4)}
+          initialQuestion={`Compare ${projects.map((p) => p.name).join(', ')}. Which fits my budget, location and timeline best, and what are the trade-offs?`}
+        />
+      )}
     </div>
   );
 }

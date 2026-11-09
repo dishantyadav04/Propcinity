@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Drawer } from "vaul";
 import { Sparkles, X, ArrowRight, Loader2, Building2 } from "lucide-react";
@@ -13,14 +13,19 @@ interface AskAIModalProps {
   isOpen: boolean;
   onClose: () => void;
   project: Project;
-  compareProject?: Project;
+  compareProject?: Project;       // kept for existing callers
+  compareProjects?: Project[];    // preferred: up to 4
+  initialQuestion?: string;       // asked automatically once when the modal opens
 }
 
-export default function AskAIModal({ isOpen, onClose, project, compareProject }: AskAIModalProps) {
+export default function AskAIModal({ isOpen, onClose, project, compareProject, compareProjects, initialQuestion }: AskAIModalProps) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [provider, setProvider] = useState<'openai' | 'none'>('none');
   const [isLoading, setIsLoading] = useState(false);
+  const [remaining, setRemaining] = useState<number | null>(null);
+
+  const compareList = compareProjects?.length ? compareProjects : compareProject ? [compareProject] : []
 
   const handleSubmit = async (q: string) => {
     if (!q.trim() || isLoading) return;
@@ -35,7 +40,7 @@ export default function AskAIModal({ isOpen, onClose, project, compareProject }:
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           projectId: project.id,
-          compareProjectIds: compareProject?.id ? [compareProject.id] : undefined,
+          compareProjectIds: compareList.length ? compareList.slice(0, 4).map((p) => p.id) : undefined,
           question: q
         })
       });
@@ -51,12 +56,24 @@ export default function AskAIModal({ isOpen, onClose, project, compareProject }:
       const data = await response.json();
       setAnswer(data.answer);
       setProvider(data.provider);
-    } catch (e) {
+      if (typeof data.remainingToday === 'number') setRemaining(data.remainingToday);
+    } catch {
       setProvider('none');
     } finally {
       setIsLoading(false);
     }
   };
+
+  const autoAsked = useRef(false)
+  useEffect(() => {
+    if (!isOpen) { autoAsked.current = false; return }
+    if (initialQuestion && !autoAsked.current) {
+      autoAsked.current = true
+      setQuestion(initialQuestion)
+      handleSubmit(initialQuestion)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per open; handleSubmit identity is not stable
+  }, [isOpen, initialQuestion])
 
   return (
     <Drawer.Root open={isOpen} onOpenChange={onClose} noBodyStyles preventScrollRestoration>
@@ -104,7 +121,7 @@ export default function AskAIModal({ isOpen, onClose, project, compareProject }:
             </div>
 
             <div className="space-y-4">
-              <QuickQuestions onSelect={(q) => { setQuestion(q); handleSubmit(q); }} hasCompare={!!compareProject} />
+              <QuickQuestions onSelect={(q) => { setQuestion(q); handleSubmit(q); }} hasCompare={compareList.length > 0} />
               
               <div className="relative">
                 <input 
@@ -132,6 +149,12 @@ export default function AskAIModal({ isOpen, onClose, project, compareProject }:
                 project={project} 
                 isLoading={isLoading} 
               />
+            )}
+
+            {remaining !== null && (
+              <p className="text-xs text-[var(--text-muted)]" role="status">
+                {remaining} question{remaining === 1 ? '' : 's'} left today.
+              </p>
             )}
           </div>
         </Drawer.Content>
