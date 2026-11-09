@@ -14,6 +14,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Users,
+  UsersRound,
   ExternalLink,
   X,
 } from 'lucide-react'
@@ -38,6 +39,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
       { label: 'Leads', href: '/admin/leads', icon: MessageSquare, badgeKey: 'leadsAttention' },
       { label: 'Contact', href: '/admin/contact', icon: Mail, badgeKey: 'unreadContact' },
       { label: 'Users', href: '/admin/users', icon: Users },
+      { label: 'Team', href: '/admin/team', icon: UsersRound },
     ],
   },
   {

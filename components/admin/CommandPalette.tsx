@@ -15,6 +15,7 @@ import {
   Search,
   Settings,
   Users,
+  UsersRound,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { adminFetch } from '@/lib/admin-fetch'
@@ -42,6 +43,7 @@ const STATIC_COMMANDS: PaletteItem[] = [
   { id: 'builders', label: 'Builders', href: '/admin/builders', group: 'Go to', icon: HardHat },
   { id: 'blogs', label: 'Blogs', href: '/admin/blogs', group: 'Go to', icon: Newspaper },
   { id: 'users', label: 'Users', href: '/admin/users', group: 'Go to', icon: Users },
+  { id: 'team', label: 'Team', href: '/admin/team', group: 'Go to', icon: UsersRound },
   { id: 'activity', label: 'Activity log', href: '/admin/activity', group: 'Go to', icon: History },
   { id: 'settings', label: 'Settings', href: '/admin/settings', group: 'Go to', icon: Settings },
   { id: 'new-project', label: 'New project', href: '/admin/projects/new', group: 'Create', icon: Plus },
