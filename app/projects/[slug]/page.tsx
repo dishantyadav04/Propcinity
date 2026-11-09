@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { getProjectBySlugCached, getPublishedProjectSlugs } from '@/services/projects'
+import { getProjectBySlugCached, getPublishedProjectSlugs, getPublishedProjectsCached } from '@/services/projects'
+import { computeBenchmark } from '@/lib/price-benchmark'
 import ProjectDetailClient from '@/components/property/ProjectDetailClient'
 
 export async function generateStaticParams() {
@@ -15,5 +16,7 @@ export default async function ProjectDetailPage({
   const { slug } = await params
   const project = await getProjectBySlugCached(slug)
   if (!project) notFound()
-  return <ProjectDetailClient project={project} />
+  const allProjects = await getPublishedProjectsCached()
+  const benchmark = computeBenchmark(project, allProjects)
+  return <ProjectDetailClient project={project} benchmark={benchmark} />
 }

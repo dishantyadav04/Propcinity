@@ -16,6 +16,8 @@ import ConsultationCTA from "@/components/conversion/ConsultationCTA";
 import LeadQualificationSheet from "@/components/conversion/LeadQualificationSheet";
 import AskAIModal from "@/components/ai/AskAIModal";
 import CostOfOwnershipPanel from "@/components/property/CostOfOwnershipPanel";
+import BenchmarkBadge from "@/components/property/BenchmarkBadge";
+import type { PriceBenchmark } from "@/lib/price-benchmark";
 import PageLoader from "@/components/ui/PageLoader";
 import { useGuestMode } from "@/hooks/useGuestMode";
 import { GUEST_LIMITS } from "@/lib/guest-config";
@@ -78,7 +80,7 @@ function possessionLabel(possessionDate: string | null | undefined): string {
   return '5+ Years'
 }
 
-export default function ProjectDetailClient({ project }: { project: Project }) {
+export default function ProjectDetailClient({ project, benchmark }: { project: Project; benchmark?: PriceBenchmark | null }) {
   const router = useRouter();
   const { isGuest: isGuestRaw, isChecking } = useGuestMode();
   const isGuest = !isChecking && isGuestRaw;
@@ -798,6 +800,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                 style={{ fontFamily: 'var(--font-display)' }}>
                 Pricing & Unit Plans
               </h2>
+              {benchmark && <div className="mb-6"><BenchmarkBadge benchmark={benchmark} /></div>}
               <GuestGate
                 isGuest={isGuest}
                 label="Sign up to see detailed pricing & unit plans"
