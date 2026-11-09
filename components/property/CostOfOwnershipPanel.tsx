@@ -21,24 +21,17 @@ const STATUS_TEXT = {
 } as const
 
 export default function CostOfOwnershipPanel({ project, unit }: { project: Project; unit: UnitConfig }) {
-  const [ratePct, setRatePct] = useState(8.5)
-  const [tenure, setTenure] = useState(20)
-  const [income, setIncome] = useState('')
-  const [existing, setExisting] = useState('')
-  const [hydrated, setHydrated] = useState(false)
+  // The panel only mounts after the row is expanded on the client, so reading
+  // localStorage during the first render cannot cause an SSR mismatch.
+  const [saved] = useState<Saved>(() => storage.get<Saved>(STORAGE_KEYS.FINANCE, {}))
+  const [ratePct, setRatePct] = useState(saved.ratePct ?? 8.5)
+  const [tenure, setTenure] = useState(saved.tenure ?? 20)
+  const [income, setIncome] = useState(saved.income ?? '')
+  const [existing, setExisting] = useState(saved.existing ?? '')
 
   useEffect(() => {
-    const s = storage.get<Saved>(STORAGE_KEYS.FINANCE, {})
-    if (s.ratePct) setRatePct(s.ratePct)
-    if (s.tenure) setTenure(s.tenure)
-    if (s.income) setIncome(s.income)
-    if (s.existing) setExisting(s.existing)
-    setHydrated(true)
-  }, [])
-
-  useEffect(() => {
-    if (hydrated) storage.set(STORAGE_KEYS.FINANCE, { income, existing, ratePct, tenure } satisfies Saved)
-  }, [hydrated, income, existing, ratePct, tenure])
+    storage.set(STORAGE_KEYS.FINANCE, { income, existing, ratePct, tenure } satisfies Saved)
+  }, [income, existing, ratePct, tenure])
 
   const cost = useMemo(() => computeCost(project, unit, { ratePct, tenureYears: tenure }), [project, unit, ratePct, tenure])
   const aff = affordability(Number(income) || 0, Number(existing) || 0, cost.monthlyEmi)
