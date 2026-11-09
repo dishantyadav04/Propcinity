@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next'
 import { getPublishedProjectsForSitemap } from '@/services/projects'
 import { getPublishedBlogsForSitemap } from '@/services/blogs'
+import { getIndexableLocalityPages } from '@/services/locality-pages'
 import { PUBLIC_STATIC_PATHS } from '@/lib/seo'
 
 // Rebuild hourly so unpublished / renamed projects and new blogs don't sit in a
@@ -44,6 +45,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] Failed to load blogs:', err)
   }
 
+  // Locality landing pages worth indexing (2+ published projects).
+  let localityEntries: MetadataRoute.Sitemap = []
+  try {
+    const pages = await getIndexableLocalityPages()
+    localityEntries = pages.map((p) => ({
+      url: `${BASE_URL}/locations/${seg(p.city)}/${seg(p.locality)}`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+    }))
+  } catch (err) {
+    console.error('[sitemap] Failed to load localities:', err)
+  }
+
   // Static public pages come from PUBLIC_STATIC_PATHS (lib/seo.ts), so a new page can't be forgotten.
   // Per-page hints below are optional; anything not listed gets a sensible default.
   const STATIC_HINTS: Record<string, { changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly'; priority: number }> = {
@@ -68,5 +83,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ]
 
-  return [...staticEntries, ...projectEntries, ...blogEntries]
+  return [...staticEntries, ...projectEntries, ...blogEntries, ...localityEntries]
 }

@@ -10,6 +10,17 @@ export function canonicalUrl(path: string): string {
 }
 
 /**
+ * Serializes structured data for a <script type="application/ld+json"> tag.
+ * Escapes "<" so a value containing "</script>" cannot break out of the tag.
+ */
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+}
+
+/**
  * SINGLE SOURCE OF TRUTH for which static routes exist.
  * - PUBLIC_STATIC_PATHS  → listed in sitemap.xml
  * - PRIVATE_PATHS        → blocked in robots.txt, never in sitemap
