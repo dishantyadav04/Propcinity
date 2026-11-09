@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Project } from "@/types/project";
 import Link from "next/link";
-import { Plus, Edit, Trash2, ExternalLink, Search, Circle, CircleDot } from "lucide-react";
+import { Plus, Edit, Trash2, ExternalLink, Search, Circle, CircleDot, Copy } from "lucide-react";
 import { formatINR } from "@/lib/finance-calculations";
 import { adminFetch } from '@/lib/admin-fetch';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
@@ -11,11 +12,13 @@ import { toast } from 'sonner';
 
 export default function AdminProjectsPage() {
   const confirm = useConfirm();
+  const router = useRouter();
   const [projects, setProjects] = useState<Project[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [cloningId, setCloningId] = useState<string | null>(null);
   const [locationFilter, setLocationFilter] = useState('');
   const [debouncedLocation, setDebouncedLocation] = useState('');
   const limit = 20;
@@ -80,6 +83,21 @@ export default function AdminProjectsPage() {
       toast.error('Failed to update publish status');
     } finally {
       setTogglingId(null);
+    }
+  };
+
+  const handleClone = async (id: string) => {
+    setCloningId(id);
+    try {
+      const res = await adminFetch(`/api/admin/projects/${id}/clone`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.id) throw new Error(data.error || 'Clone failed');
+      toast.success('Project cloned as a draft');
+      router.push(`/admin/projects/${data.id}/edit`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Clone failed');
+    } finally {
+      setCloningId(null);
     }
   };
 
@@ -195,6 +213,15 @@ export default function AdminProjectsPage() {
                       <Link href={`/projects/${project.slug}`} target="_blank" className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
                         <ExternalLink className="w-4 h-4" />
                       </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleClone(project.id)}
+                        disabled={cloningId === project.id}
+                        aria-label={`Clone ${project.name}`}
+                        title="Clone as draft"
+                        className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)] disabled:opacity-40">
+                        <Copy className="w-4 h-4" />
+                      </button>
                       <Link href={`/admin/projects/${project.id}/edit`} className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
                         <Edit className="w-4 h-4" />
                       </Link>

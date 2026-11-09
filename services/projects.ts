@@ -464,6 +464,84 @@ export async function adminCreateProject(projectData: Record<string, unknown>): 
   return data.id
 }
 
+/** Copy a DB row without the listed keys (ids, timestamps, generated columns). */
+function omitKeys(row: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  const drop = new Set(keys)
+  return Object.fromEntries(Object.entries(row).filter(([key]) => !drop.has(key)))
+}
+
+/** First free `<slug>-copy`, `<slug>-copy-2`, ... for a cloned project. */
+async function uniqueCloneSlug(
+  supabase: NonNullable<ReturnType<typeof createAdminSupabaseClient>>,
+  sourceSlug: string
+): Promise<string> {
+  const root = `${sourceSlug}-copy`
+  const { data } = await supabase.from('projects').select('slug').like('slug', `${root}%`)
+  const taken = new Set((data ?? []).map((row: { slug: string }) => row.slug))
+
+  if (!taken.has(root)) return root
+  for (let n = 2; n < 1000; n++) {
+    const candidate = `${root}-${n}`
+    if (!taken.has(candidate)) return candidate
+  }
+  throw new Error('Could not allocate a clone slug')
+}
+
+/**
+ * Copy a project and its units into a new, unpublished draft with a fresh slug.
+ * Generated columns (unit_configs.price_per_sqft) and row ids are not copied.
+ */
+export async function adminCloneProject(id: string): Promise<{ id: string; slug: string }> {
+  const supabase = createAdminSupabaseClient()
+  if (!supabase) throw new Error('Database not configured')
+
+  const { data: source, error } = await supabase
+    .from('projects')
+    .select('*, unit_configs(*)')
+    .eq('id', id)
+    .single()
+  if (error || !source) throw new Error('Project not found')
+
+  const sourceRow = source as Record<string, unknown> & { unit_configs?: Record<string, unknown>[] }
+  const sourceSlug = String(sourceRow.slug)
+  const sourceName = String(sourceRow.name)
+  // Ids and timestamps are per-row; slug/name are replaced below; units are cloned separately.
+  const sourceProject = omitKeys(sourceRow, ['id', 'created_at', 'updated_at', 'slug', 'name', 'unit_configs'])
+
+  const slug = await uniqueCloneSlug(supabase, sourceSlug)
+
+  const { data: created, error: insertError } = await supabase
+    .from('projects')
+    .insert({
+      ...sourceProject,
+      slug,
+      name: `${sourceName} (Copy)`,
+      is_published: false,
+    })
+    .select('id')
+    .single()
+  if (insertError || !created) {
+    throw new Error(insertError?.message || 'Clone failed')
+  }
+
+  const units = (sourceRow.unit_configs ?? []).map((unit) => ({
+    // price_per_sqft is a generated column; copying it would fail the insert.
+    ...omitKeys(unit, ['id', 'project_id', 'price_per_sqft', 'created_at', 'updated_at']),
+    project_id: created.id,
+  }))
+
+  if (units.length) {
+    const { error: unitError } = await supabase.from('unit_configs').insert(units)
+    if (unitError) {
+      // Never leave a half-cloned project behind.
+      await supabase.from('projects').delete().eq('id', created.id)
+      throw new Error(`unit_configs clone failed: ${unitError.message}`)
+    }
+  }
+
+  return { id: created.id, slug }
+}
+
 export async function adminUpdateProject(
   id: string,
   projectData: Record<string, unknown>
