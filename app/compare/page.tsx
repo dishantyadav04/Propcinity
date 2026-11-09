@@ -20,6 +20,7 @@ import GuestGate from "@/components/ui/GuestGate";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { projectsCache } from "@/lib/projects-client-cache";
 import { INTENT_EVENT } from "@/lib/cloud-sync";
+import ShareComparisonButton from "@/components/property/ShareComparisonButton";
 
 type Row = {
   label: string;
@@ -158,8 +159,14 @@ function CompareContent() {
   useEffect(() => {
     const stored = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
 
-    if (idsParam) {
-      const ids = idsParam.split(',').filter(Boolean);
+    // A shared link is public input: keep only valid UUIDs, at most 4.
+    const ids = (idsParam ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s))
+      .slice(0, 4);
+
+    if (ids.length > 0) {
       const fromStore = stored.filter(p => ids.includes(p.id));
 
       if (fromStore.length === ids.length) {
@@ -907,6 +914,7 @@ function CompareContent() {
             style={{ fontFamily: 'var(--font-display)' }}>
             Comparing {projects.length} Project{projects.length !== 1 ? 's' : ''}
           </h2>
+          <ShareComparisonButton projects={projects.map((p) => ({ id: p.id, name: p.name }))} />
           <Link href="/explore"
             className="text-xs font-bold text-[var(--primary-strong)] flex items-center gap-1">
             <Plus className="w-3.5 h-3.5" /> Add More
