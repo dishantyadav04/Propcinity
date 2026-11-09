@@ -74,6 +74,8 @@ export const projectSchema = z.object({
   })).optional().default([]),
   master_plan_images: z.array(z.string()).optional().default([]),
   floor_plan_images: z.array(z.string()).optional().default([]),
+  maintenance_per_sqft: z.number().nonnegative().optional().nullable(),
+  parking_charge: z.number().nonnegative().optional().nullable(),
   unitConfigs: z.array(unitConfigSchema).optional(),
 })
 

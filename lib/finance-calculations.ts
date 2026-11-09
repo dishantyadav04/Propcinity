@@ -3,13 +3,14 @@ export function calculateEMI(
   annualRatePercent: number,
   tenureMonths: number
 ): number {
-  if (principal <= 0 || annualRatePercent <= 0 || tenureMonths <= 0) return 0
+  const n = Math.round(tenureMonths)
+  if (!(principal > 0) || !(n > 0)) return 0
 
   const r = annualRatePercent / 12 / 100
-  const emi = (principal * r * Math.pow(1 + r, tenureMonths)) /
-    (Math.pow(1 + r, tenureMonths) - 1)
+  if (r <= 0) return Math.round(principal / n) // 0% interest loan
 
-  return Math.round(emi)
+  const f = Math.pow(1 + r, n)
+  return Math.round((principal * r * f) / (f - 1))
 }
 
 export function calculateTotalInterest(
@@ -19,13 +20,6 @@ export function calculateTotalInterest(
 ): number {
   const emi = calculateEMI(principal, annualRatePercent, tenureMonths)
   return Math.round(emi * tenureMonths - principal)
-}
-
-export function calculateDownPayment(
-  propertyPrice: number,
-  ltvPercent = 80
-): number {
-  return Math.round(propertyPrice * (1 - ltvPercent / 100))
 }
 
 export function formatINR(amount: number): string {

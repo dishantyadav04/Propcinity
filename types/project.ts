@@ -116,6 +116,10 @@ export interface Project {
   paymentPlans?: PaymentPlan[]
   bankApprovals?: BankApproval[]
 
+  // Recurring / one-off buyer costs (nullable until an admin fills them in)
+  maintenancePerSqft?: number   // INR per sq ft per month
+  parkingCharge?: number        // INR per parking slot
+
   // Media
   videos?: ProjectVideo[]
   brochureUrl?: string

@@ -150,6 +150,8 @@ function mapProject(row: SupabaseProjectRow & Record<string, unknown>, unitConfi
     legalNotes: row.legal_notes,
     paymentPlans: (row.payment_plans || []) as Project['paymentPlans'],
     bankApprovals: (row.bank_approvals || []) as Project['bankApprovals'],
+    maintenancePerSqft: (row.maintenance_per_sqft as number | null) ?? undefined,
+    parkingCharge: (row.parking_charge as number | null) ?? undefined,
     videos: (row.videos || []) as Project['videos'],
     brochureUrl: row.brochure_url,
     nearbyLocations: (row.nearby_locations || []) as Project['nearbyLocations'],

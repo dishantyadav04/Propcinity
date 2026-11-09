@@ -15,6 +15,7 @@ import UnitConfigCard from "@/components/property/UnitConfigCard";
 import ConsultationCTA from "@/components/conversion/ConsultationCTA";
 import LeadQualificationSheet from "@/components/conversion/LeadQualificationSheet";
 import AskAIModal from "@/components/ai/AskAIModal";
+import CostOfOwnershipPanel from "@/components/property/CostOfOwnershipPanel";
 import PageLoader from "@/components/ui/PageLoader";
 import { useGuestMode } from "@/hooks/useGuestMode";
 import { GUEST_LIMITS } from "@/lib/guest-config";
@@ -88,8 +89,6 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
   const [activeTab, setActiveTab] = useState('overview');
   const [activeVideo, setActiveVideo] = useState(0);
   const [expandedEMIRow, setExpandedEMIRow] = useState<string | null>(null);
-  const [emiRate, setEmiRate] = useState(8.5);
-  const [emiTenure, setEmiTenure] = useState(20);
   const [expandedFloorPlan, setExpandedFloorPlan] = useState<{ src: string; label: string } | null>(null);
   const [activePricingType, setActivePricingType] = useState('');
   const [savedToShortlist, setSavedToShortlist] = useState(false);
@@ -311,13 +310,6 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
       }, new Map<string, any[]>())
     );
   }, [project?.unitConfigs]);
-
-  function calcEMI(principal: number, rate: number, tenureYears: number): number {
-    if (!principal || !rate || !tenureYears) return 0;
-    const r = rate / 12 / 100;
-    const n = tenureYears * 12;
-    return Math.round((principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
-  }
 
   // ── PlanImageGallery inline component ────────────────────
   function PlanImageGallery({
@@ -872,7 +864,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                                             : 'bg-[var(--surface-raised)] text-[var(--primary)] border-[var(--primary)]/40 hover:bg-[var(--primary)] hover:text-white'
                                             }`}
                                         >
-                                          EMI <ChevronRight className={`w-2.5 h-2.5 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+                                          Total cost <ChevronRight className={`w-2.5 h-2.5 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
                                         </button>
                                       </div>
                                     </td>
@@ -913,50 +905,12 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                                       )}
                                     </td>
                                   </tr>
-                                  {/* EMI calculator row */}
+                                  {/* Total cost of ownership */}
                                   {isExpanded && (
                                     <tr>
                                       <td colSpan={5} className="px-4 pb-4 bg-[var(--surface-raised)]/40">
-                                        <div className="p-4 bg-white border border-[var(--border)] rounded-[var(--radius-sm)] space-y-3 mt-1">
-                                          <div className="flex items-center justify-between mb-2">
-                                            <p className="text-xs font-black text-[var(--text-primary)] uppercase tracking-wider">EMI Calculator</p>
-                                            <p className="text-lg font-black text-[var(--primary)]">
-                                              {formatINR(calcEMI(unit.price * 0.85, emiRate, emiTenure))}/mo
-                                            </p>
-                                          </div>
-                                          <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-1">
-                                              <div className="flex justify-between text-xs text-[var(--text-muted)] uppercase font-bold">
-                                                <span>Interest Rate</span><span>{emiRate}%</span>
-                                              </div>
-                                              <input type="range" min={6.5} max={14} step={0.25}
-                                                value={emiRate} onChange={e => setEmiRate(Number(e.target.value))}
-                                                className="w-full h-1.5 accent-[var(--primary)] cursor-pointer rounded-full" />
-                                            </div>
-                                            <div className="space-y-1">
-                                              <div className="flex justify-between text-xs text-[var(--text-muted)] uppercase font-bold">
-                                                <span>Tenure</span><span>{emiTenure} yrs</span>
-                                              </div>
-                                              <input type="range" min={5} max={30} step={1}
-                                                value={emiTenure} onChange={e => setEmiTenure(Number(e.target.value))}
-                                                className="w-full h-1.5 accent-[var(--primary)] cursor-pointer rounded-full" />
-                                            </div>
-                                          </div>
-                                          <div className="grid grid-cols-3 gap-2 pt-1">
-                                            {[
-                                              { label: 'Loan Amount', value: formatINR(Math.round(unit.price * 0.85)) },
-                                              { label: 'Down Payment', value: formatINR(Math.round(unit.price * 0.15)) },
-                                              { label: 'Total Interest', value: formatINR(Math.max(0, calcEMI(unit.price * 0.85, emiRate, emiTenure) * emiTenure * 12 - Math.round(unit.price * 0.85))) },
-                                            ].map(item => (
-                                              <div key={item.label} className="bg-[var(--surface-raised)] p-2 rounded-[var(--radius-xs)]">
-                                                <p className="text-xs text-[var(--text-muted)] uppercase font-bold">{item.label}</p>
-                                                <p className="text-xs font-bold text-[var(--text-primary)]">{item.value}</p>
-                                              </div>
-                                            ))}
-                                          </div>
-                                          <p className="text-xs text-[var(--text-muted)] italic">
-                                            * Estimate only. 85% loan assumed. Actual terms may vary.
-                                          </p>
+                                        <div className="mt-1">
+                                          <CostOfOwnershipPanel project={project} unit={unit} />
                                         </div>
                                       </td>
                                     </tr>

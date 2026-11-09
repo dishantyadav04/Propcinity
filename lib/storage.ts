@@ -36,4 +36,5 @@ export const STORAGE_KEYS = {
   COMPARE_ITEMS:     'compareItems',
   ONBOARDING_DONE:   'onboarding_complete',
   PICKS_UPDATED_AT:  'propcinity_picks_updated_at',
+  FINANCE:           'financeProfile',
 } as const
