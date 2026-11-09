@@ -28,6 +28,19 @@ Last verified results:
 | `npm run test:e2e` | 4 Playwright smoke tests passed |
 | `npm run build` | Passed |
 
+## Applied to production (2026-11-09)
+
+`supabase/manual/20261109_hardening_apply.sql` was run in the Supabase SQL
+editor. Verified afterwards:
+
+- `leads_project_id_fkey` is `FOREIGN KEY (project_id) REFERENCES
+  projects(id) ON DELETE SET NULL`.
+- No INSERT policies remain on `leads` or `contact_messages`; only SELECT
+  policies are present.
+- `projects_embedding_hnsw_idx` exists using HNSW; the old ivfflat
+  `projects_embedding_idx` is gone.
+- `match_projects` now applies a `0.20` similarity floor.
+
 ## Decisions taken
 
 - **T7 migration**: created but **not applied**. Applying it requires a live
@@ -81,9 +94,11 @@ Last verified results:
   `ADMIN_TOTP_SECRET`, `HEALTH_CHECK_TOKEN`, `ENABLE_DEBUG_ROUTES`, and
   `SENTRY_TRACES_SAMPLE_RATE`.
 
-### T7 — Public insert policies (pending apply)
-- Added `supabase/migrations/20261108000000_tighten_public_inserts.sql`.
-- Not applied. Needs current production policy/FK output before running.
+### T7 — Public insert policies (applied 2026-11-09)
+- Added `supabase/migrations/20261108000000_tighten_public_inserts.sql` and the
+  consolidated manual apply script `supabase/manual/20261109_hardening_apply.sql`.
+- Applied in production. Verified: no public INSERT policies remain on `leads`
+  or `contact_messages`; `leads_project_id_fkey` is `ON DELETE SET NULL`.
 
 ### T8 — Contact form
 - Added `contactLimiter` to `lib/rate-limit.ts`.
@@ -173,12 +188,15 @@ Last verified results:
     which blurs and locks them for guests.
 - No structural rewrite was needed; the decision is now explicit.
 
-### T20 — Migrations and schema docs (partial)
+### T20 — Migrations and schema docs (SQL applied; CLI steps pending)
 - Renamed every migration to a unique 14-digit version so ordering is
   deterministic.
 - Fixed schema docs headers/columns (`price`, `logo_url`).
-- Still pending (needs production DB): baseline dump, `migration repair`,
-  HNSW index, and `match_projects` threshold tuning.
+- Applied in production: replaced the ivfflat embedding index with
+  `projects_embedding_hnsw_idx` (HNSW) and set a `0.20` similarity floor in
+  `match_projects`.
+- Still pending: baseline dump and `migration repair` (Supabase CLI against
+  production), plus optional threshold tuning after observing AI results.
 
 ### T21 — Tests
 - Added `tests/admin-auth.test.ts`, `tests/ai-ask.test.ts`,
@@ -200,9 +218,12 @@ Last verified results:
 
 | Item | What is needed |
 | --- | --- |
-| T7 | Review production policies/FKs, then apply `20261108000000_tighten_public_inserts.sql`. |
 | T18 | Decide on listing pagination + slim projection + versioned cache keys; then implement. |
-| T20 | Production DB access for baseline dump, migration repair, HNSW index, and `match_projects` threshold. |
+| T20 | Baseline dump and `migration repair` still need the Supabase CLI against production; the similarity threshold can be tuned after observing AI results. |
+
+T7 and the T20 SQL are applied. The manual apply script
+`supabase/manual/20261109_hardening_apply.sql` remains in the repo and is
+idempotent, so it is safe to re-run.
 
 ## Notes
 
