@@ -125,9 +125,9 @@ export default async function BlogDetailPage({
     <div className="min-h-screen bg-[var(--background)]">
       {/* JSON-LD schema */}
       <Script id="blog-breadcrumb-schema" type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }} />
       <Script id="blog-posting-schema" type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(blogPostingSchema) }} />
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(blogPostingSchema).replace(/</g, '\\u003c') }} />
       {blog.faqJsonld && blog.faqJsonld.length > 0 && (
         <Script id="blog-faq-schema" type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -142,7 +142,7 @@ export default async function BlogDetailPage({
                   "text": item.answer,
                 },
               })),
-            }),
+            }).replace(/</g, '\\u003c'),
           }}
         />
       )}
@@ -298,7 +298,7 @@ export default async function BlogDetailPage({
                       style={{ fontFamily: 'var(--font-display)' }}>
                       {r.title}
                     </h3>
-                    <p className="text-[10px] text-[var(--text-muted)] font-bold mt-2">{r.readingTimeMinutes || '?'} min read</p>
+                    <p className="text-xs text-[var(--text-muted)] font-bold mt-2">{r.readingTimeMinutes || '?'} min read</p>
                   </div>
                 </Link>
               ))}

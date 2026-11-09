@@ -111,7 +111,7 @@ function BoardColumn({
     >
       <header className="flex items-center justify-between gap-2 px-1.5 py-2">
         <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text-secondary)]">{label}</h2>
-        <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-[10px] font-black tabular-nums text-[var(--text-muted)]">
+        <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-xs font-black tabular-nums text-[var(--text-muted)]">
           {leads.length}
         </span>
       </header>
@@ -157,7 +157,7 @@ function BoardCardContent({ lead }: { lead: AdminLead }) {
       <div className="flex items-center justify-between gap-2">
         <IntentBadge intent={lead.intent_label} score={lead.intent_score} />
         {lead.next_follow_up_at && (
-          <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${isOverdue(lead.next_follow_up_at) ? 'text-[var(--danger)]' : 'text-[var(--text-muted)]'}`}>
+          <span className={`inline-flex items-center gap-1 text-xs font-bold ${isOverdue(lead.next_follow_up_at) ? 'text-[var(--danger)]' : 'text-[var(--text-muted)]'}`}>
             <CalendarDays className="h-3 w-3" aria-hidden="true" />
             {relativeTime(lead.next_follow_up_at)}
           </span>

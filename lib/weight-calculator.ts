@@ -9,6 +9,7 @@ export interface PersonalizedWeights {
   timeline: number
   propertyType: number
   preferences: number
+  pricePerSqft: number
 }
 
 export interface CriterionScore {
@@ -16,6 +17,7 @@ export interface CriterionScore {
   weight: number         // personalized weight percentage
   contribution: number   // weight * score / 100 = contribution to final score
   reason: string         // human-readable explanation
+  specified: boolean     // false when the buyer gave no preference for this criterion
 }
 
 export interface WeightedMatchBreakdown {
@@ -24,16 +26,23 @@ export interface WeightedMatchBreakdown {
   criteria: Record<CriterionKey, CriterionScore>
   hasRatings: boolean    // false if using fallback hardcoded weights
   qualityMultiplier: number  // RERA/litigation bonus/penalty
+  noPreferences?: boolean    // true when no criteria were specified (neutral 50)
 }
 
 // Default hardcoded weights (fallback when no importance ratings exist)
 export const DEFAULT_WEIGHTS: PersonalizedWeights = {
-  location: 25,
-  budget: 25,
-  bhk: 20,
+  location: 22,
+  budget: 20,
+  bhk: 18,
   timeline: 10,
   propertyType: 10,
   preferences: 10,
+  pricePerSqft: 10,
+}
+
+/** Ratings are 1-5; treat missing/legacy values as the neutral default. */
+function rating(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 3
 }
 
 /**
@@ -41,19 +50,29 @@ export const DEFAULT_WEIGHTS: PersonalizedWeights = {
  * Converts ratings to percentage weights that sum to 100.
  */
 export function calculatePersonalizedWeights(ratings: ImportanceRatings): PersonalizedWeights {
-  const total = ratings.location + ratings.budget + ratings.bhk +
-    ratings.timeline + ratings.propertyType + ratings.preferences
+  const r = {
+    location: rating(ratings.location),
+    budget: rating(ratings.budget),
+    bhk: rating(ratings.bhk),
+    timeline: rating(ratings.timeline),
+    propertyType: rating(ratings.propertyType),
+    preferences: rating(ratings.preferences),
+    pricePerSqft: rating(ratings.pricePerSqft),
+  }
+  const total = r.location + r.budget + r.bhk +
+    r.timeline + r.propertyType + r.preferences + r.pricePerSqft
 
   // If all ratings are 0 or total is 0, return defaults
   if (total <= 0) return { ...DEFAULT_WEIGHTS }
 
   return {
-    location: (ratings.location / total) * 100,
-    budget: (ratings.budget / total) * 100,
-    bhk: (ratings.bhk / total) * 100,
-    timeline: (ratings.timeline / total) * 100,
-    propertyType: (ratings.propertyType / total) * 100,
-    preferences: (ratings.preferences / total) * 100,
+    location: (r.location / total) * 100,
+    budget: (r.budget / total) * 100,
+    bhk: (r.bhk / total) * 100,
+    timeline: (r.timeline / total) * 100,
+    propertyType: (r.propertyType / total) * 100,
+    preferences: (r.preferences / total) * 100,
+    pricePerSqft: (r.pricePerSqft / total) * 100,
   }
 }
 

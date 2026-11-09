@@ -18,6 +18,13 @@ tsconfig.tsbuildinfo
 
 .vercel
 .env*
+!.env.example
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+.playwright/
 
 # Serwist / PWA generated files
 public/sw.js

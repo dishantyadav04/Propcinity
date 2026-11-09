@@ -71,7 +71,7 @@ export default function ImageUpload({ onUpload, value = [], onRemove, label = 'U
           ) : (
             <>
               <Upload className="w-6 h-6 text-[var(--text-muted)]" />
-              <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Add Image</span>
+              <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Add Image</span>
             </>
           )}
         </label>

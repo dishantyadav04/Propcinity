@@ -140,7 +140,16 @@ export async function DELETE(request: NextRequest) {
   }
 
   const slug = await getProjectSlugById(parsed.data.id)
-  await adminDeleteProject(parsed.data.id)
+  try {
+    await adminDeleteProject(parsed.data.id)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Delete failed'
+    console.error('[DELETE /api/admin/projects]', err)
+    if (message.startsWith('Cannot delete')) {
+      return NextResponse.json({ error: message }, { status: 409 })
+    }
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
   await invalidateProject(slug ?? undefined)
   await logAdminAction(request, {
     action: 'project.deleted',
@@ -177,7 +186,13 @@ export async function PATCH(request: NextRequest) {
   }
 
   const slug = await getProjectSlugById(idParsed.data.id)
-  await adminTogglePublished(idParsed.data.id, parsed.data.isPublished)
+  try {
+    await adminTogglePublished(idParsed.data.id, parsed.data.isPublished)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Toggle failed'
+    console.error('[PATCH /api/admin/projects]', err)
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
   await invalidateProject(slug ?? undefined)
   await logAdminAction(request, {
     action: parsed.data.isPublished ? 'project.published' : 'project.unpublished',

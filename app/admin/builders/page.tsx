@@ -94,7 +94,7 @@ export default function BuildersPage() {
         <input value={search} onChange={e => setSearch(e.target.value)}
           placeholder="Search builders..."
           className="w-full pl-9 pr-4 py-2.5 bg-white border border-[var(--border)]
-            rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+            rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
       </div>
 
       {/* Builder cards */}
@@ -146,7 +146,7 @@ export default function BuildersPage() {
                       (builder.builder_score || 0) >= 60 ? 'bg-amber-500' : 'bg-red-500'
                     }`} style={{ width: `${builder.builder_score || 0}%` }} />
                   </div>
-                  <span className="text-[10px] font-bold text-[var(--text-muted)]">
+                  <span className="text-xs font-bold text-[var(--text-muted)]">
                     {scoreLabel(builder.builder_score || 0)}
                   </span>
                 </div>

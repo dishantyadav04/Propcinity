@@ -6,6 +6,7 @@ import {
   IndianRupee,
   MapPin,
   Minus,
+  Ruler,
   Star,
   X,
   type LucideIcon,
@@ -27,12 +28,7 @@ export const CRITERIA_ICONS: Record<CriterionKey, LucideIcon> = {
   timeline: Clock,
   propertyType: Building2,
   preferences: Star,
-}
-
-const NO_PREFERENCE_RE = /^No .*(specified|preference)/i
-
-function isNoPreference(reason: string) {
-  return NO_PREFERENCE_RE.test(reason) || reason === 'No intent data'
+  pricePerSqft: Ruler,
 }
 
 function statusOf(score: number, noPreference: boolean) {
@@ -49,7 +45,7 @@ function statusOf(score: number, noPreference: boolean) {
 }
 
 /**
- * The six-factor Match % breakdown used by the card popover, the mobile sheet
+ * The Match % breakdown used by the card popover, the mobile sheet
  * and the project detail page. Keep all three in sync from this one component.
  */
 export default function MatchBreakdown({ breakdown }: { breakdown: WeightedMatchBreakdown }) {
@@ -57,7 +53,7 @@ export default function MatchBreakdown({ breakdown }: { breakdown: WeightedMatch
     <div className="space-y-4">
       {CRITERIA_ORDER.map((key) => {
         const detail = breakdown.criteria[key]
-        const noPreference = isNoPreference(detail.reason)
+        const noPreference = !detail.specified
         const { Icon, label: statusLabel, className: statusClass } = statusOf(detail.score, noPreference)
         const CriterionIcon = CRITERIA_ICONS[key]
         const barColor = noPreference
@@ -76,7 +72,7 @@ export default function MatchBreakdown({ breakdown }: { breakdown: WeightedMatch
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-[var(--text-primary)]">{CRITERIA_LABELS[key]}</p>
                   <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                    {noPreference ? 'No preference given' : detail.reason}
+                    {noPreference ? 'Not specified' : detail.reason}
                   </p>
                 </div>
               </div>
@@ -96,12 +92,20 @@ export default function MatchBreakdown({ breakdown }: { breakdown: WeightedMatch
                 {noPreference ? '—' : `${detail.score}%`}
               </span>
               <span className="w-16 text-right text-xs text-[var(--text-muted)]">
-                Weight {detail.weight}%
+                Weight {Math.round(detail.weight)}%
               </span>
             </div>
           </div>
         )
       })}
+
+      {breakdown.noPreferences && (
+        <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] p-3">
+          <p className="text-xs text-[var(--text-secondary)]">
+            Add preferences for a personalised score.
+          </p>
+        </div>
+      )}
 
       {breakdown.qualityMultiplier < 1 && (
         <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] p-3">

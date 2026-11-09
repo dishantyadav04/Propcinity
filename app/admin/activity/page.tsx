@@ -180,7 +180,7 @@ function ActivityContent() {
       render: (entry) => (
         <div className="flex flex-col items-start gap-1">
           <Badge tone={auditActionTone(entry.action)}>{auditActionVerb(entry.action)}</Badge>
-          <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+          <span className="text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
             {auditEntityLabel(entry.entity_type)}
           </span>
         </div>
@@ -205,7 +205,7 @@ function ActivityContent() {
                 <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
               </Link>
             ) : (
-              <span className="mt-0.5 block truncate font-mono text-[10px] text-[var(--text-muted)]">
+              <span className="mt-0.5 block truncate font-mono text-xs text-[var(--text-muted)]">
                 {entry.action}
               </span>
             )}
@@ -240,7 +240,7 @@ function ActivityContent() {
           value={state.entity}
           onChange={(event) => setState({ entity: event.target.value })}
           aria-label="Filter by record type"
-          className="min-h-11 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
+          className="min-h-11 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >
           {ENTITY_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
@@ -251,7 +251,7 @@ function ActivityContent() {
           value={state.actor}
           onChange={(event) => setState({ actor: event.target.value })}
           aria-label="Filter by advisor"
-          className="min-h-11 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
+          className="min-h-11 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >
           <option value="all">All advisors</option>
           <option value="none">Unattributed (Admin)</option>

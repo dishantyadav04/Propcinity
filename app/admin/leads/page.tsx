@@ -396,7 +396,7 @@ function LeadsPageContent() {
                   value={state.pageSize}
                   onChange={(event) => setState({ pageSize: event.target.value, page: '1' })}
                   aria-label="Rows per page"
-                  className="min-h-9 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
+                  className="min-h-9 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                 >
                   {PAGE_SIZE_OPTIONS.map((size) => (
                     <option key={size} value={String(size)}>{size} per page</option>

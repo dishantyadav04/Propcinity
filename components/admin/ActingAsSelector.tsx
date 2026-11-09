@@ -37,7 +37,7 @@ export default function ActingAsSelector({ compact = false }: { compact?: boolea
         value={actor}
         onChange={(event) => onChange(event.target.value)}
         aria-label="Acting as"
-        className="max-w-32 cursor-pointer bg-transparent py-1.5 text-xs font-bold text-[var(--text-secondary)] focus:outline-none"
+        className="max-w-32 cursor-pointer bg-transparent py-1.5 text-xs font-bold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
       >
         <option value="">Admin</option>
         {active.map((advisor) => (
@@ -45,7 +45,7 @@ export default function ActingAsSelector({ compact = false }: { compact?: boolea
         ))}
       </select>
       {!compact && (
-        <span className="hidden text-[10px] font-black uppercase tracking-widest sm:inline">Acting as</span>
+        <span className="hidden text-xs font-black uppercase tracking-widest sm:inline">Acting as</span>
       )}
     </label>
   )

@@ -66,7 +66,7 @@ export default function BlogListClient({ initialBlogs, initialTotal }: { initial
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search posts..."
-              className="w-full pl-9 pr-4 py-2.5 bg-white border border-[var(--border)] rounded-[var(--radius)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+              className="w-full pl-9 pr-4 py-2.5 bg-white border border-[var(--border)] rounded-[var(--radius)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
             />
           </div>
           <div className="flex gap-2 flex-wrap">
@@ -128,7 +128,7 @@ export default function BlogListClient({ initialBlogs, initialTotal }: { initial
                 )}
                 <div className="p-5 space-y-3">
                   {blog.category && (
-                    <span className="inline-block px-2 py-0.5 bg-[var(--primary-light)] text-[var(--primary)] text-[10px] font-bold rounded-full">
+                    <span className="inline-block px-2 py-0.5 bg-[var(--primary-light)] text-[var(--primary)] text-xs font-bold rounded-full">
                       {blog.category}
                     </span>
                   )}
@@ -139,7 +139,7 @@ export default function BlogListClient({ initialBlogs, initialTotal }: { initial
                   {blog.excerpt && (
                     <p className="text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed">{blog.excerpt}</p>
                   )}
-                  <div className="flex items-center gap-2 text-[10px] text-[var(--text-muted)] font-bold pt-1">
+                  <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] font-bold pt-1">
                     <span>{blog.authorName}</span>
                     <span>·</span>
                     {blog.publishedAt && (

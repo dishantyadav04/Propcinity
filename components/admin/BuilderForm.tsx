@@ -148,7 +148,7 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
                 <input value={form.name} onChange={e => set('name', e.target.value)}
                   placeholder="e.g. Godrej Properties"
                   className="mt-1 w-full px-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                    rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+                    rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -156,7 +156,7 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
                   <input value={form.website} onChange={e => set('website', e.target.value)}
                     placeholder="https://..."
                     className="mt-1 w-full px-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                      rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+                      rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
                 </div>
                 <div>
                   <label className="text-xs font-bold text-[var(--text-muted)]">Est. Year</label>
@@ -172,7 +172,7 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
                     }}
                     placeholder="2000"
                     className="mt-1 w-full px-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                      rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+                      rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
                   {form.established_year && (
                     <p className="text-xs text-[var(--text-muted)] mt-1">
                       ↳ {Math.max(0, new Date().getFullYear() - parseInt(form.established_year || '0'))} years in business
@@ -224,7 +224,7 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
                       ) : (
                         <>
                           <Upload className="w-5 h-5 text-[var(--text-muted)]" />
-                          <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-wider text-center leading-tight">
+                          <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider text-center leading-tight">
                             Upload<br />Logo
                           </span>
                         </>
@@ -248,7 +248,7 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
                     placeholder="https://... or drag-and-drop above"
                     className="mt-2 w-full px-3 py-1.5 text-xs bg-[var(--surface-raised)] border border-[var(--border)]
                       rounded-[var(--radius-xs)] text-[var(--text-muted)] placeholder:text-[var(--text-muted)]
-                      focus:outline-none focus:border-[var(--primary)]"
+                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
                   />
                 </div>
               </div>
@@ -275,7 +275,7 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
                   </svg>
                   <span className="text-xs font-bold" style={{ color: scoreColor }}>{builderScore}</span>
                 </div>
-                <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Score</span>
+                <span className="text-xs font-bold uppercase text-[var(--text-muted)]">Score</span>
               </div>
             </div>
 
@@ -299,7 +299,7 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
                   value={(form as any)[field.key]}
                   onChange={e => set(field.key, Number(e.target.value))}
                   className="w-full px-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                    rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)]"
+                    rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
                 />
               </div>
             ))}

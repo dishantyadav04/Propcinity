@@ -1,4 +1,4 @@
-import { askOpenAI, rankWithOpenAI } from '@/lib/openai'
+import { askOpenAI } from '@/lib/openai'
 
 const TIMEOUT_MS = 30000
 
@@ -31,22 +31,4 @@ export async function askAI(
     answer: 'Our AI assistant is temporarily unavailable. Please try again in a moment.',
     provider: 'none',
   }
-}
-
-// Separate fallback for ranking — higher timeout, returns empty object on failure
-export async function rankAI(
-  prompt: string,
-  systemPrompt: string
-): Promise<{ answer: string; provider: 'openai' | 'none' }> {
-  try {
-    const answer = await withTimeout(
-      rankWithOpenAI(prompt, systemPrompt),
-      30000,           // 30s timeout — RAG search + ranking prompt can be large
-      'OpenAI Rank'
-    )
-    if (answer && answer !== '{}') return { answer, provider: 'openai' }
-  } catch (error) {
-    console.error('[ai-fallback] rankAI failed:', error)
-  }
-  return { answer: '{}', provider: 'none' }
 }

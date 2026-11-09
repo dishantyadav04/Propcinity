@@ -62,7 +62,7 @@ export default function AskAIModal({ isOpen, onClose, project, compareProject }:
     <Drawer.Root open={isOpen} onOpenChange={onClose} noBodyStyles preventScrollRestoration>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 bg-black/60 z-50" />
-        <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 mt-24 flex flex-col rounded-t-[20px] bg-[var(--surface)] border-t border-[var(--border)] max-h-[96vh] focus:outline-none">
+        <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 mt-24 flex flex-col rounded-t-[20px] bg-[var(--surface)] border-t border-[var(--border)] max-h-[96vh] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
           <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--border)]" />
           
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
@@ -98,7 +98,7 @@ export default function AskAIModal({ isOpen, onClose, project, compareProject }:
               )}
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-[var(--text-primary)] truncate">{project.name}</p>
-                <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">{project.builderName}</p>
+                <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider">{project.builderName}</p>
               </div>
 
             </div>
@@ -113,7 +113,7 @@ export default function AskAIModal({ isOpen, onClose, project, compareProject }:
                   onChange={(e) => setQuestion(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSubmit(question)}
                   placeholder="Ask anything about this project..."
-                  className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl pl-4 pr-12 py-4 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] transition-all"
+                  className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl pl-4 pr-12 py-4 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] transition-all"
                 />
                 <button 
                   onClick={() => handleSubmit(question)}

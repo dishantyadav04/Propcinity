@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { safeInternalPath } from '@/lib/safe-redirect'
 
 /**
  * Email confirmation handler — supports both Supabase link modes:
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
   // ?next= takes priority; fall back to the signup_next cookie set during registration
   const cookieNext = request.cookies.get('signup_next')?.value
   const next       = searchParams.get('next') ?? cookieNext ?? '/onboarding'
-  const safeNext   = next.startsWith('/') ? next : '/onboarding'
+  const safeNext   = safeInternalPath(next, '/onboarding')
 
   const supabase = await createServerSupabaseClient()
   if (!supabase) {

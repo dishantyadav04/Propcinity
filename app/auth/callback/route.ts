@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { safeInternalPath } from '@/lib/safe-redirect'
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
 
   const hasPhone = userMeta?.phone && String(userMeta.phone).trim().length > 0
 
-  const safeNext = next.startsWith('/') ? next : '/dashboard'
+  const safeNext = safeInternalPath(next, '/dashboard')
 
   if (isOAuth && !hasPhone) {
     return NextResponse.redirect(`${origin}/auth/phone?next=${encodeURIComponent(safeNext)}`)

@@ -149,7 +149,7 @@ export default function PersonalInfoPage() {
                     placeholder={field.placeholder}
                     className="w-full text-sm font-semibold text-[var(--text-primary)] bg-transparent
                       border-b border-[var(--border-strong)] focus:border-[var(--primary)]
-                      focus:outline-none pb-1 transition-colors"
+                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] pb-1 transition-colors"
                   />
                 ) : (
                   <p className="text-sm font-semibold text-[var(--text-primary)]">{form[field.key]}</p>

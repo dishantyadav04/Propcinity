@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { z } from 'zod'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
-import { getClientIp } from '@/lib/rate-limit'
-import { Ratelimit } from '@upstash/ratelimit'
-import { Redis } from '@upstash/redis'
+import { contactLimiter, checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import { sendContactMessageAlert } from '@/lib/resend'
 
 const contactSchema = z.object({
   name:    z.string().trim().min(2).max(100),
@@ -13,29 +12,15 @@ const contactSchema = z.object({
   message: z.string().trim().min(5).max(2000),
 })
 
-// Separate limiter: 5 contact submissions per hour per IP
-let contactLimiter: Ratelimit | null = null
-function getContactLimiter() {
-  if (contactLimiter) return contactLimiter
-  const url = process.env.UPSTASH_REDIS_REST_URL
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN
-  if (!url || !token) return null
-  contactLimiter = new Ratelimit({
-    redis: new Redis({ url, token }),
-    limiter: Ratelimit.fixedWindow(5, '1 h'),
-  })
-  return contactLimiter
-}
-
 export async function POST(req: NextRequest) {
   // Rate limit
   const ip = getClientIp(req)
-  const limiter = getContactLimiter()
-  if (limiter) {
-    const { success } = await limiter.limit(`contact:${ip}`)
-    if (!success) {
-      return NextResponse.json({ error: 'Too many submissions. Try again later.' }, { status: 429 })
-    }
+  const { limited, retryAfter } = await checkRateLimit(contactLimiter, `contact:${ip}`)
+  if (limited) {
+    return NextResponse.json(
+      { error: 'Too many submissions. Try again later.' },
+      { status: 429, headers: retryAfter ? { 'Retry-After': String(retryAfter) } : undefined }
+    )
   }
 
   const body = await req.json().catch(() => null)
@@ -64,6 +49,14 @@ export async function POST(req: NextRequest) {
     console.error('Contact insert error:', error)
     return NextResponse.json({ error: 'Failed to submit message' }, { status: 500 })
   }
+
+  after(async () => {
+    try {
+      await sendContactMessageAlert({ name, email, phone, subject, message })
+    } catch (err) {
+      console.error('Contact alert email error:', err)
+    }
+  })
 
   return NextResponse.json({ success: true })
 }

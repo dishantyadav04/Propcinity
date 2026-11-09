@@ -24,7 +24,7 @@ export default function Footer() {
     'text-sm text-[var(--text-secondary)] hover:text-[var(--primary)] transition-colors'
 
   const sectionHeadingClass =
-    'text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--text-muted)] mb-3'
+    'text-xs font-bold uppercase tracking-[0.15em] text-[var(--text-muted)] mb-3'
 
   return (
     <footer className="border-t border-[var(--border)] bg-[var(--surface)]">

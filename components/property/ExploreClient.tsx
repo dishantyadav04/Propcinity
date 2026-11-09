@@ -552,7 +552,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
         <div className="pb-2 flex flex-wrap gap-4">
           {/* City */}
           <div role="group" aria-label="Filter by city" className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
               City
             </span>
             <button onClick={() => setCityFilter('')}
@@ -572,7 +572,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           </div>
           {/* Type */}
           <div role="group" aria-label="Filter by property type" className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
               Type
             </span>
             {['all', 'apartment', 'villa', 'plot'].map(t => (
@@ -586,7 +586,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           </div>
           {/* Status */}
           <div role="group" aria-label="Filter by construction status" className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
               Status
             </span>
             {[
@@ -606,7 +606,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           </div>
           {/* BHK */}
           <div role="group" aria-label="Filter by BHK configuration" className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
               BHK
             </span>
             {[
@@ -626,7 +626,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           </div>
           {/* Budget */}
           <div role="group" aria-label="Filter by budget" className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
               Budget
             </span>
             {[
@@ -723,7 +723,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                 className="w-full pl-9 pr-10 py-2.5 bg-[var(--surface-raised)]
                   border border-[var(--border)] rounded-[var(--radius-xs)] text-sm
                   text-[var(--text-primary)] placeholder:text-[var(--text-muted)]
-                  focus:outline-none focus:border-[var(--primary)]"
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
               />
               {searchQuery && (
                 <button onClick={() => setSearchQuery('')}
@@ -759,7 +759,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               {isGuest && <Lock className="w-3 h-3 text-[var(--text-muted)]" aria-hidden="true" />}
               {activeFilterCount > 0 && (
                 <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-[var(--primary-strong)]
-                  text-white text-[9px] font-black rounded-full flex items-center justify-center">
+                  text-white text-xs font-black rounded-full flex items-center justify-center">
                   {activeFilterCount}
                 </span>
               )}
@@ -852,7 +852,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                               <OptionIcon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                               <span className="flex-1">{opt.label}</span>
                               {locked && (
-                                <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-bold text-[var(--text-muted)]">
+                                <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-[var(--text-muted)]">
                                   <Lock className="w-3 h-3" aria-hidden="true" />
                                   Sign up to unlock
                                 </span>
@@ -1136,7 +1136,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                           {formatINR(minPrice)}
                         </span>
                         {configs.slice(0, 3).map(c => (
-                          <span key={c} className="text-[10px] font-bold px-2 py-0.5
+                          <span key={c} className="text-xs font-bold px-2 py-0.5
                             bg-[var(--surface-raised)] border border-[var(--border)]
                             rounded-full text-[var(--text-secondary)]">{c}</span>
                         ))}
@@ -1167,7 +1167,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from dashboard` : `Add ${project.name} to dashboard`}
                       aria-pressed={isOnDashboard(project.id)}
                       className={`flex items-center gap-1.5 px-3 py-2 rounded-[var(--radius-xs)]
-                        font-bold text-[10px] transition-all border ${isOnDashboard(project.id)
+                        font-bold text-xs transition-all border ${isOnDashboard(project.id)
                           ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
                           : 'bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--primary-strong)] hover:text-white hover:border-[var(--primary-strong)]'
                         }`}

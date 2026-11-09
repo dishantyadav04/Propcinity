@@ -1,5 +1,6 @@
 -- REFERENCE ONLY — not to be run directly.
 -- The authoritative schema is defined by supabase/migrations/*.sql
+-- (baseline: supabase/migrations/00000000000000_baseline.sql, when present).
 -- This file is kept for quick human reference only.
 
 -- Projects table
@@ -78,10 +79,9 @@ create table unit_configs (
   project_id uuid references projects on delete cascade,
   type text check (type in ('1BHK','2BHK','3BHK','4BHK','Villa','Plot')),
   area numeric,
-  price_min numeric,
-  price_max numeric,
+  price numeric,
   price_per_sqft numeric generated always as (
-    case when area > 0 then price_min / area else null end
+    case when area > 0 then price / area else null end
   ) stored,
   available integer default 0,
   total integer default 0,
@@ -240,7 +240,7 @@ create table if not exists builders (
 
   -- Identity
   name text not null,
-  logo text,
+  logo_url text,
   website text,
   established_year integer,
   headquartered text,

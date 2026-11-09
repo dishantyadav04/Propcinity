@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next'
-import { GoogleTagManager, GoogleAnalytics } from '@next/third-parties/google'
 import { Syne, Plus_Jakarta_Sans } from 'next/font/google'
 import { Suspense } from 'react'
 import { Toaster } from 'sonner'
@@ -8,6 +7,7 @@ import AppChrome from '@/components/layout/AppChrome'
 import PageTransition from '@/components/ui/PageTransition'
 import ClientLayoutExtras from '@/components/layout/ClientLayoutExtras'
 import CookieConsentProvider from '@/components/consent/CookieConsentProvider'
+import ConsentGatedGoogle from '@/components/analytics/ConsentGatedGoogle'
 import InstallPromptProvider from '@/components/pwa/InstallPromptProvider'
 import PostHogProvider from '@/components/analytics/PostHogProvider'
 import PostHogPageView from '@/components/analytics/PostHogPageView'
@@ -103,22 +103,13 @@ export default function RootLayout({
 
   return (
     <html lang="en" className={`${syne.variable} ${jakarta.variable}`} suppressHydrationWarning data-scroll-behavior="smooth">
-      <GoogleTagManager gtmId="GTM-TGV9SXQR" />
-      <GoogleAnalytics gaId="G-M9DYCV2WQ0" />
       <body className="font-sans bg-[var(--background)] text-[var(--text-primary)] antialiased">
-        <noscript>
-          <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-TGV9SXQR"
-            height="0"
-            width="0"
-            style={{ display: 'none', visibility: 'hidden' }}
-          />
-        </noscript>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
         />
         <CookieConsentProvider>
+          <ConsentGatedGoogle />
           <InstallPromptProvider>
           <PostHogProvider>
             <Suspense fallback={null}>

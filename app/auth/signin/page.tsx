@@ -7,12 +7,13 @@ import { Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { signInWithEmail, signInWithGoogle } from '@/lib/supabase-auth'
 import { AUTH_SIGNUP_HREF } from '@/lib/auth-links'
+import { safeInternalPath } from '@/lib/safe-redirect'
 import { Suspense } from 'react'
 
 function SignInContent() {
   const router = useRouter()
   const params = useSearchParams()
-  const next = params.get('next') ?? '/dashboard'
+  const next = safeInternalPath(params.get('next'), '/dashboard')
 
   const [form, setForm] = useState({ email: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
@@ -27,7 +28,7 @@ function SignInContent() {
     setIsLoading(true)
     try {
       await signInWithEmail(form.email, form.password)
-      router.push(next.startsWith('/') ? next : '/dashboard')
+      router.push(safeInternalPath(next, '/dashboard'))
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Sign in failed.')
     } finally {
@@ -84,14 +85,14 @@ function SignInContent() {
             <input value={form.email} onChange={e => set('email', e.target.value)}
               placeholder="Email address" type="email" required
               className="w-full pl-10 pr-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
-                rounded-[var(--radius)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+                rounded-[var(--radius)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
           </div>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
             <input value={form.password} onChange={e => set('password', e.target.value)}
               placeholder="Password" type={showPassword ? 'text' : 'password'} required
               className="w-full pl-10 pr-10 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
-                rounded-[var(--radius)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+                rounded-[var(--radius)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
             <button type="button" onClick={() => setShowPassword(s => !s)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

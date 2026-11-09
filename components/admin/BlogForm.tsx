@@ -64,13 +64,13 @@ function ImageUploadField({ value, onChange, label, placeholder = 'https://...',
         </div>
       )}
 
-      {error && <p className="text-[10px] text-[var(--danger)] mt-1">{error}</p>}
+      {error && <p className="text-xs text-[var(--danger)] mt-1">{error}</p>}
 
       <input
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className="mt-2 w-full px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-muted)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+        className="mt-2 w-full px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-muted)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
       />
     </div>
   )
@@ -99,7 +99,7 @@ function AvatarUploadField({ value, onChange, name, onUpload }: {
           onClick={() => inputRef.current?.click()}
           className="w-12 h-12 rounded-full border-2 border-dashed border-[var(--border)] overflow-hidden flex items-center justify-center cursor-pointer hover:border-[var(--primary)] bg-[var(--surface-raised)] transition-colors flex-shrink-0"
         >
-          {uploading ? <span className="text-[10px] text-[var(--text-muted)]">...</span>
+          {uploading ? <span className="text-xs text-[var(--text-muted)]">...</span>
             : value ? <img src={value} alt={name} className="w-full h-full object-cover" />
             : <span className="text-xs font-bold text-[var(--text-muted)]">{initials || '+'}</span>
           }
@@ -110,9 +110,9 @@ function AvatarUploadField({ value, onChange, name, onUpload }: {
             value={value}
             onChange={e => onChange(e.target.value)}
             placeholder="https://... or upload"
-            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
           />
-          {value && <button onClick={() => onChange('')} className="text-[10px] text-[var(--danger)] mt-1">Remove</button>}
+          {value && <button onClick={() => onChange('')} className="text-xs text-[var(--danger)] mt-1">Remove</button>}
         </div>
       </div>
     </div>
@@ -333,7 +333,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
           value={title}
           onChange={e => setTitle(e.target.value)}
           placeholder="Enter blog title..."
-          className="w-full px-4 py-3 text-lg font-bold bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+          className="w-full px-4 py-3 text-lg font-bold bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
           style={{ fontFamily: 'var(--font-display)' }}
         />
       </div>
@@ -348,7 +348,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
             value={slug}
             onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
             placeholder="blog-post-slug"
-            className="flex-1 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] font-mono"
+            className="flex-1 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] font-mono"
           />
           {slugChecking && <span className="text-xs text-[var(--text-muted)]">Checking...</span>}
           {slugAvailable === false && <span className="text-xs text-[var(--danger)] font-bold">Unavailable</span>}
@@ -360,7 +360,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
       <div>
         <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
           Excerpt
-          <span className="font-normal normal-case tracking-normal ml-2 text-[10px]">
+          <span className="font-normal normal-case tracking-normal ml-2 text-xs">
             ({excerpt.length}/300)
           </span>
         </label>
@@ -369,7 +369,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
           onChange={e => setExcerpt(e.target.value.slice(0, 300))}
           rows={2}
           placeholder="Brief summary of the post..."
-          className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)] resize-none"
+          className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] resize-none"
         />
       </div>
 
@@ -391,7 +391,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
             value={coverImageAlt}
             onChange={e => setCoverImageAlt(e.target.value)}
             placeholder="Describe the cover image"
-            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
           />
         </div>
       </div>
@@ -404,7 +404,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
             value={category}
             onChange={e => setCategory(e.target.value)}
             placeholder="e.g. Home Buying"
-            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
           />
         </div>
         <div>
@@ -412,7 +412,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
           <input
             value={authorName}
             onChange={e => setAuthorName(e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
           />
         </div>
         <div>
@@ -434,7 +434,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
             onChange={e => setTagInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
             placeholder="Add a tag and press Enter"
-            className="flex-1 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+            className="flex-1 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
           />
           <button onClick={addTag} className="px-3 py-2 bg-[var(--primary)] text-white text-xs font-bold rounded-[var(--radius-xs)] hover:opacity-90">Add</button>
         </div>
@@ -454,7 +454,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
         <select
           value={status}
           onChange={e => setStatus(e.target.value as any)}
-          className="px-3 py-1.5 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]"
+          className="px-3 py-1.5 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
         >
           <option value="draft">Draft</option>
           <option value="published">Published</option>
@@ -499,7 +499,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
                 Meta Title <span className="font-normal normal-case tracking-normal">({metaTitle.length}/70)</span>
               </label>
               <input value={metaTitle} onChange={e => setMetaTitle(e.target.value.slice(0, 70))} placeholder={title || 'Page title'}
-                className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
             </div>
             <div>
               <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
@@ -507,12 +507,12 @@ export default function BlogForm({ blogId }: BlogFormProps) {
               </label>
               <textarea value={metaDescription} onChange={e => setMetaDescription(e.target.value.slice(0, 180))} rows={2}
                 placeholder={excerpt || 'Brief page description for search results'}
-                className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] resize-none" />
+                className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] resize-none" />
             </div>
             <div>
               <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Canonical URL</label>
               <input value={canonicalUrl} onChange={e => setCanonicalUrl(e.target.value)} placeholder="https://propcinity.in/blogs/..."
-                className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]" />
+                className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
             </div>
             <div>
               <ImageUploadField
@@ -529,7 +529,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
                 <input value={keywordInput} onChange={e => setKeywordInput(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addKeyword(); } }}
                   placeholder="Add keyword"
-                  className="flex-1 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]" />
+                  className="flex-1 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
                 <button onClick={addKeyword} className="px-3 py-2 bg-[var(--primary)] text-white text-xs font-bold rounded-[var(--radius-xs)]">Add</button>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -545,7 +545,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
             {/* SEO checklist */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {seoScore.map(item => (
-                <div key={item.label} className={`p-2 rounded-[var(--radius-xs)] text-[10px] font-bold ${item.check ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
+                <div key={item.label} className={`p-2 rounded-[var(--radius-xs)] text-xs font-bold ${item.check ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
                   <span className="inline-flex items-center gap-1">
                     {item.check
                       ? <Check className="h-3 w-3" aria-hidden="true" />
@@ -581,14 +581,14 @@ export default function BlogForm({ blogId }: BlogFormProps) {
                     value={item.question}
                     onChange={e => updateFaqItem(i, 'question', e.target.value)}
                     placeholder="Question"
-                    className="w-full px-3 py-1.5 text-xs bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] font-bold"
+                    className="w-full px-3 py-1.5 text-xs bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] font-bold"
                   />
                   <textarea
                     value={item.answer}
                     onChange={e => updateFaqItem(i, 'answer', e.target.value)}
                     placeholder="Answer"
                     rows={2}
-                    className="w-full px-3 py-1.5 text-xs bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] resize-none"
+                    className="w-full px-3 py-1.5 text-xs bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] resize-none"
                   />
                 </div>
                 <button onClick={() => removeFaqItem(i)} className="p-1 text-[var(--text-muted)] hover:text-[var(--danger)] flex-shrink-0 mt-1">

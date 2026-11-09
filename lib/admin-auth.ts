@@ -49,14 +49,7 @@ export function isTotpEnabled(): boolean {
 
 export function verifyTotpCode(code: string): boolean {
   const secretStr = getTotpSecret()
-  if (!secretStr) {
-    if (process.env.NODE_ENV === 'production') {
-      console.error('[admin-auth] CRITICAL: ADMIN_TOTP_SECRET is not set in production. Login blocked for safety.')
-      return false // Block login in production if TOTP secret is missing
-    }
-    console.warn('[admin-auth] ADMIN_TOTP_SECRET not set — TOTP skipped (dev mode only).')
-    return true // Allow in dev/staging without TOTP
-  }
+  if (!secretStr) return false
 
   const totp = new OTPAuth.TOTP({
     issuer: 'Propcinity',
@@ -70,6 +63,16 @@ export function verifyTotpCode(code: string): boolean {
   // delta: ±1 window (±30s) to account for clock skew
   const delta = totp.validate({ token: code.replace(/\s/g, ''), window: 1 })
   return delta !== null
+}
+
+export async function verifyTotpCodeOnce(code: string): Promise<boolean> {
+  if (!verifyTotpCode(code)) return false
+  const redis = getRedis()
+  if (!redis) return process.env.NODE_ENV !== 'production'
+  const clean = code.replace(/\s/g, '')
+  // 90s covers the ±1 window; NX makes the first use win
+  const ok = await redis.set(`admin_totp_used:${clean}`, '1', { nx: true, ex: 90 })
+  return ok === 'OK'
 }
 
 // Returns the otpauth:// URI — paste into a QR code generator to set up your authenticator
@@ -117,7 +120,10 @@ function verifyTokenSignature(token: string): boolean {
 
   const payload = `${tokenId}.${timestamp}`
   const expectedSig = createHmac('sha256', getSigningKey()).update(payload).digest('hex')
-  return timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expectedSig, 'hex'))
+  const sigBuf = Buffer.from(signature, 'hex')
+  const expBuf = Buffer.from(expectedSig, 'hex')
+  if (sigBuf.length !== expBuf.length) return false
+  return timingSafeEqual(sigBuf, expBuf)
 }
 
 export function extractTokenId(token: string): string {

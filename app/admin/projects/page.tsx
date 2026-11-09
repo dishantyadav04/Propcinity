@@ -117,7 +117,7 @@ export default function AdminProjectsPage() {
           onChange={(e) => setLocationFilter(e.target.value)}
           placeholder="Filter by location..."
           className="w-full pl-9 pr-3 py-2 bg-[var(--surface-raised)] border border-[var(--border)]
-            rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)]"
+            rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
         />
       </div>
 
@@ -125,10 +125,10 @@ export default function AdminProjectsPage() {
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-[var(--border)] bg-[var(--surface-raised)]">
-              <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Project</th>
-              <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Price Range</th>
-              <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] text-center">Status</th>
-              <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] text-right">Actions</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Project</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Price Range</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] text-center">Status</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -150,8 +150,8 @@ export default function AdminProjectsPage() {
                       )}
                       <div>
                         <p className="text-sm font-bold text-[var(--text-primary)]">{project.name}</p>
-                        <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">{project.location}</p>
-                        <p className="text-[10px] text-[var(--text-muted)] capitalize mt-0.5">
+                        <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider">{project.location}</p>
+                        <p className="text-xs text-[var(--text-muted)] capitalize mt-0.5">
                           {project.constructionStatus?.replace(/_/g, ' ') ?? ''} · {project.constructionPercent ?? 0}%
                         </p>
                       </div>
@@ -171,7 +171,7 @@ export default function AdminProjectsPage() {
                     <button
                       onClick={() => handleTogglePublish(project.id, project.isPublished)}
                       disabled={togglingId === project.id}
-                      className={`text-[10px] font-bold px-3 py-1 rounded-full transition-all ${
+                      className={`text-xs font-bold px-3 py-1 rounded-full transition-all ${
                         project.isPublished
                           ? 'bg-green-100 text-green-700 hover:bg-green-200'
                           : 'bg-gray-100 text-gray-500 hover:bg-gray-200'

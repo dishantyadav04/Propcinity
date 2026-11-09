@@ -88,7 +88,7 @@
   },
   "app/api/ai/ask/route.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 9
+      "count": 7
     }
   },
   "app/api/leads/cold/route.ts": {
@@ -337,11 +337,6 @@
       "count": 1
     }
   },
-  "lib/ai-rank-cache.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
   "lib/cloud-sync.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 9
@@ -359,7 +354,7 @@
   },
   "lib/match-score.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 16
+      "count": 11
     }
   },
   "lib/overpass.ts": {

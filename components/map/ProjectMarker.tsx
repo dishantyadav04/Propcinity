@@ -76,7 +76,7 @@ export default function ProjectMarker({ lat, lng, name, priceLabel }: ProjectMar
         <div className="p-1">
           <p className="font-bold text-[var(--text-primary)]">{name}</p>
           <p className="text-xs text-[var(--primary)] font-bold">{priceLabel}</p>
-          <p className="text-[10px] text-[var(--text-muted)] mt-1">Project location</p>
+          <p className="text-xs text-[var(--text-muted)] mt-1">Project location</p>
         </div>
       </Popup>
     </Marker>

@@ -133,7 +133,7 @@ export default function ProfilePage() {
                 <MapPin className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">Location</p>
+                <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">Location</p>
                 <p className="font-bold text-[var(--text-primary)]">{intent?.city || 'Not set'}</p>
                 <p className="text-xs text-[var(--text-secondary)] mt-1 truncate">
                   {intent?.subLocations?.length ? intent.subLocations.join(', ') : 'All areas'}
@@ -151,7 +151,7 @@ export default function ProfilePage() {
                 <Target className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">Goal</p>
+                <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">Goal</p>
                 <p className="font-bold text-[var(--text-primary)]">
                   {intent?.purpose === 'investment' ? 'Investment' : intent?.purpose === 'self-use' ? 'Home for Family' : 'Both'}
                 </p>
@@ -169,7 +169,7 @@ export default function ProfilePage() {
                 <Wallet className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">Budget Range</p>
+                <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">Budget Range</p>
                 <p className="font-bold text-[var(--text-primary)]">
                   {intent?.budget ? `${formatBudget(intent.budget.min)} - ${intent.budget.isOpenMax ? 'No Limit' : formatBudget(intent.budget.max)}` : 'Not set'}
                 </p>
@@ -187,7 +187,7 @@ export default function ProfilePage() {
                 <Clock className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">Timeline</p>
+                <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">Timeline</p>
                 <p className="font-bold text-[var(--text-primary)] capitalize">
                   {intent?.timeline?.replace(/_/g, ' ') || 'Not set'}
                 </p>

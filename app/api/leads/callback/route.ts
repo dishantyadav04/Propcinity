@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { z } from 'zod'
 import { generateBookingRef } from '@/lib/booking-ref'
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase-server'
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
 
   const bookingRef = generateBookingRef()
 
-  // Check if user already has a general callback lead
+  // Check if user already has a recent general callback lead
   if (userId) {
     const { data: existingLead } = await supabase
       .from('leads')
@@ -65,9 +65,27 @@ export async function POST(request: NextRequest) {
       .eq('user_id', userId)
       .is('project_id', null)
       .eq('trigger_source', 'ai_chat_callback')
+      .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
       .maybeSingle()
 
     if (existingLead) {
+      return NextResponse.json(
+        { error: "You've already requested a callback. Our team will contact you soon." },
+        { status: 409 }
+      )
+    }
+  } else {
+    // Guests have no user_id — dedupe by phone for the last 24h
+    const { data: existingGuestLead } = await supabase
+      .from('leads')
+      .select('id')
+      .eq('phone', leadData.phone)
+      .is('project_id', null)
+      .eq('trigger_source', 'ai_chat_callback')
+      .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+      .maybeSingle()
+
+    if (existingGuestLead) {
       return NextResponse.json(
         { error: "You've already requested a callback. Our team will contact you soon." },
         { status: 409 }
@@ -105,30 +123,36 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to save callback request' }, { status: 500 })
   }
 
-  Promise.all([
-    sendBuyerConfirmation({
-      name: leadData.name,
-      email: leadData.email,
-      phone: leadData.phone,
-      projectName: 'General Property Consultation',
-      preferredDate: 'To be confirmed',
-      preferredTime: leadData.preferredTime || 'To be confirmed',
-      bookingRef,
-    }),
-    sendOpsAlert({
-      name: leadData.name,
-      phone: leadData.phone,
-      projectName: 'General Property Consultation',
-      intentLabel: leadWithScore.intentLabel,
-      intentScore: leadWithScore.intentScore,
-      timeline: leadData.timeline,
-      budgetReady: leadData.budgetReady,
-      financeType: leadData.financeType,
-      decisionMaker: 'myself',
-      preferredTime: leadData.preferredTime,
-      bookingRef,
-    }),
-  ]).catch((error) => console.error('Email error:', error))
+  after(async () => {
+    try {
+      await Promise.all([
+        sendBuyerConfirmation({
+          name: leadData.name,
+          email: leadData.email,
+          phone: leadData.phone,
+          projectName: 'General Property Consultation',
+          preferredDate: 'To be confirmed',
+          preferredTime: leadData.preferredTime || 'To be confirmed',
+          bookingRef,
+        }),
+        sendOpsAlert({
+          name: leadData.name,
+          phone: leadData.phone,
+          projectName: 'General Property Consultation',
+          intentLabel: leadWithScore.intentLabel,
+          intentScore: leadWithScore.intentScore,
+          timeline: leadData.timeline,
+          budgetReady: leadData.budgetReady,
+          financeType: leadData.financeType,
+          decisionMaker: 'myself',
+          preferredTime: leadData.preferredTime,
+          bookingRef,
+        }),
+      ])
+    } catch (error) {
+      console.error('Email error:', error)
+    }
+  })
 
   return NextResponse.json({ success: true, bookingRef })
 }

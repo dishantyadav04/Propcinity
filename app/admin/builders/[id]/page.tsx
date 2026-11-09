@@ -162,7 +162,7 @@ export default function BuilderDetailPage() {
                 <label className="text-xs font-bold text-[var(--text-muted)]">Project</label>
                 <select value={selectedProject} onChange={e => setSelectedProject(e.target.value)}
                   className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border)]
-                    rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)]">
+                    rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]">
                   <option value="">Select project...</option>
                   {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
@@ -172,28 +172,28 @@ export default function BuilderDetailPage() {
                 <input type="number" min={0} value={updateForm.delay_months}
                   onChange={e => setUpdateForm(f => ({ ...f, delay_months: Number(e.target.value) }))}
                   className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border)]
-                    rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+                    rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
               </div>
               <div>
                 <label className="text-xs font-bold text-[var(--text-muted)]">Complaints</label>
                 <input type="number" min={0} value={updateForm.complaints_count}
                   onChange={e => setUpdateForm(f => ({ ...f, complaints_count: Number(e.target.value) }))}
                   className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border)]
-                    rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+                    rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
               </div>
               <div>
                 <label className="text-xs font-bold text-[var(--text-muted)]">Quality Rating (1-5)</label>
                 <input type="number" min={1} max={5} value={updateForm.quality_rating}
                   onChange={e => setUpdateForm(f => ({ ...f, quality_rating: Number(e.target.value) }))}
                   className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border)]
-                    rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+                    rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
               </div>
               <div className="col-span-2">
                 <label className="text-xs font-bold text-[var(--text-muted)]">Notes</label>
                 <textarea value={updateForm.notes} rows={2}
                   onChange={e => setUpdateForm(f => ({ ...f, notes: e.target.value }))}
                   className="mt-1 w-full px-3 py-2 bg-white border border-[var(--border)]
-                    rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)] resize-none" />
+                    rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] resize-none" />
               </div>
               <label className="flex items-center gap-2 col-span-2 text-sm font-semibold cursor-pointer">
                 <input type="checkbox" checked={updateForm.is_delivered}
@@ -228,14 +228,14 @@ export default function BuilderDetailPage() {
                 <p className="text-sm font-bold text-[var(--text-primary)]">{p.name}</p>
                 <p className="text-xs text-[var(--text-muted)]">{p.location}</p>
               </div>
-              <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+              <span className={`text-xs font-black px-2 py-0.5 rounded-full ${
                 (p.trust_score || 0) >= 70 ? 'bg-green-50 text-green-600' :
                 (p.trust_score || 0) >= 45 ? 'bg-amber-50 text-amber-600' :
                 'bg-red-50 text-red-600'
               }`}>
                 Trust: {p.trust_score || 0}
               </span>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-full capitalize ${
                 p.is_published ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-500'
               }`}>
                 {p.is_published ? 'Live' : 'Draft'}

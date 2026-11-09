@@ -76,7 +76,7 @@ export default function DataTable<T>({
                 <th
                   key={column.key}
                   className={cn(
-                    'px-4 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]',
+                    'px-4 py-3 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]',
                     column.className,
                   )}
                 >

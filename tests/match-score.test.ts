@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   getTopMismatch,
   getWeightedMatchDetails,
-  getWeightedMatchPercent,
   scoreMatchedUnit,
   TIER_GOOD,
 } from '@/lib/match-score';
@@ -102,25 +101,102 @@ describe('getWeightedMatchDetails', () => {
 });
 
 describe('scoreMatchedUnit', () => {
-  it('reports the same Match % as the project-level scorer', () => {
-    const fixtures = [
-      { project: project(), intent: intent() },
-      {
-        project: project({ location: 'Wakad', reraStatus: 'pending' }),
-        intent: intent({ subLocations: ['Baner'], budget: { min: 3_000_000, max: 7_000_000 } }),
-      },
-      {
-        project: project({ unitConfigs: [unit({ type: '3BHK', price: 12_000_000 })] }),
-        intent: intent({ bhkType: ['3BHK'], budget: { min: 8_000_000, max: 12_000_000 } }),
-      },
-    ];
+  it('scores each unit independently', () => {
+    const twoBhk = unit({ id: 'u-2', type: '2BHK', price: 8_000_000 })
+    const threeBhk = unit({ id: 'u-3', type: '3BHK', price: 12_000_000 })
+    const p = project({ unitConfigs: [twoBhk, threeBhk] })
+    const i = intent({ bhkType: ['2BHK'], budget: { min: 5_000_000, max: 10_000_000 } })
 
-    for (const fixture of fixtures) {
-      expect(scoreMatchedUnit(fixture.project, fixture.project.unitConfigs[0], fixture.intent).percent)
-        .toBe(getWeightedMatchPercent(fixture.project, fixture.intent));
-    }
-  });
+    const scoreTwo = scoreMatchedUnit(p, twoBhk, i).percent
+    const scoreThree = scoreMatchedUnit(p, threeBhk, i).percent
+
+    expect(scoreTwo).not.toBe(scoreThree)
+    expect(scoreTwo).toBeGreaterThan(scoreThree)
+  })
+})
+
+describe('getWeightedMatchDetails — location and unspecified criteria', () => {
+  it('does not match everything when the project has no location', () => {
+    const breakdown = getWeightedMatchDetails(
+      project({ location: '' }),
+      intent({ subLocations: ['Hinjewadi'] })
+    )
+
+    expect(breakdown.criteria.location.specified).toBe(true)
+    expect(breakdown.criteria.location.score).toBe(30)
+  })
+
+  it('renormalizes over specified factors when only a budget is set', () => {
+    const breakdown = getWeightedMatchDetails(
+      project({ unitConfigs: [unit({ price: 8_000_000 })] }),
+      intent({
+        subLocations: [],
+        propertyType: [],
+        bhkType: [],
+        timeline: undefined,
+        preferences: [],
+        budget: { min: 5_000_000, max: 10_000_000 },
+      })
+    )
+
+    expect(breakdown.criteria.budget.specified).toBe(true)
+    expect(breakdown.criteria.budget.score).toBe(100)
+    expect(breakdown.criteria.location.specified).toBe(false)
+    expect(breakdown.criteria.bhk.specified).toBe(false)
+    expect(breakdown.totalScore).toBe(100)
+  })
+
+  it('returns a neutral 50 when no preferences are specified', () => {
+    const breakdown = getWeightedMatchDetails(
+      project(),
+      intent({
+        subLocations: [],
+        propertyType: [],
+        bhkType: [],
+        timeline: undefined,
+        preferences: [],
+        budget: { min: 0, max: 0 },
+      })
+    )
+
+    expect(breakdown.totalScore).toBe(50)
+    expect(breakdown.noPreferences).toBe(true)
+    expect(Object.values(breakdown.criteria).every(c => !c.specified)).toBe(true)
+  })
 });
+
+describe('price per sqft criterion', () => {
+  it('scores full value when the unit rate is inside the budget-implied target', () => {
+    // ₹1Cr budget / 1000 sqft expected for a 2BHK = ₹10,000/sqft target.
+    const breakdown = getWeightedMatchDetails(project(), intent())
+    expect(breakdown.criteria.pricePerSqft.specified).toBe(true)
+    expect(breakdown.criteria.pricePerSqft.score).toBe(100)
+  })
+
+  it('penalises a high rate even when the absolute price fits the budget', () => {
+    // ₹80L for a 600 sqft unit is ₹13,333/sqft — over the ₹10,000 target.
+    const smallUnit = unit({ type: '1BHK', area: 600, price: 8_000_000, pricePerSqFt: 13_333 })
+    const breakdown = getWeightedMatchDetails(
+      project({ unitConfigs: [smallUnit] }),
+      intent({ bhkType: ['2BHK'], budget: { min: 5_000_000, max: 10_000_000 } })
+    )
+    expect(breakdown.criteria.pricePerSqft.score).toBeLessThan(80)
+  })
+
+  it('is unspecified without a budget or BHK preference', () => {
+    const noBudget = getWeightedMatchDetails(
+      project(),
+      intent({ budget: { min: 0, max: 0 } })
+    )
+    const noBhk = getWeightedMatchDetails(
+      project(),
+      intent({ bhkType: [] })
+    )
+
+    expect(noBudget.criteria.pricePerSqft.specified).toBe(false)
+    expect(noBhk.criteria.pricePerSqft.specified).toBe(false)
+  })
+})
 
 describe('getTopMismatch', () => {
   it('returns null when every criterion is skipped or at least "good"', () => {

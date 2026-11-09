@@ -119,7 +119,7 @@ function CityRow({
               if (e.key === 'Enter') saveRename();
               if (e.key === 'Escape') { setEditing(false); setEditName(city.name); }
             }}
-            className="flex-1 bg-[var(--surface)] border border-[var(--primary)] rounded-lg px-3 py-1 text-sm focus:outline-none"
+            className="flex-1 bg-[var(--surface)] border border-[var(--primary)] rounded-lg px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           />
         ) : (
           <span className="flex-1 font-semibold text-sm text-[var(--text-primary)]">
@@ -302,7 +302,7 @@ function LocalityList({ cityId }: { cityId: string }) {
           onChange={(e) => setNewName(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addLocality(); } }}
           placeholder="Add locality name…"
-          className="flex-1 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]"
+          className="flex-1 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
         />
         <button
           type="button"
@@ -418,24 +418,24 @@ export default function LocationLibraryManager() {
         <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest">Add New City</p>
         <div className="flex flex-wrap gap-2 items-end">
           <div className="flex-1 min-w-[140px] space-y-1">
-            <label className="text-[10px] text-[var(--text-muted)] uppercase font-bold">City Name *</label>
+            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">City Name *</label>
             <input
               type="text"
               value={newCityName}
               onChange={(e) => setNewCityName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCity(); } }}
               placeholder="e.g. Mumbai"
-              className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]"
+              className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
             />
           </div>
           <div className="flex-1 min-w-[120px] space-y-1">
-            <label className="text-[10px] text-[var(--text-muted)] uppercase font-bold">State</label>
+            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">State</label>
             <input
               type="text"
               value={newCityState}
               onChange={(e) => setNewCityState(e.target.value)}
               placeholder="e.g. Maharashtra"
-              className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]"
+              className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
             />
           </div>
           <button

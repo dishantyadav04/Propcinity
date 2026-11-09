@@ -90,7 +90,7 @@ export default function TopHeader() {
                 onKeyDown={e => { if (e.key === 'Escape') setSearchOpen(false); }}
                 placeholder="Search projects..."
                 aria-label="Search projects"
-                className="flex-1 min-w-0 sm:flex-none sm:w-64 px-3 py-2 sm:py-1.5 text-base sm:text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+                className="flex-1 min-w-0 sm:flex-none sm:w-64 px-3 py-2 sm:py-1.5 text-base sm:text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
               />
               <button type="button" onClick={() => setSearchOpen(false)} aria-label="Close search"
                 className="p-2 flex-shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)]">

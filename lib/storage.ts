@@ -35,7 +35,5 @@ export const STORAGE_KEYS = {
   SAVED_IDS:         'savedIds',
   COMPARE_ITEMS:     'compareItems',
   ONBOARDING_DONE:   'onboarding_complete',
-  AI_RANK_HASH:      'propcinity_ai_rank_hash',
-  RECO_CACHE:        'propcinity_reco_cache',
   PICKS_UPDATED_AT:  'propcinity_picks_updated_at',
 } as const

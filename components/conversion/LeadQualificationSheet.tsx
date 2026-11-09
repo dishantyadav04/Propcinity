@@ -163,7 +163,7 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
     <Drawer.Root open={isOpen} onOpenChange={onClose} noBodyStyles preventScrollRestoration>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 bg-black/60 z-50" />
-        <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 mt-24 flex flex-col rounded-t-[20px] bg-[var(--surface)] border-t border-[var(--border)] max-h-[96vh] focus:outline-none">
+        <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 mt-24 flex flex-col rounded-t-[20px] bg-[var(--surface)] border-t border-[var(--border)] max-h-[96vh] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
           <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--border)]" />
           
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
@@ -191,18 +191,18 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
                   <label className="text-sm font-bold text-[var(--text-primary)]">Full Name</label>
                   <input required type="text" placeholder="John Doe"
                     value={name} onChange={e => setName(e.target.value)}
-                    className="w-full px-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl text-sm focus:outline-none focus:border-[var(--primary)]" />
+                    className="w-full px-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-bold text-[var(--text-primary)]">Phone Number</label>
                   <input required type="tel" placeholder="98765 43210"
                     value={phone} onChange={e => setPhone(e.target.value)}
-                    className="w-full px-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl text-sm focus:outline-none focus:border-[var(--primary)]" />
+                    className="w-full px-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-bold text-[var(--text-primary)]">Preferred Time</label>
                   <select value={preferredTime} onChange={e => setPreferredTime(e.target.value)}
-                    className="w-full px-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl text-sm focus:outline-none focus:border-[var(--primary)]">
+                    className="w-full px-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]">
                     <option value="morning">Morning (9AM - 12PM)</option>
                     <option value="afternoon">Afternoon (12PM - 4PM)</option>
                     <option value="evening">Evening (4PM - 7PM)</option>

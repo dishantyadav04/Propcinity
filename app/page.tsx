@@ -278,7 +278,7 @@ export default function LandingPage() {
             <h2 className="text-3xl sm:text-4xl font-black text-[var(--text-primary)] tracking-tight"
               style={{ fontFamily: 'var(--font-display)' }}>What Match % means</h2>
             <p className="text-[var(--text-secondary)] text-lg leading-relaxed">
-              Every project gets a Match % built from the six things you tell us in onboarding.
+              Every project gets a Match % built from the things you tell us in onboarding.
               It&apos;s not a black box — open the breakdown on any project card to see each factor.
             </p>
           </div>

@@ -105,7 +105,7 @@ function SignUpContent() {
               value={form.name} onChange={e => set('name', e.target.value)}
               placeholder="Full name" required minLength={2}
               className="w-full pl-10 pr-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
-                rounded-[var(--radius)] text-sm focus:outline-none focus:border-[var(--primary)]"
+                rounded-[var(--radius)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
             />
           </div>
           <div className="relative">
@@ -116,7 +116,7 @@ function SignUpContent() {
               onChange={e => set('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
               placeholder="10-digit mobile" type="tel" required pattern="[0-9]{10}"
               className="w-full pl-16 pr-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
-                rounded-[var(--radius)] text-sm focus:outline-none focus:border-[var(--primary)]"
+                rounded-[var(--radius)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
             />
           </div>
           <div className="relative">
@@ -125,7 +125,7 @@ function SignUpContent() {
               value={form.email} onChange={e => set('email', e.target.value)}
               placeholder="Email address" type="email" required
               className="w-full pl-10 pr-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
-                rounded-[var(--radius)] text-sm focus:outline-none focus:border-[var(--primary)]"
+                rounded-[var(--radius)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
             />
           </div>
           <div className="relative">
@@ -135,7 +135,7 @@ function SignUpContent() {
               placeholder="Password (min 8 characters)" type={showPassword ? 'text' : 'password'}
               required minLength={8}
               className="w-full pl-10 pr-10 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
-                rounded-[var(--radius)] text-sm focus:outline-none focus:border-[var(--primary)]"
+                rounded-[var(--radius)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
             />
             <button type="button" onClick={() => setShowPassword(s => !s)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">

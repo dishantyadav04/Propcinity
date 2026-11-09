@@ -26,7 +26,7 @@ interface FormData {
   purpose: string; propertyType: string[]; bhkType: string[];
   budgetMin: number; budgetMax: number; isOpenMax: boolean;
   timeline: string; preferences: string[];
-  importanceRatings: { location: number; budget: number; bhk: number; timeline: number; propertyType: number; preferences: number };
+  importanceRatings: { location: number; budget: number; bhk: number; timeline: number; propertyType: number; preferences: number; pricePerSqft: number };
 }
 
 const BHK_OPTIONS_LIST = ['1BHK', '2BHK', '3BHK', '4BHK', '4BHK+', 'Studio']
@@ -50,6 +50,7 @@ const TIMELINE_OPTIONS_LIST = [
 const IMPORTANCE_CRITERIA = [
   { key: 'location' as const, label: 'Location', icon: MapPin, description: 'Preferred areas and neighborhoods' },
   { key: 'budget' as const, label: 'Budget', icon: IndianRupee, description: 'Price range flexibility' },
+  { key: 'pricePerSqft' as const, label: 'Value per sqft', icon: TrendingUp, description: 'Price per square foot vs. your budget' },
   { key: 'bhk' as const, label: 'BHK / Size', icon: Home, description: 'Number of bedrooms' },
   { key: 'timeline' as const, label: 'Timeline', icon: Clock, description: 'When you need to move in' },
   { key: 'propertyType' as const, label: 'Property Type', icon: Building2, description: 'Apartment, villa, plot' },
@@ -85,7 +86,7 @@ export default function UserIntentForm() {
     purpose: '', propertyType: [], bhkType: [],
     budgetMin: 0, budgetMax: 0, isOpenMax: false,
     timeline: '', preferences: [],
-    importanceRatings: { location: 3, budget: 3, bhk: 3, timeline: 3, propertyType: 3, preferences: 3 }
+    importanceRatings: { location: 3, budget: 3, bhk: 3, timeline: 3, propertyType: 3, preferences: 3, pricePerSqft: 3 }
   });
 
   const [cities, setCities] = useState<City[]>([]);
@@ -271,13 +272,6 @@ export default function UserIntentForm() {
             console.error('[onboarding] user_intents upsert failed:', intentError)
           }
         }
-
-        // 3. Trigger AI embedding — fire-and-forget, never block the user
-        fetch('/api/ai/embed', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ intent }),
-        }).catch((err) => console.warn('[onboarding] embed call failed (non-blocking):', err))
       }
     } catch (err) {
       console.warn('[onboarding] Profile/intent upsert failed:', err)
@@ -473,7 +467,7 @@ export default function UserIntentForm() {
                         placeholder="Type a locality and press Enter"
                         className="flex-1 px-3 py-2 bg-[var(--surface-raised)] border border-[var(--border)]
                           rounded-[var(--radius-xs)] text-sm text-[var(--text-primary)]
-                          placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]"
+                          placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
                       />
                       <button
                         type="button"
@@ -709,7 +703,7 @@ export default function UserIntentForm() {
                           placeholder="e.g. 50"
                           className="w-full pl-7 pr-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
                             rounded-[var(--radius-xs)] text-sm text-[var(--text-primary)]
-                            focus:outline-none focus:border-[var(--primary)]"
+                            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
                         />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]">L</span>
                       </div>
@@ -732,7 +726,7 @@ export default function UserIntentForm() {
                           disabled={form.isOpenMax}
                           className="w-full pl-7 pr-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
                             rounded-[var(--radius-xs)] text-sm text-[var(--text-primary)]
-                            focus:outline-none focus:border-[var(--primary)]
+                            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]
                             disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]">L</span>
@@ -822,7 +816,7 @@ export default function UserIntentForm() {
                     <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
                       Any preferences?
                     </p>
-                    <span className="text-[10px] bg-[var(--surface-raised)] text-[var(--text-muted)]
+                    <span className="text-xs bg-[var(--surface-raised)] text-[var(--text-muted)]
                       px-2 py-0.5 rounded-full font-bold">Optional</span>
                   </div>
                   <p className="text-xs text-[var(--text-muted)]">
@@ -913,11 +907,11 @@ export default function UserIntentForm() {
                     <p className="text-sm text-[var(--text-secondary)]">
                       Rate each criterion from 1 (not important) to 5 (must have).
                     </p>
-                    <span className="text-[10px] bg-[var(--surface-raised)] text-[var(--text-muted)]
+                    <span className="text-xs bg-[var(--surface-raised)] text-[var(--text-muted)]
                       px-2 py-0.5 rounded-full font-bold">Optional</span>
                   </div>
                   <p className="text-xs text-[var(--text-muted)] mt-1">
-                    All six default to 3, so you can skip this. Your ratings change the weights in your Match % —
+                    All seven default to 3, so you can skip this. Your ratings change the weights in your Match % —
                     they never change the project facts we show.
                   </p>
                 </div>
@@ -964,9 +958,9 @@ export default function UserIntentForm() {
 
                 <div className="bg-[var(--primary-light)] border border-[var(--primary)]/20 rounded-xl p-4">
                   <p className="text-xs text-[var(--primary)] font-bold">
-                    How it works: Match % weighs location, budget, BHK, timeline, property type and your optional
-                    preferences. Projects that score high on your top priorities rank first. A high Match % is not a
-                    quality or safety rating — always check RERA status and the actual unit details.
+                    How it works: Match % weighs location, budget, value per sqft, BHK, timeline, property type and your
+                    optional preferences. Projects that score high on your top priorities rank first. A high Match % is not
+                    a quality or safety rating — always check RERA status and the actual unit details.
                   </p>
                 </div>
               </div>

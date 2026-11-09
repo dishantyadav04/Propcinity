@@ -110,7 +110,7 @@ export default function AdminUsersPage() {
         <input value={search} onChange={e => setSearch(e.target.value)}
           placeholder="Search by city, purpose, timeline..."
           className="w-full pl-9 pr-4 py-2.5 bg-white border border-[var(--border)]
-            rounded-[var(--radius-xs)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+            rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
       </div>
 
       {isLoading ? (
@@ -173,7 +173,7 @@ export default function AdminUsersPage() {
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--surface-raised)]/50">
                   {['User', 'City', 'Purpose', 'Budget', 'BHK Type', 'Timeline', 'Updated', 'Actions'].map(h => (
-                    <th key={h} className="px-4 py-3 text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+                    <th key={h} className="px-4 py-3 text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
                       {h}
                     </th>
                   ))}
@@ -193,9 +193,9 @@ export default function AdminUsersPage() {
                           <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
                             {user.display_name || '—'}
                           </p>
-                          <p className="text-[10px] text-[var(--text-muted)] truncate">{user.email || '—'}</p>
+                          <p className="text-xs text-[var(--text-muted)] truncate">{user.email || '—'}</p>
                           {user.phone && (
-                            <p className="text-[10px] text-[var(--text-muted)]">{user.phone}</p>
+                            <p className="text-xs text-[var(--text-muted)]">{user.phone}</p>
                           )}
                         </div>
                       </div>
@@ -206,7 +206,7 @@ export default function AdminUsersPage() {
                         {user.location || '—'}
                       </div>
                       {user.work_location && (
-                        <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                        <p className="text-xs text-[var(--text-muted)] mt-0.5">
                           Work: {user.work_location}
                         </p>
                       )}
@@ -226,7 +226,7 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
                         {(user.property_types || []).slice(0, 2).map((t: string) => (
-                          <span key={t} className="text-[10px] font-bold px-1.5 py-0.5
+                          <span key={t} className="text-xs font-bold px-1.5 py-0.5
                             bg-[var(--surface-raised)] border border-[var(--border)] rounded">{t}</span>
                         ))}
                       </div>

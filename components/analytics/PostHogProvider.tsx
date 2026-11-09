@@ -6,8 +6,6 @@ import { useEffect, useState } from 'react'
 import { useCookieConsent } from '@/components/consent/CookieConsentProvider'
 import { getConsent } from '@/lib/cookie-consent'
 
-let initialPageviewFired = false
-
 function initPostHog() {
   if (typeof window === 'undefined') return null
 
@@ -27,6 +25,7 @@ function initPostHog() {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://ingest.propcinity.in',
       ui_host: process.env.NEXT_PUBLIC_POSTHOG_UI_HOST ?? 'https://us.posthog.com',
       capture_pageview: false,
+      opt_out_capturing_by_default: true,
       capture_pageleave: true,
       persistence: 'localStorage+cookie',
       session_recording: {
@@ -49,11 +48,6 @@ function initPostHog() {
         }
       },
     })
-
-    if (!initialPageviewFired) {
-      initialPageviewFired = true
-      posthog.capture('$pageview', { $current_url: window.location.href })
-    }
   }
 
   return posthog
@@ -75,12 +69,13 @@ export default function PostHogProvider({ children }: { children: React.ReactNod
 
     if (consent.analytics) {
       phClient.opt_in_capturing()
+      phClient.capture('$pageview', { $current_url: window.location.href })
       phClient.set_config({
         disable_session_recording: false,
         person_profiles: 'identified_only',
       })
     } else {
-      phClient.opt_in_capturing()
+      phClient.opt_out_capturing()
       phClient.set_config({
         disable_session_recording: true,
         person_profiles: 'never',

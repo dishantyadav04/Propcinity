@@ -13,7 +13,6 @@ import {
   Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
-  Settings,
   Users,
   ExternalLink,
   X,
@@ -53,7 +52,6 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: 'System',
     items: [
       { label: 'Activity', href: '/admin/activity', icon: History },
-      { label: 'Settings', href: '/admin/settings', icon: Settings },
     ],
   },
 ]
@@ -74,7 +72,7 @@ function Badge({ count, label }: { count: number; label: string }) {
   return (
     <span
       aria-label={`${count} ${label}`}
-      className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1.5 py-0.5 text-[10px] font-black leading-none text-white"
+      className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1.5 py-0.5 text-xs font-black leading-none text-white"
     >
       {display}
     </span>
@@ -111,7 +109,7 @@ function SidebarContent({
                 <span className="text-sm font-black tracking-tight text-white" style={{ fontFamily: 'var(--font-display)' }}>
                   Prop<span className="text-[var(--primary)]">cinity</span>
                 </span>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-white/30">Admin</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-white/30">Admin</p>
               </div>
             )}
           </Link>
@@ -122,7 +120,7 @@ function SidebarContent({
         {ADMIN_NAV_GROUPS.map((group, groupIndex) => (
           <div key={group.label ?? 'root'} className={groupIndex > 0 ? 'mt-5' : ''}>
             {group.label && !collapsed && (
-              <p className="mb-1 px-3 text-[10px] font-black uppercase tracking-widest text-white/30">
+              <p className="mb-1 px-3 text-xs font-black uppercase tracking-widest text-white/30">
                 {group.label}
               </p>
             )}
@@ -255,7 +253,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
               <span className="text-sm font-black tracking-tight text-white" style={{ fontFamily: 'var(--font-display)' }}>
                 Prop<span className="text-[var(--primary)]">cinity</span>
               </span>
-              <p className="text-[9px] font-bold uppercase tracking-widest text-white/30">Admin</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-white/30">Admin</p>
             </div>
           </Link>
           <button onClick={onClose} aria-label="Close navigation" className="p-1.5 text-white/40 hover:text-white/80">

@@ -226,7 +226,7 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
         >
           <Drawer.Portal>
             <Drawer.Overlay className="fixed inset-0 z-[100] bg-black/50" />
-            <Drawer.Content className="fixed bottom-0 left-0 right-0 z-[101] flex max-h-[90vh] flex-col rounded-t-[20px] border-t border-[var(--border)] bg-[var(--surface)] focus:outline-none">
+            <Drawer.Content className="fixed bottom-0 left-0 right-0 z-[101] flex max-h-[90vh] flex-col rounded-t-[20px] border-t border-[var(--border)] bg-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
               <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--border)]" />
               <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-4">
                 <Drawer.Title className="text-base font-bold text-[var(--text-primary)]">

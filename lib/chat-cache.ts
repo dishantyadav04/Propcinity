@@ -3,6 +3,7 @@
 // Falls back to null (cache miss) if Redis is unavailable
 
 import { getRedis } from '@/lib/redis'
+import { createHash } from 'crypto'
 
 interface CacheEntry {
   answer: string;
@@ -35,13 +36,17 @@ export async function setChatCache(key: string, answer: string, provider: string
   }
 }
 
-export function makeCacheKey(question: string, projectId?: string, userId?: string): string {
-  const base = `${question.toLowerCase().trim()}|${projectId || 'general'}|${userId || 'guest'}`
-  // Simple hash — not cryptographic, just for deduplication
-  let hash = 0;
-  for (let i = 0; i < base.length; i++) {
-    hash = ((hash << 5) - hash) + base.charCodeAt(i);
-    hash |= 0;
-  }
-  return `chat_${Math.abs(hash)}`
+export function makeCacheKey(
+  question: string,
+  projectId?: string,
+  userId?: string,
+  extra?: unknown // pass userContext + compareProjectIds so different contexts don't collide
+): string {
+  const base = JSON.stringify({
+    q: question.toLowerCase().trim(),
+    p: projectId || 'general',
+    u: userId || 'guest',
+    x: extra ?? null,
+  })
+  return `chat_${createHash('sha256').update(base).digest('hex').slice(0, 32)}`
 }

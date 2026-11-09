@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
   checkAdminPassword,
-  verifyTotpCode,
+  verifyTotpCodeOnce,
   isTotpEnabled,
   ADMIN_COOKIE_NAME,
   ADMIN_COOKIE_MAX_AGE,
@@ -31,13 +31,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  // Step 2: TOTP check (only if ADMIN_TOTP_SECRET is configured)
-  if (isTotpEnabled()) {
+  // Step 2: TOTP — mandatory in production. Never allow password-only admin login there.
+  const totpConfigured = isTotpEnabled()
+  if (!totpConfigured && process.env.NODE_ENV === 'production') {
+    console.error('[admin-auth] ADMIN_TOTP_SECRET missing in production — admin login disabled')
+    return NextResponse.json({ error: 'Admin login is not configured' }, { status: 503 })
+  }
+  if (totpConfigured) {
     if (!totpCode) {
-      // Password correct, TOTP required — signal client to show TOTP field
       return NextResponse.json({ requireTotp: true }, { status: 200 })
     }
-    if (!verifyTotpCode(String(totpCode))) {
+    if (!(await verifyTotpCodeOnce(String(totpCode)))) {
       console.warn(`[admin-auth] Failed TOTP attempt from ${ip} at ${new Date().toISOString()}`)
       return NextResponse.json({ error: 'Invalid authenticator code' }, { status: 401 })
     }

@@ -102,7 +102,7 @@ function LoginForm() {
               suppressHydrationWarning
               className="w-full px-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
                 rounded-[var(--radius)] text-[var(--text-primary)]
-                placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]
+                placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]
                 transition-colors"
             />
           ) : (
@@ -119,7 +119,7 @@ function LoginForm() {
               className="w-full px-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
                 rounded-[var(--radius)] text-[var(--text-primary)] text-center text-2xl
                 tracking-[0.3em] font-mono
-                placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)]
+                placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]
                 transition-colors"
             />
           )}

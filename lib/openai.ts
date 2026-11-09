@@ -13,7 +13,7 @@ export async function askOpenAI(prompt: string, systemPrompt: string): Promise<s
   const response = await getClient().chat.completions.create({
     model: 'gpt-4o',
     temperature: 0.3,
-    max_tokens: 400,
+    max_tokens: 600,
     messages: [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: prompt },
@@ -21,19 +21,4 @@ export async function askOpenAI(prompt: string, systemPrompt: string): Promise<s
   })
 
   return response.choices[0]?.message?.content || ''
-}
-
-// Cheaper model for structured JSON ranking tasks
-export async function rankWithOpenAI(prompt: string, systemPrompt: string): Promise<string> {
-  const response = await getClient().chat.completions.create({
-    model: 'gpt-4o-mini',
-    temperature: 0.1,
-    max_tokens: 800,
-    response_format: { type: 'json_object' },
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: prompt },
-    ],
-  })
-  return response.choices[0]?.message?.content || '{}'
 }

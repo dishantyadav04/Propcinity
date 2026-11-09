@@ -506,7 +506,7 @@ function CompareContent() {
           return (
             <div className="space-y-0.5">
               <p className="text-sm font-bold">{formatINR(emi)}/mo</p>
-              <p className="text-[10px] text-[var(--text-muted)]">on starting price, 85% loan, 8.5%, 20 yrs</p>
+              <p className="text-xs text-[var(--text-muted)]">on starting price, 85% loan, 8.5%, 20 yrs</p>
             </div>
           );
         },
@@ -886,7 +886,7 @@ function CompareContent() {
     <span className="flex w-full items-center justify-between gap-2">
       <span className="min-w-0 break-words">{row.label}</span>
       {isDifferent && (
-        <span className="ml-auto shrink-0 rounded-full border border-[var(--primary)]/20 bg-white px-2 py-0.5 text-[10px] font-black normal-case tracking-normal text-[var(--primary-strong)]">
+        <span className="ml-auto shrink-0 rounded-full border border-[var(--primary)]/20 bg-white px-2 py-0.5 text-xs font-black normal-case tracking-normal text-[var(--primary-strong)]">
           Differs
         </span>
       )}

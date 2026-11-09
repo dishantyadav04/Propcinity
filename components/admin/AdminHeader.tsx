@@ -149,7 +149,7 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
         >
           <Search className="h-4 w-4" aria-hidden="true" />
           <span className="hidden lg:inline">Search</span>
-          <kbd className="hidden rounded border border-[var(--border)] px-1.5 py-0.5 text-[10px] font-bold lg:inline">Ctrl K</kbd>
+          <kbd className="hidden rounded border border-[var(--border)] px-1.5 py-0.5 text-xs font-bold lg:inline">Ctrl K</kbd>
         </button>
 
         <div ref={bellRef} className="relative">
@@ -163,7 +163,7 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
           >
             <Bell className="h-5 w-5" aria-hidden="true" />
             {counts.leadsAttention + counts.unreadContact > 0 && (
-              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[9px] font-black text-white">
+              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-xs font-black text-white">
                 {counts.leadsAttention + counts.unreadContact > 99 ? '99+' : counts.leadsAttention + counts.unreadContact}
               </span>
             )}
@@ -171,7 +171,7 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
 
           {bellOpen && (
             <div className="fixed inset-x-3 top-[3.75rem] z-50 overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-72">
-              <p className="border-b border-[var(--border)] px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+              <p className="border-b border-[var(--border)] px-4 py-2.5 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
                 Needs attention
               </p>
               <button

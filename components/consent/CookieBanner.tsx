@@ -172,7 +172,7 @@ export default function CookieBanner({
                 role="switch"
                 aria-checked={prefs.analytics}
                 onClick={() => setPrefs((p) => ({ ...p, analytics: !p.analytics }))}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:ring-offset-2 focus:ring-offset-[var(--surface-dark)] ${prefs.analytics ? 'bg-[var(--primary)]' : 'bg-[var(--border)]'}`}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)] focus:ring-offset-2 focus:ring-offset-[var(--surface-dark)] ${prefs.analytics ? 'bg-[var(--primary)]' : 'bg-[var(--border)]'}`}
               >
                 <span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${prefs.analytics ? 'translate-x-6' : 'translate-x-1'}`} />
               </button>
@@ -188,7 +188,7 @@ export default function CookieBanner({
                 role="switch"
                 aria-checked={prefs.functional}
                 onClick={() => setPrefs((p) => ({ ...p, functional: !p.functional }))}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:ring-offset-2 focus:ring-offset-[var(--surface-dark)] ${prefs.functional ? 'bg-[var(--primary)]' : 'bg-[var(--border)]'}`}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)] focus:ring-offset-2 focus:ring-offset-[var(--surface-dark)] ${prefs.functional ? 'bg-[var(--primary)]' : 'bg-[var(--border)]'}`}
               >
                 <span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${prefs.functional ? 'translate-x-6' : 'translate-x-1'}`} />
               </button>

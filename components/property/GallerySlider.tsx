@@ -297,7 +297,7 @@ export default function GallerySlider({
                 "transition-opacity duration-200",
                 "hover:bg-black/75",
                 "active:scale-95",
-                "focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-2 focus-visible:ring-white/80"
               )}
               aria-label="Previous image"
             >
@@ -317,7 +317,7 @@ export default function GallerySlider({
                 "transition-opacity duration-200",
                 "hover:bg-black/75",
                 "active:scale-95",
-                "focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-2 focus-visible:ring-white/80"
               )}
               aria-label="Next image"
             >
@@ -338,7 +338,7 @@ export default function GallerySlider({
               "hover:bg-black/80",
               "active:scale-95",
               "transition-all duration-150",
-              "focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-2 focus-visible:ring-white/80"
             )}
             aria-label="Open full preview"
           >
@@ -348,7 +348,7 @@ export default function GallerySlider({
           <div
             className={cn(
               "bg-black/65 px-2.5 py-1 rounded-lg",
-              "text-[10px] font-bold text-white",
+              "text-xs font-bold text-white",
               "uppercase tracking-wider"
             )}
             aria-label={`Image ${index + 1} of ${images.length}`}
@@ -405,7 +405,7 @@ export default function GallerySlider({
               "active:scale-95",
               "transition-all duration-150",
               "z-20",
-              "focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-2 focus-visible:ring-white/80"
             )}
             aria-label="Close preview"
           >
@@ -481,7 +481,7 @@ export default function GallerySlider({
                   "active:scale-95",
                   "transition-all duration-150",
                   "z-20",
-                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-2 focus-visible:ring-white/80"
                 )}
                 aria-label="Previous image"
               >
@@ -502,7 +502,7 @@ export default function GallerySlider({
                   "active:scale-95",
                   "transition-all duration-150",
                   "z-20",
-                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-2 focus-visible:ring-white/80"
                 )}
                 aria-label="Next image"
               >

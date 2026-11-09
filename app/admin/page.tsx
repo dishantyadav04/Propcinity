@@ -302,7 +302,7 @@ export default function AdminOverviewPage() {
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <StatusBadge kind="lead" value={lead.status} />
-                    <span className="text-[10px] text-[var(--text-muted)]">{formatDate(lead.created_at)}</span>
+                    <span className="text-xs text-[var(--text-muted)]">{formatDate(lead.created_at)}</span>
                   </div>
                 </Link>
               </li>
@@ -345,7 +345,7 @@ function AttentionCard({
       </p>
       <div>
         <p className="text-xs font-bold text-[var(--text-primary)]">{label}</p>
-        <p className="text-[10px] text-[var(--text-muted)]">{hint}</p>
+        <p className="text-xs text-[var(--text-muted)]">{hint}</p>
       </div>
     </Link>
   )
@@ -375,7 +375,7 @@ function KpiCard({
       <p className="mt-2 text-xl font-black tabular-nums text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
         {value ?? '—'}
       </p>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]">
+      <p className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]">
         {label}
       </p>
     </Link>

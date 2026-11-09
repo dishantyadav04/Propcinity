@@ -19,12 +19,7 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'images.propcinity.in' },
-      { protocol: 'https', hostname: 'pub-*.r2.dev' },
-      { protocol: 'https', hostname: '*.r2.cloudflarestorage.com' },
-      { protocol: 'https', hostname: '*.r2.dev' },
-      { protocol: 'https', hostname: '*.supabase.co' },
-      { protocol: 'https', hostname: '*.supabase.in' },
-      { protocol: 'https', hostname: 'api.qrserver.com' },
+      { protocol: 'https', hostname: 'cdkuhqdpmawbqplhzrob.supabase.co' },
     ],
     // Property images are uploaded once via the admin and rarely change
     // post-publish — 7 days keeps the optimized-image cache warm far longer
@@ -82,12 +77,11 @@ const nextConfig: NextConfig = {
       // Styles: self + inline (Tailwind requires this)
       "style-src 'self' 'unsafe-inline'",
       // Images: self, data URIs, R2 bucket, Supabase storage
-      `img-src 'self' data: blob: ${process.env.NEXT_PUBLIC_R2_PUBLIC_URL || ''} https://*.supabase.co https://*.supabase.in https://*.r2.dev https://*.r2.cloudflarestorage.com https://images.propcinity.in https://*.tile.openstreetmap.org https://cdnjs.cloudflare.com ${process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://ingest.propcinity.in'} https://us.i.posthog.com https://api.qrserver.com https://www.googletagmanager.com https://www.google-analytics.com`,
+      `img-src 'self' data: blob: ${process.env.NEXT_PUBLIC_R2_PUBLIC_URL || ''} https://*.supabase.co https://*.supabase.in https://*.r2.dev https://*.r2.cloudflarestorage.com https://images.propcinity.in https://*.tile.openstreetmap.org https://cdnjs.cloudflare.com ${process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://ingest.propcinity.in'} https://us.i.posthog.com https://www.googletagmanager.com https://www.google-analytics.com`,
       // API connections
       [
         "connect-src 'self'",
         process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-        'https://api.openai.com',
         // PostHog ingestion host (events)
         process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://ingest.propcinity.in',
         // PostHog assets host (decide endpoint — feature flags, session recording)
@@ -104,7 +98,7 @@ const nextConfig: NextConfig = {
       ].filter(Boolean).join(' '),
       "font-src 'self' data:",
       `worker-src 'self' blob: ${process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://ingest.propcinity.in'} https://us-assets.i.posthog.com https://us.i.posthog.com`,
-      "frame-src 'self' https://www.googletagmanager.com https://tagassistant.google.com",
+      "frame-src 'self' https://www.googletagmanager.com https://tagassistant.google.com https://www.youtube.com https://player.vimeo.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -118,7 +112,6 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options',                value: 'DENY' },
           { key: 'X-Content-Type-Options',          value: 'nosniff' },
           { key: 'Referrer-Policy',                 value: 'strict-origin-when-cross-origin' },
-          { key: 'X-XSS-Protection',               value: '1; mode=block' },
           { key: 'Permissions-Policy',              value: 'camera=(), microphone=(), geolocation=(), payment=()' },
           { key: 'Content-Security-Policy',         value: cspDirectives },
           ...(!isDev ? [

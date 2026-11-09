@@ -103,7 +103,7 @@ export default function StatusDialog({
               setStatus(event.target.value as LeadStatus | '')
               setError('')
             }}
-            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
+            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
             <option value="">Choose a status</option>
             {LEAD_STATUS_OPTIONS.map((option) => (
@@ -118,7 +118,7 @@ export default function StatusDialog({
             <select
               value={lostReason}
               onChange={(event) => setLostReason(event.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
+              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             >
               <option value="">Choose a reason</option>
               {LOST_REASONS.map((reason) => (
@@ -135,7 +135,7 @@ export default function StatusDialog({
               type="datetime-local"
               value={siteVisitAt}
               onChange={(event) => setSiteVisitAt(event.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
+              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             />
           </label>
         )}

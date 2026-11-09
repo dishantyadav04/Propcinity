@@ -115,7 +115,7 @@ export default function QuickLog({
               type="button"
               onClick={() => setType(item.value)}
               aria-pressed={active}
-              className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-xs)] border px-1 text-[10px] font-bold transition-colors ${
+              className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-xs)] border px-1 text-xs font-bold transition-colors ${
                 active
                   ? 'border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary-strong)]'
                   : 'border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--border-strong)]'
@@ -134,7 +134,7 @@ export default function QuickLog({
           <select
             value={outcome}
             onChange={(event) => setOutcome(event.target.value as LeadActivityOutcome | '')}
-            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
+            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
             <option value="">No outcome</option>
             {ACTIVITY_OUTCOMES.map((value) => (
@@ -151,7 +151,7 @@ export default function QuickLog({
           onChange={(event) => setBody(event.target.value)}
           rows={3}
           placeholder={type === 'note' ? 'Add context for the next person…' : 'Optional summary'}
-          className="mt-1.5 w-full resize-y rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:outline-none"
+          className="mt-1.5 w-full resize-y rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         />
       </label>
 
@@ -162,7 +162,7 @@ export default function QuickLog({
             type="datetime-local"
             value={nextFollowUp}
             onChange={(event) => setNextFollowUp(event.target.value)}
-            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
+            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           />
         </label>
       )}
@@ -174,7 +174,7 @@ export default function QuickLog({
             type="datetime-local"
             value={siteVisit}
             onChange={(event) => setSiteVisit(event.target.value)}
-            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
+            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           />
         </label>
       )}

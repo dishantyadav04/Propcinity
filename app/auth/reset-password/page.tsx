@@ -68,7 +68,7 @@ function ResetPasswordContent() {
               type={showPassword ? 'text' : 'password'}
               required minLength={8}
               className="w-full pl-10 pr-10 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
-                rounded-[var(--radius)] text-sm focus:outline-none focus:border-[var(--primary)]"
+                rounded-[var(--radius)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
             />
             <button type="button" onClick={() => setShowPassword(s => !s)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">

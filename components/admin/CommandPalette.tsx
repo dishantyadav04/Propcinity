@@ -211,9 +211,9 @@ export default function CommandPalette() {
             aria-label="Search commands and records"
             aria-controls="command-results"
             aria-activedescendant={items[activeIndex] ? `command-${items[activeIndex].id}` : undefined}
-            className="min-h-12 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="min-h-12 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           />
-          <kbd className="hidden rounded border border-[var(--border)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-muted)] sm:inline">
+          <kbd className="hidden rounded border border-[var(--border)] px-1.5 py-0.5 text-xs font-bold text-[var(--text-muted)] sm:inline">
             Esc
           </kbd>
         </div>
@@ -226,7 +226,7 @@ export default function CommandPalette() {
           ) : (
             Object.entries(grouped).map(([group, groupItems]) => (
               <div key={group} className="py-1">
-                <p className="px-4 py-1 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+                <p className="px-4 py-1 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
                   {group}
                 </p>
                 {groupItems.map((item) => {
@@ -258,7 +258,7 @@ export default function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center gap-3 border-t border-[var(--border)] px-4 py-2 text-[10px] font-semibold text-[var(--text-muted)]">
+        <div className="flex items-center gap-3 border-t border-[var(--border)] px-4 py-2 text-xs font-semibold text-[var(--text-muted)]">
           <span>Arrow keys to move</span>
           <span>Enter to open</span>
           <span className="ml-auto">Cmd/Ctrl + K</span>

@@ -121,7 +121,7 @@ export default function UnitConfigCard({ unit, project }: UnitConfigCardProps) {
             <div className="w-10 h-10 bg-[var(--border)] rounded-lg flex items-center justify-center">
               <Maximize className="w-5 h-5" />
             </div>
-            <p className="text-[10px] font-bold uppercase tracking-wider">Floor Plan TBA</p>
+            <p className="text-xs font-bold uppercase tracking-wider">Floor Plan TBA</p>
           </div>
         )}
 
@@ -136,9 +136,9 @@ export default function UnitConfigCard({ unit, project }: UnitConfigCardProps) {
             <div className="text-right flex-shrink-0">
               <p className="text-base font-black text-[var(--primary)]">{formatINR(unit.price)}</p>
               {unit.priceIsPlus && (
-                <p className="text-[10px] text-[var(--text-muted)]">+</p>
+                <p className="text-xs text-[var(--text-muted)]">+</p>
               )}
-              <p className="text-[10px] text-[var(--text-muted)] font-bold">
+              <p className="text-xs text-[var(--text-muted)] font-bold">
                 ~{formatINR(unit.pricePerSqFt)}{unit.priceIsPlus ? '+' : ''}/sqft
               </p>
             </div>
@@ -151,7 +151,7 @@ export default function UnitConfigCard({ unit, project }: UnitConfigCardProps) {
                 <Maximize className="w-3.5 h-3.5 text-[var(--text-muted)]" />
               </div>
               <div>
-                <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold tracking-wider">Area</p>
+                <p className="text-xs text-[var(--text-muted)] uppercase font-bold tracking-wider">Area</p>
                 <p className="text-xs font-bold text-[var(--text-primary)]">{unit.area} sqft</p>
               </div>
             </div>
@@ -163,7 +163,7 @@ export default function UnitConfigCard({ unit, project }: UnitConfigCardProps) {
               {unit.facing.map(f => (
                 <span key={f}
                   className="px-2 py-0.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                    rounded-full text-[10px] font-semibold text-[var(--text-secondary)]">
+                    rounded-full text-xs font-semibold text-[var(--text-secondary)]">
                   {f} facing
                 </span>
               ))}

@@ -11,7 +11,9 @@
     "check:no-emoji": "node scripts/check-no-emoji.mjs",
     "generate-pwa-icons": "node scripts/generate-pwa-icons.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "keywords": [],
   "author": "",
@@ -57,6 +59,7 @@
     "postcss": "^8.5.3",
     "posthog-js": "^1.387.0",
     "posthog-node": "^4.17.0",
+    "qrcode.react": "^4.2.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-hook-form": "^7.56.4",
@@ -76,6 +79,7 @@
     "@emnapi/runtime": "^1.11.3",
     "@eslint/eslintrc": "^3.2.0",
     "@floating-ui/dom": "^1.8.0",
+    "@playwright/test": "^1.65.0",
     "@types/node": "^26.2.0",
     "@types/sanitize-html": "^2.16.1",
     "@vitejs/plugin-react": "^6.0.5",

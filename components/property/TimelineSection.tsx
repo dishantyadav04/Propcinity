@@ -18,7 +18,7 @@ export default function TimelineSection({ reraNumber, possessionDate, launchDate
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">Project Timeline</h3>
-        <div className="bg-[var(--success)]/10 border border-[var(--success)]/20 px-2 py-1 rounded text-[10px] font-bold text-[var(--success)] uppercase">
+        <div className="bg-[var(--success)]/10 border border-[var(--success)]/20 px-2 py-1 rounded text-xs font-bold text-[var(--success)] uppercase">
           RERA: {reraNumber}
         </div>
       </div>

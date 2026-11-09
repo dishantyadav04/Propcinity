@@ -46,7 +46,7 @@ export default function FilterBar({
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder={searchPlaceholder}
             aria-label="Search"
-            className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] py-2.5 pl-9 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:outline-none"
+            className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] py-2.5 pl-9 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           />
           {search && (
             <button
@@ -69,7 +69,7 @@ export default function FilterBar({
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
           Filters
           {filters.length > 0 && (
-            <span className="rounded-full bg-[var(--primary)] px-1.5 text-[10px] font-black text-white">{filters.length}</span>
+            <span className="rounded-full bg-[var(--primary)] px-1.5 text-xs font-black text-white">{filters.length}</span>
           )}
         </button>
 
@@ -99,7 +99,7 @@ export default function FilterBar({
               value={sort}
               onChange={(event) => onSortChange(event.target.value)}
               aria-label="Sort"
-              className="col-span-2 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none sm:col-span-1 sm:min-h-0 sm:w-auto sm:py-2.5"
+              className="col-span-2 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] sm:col-span-1 sm:min-h-0 sm:w-auto sm:py-2.5"
             >
               {sortOptions.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -121,7 +121,7 @@ export default function FilterBar({
 
       {(filters.length > 0 || hasFilters) && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+          <span className="inline-flex items-center gap-1 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
             <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
             Filters
           </span>

@@ -23,15 +23,17 @@ export default function AIResponse({ answer, provider, project, isLoading }: AIR
     );
   }
 
+  const usedProjectData = (project.pros?.length ?? 0) > 0 || (project.amenities?.length ?? 0) > 0
+
   return (
     <div className="space-y-4">
       <div className="bg-[var(--surface-raised)] rounded-[var(--radius)] border border-[var(--border)] p-4 space-y-4">
-        <p className="text-sm leading-relaxed text-[var(--text-primary)]">
+        <p className="text-sm leading-relaxed whitespace-pre-line text-[var(--text-primary)]">
           {answer}
         </p>
 
         <div className="pt-4 border-t border-[var(--border)] space-y-3">
-          <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Supporting Data</p>
+          <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Supporting Data</p>
           <InsightsPanel 
             pros={project.pros} 
             cons={project.cons} 
@@ -40,11 +42,15 @@ export default function AIResponse({ answer, provider, project, isLoading }: AIR
         </div>
 
         <div className="flex items-center justify-between pt-2">
-          <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
-            <ShieldCheck className="w-3 h-3 text-[var(--success)]" />
-            <span>Based on verified project data</span>
+          <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+            {usedProjectData && (
+              <>
+                <ShieldCheck className="w-3 h-3 text-[var(--success)]" />
+                <span>Based on verified project data</span>
+              </>
+            )}
           </div>
-          <span className="text-[10px] text-[var(--text-muted)] uppercase bg-[var(--surface)] px-1.5 py-0.5 rounded border border-[var(--border)]">
+          <span className="text-xs text-[var(--text-muted)] uppercase bg-[var(--surface)] px-1.5 py-0.5 rounded border border-[var(--border)]">
             {provider}
           </span>
         </div>

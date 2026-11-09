@@ -146,7 +146,7 @@ export default function RichTextEditor({
       >
         <EditorContent
           editor={editor}
-          className="prose prose-sm max-w-none p-4 focus:outline-none
+          className="prose prose-sm max-w-none p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]
             [&_.ProseMirror]:h-full [&_.ProseMirror]:cursor-text
             [&_h1]:text-2xl [&_h1]:font-black [&_h1]:text-[var(--text-primary)]
             [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-[var(--text-primary)]

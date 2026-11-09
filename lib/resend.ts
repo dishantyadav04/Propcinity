@@ -52,6 +52,32 @@ export async function sendBuyerConfirmation(data: {
   })
 }
 
+export async function sendContactMessageAlert(data: {
+  name: string
+  email?: string | null
+  phone?: string | null
+  subject?: string | null
+  message: string
+}): Promise<void> {
+  await getResendClient().emails.send({
+    from: 'Propcinity <hello@propcinity.com>',
+    to: process.env.OPS_EMAIL!,
+    subject: `New contact message - ${e(data.name)}${data.subject ? ` - ${e(data.subject)}` : ''}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
+        <h2>New contact message</h2>
+        <table style="width:100%;border-collapse:collapse;">
+          <tr><td style="padding:8px;color:#666;">Name</td><td style="padding:8px;"><strong>${e(data.name)}</strong></td></tr>
+          <tr><td style="padding:8px;color:#666;">Email</td><td style="padding:8px;">${e(data.email)}</td></tr>
+          <tr><td style="padding:8px;color:#666;">Phone</td><td style="padding:8px;">${e(data.phone)}</td></tr>
+          <tr><td style="padding:8px;color:#666;">Subject</td><td style="padding:8px;">${e(data.subject)}</td></tr>
+        </table>
+        <p style="white-space:pre-wrap;">${e(data.message)}</p>
+      </div>
+    `,
+  })
+}
+
 export async function sendOpsAlert(data: {
   name: string
   phone: string

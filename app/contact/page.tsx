@@ -134,7 +134,7 @@ export default function ContactPage() {
                 placeholder="Rahul Sharma"
                 className="w-full px-3 py-2.5 text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)]
                   rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]
-                  focus:outline-none focus:border-[var(--primary)] transition-colors"
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] transition-colors"
               />
             </div>
             <div className="space-y-1.5">
@@ -148,7 +148,7 @@ export default function ContactPage() {
                 placeholder="+91 98765 43210"
                 className="w-full px-3 py-2.5 text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)]
                   rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]
-                  focus:outline-none focus:border-[var(--primary)] transition-colors"
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] transition-colors"
               />
             </div>
           </div>
@@ -165,7 +165,7 @@ export default function ContactPage() {
               type="email"
               className="w-full px-3 py-2.5 text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)]
                 rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]
-                focus:outline-none focus:border-[var(--primary)] transition-colors"
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] transition-colors"
             />
           </div>
 
@@ -178,7 +178,7 @@ export default function ContactPage() {
               value={form.subject}
               onChange={handleChange}
               className="w-full px-3 py-2.5 text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)]
-                rounded-[var(--radius-xs)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)]
+                rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]
                 transition-colors appearance-none"
             >
               <option value="">Select a topic...</option>
@@ -202,7 +202,7 @@ export default function ContactPage() {
               placeholder="Tell us how we can help..."
               className="w-full px-3 py-2.5 text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)]
                 rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]
-                focus:outline-none focus:border-[var(--primary)] transition-colors resize-none"
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] transition-colors resize-none"
             />
           </div>
 

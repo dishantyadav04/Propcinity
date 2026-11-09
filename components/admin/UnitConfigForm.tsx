@@ -126,7 +126,7 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
                   value={unit.type}
                   onChange={(e) => updateUnit(unit.id, { type: e.target.value })}
                   placeholder="e.g. 2 BHK Premium, 2 BHK Classic"
-                  className={`flex-1 bg-[var(--surface)] border rounded-lg px-3 py-1.5 text-sm font-bold text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] ${typeError ? 'border-red-500' : 'border-[var(--border)]'}`}
+                  className={`flex-1 bg-[var(--surface)] border rounded-lg px-3 py-1.5 text-sm font-bold text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${typeError ? 'border-red-500' : 'border-[var(--border)]'}`}
                 />
                 <button
                   type="button"
@@ -141,7 +141,7 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
 
             {/* Floor Plan Image Upload */}
             <div className="space-y-2">
-              <label className="text-[10px] text-[var(--text-muted)] uppercase font-bold flex items-center gap-1.5">
+              <label className="text-xs text-[var(--text-muted)] uppercase font-bold flex items-center gap-1.5">
                 <ImageIcon className="w-3 h-3" /> Floor Plan Image
               </label>
               {uploadingId === unit.id ? (
@@ -167,7 +167,7 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
                 <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-[var(--border)] rounded-lg cursor-pointer hover:border-[var(--primary)] hover:bg-[var(--primary)]/5 transition-all">
                   <ImageIcon className="w-8 h-8 text-[var(--text-muted)] mb-2" />
                   <span className="text-xs text-[var(--text-muted)] font-semibold">Upload Floor Plan</span>
-                  <span className="text-[10px] text-[var(--text-muted)] mt-0.5">PNG, JPG up to 5MB</span>
+                  <span className="text-xs text-[var(--text-muted)] mt-0.5">PNG, JPG up to 5MB</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -182,7 +182,7 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
             <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
               {/* Price field with + toggle */}
               <div className="space-y-1">
-                <label className="text-[10px] text-[var(--text-muted)] uppercase font-bold">Price (₹)</label>
+                <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Price (₹)</label>
                 <div className={`flex items-center gap-1 bg-[var(--surface)] border rounded-lg overflow-hidden ${priceError ? 'border-red-500' : 'border-[var(--border)]'}`}>
                   <div className="flex items-center gap-1.5 px-2 py-1.5 flex-1">
                     <IndianRupee className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
@@ -208,7 +208,7 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
                           return next;
                         });
                       }}
-                      className="w-full bg-transparent border-none text-xs text-[var(--text-primary)] focus:outline-none"
+                      className="w-full bg-transparent border-none text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                       placeholder="8500000"
                     />
                   </div>
@@ -229,7 +229,7 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-[var(--text-muted)] uppercase font-bold">Area (sq.ft)</label>
+                <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Area (sq.ft)</label>
                 <div className={`flex items-center gap-2 bg-[var(--surface)] border rounded-lg px-2 py-1.5 ${areaError ? 'border-red-500' : 'border-[var(--border)]'}`}>
                   <Maximize className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                   <input
@@ -253,7 +253,7 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
                         return next;
                       });
                     }}
-                    className="w-full bg-transparent border-none text-xs text-[var(--text-primary)] focus:outline-none"
+                    className="w-full bg-transparent border-none text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                   />
                 </div>
                 {areaError && <p data-field-error={`unitConfigs.${idx}.area`} className="text-xs text-red-500 font-semibold">{areaError.join(', ')}</p>}
@@ -261,21 +261,21 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
 
               {/* Price / sq.ft — auto-calculated, read-only */}
               <div className="space-y-1">
-                <label className="text-[10px] text-[var(--text-muted)] uppercase font-bold">Price / sq.ft (₹)</label>
+                <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Price / sq.ft (₹)</label>
                 <div className="flex items-center gap-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-2 py-1.5 opacity-80">
                   <IndianRupee className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                   <input
                     type="text"
                     value={displayPricePerSqft}
                     disabled
-                    className="w-full bg-transparent border-none text-xs text-[var(--text-muted)] focus:outline-none cursor-default"
+                    className="w-full bg-transparent border-none text-xs text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] cursor-default"
                   />
                 </div>
               </div>
 
               {/* Min Downpayment (formerly maintenance_per_month) */}
               <div className="space-y-1">
-                <label className="text-[10px] text-[var(--text-muted)] uppercase font-bold flex items-center gap-1">
+                <label className="text-xs text-[var(--text-muted)] uppercase font-bold flex items-center gap-1">
                   <Zap className="w-3 h-3" /> Min Downpayment (₹)
                 </label>
                 <input
@@ -283,7 +283,7 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
                   inputMode="numeric"
                   value={unit.minDownpayment ?? ''}
                   onChange={(e) => updateUnit(unit.id, { minDownpayment: parseIntInput(e.target.value) })}
-                  className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none ${minDownpaymentError ? 'border-red-500' : 'border-[var(--border)]'}`}
+                  className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-1.5 text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${minDownpaymentError ? 'border-red-500' : 'border-[var(--border)]'}`}
                   placeholder="0"
                 />
                 {minDownpaymentError && <p data-field-error={`unitConfigs.${idx}.min_downpayment`} className="text-xs text-red-500 font-semibold">{minDownpaymentError.join(', ')}</p>}
@@ -292,7 +292,7 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
 
             {/* Parking */}
             <div className="space-y-1">
-              <label className="text-[10px] text-[var(--text-muted)] uppercase font-bold">
+              <label className="text-xs text-[var(--text-muted)] uppercase font-bold">
                 Parking Spots
               </label>
               <input
@@ -303,7 +303,7 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
                   parking: parseIntInput(e.target.value)
                 })}
                 placeholder="0"
-                className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-[var(--primary)] ${parkingError ? 'border-red-500' : 'border-[var(--border)]'}`}
+                className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${parkingError ? 'border-red-500' : 'border-[var(--border)]'}`}
               />
               {parkingError && <p data-field-error={`unitConfigs.${idx}.parking`} className="text-xs text-red-500 font-semibold">{parkingError.join(', ')}</p>}
             </div>
@@ -318,12 +318,12 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
                 value={unit.floorPlan || ''}
                 onChange={e => updateUnit(unit.id, { floorPlan: e.target.value })}
                 placeholder="https://... (paste image URL or upload via admin)"
-                className={`w-full px-3 py-2.5 bg-[var(--surface-raised)] border rounded-[var(--radius-xs)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)] ${floorPlanError ? 'border-red-500' : 'border-[var(--border)]'}`}
+                className={`w-full px-3 py-2.5 bg-[var(--surface-raised)] border rounded-[var(--radius-xs)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${floorPlanError ? 'border-red-500' : 'border-[var(--border)]'}`}
               />
               {floorPlanError && <p data-field-error={`unitConfigs.${idx}.floor_plan`} className="text-xs text-red-500 font-semibold">{floorPlanError.join(', ')}</p>}
             </div>
 
-            <p className="flex items-start gap-1.5 text-[10px] text-[var(--text-muted)] italic">
+            <p className="flex items-start gap-1.5 text-xs text-[var(--text-muted)] italic">
               <Lightbulb className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
               <span>For multiple 2 BHK variants with different areas, add separate configurations (e.g. &quot;2 BHK Classic 950sqft&quot;, &quot;2 BHK Premium 1100sqft&quot;).</span>
             </p>

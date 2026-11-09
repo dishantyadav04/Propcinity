@@ -127,15 +127,12 @@ export default function DashboardPage() {
         const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('saved_projects')
           .select('project_id')
           .eq('user_id', user.id);
-        if (!data?.length) return;
-        const remoteIds = data.map((r: any) => r.project_id);
-        const localIds = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
-        const merged = Array.from(new Set([...localIds, ...remoteIds]));
-        storage.set(STORAGE_KEYS.SAVED_IDS, merged);
+        if (error) return;
+        storage.set(STORAGE_KEYS.SAVED_IDS, (data ?? []).map((r: any) => r.project_id));
       } catch {
         // Supabase unavailable — localStorage fallback is fine
       }
@@ -331,7 +328,7 @@ export default function DashboardPage() {
                       if (!fallbackLabel) return null;
                       return (
                         <div className="absolute top-3 left-3 z-10 pointer-events-none flex flex-col gap-1">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold whitespace-nowrap shadow-sm bg-blue-50 text-blue-700">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold whitespace-nowrap shadow-sm bg-blue-50 text-blue-700">
                             {fallbackLabel}
                           </span>
                         </div>

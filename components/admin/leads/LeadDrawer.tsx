@@ -334,7 +334,7 @@ export default function LeadDrawer({
                     value={lead.assigned_to ?? ''}
                     onChange={(event) => void assign(event.target.value)}
                     aria-label="Assigned advisor"
-                    className="min-h-9 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
+                    className="min-h-9 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                   >
                     <option value="">Unassigned</option>
                     {advisors.filter((advisor) => advisor.is_active).map((advisor) => (
@@ -425,7 +425,7 @@ export default function LeadDrawer({
                   value={template}
                   onChange={(event) => setTemplate(event.target.value as WhatsAppTemplateId)}
                   aria-label="WhatsApp template"
-                  className="min-h-9 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none"
+                  className="min-h-9 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                 >
                   {WHATSAPP_TEMPLATES.map((item) => (
                     <option key={item.id} value={item.id}>{item.label}</option>
@@ -544,7 +544,7 @@ function ActivityRow({
           <p className="text-xs font-black uppercase tracking-widest text-[var(--text-secondary)]">
             {ACTIVITY_LABELS[activity.type]}
           </p>
-          <span className="text-[10px] text-[var(--text-muted)]">{relativeTime(activity.created_at)}</span>
+          <span className="text-xs text-[var(--text-muted)]">{relativeTime(activity.created_at)}</span>
           {activity.outcome && (
             <Badge tone="neutral">{OUTCOME_LABELS[activity.outcome]}</Badge>
           )}
@@ -552,7 +552,7 @@ function ActivityRow({
         {description && (
           <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text-secondary)]">{description}</p>
         )}
-        <p className="mt-0.5 text-[10px] text-[var(--text-muted)]">
+        <p className="mt-0.5 text-xs text-[var(--text-muted)]">
           {activity.actor_name ?? 'Admin'} · {formatDateTime(activity.created_at)}
         </p>
       </div>

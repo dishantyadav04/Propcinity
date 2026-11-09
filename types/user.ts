@@ -5,6 +5,7 @@ export interface ImportanceRatings {
   timeline: number
   propertyType: number
   preferences: number
+  pricePerSqft: number
 }
 
 export interface UserIntent {

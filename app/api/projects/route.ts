@@ -3,19 +3,30 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPublishedProjects } from '@/services/projects'
 import { cached } from '@/lib/server-cache'
 import { CACHE_PRESETS } from '@/lib/cache-control'
+import { publicReadLimiter, checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function GET(request: NextRequest) {
+  const { limited } = await checkRateLimit(publicReadLimiter, `projects:${getClientIp(request)}`)
+  if (limited) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+
   const { searchParams } = new URL(request.url)
   const rawExclude = searchParams.get('exclude')?.split(',').filter(Boolean) ?? []
   const excludeIds = rawExclude.filter(id => UUID_REGEX.test(id)).sort()
 
+  const num = (v: string | null) => {
+    if (!v) return undefined
+    const n = Number(v)
+    if (!Number.isFinite(n) || n < 0) return undefined
+    return Math.min(Math.round(n / 500000) * 500000, 1_000_000_000) // bucket to ₹5L
+  }
+  const ALLOWED_TYPES = new Set(['apartment', 'villa', 'plot'])
   const filters = {
-    budgetMin: searchParams.get('budgetMin') ? Number(searchParams.get('budgetMin')) : undefined,
-    budgetMax: searchParams.get('budgetMax') ? Number(searchParams.get('budgetMax')) : undefined,
-    propertyTypes: searchParams.get('types')?.split(',').filter(Boolean).sort(),
-    excludeIds,
+    budgetMin: num(searchParams.get('budgetMin')),
+    budgetMax: num(searchParams.get('budgetMax')),
+    propertyTypes: searchParams.get('types')?.split(',').filter((t) => ALLOWED_TYPES.has(t)).sort(),
+    excludeIds: excludeIds.slice(0, 50),
   }
 
   // Cache key encodes every filter that changes the result set, so two

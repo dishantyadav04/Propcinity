@@ -6,11 +6,12 @@ import Link from 'next/link'
 import { Phone, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { updateUserPhone } from '@/lib/supabase-auth'
+import { safeInternalPath } from '@/lib/safe-redirect'
 
 function PhoneContent() {
   const router = useRouter()
   const params = useSearchParams()
-  const next = params.get('next') ?? '/onboarding'
+  const next = safeInternalPath(params.get('next'), '/onboarding')
 
   const [phone, setPhone] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -26,7 +27,7 @@ function PhoneContent() {
     setIsLoading(true)
     try {
       await updateUserPhone(phone)
-      router.push(next.startsWith('/') ? next : '/onboarding')
+      router.push(safeInternalPath(next, '/onboarding'))
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Failed to save phone number.')
     } finally {
@@ -67,7 +68,7 @@ function PhoneContent() {
               required
               pattern="[0-9]{10}"
               className="w-full pl-16 pr-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
-                rounded-[var(--radius)] text-sm focus:outline-none focus:border-[var(--primary)]"
+                rounded-[var(--radius)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
             />
           </div>
 

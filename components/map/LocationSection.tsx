@@ -102,7 +102,7 @@ export default function LocationSection({
                 const Icon = NEARBY_CATEGORY_ICONS[cat as ManualNearbyLocation['category']];
                 return (
                   <div key={cat}>
-                    <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-2">
+                    <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest mb-2">
                       {NEARBY_CATEGORY_LABELS[cat as ManualNearbyLocation['category']]}
                     </p>
                     <div className="space-y-1.5">
@@ -128,7 +128,7 @@ export default function LocationSection({
           {/* Auto-fetched Overpass places */}
           {nearbyLocations.length > 0 && autoPlaces.length > 0 && (
             <div className="border-t border-[var(--border)] pt-4">
-              <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-3">
+              <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest mb-3">
                 More Nearby (Auto-detected)
               </p>
             </div>

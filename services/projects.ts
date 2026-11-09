@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { cache } from 'react'
 import { createAdminSupabaseClient, createServerSupabaseClient, createStaticSupabaseClient } from '@/lib/supabase-server'
 import { cached } from '@/lib/server-cache'
@@ -466,7 +467,7 @@ export async function adminUpdateProject(
   projectData: Record<string, unknown>
 ): Promise<void> {
   const supabase = createAdminSupabaseClient()
-  if (!supabase) return
+  if (!supabase) throw new Error('Database not configured')
 
   const {
     unitConfigs,
@@ -643,45 +644,54 @@ async function deleteR2UrlsAndLog(r2Urls: string[], context: string, projectId: 
 
 export async function adminDeleteProject(id: string): Promise<void> {
   const supabase = createAdminSupabaseClient()
-  if (!supabase) return
+  if (!supabase) throw new Error('Database not configured')
 
-  // 1. Fetch project and its unit_configs to collect all R2 URLs before deletion
-  const { data: project } = await supabase
+  // 1. Collect R2 URLs first
+  const { data: project, error: fetchError } = await supabase
     .from('projects')
     .select('images, master_plan_images, floor_plan_images, brochure_url, unit_configs(floor_plan, images)')
     .eq('id', id)
     .single()
+  if (fetchError || !project) throw new Error('Project not found')
 
-  // 2. Delete the project row (unit_configs cascade via FK)
-  await supabase.from('projects').delete().eq('id', id)
-
-  // 3. Clean up R2 files — fire-and-forget, don't block on failures
-  if (project) {
-    const r2Urls: string[] = [
-      ...(project.images ?? []),
-      ...(project.master_plan_images ?? []),
-      ...((project as any).floor_plan_images ?? []),
-      ...(project.brochure_url ? [project.brochure_url] : []),
-      ...((project as any).unit_configs ?? [])
-        .flatMap((u: any) => [u.floor_plan, ...(u.images ?? [])])
-        .filter(Boolean),
-    ].filter((url: string) => url && url.startsWith('http'))
-
-    // Run as fire-and-forget background task
-    deleteR2UrlsAndLog(r2Urls, 'adminDeleteProject', id).catch((err) => {
-      console.error('[adminDeleteProject] R2 cleanup background task failed:', err)
-      Sentry.captureException(err)
-    })
+  // 2. Delete the row. If this fails, STOP — do not touch storage.
+  const { error: deleteError } = await supabase.from('projects').delete().eq('id', id)
+  if (deleteError) {
+    if (deleteError.code === '23503') {
+      throw new Error('Cannot delete: this project has leads or other linked records. Unpublish it instead.')
+    }
+    throw new Error(`Delete failed: ${deleteError.message}`)
   }
+
+  // 3. Only now clean up storage, after the response, so serverless doesn't freeze it
+  const r2Urls: string[] = [
+    ...(project.images ?? []),
+    ...(project.master_plan_images ?? []),
+    ...((project as any).floor_plan_images ?? []),
+    ...(project.brochure_url ? [project.brochure_url] : []),
+    ...((project as any).unit_configs ?? [])
+      .flatMap((u: any) => [u.floor_plan, ...(u.images ?? [])])
+      .filter(Boolean),
+  ].filter((url: string) => url && url.startsWith('http'))
+
+  after(async () => {
+    try {
+      await deleteR2UrlsAndLog(r2Urls, 'adminDeleteProject', id)
+    } catch (err) {
+      console.error('[adminDeleteProject] R2 cleanup failed:', err)
+      Sentry.captureException(err)
+    }
+  })
 }
 
 export async function adminTogglePublished(id: string, isPublished: boolean): Promise<void> {
   const supabase = createAdminSupabaseClient()
-  if (!supabase) return
-  await supabase
+  if (!supabase) throw new Error('Database not configured')
+  const { error } = await supabase
     .from('projects')
     .update({ is_published: isPublished })
     .eq('id', id)
+  if (error) throw new Error(`Toggle failed: ${error.message}`)
 }
 
 // React.cache() de-dupes repeated calls with the same args within a single

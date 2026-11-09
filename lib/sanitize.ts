@@ -12,7 +12,7 @@ export const SANITIZE_CONFIG: sanitizeHtml.IOptions = {
     ...sanitizeHtml.defaults.allowedAttributes,
     img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
     iframe: ['src', 'width', 'height', 'frameborder', 'allowfullscreen'],
-    '*': ['class', 'id'],
+    '*': ['class'],
   },
   allowedSchemes: ['http', 'https', 'mailto'],
   exclusiveFilter: (frame) => {

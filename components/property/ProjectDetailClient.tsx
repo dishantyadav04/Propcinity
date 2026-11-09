@@ -35,6 +35,7 @@ import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { INTENT_EVENT } from "@/lib/cloud-sync";
 import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
 import { getWeightedMatchDetails, TIER_FAIR, TIER_GOOD, TIER_GREAT } from "@/lib/match-score";
+import { QRCodeSVG } from "qrcode.react";
 import MatchBreakdown from "@/components/property/MatchBreakdown";
 import WhyThisFitsYou from "@/components/property/WhyThisFitsYou";
 import Badge from "@/components/ui/Badge";
@@ -239,18 +240,27 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
       if (!user) return;
 
       if (isSaving) {
-        await supabase.from('saved_projects').upsert(
+        const { error } = await supabase.from('saved_projects').upsert(
           { user_id: user.id, project_id: projectId },
           { onConflict: 'user_id,project_id' }
         );
+        if (error) throw error;
       } else {
-        await supabase.from('saved_projects')
+        const { error } = await supabase.from('saved_projects')
           .delete()
           .eq('user_id', user.id)
           .eq('project_id', projectId);
+        if (error) throw error;
       }
     } catch {
-      // Non-critical — localStorage already updated
+      // Revert the optimistic localStorage change so local state matches the server.
+      const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
+      const reverted = isSaving
+        ? saved.filter(id => id !== projectId)
+        : Array.from(new Set([...saved, projectId]));
+      storage.set(STORAGE_KEYS.SAVED_IDS, reverted);
+      setSavedToShortlist(!isSaving);
+      toast.error('Could not sync your shortlist. Please try again.');
     }
   };
 
@@ -406,12 +416,12 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                 flex items-center justify-center">
                 <div className="opacity-0 group-hover:opacity-100 transition-opacity
                   flex items-center gap-1.5 bg-white/90 text-[var(--text-primary)]
-                  px-2.5 py-1 rounded-full text-[10px] font-bold shadow">
+                  px-2.5 py-1 rounded-full text-xs font-bold shadow">
                   <ZoomIn className="w-3 h-3" /> Enlarge
                 </div>
               </div>
               {labels?.[idx] && (
-                <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[9px] font-bold
+                <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs font-bold
                   px-2 py-1 truncate">
                   {labels[idx]}
                 </div>
@@ -478,7 +488,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
     <div className="min-h-screen bg-[var(--background)]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
       {/* ── Mobile top bar ─────────────────────────────── */}
@@ -661,7 +671,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                   <div key={item.label}
                     className="bg-[var(--surface-raised)] border border-[var(--border)]
                       rounded-[var(--radius-sm)] p-3 space-y-2">
-                    <p className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                    <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
                       {item.label}
                     </p>
                     <p className="text-sm font-bold text-[var(--text-primary)] leading-tight">
@@ -760,7 +770,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                       <div className="w-10 h-10 bg-[var(--border)] rounded-lg flex items-center justify-center">
                         <Layers className="w-5 h-5" />
                       </div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider">Master Plan TBA</p>
+                      <p className="text-xs font-bold uppercase tracking-wider">Master Plan TBA</p>
                     </div>
                   )}
                 </div>
@@ -779,7 +789,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                           <div className="w-10 h-10 bg-[var(--border)] rounded-lg flex items-center justify-center">
                             <Home className="w-5 h-5" />
                           </div>
-                          <p className="text-[10px] font-bold uppercase tracking-wider">Floor Plans TBA</p>
+                          <p className="text-xs font-bold uppercase tracking-wider">Floor Plans TBA</p>
                         </div>
                       );
                     }
@@ -829,7 +839,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                           <thead>
                             <tr className="bg-[var(--surface-raised)] border-b border-[var(--border)]">
                               {['Carpet Area', 'All Inc. Price', 'Min Downpayment', 'Parking', 'Unit Plan'].map(h => (
-                                <th key={h} className="px-4 py-3 text-left font-black text-[var(--text-muted)] text-[10px] uppercase tracking-wider whitespace-nowrap">
+                                <th key={h} className="px-4 py-3 text-left font-black text-[var(--text-muted)] text-xs uppercase tracking-wider whitespace-nowrap">
                                   {h}
                                 </th>
                               ))}
@@ -857,7 +867,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                                         <span className="text-[var(--text-secondary)] font-medium">{formatINR(downpayment)}</span>
                                         <button
                                           onClick={() => setExpandedEMIRow(isExpanded ? null : unit.id)}
-                                          className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black border transition-all uppercase tracking-wider ${isExpanded
+                                          className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black border transition-all uppercase tracking-wider ${isExpanded
                                             ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
                                             : 'bg-[var(--surface-raised)] text-[var(--primary)] border-[var(--primary)]/40 hover:bg-[var(--primary)] hover:text-white'
                                             }`}
@@ -916,7 +926,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                                           </div>
                                           <div className="grid grid-cols-2 gap-4">
                                             <div className="space-y-1">
-                                              <div className="flex justify-between text-[10px] text-[var(--text-muted)] uppercase font-bold">
+                                              <div className="flex justify-between text-xs text-[var(--text-muted)] uppercase font-bold">
                                                 <span>Interest Rate</span><span>{emiRate}%</span>
                                               </div>
                                               <input type="range" min={6.5} max={14} step={0.25}
@@ -924,7 +934,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                                                 className="w-full h-1.5 accent-[var(--primary)] cursor-pointer rounded-full" />
                                             </div>
                                             <div className="space-y-1">
-                                              <div className="flex justify-between text-[10px] text-[var(--text-muted)] uppercase font-bold">
+                                              <div className="flex justify-between text-xs text-[var(--text-muted)] uppercase font-bold">
                                                 <span>Tenure</span><span>{emiTenure} yrs</span>
                                               </div>
                                               <input type="range" min={5} max={30} step={1}
@@ -939,12 +949,12 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                                               { label: 'Total Interest', value: formatINR(Math.max(0, calcEMI(unit.price * 0.85, emiRate, emiTenure) * emiTenure * 12 - Math.round(unit.price * 0.85))) },
                                             ].map(item => (
                                               <div key={item.label} className="bg-[var(--surface-raised)] p-2 rounded-[var(--radius-xs)]">
-                                                <p className="text-[9px] text-[var(--text-muted)] uppercase font-bold">{item.label}</p>
+                                                <p className="text-xs text-[var(--text-muted)] uppercase font-bold">{item.label}</p>
                                                 <p className="text-xs font-bold text-[var(--text-primary)]">{item.value}</p>
                                               </div>
                                             ))}
                                           </div>
-                                          <p className="text-[9px] text-[var(--text-muted)] italic">
+                                          <p className="text-xs text-[var(--text-muted)] italic">
                                             * Estimate only. 85% loan assumed. Actual terms may vary.
                                           </p>
                                         </div>
@@ -1090,35 +1100,35 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
                           {reg.reraLink ? (
                             <a href={reg.reraLink} target="_blank" rel="noopener noreferrer"
                               className="group flex flex-col items-center gap-1">
-                              <div className="w-28 h-28 bg-white border border-[var(--border)] rounded-lg overflow-hidden
-                                group-hover:shadow-md transition-shadow p-1.5">
-                                <Image
-                                  src={`https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(reg.reraLink)}&size=160x160&margin=0`}
-                                  alt={`QR for ${reg.reraId}`}
-                                  width={160}
-                                  height={160}
-                                  sizes="112px"
-                                  className="w-full h-full object-contain"
+                              <div className="w-28 h-28 bg-white border border-[var(--border)] rounded-lg flex items-center justify-center
+                                group-hover:shadow-md transition-shadow p-1">
+                                <QRCodeSVG
+                                  value={reg.reraLink}
+                                  size={104}
+                                  level="M"
+                                  marginSize={1}
+                                  title={`RERA QR code for ${reg.reraId}`}
+                                  aria-label={`QR code linking to RERA registration ${reg.reraId}`}
                                 />
                               </div>
-                              <p className="text-[9px] text-[var(--primary)] font-bold group-hover:underline uppercase tracking-wider">
-                                Scan / Click
+                              <p className="text-xs text-[var(--primary)] font-bold group-hover:underline uppercase tracking-wider">
+                                Scan or open link
                               </p>
                             </a>
                           ) : (
                             <div className="w-28 h-28 bg-[var(--border)] rounded-lg flex items-center justify-center">
-                              <p className="text-[9px] text-[var(--text-muted)] text-center px-2">No RERA link</p>
+                              <p className="text-xs text-[var(--text-muted)] text-center px-2">No RERA link</p>
                             </div>
                           )}
                           <div className="text-center">
-                            <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider">
+                            <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
                               RERA No.
                             </p>
                             <p className="text-sm font-bold text-[var(--text-primary)] mt-0.5 break-all">
                               {reg.reraId}
                             </p>
                             {reg.description && (
-                              <p className="text-[10px] text-[var(--text-muted)] mt-0.5">{reg.description}</p>
+                              <p className="text-xs text-[var(--text-muted)] mt-0.5">{reg.description}</p>
                             )}
                           </div>
                         </div>
@@ -1257,7 +1267,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
               {/* Price + CTA */}
               <div className="p-5 bg-white border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow)]">
                 <div className="mb-4">
-                  <p className="text-[10px] text-[var(--text-muted)] uppercase font-bold tracking-widest mb-1">
+                  <p className="text-xs text-[var(--text-muted)] uppercase font-bold tracking-widest mb-1">
                     Starting From
                   </p>
                   <p className="text-2xl font-black text-[var(--text-primary)]"
@@ -1302,7 +1312,7 @@ export default function ProjectDetailClient({ project }: { project: Project }) {
 
               {/* Quick facts */}
               <div className="p-4 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-sm)]">
-                <p className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider mb-3">
+                <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider mb-3">
                   Quick Facts
                 </p>
                 <div className="space-y-2">

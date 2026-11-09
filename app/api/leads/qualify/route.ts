@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { PostHog } from 'posthog-node'
 import { z } from 'zod'
 import { generateBookingRef } from '@/lib/booking-ref'
@@ -93,6 +93,9 @@ export async function POST(request: NextRequest) {
       const { error: updateError } = await supabase
         .from('leads')
         .update({
+          name: leadData.name,
+          phone: leadData.phone,
+          email: leadData.email,
           project_id: leadData.projectId,
           unit_config_id: leadData.unitConfigId ?? null,
           timeline: leadData.timeline,
@@ -236,32 +239,44 @@ export async function POST(request: NextRequest) {
     // PostHog failure must never break lead saving
   }
 
-  Promise.all([
-    sendBuyerConfirmation({
-      name: leadData.name,
-      email: leadData.email,
-      phone: leadData.phone,
-      projectName,
-      preferredDate: leadData.preferredDate || 'To be confirmed',
-      preferredTime: leadData.preferredTime || 'To be confirmed',
-      bookingRef,
-    }),
-    sendOpsAlert({
-      name: leadData.name,
-      phone: leadData.phone,
-      projectName,
-      intentLabel: leadWithScore.intentLabel,
-      intentScore: leadWithScore.intentScore,
-      timeline: leadData.timeline,
-      budgetReady: leadData.budgetReady,
-      financeType: leadData.financeType,
-      decisionMaker: leadData.decisionMaker,
-      preferredDate: leadData.preferredDate,
-      preferredTime: leadData.preferredTime,
-      familyJoining: leadData.familyJoining,
-      bookingRef,
-    }),
-  ]).catch((error) => console.error('Email error:', error))
+  after(async () => {
+    try {
+      await Promise.all([
+        sendBuyerConfirmation({
+          name: leadData.name,
+          email: leadData.email,
+          phone: leadData.phone,
+          projectName,
+          preferredDate: leadData.preferredDate || 'To be confirmed',
+          preferredTime: leadData.preferredTime || 'To be confirmed',
+          bookingRef,
+        }),
+        sendOpsAlert({
+          name: leadData.name,
+          phone: leadData.phone,
+          projectName,
+          intentLabel: leadWithScore.intentLabel,
+          intentScore: leadWithScore.intentScore,
+          timeline: leadData.timeline,
+          budgetReady: leadData.budgetReady,
+          financeType: leadData.financeType,
+          decisionMaker: leadData.decisionMaker,
+          preferredDate: leadData.preferredDate,
+          preferredTime: leadData.preferredTime,
+          familyJoining: leadData.familyJoining,
+          bookingRef,
+        }),
+      ])
+    } catch (error) {
+      console.error('Email error:', error)
+    }
+
+    try {
+      await getPhClient().shutdown()
+    } catch (error) {
+      console.error('PostHog shutdown error:', error)
+    }
+  })
 
   return NextResponse.json({ success: true, bookingRef })
 }

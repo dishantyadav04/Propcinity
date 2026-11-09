@@ -19,7 +19,7 @@ import {
 import type { Advisor, LeadCounts } from '@/types/admin-lead'
 import type { RefObject } from 'react'
 
-const SELECT_CLASS = 'min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus:outline-none sm:min-h-9 sm:w-auto'
+const SELECT_CLASS = 'min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] sm:min-h-9 sm:w-auto'
 
 export default function LeadFilters({
   state,
@@ -112,7 +112,7 @@ export default function LeadFilters({
             >
               {view.label}
               {typeof count === 'number' && (
-                <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-black tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-[var(--surface-raised)] text-[var(--text-muted)]'}`}>
+                <span className={`rounded-full px-1.5 py-0.5 text-xs font-black tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-[var(--surface-raised)] text-[var(--text-muted)]'}`}>
                   {count > 999 ? '999+' : count}
                 </span>
               )}

@@ -84,7 +84,7 @@ function TagInput({
               <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
               {name}
               {key === 'sparkles' && (
-                <span className="text-[10px] font-semibold text-[var(--warning)]">Generic icon, pick one</span>
+                <span className="text-xs font-semibold text-[var(--warning)]">Generic icon, pick one</span>
               )}
               <button
                 type="button"
@@ -145,10 +145,10 @@ function TagInput({
               if (e.key === 'Escape') setShowPicker(false);
             }}
             placeholder={`Add ${label.toLowerCase()}…`}
-            className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]"
+            className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
           />
           {input.trim() && previewKey === 'sparkles' && (
-            <p className="flex items-center gap-1 text-[10px] font-semibold text-[var(--warning)]">
+            <p className="flex items-center gap-1 text-xs font-semibold text-[var(--warning)]">
               <AlertCircle className="h-3 w-3" aria-hidden="true" />
               Generic icon, pick one
             </p>

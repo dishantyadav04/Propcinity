@@ -93,11 +93,11 @@ export default function AdminBlogsPage() {
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-[var(--border)] bg-[var(--surface-raised)]">
-              <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Post</th>
-              <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">Category</th>
-              <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] text-center">Status</th>
-              <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] text-center">Views</th>
-              <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] text-right">Actions</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Post</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Category</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] text-center">Status</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] text-center">Views</th>
+              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -114,7 +114,7 @@ export default function AdminBlogsPage() {
                     )}
                     <div>
                       <p className="text-sm font-bold text-[var(--text-primary)]">{blog.title}</p>
-                      <p className="text-[10px] text-[var(--text-muted)]">
+                      <p className="text-xs text-[var(--text-muted)]">
                         {blog.publishedAt ? new Date(blog.publishedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
                         {' · '}{blog.readingTimeMinutes || '?'} min read
                       </p>
@@ -126,7 +126,7 @@ export default function AdminBlogsPage() {
                 </td>
                 <td className="px-6 py-4 text-center">
                   {blog.status === 'scheduled' ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-full border bg-amber-50 text-amber-700 border-amber-200">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-full border bg-amber-50 text-amber-700 border-amber-200">
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" />
                       scheduled
                     </span>
@@ -134,7 +134,7 @@ export default function AdminBlogsPage() {
                     <button
                       onClick={() => handleToggleStatus(blog.id, blog.status)}
                       title={blog.status === 'published' ? 'Click to unpublish' : 'Click to publish'}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-full border cursor-pointer hover:opacity-70 transition-opacity ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-full border cursor-pointer hover:opacity-70 transition-opacity ${
                         blog.status === 'published'
                           ? 'bg-green-50 text-green-700 border-green-200'
                           : 'bg-gray-50 text-gray-500 border-gray-200'

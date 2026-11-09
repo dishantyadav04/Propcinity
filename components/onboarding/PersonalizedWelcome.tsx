@@ -30,7 +30,7 @@ export default function PersonalizedWelcome() {
           className="inline-flex items-center gap-2 px-3 py-1 glass rounded-full"
         >
           <Cpu className="w-3 h-3 text-[var(--primary)]" />
-          <span className="text-[10px] font-black text-[var(--primary)] uppercase tracking-widest">AI Intelligence Engine</span>
+          <span className="text-xs font-black text-[var(--primary)] uppercase tracking-widest">AI Intelligence Engine</span>
         </motion.div>
 
         <motion.div
@@ -45,7 +45,7 @@ export default function PersonalizedWelcome() {
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
             Optimized for <span className="text-[var(--text-primary)] font-black">
               {intent.budget?.isOpenMax ? 'Open' : intent.budget?.max ? `₹${(intent.budget.max / 10000000).toFixed(1)} Cr` : 'Flexible'}
-            </span> budget targeting <span className="text-[var(--primary)] font-black uppercase text-[10px] tracking-widest">
+            </span> budget targeting <span className="text-[var(--primary)] font-black uppercase text-xs tracking-widest">
               {(intent.purpose || 'home').replace('_', ' ')}
             </span>.
           </p>

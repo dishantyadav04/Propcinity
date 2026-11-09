@@ -81,12 +81,12 @@ export default function NearbyLocationsForm({ value, onChange, errors }: NearbyL
                     type="text"
                     value={editName}
                     onChange={e => setEditName(e.target.value)}
-                    className="flex-1 min-w-[120px] bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-2 py-1 text-sm focus:outline-none focus:border-[var(--primary)]"
+                    className="flex-1 min-w-[120px] bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
                   />
                   <select
                     value={editCategory}
                     onChange={e => setEditCategory(e.target.value as ManualNearbyLocation['category'])}
-                    className="bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-2 py-1 text-xs focus:outline-none"
+                    className="bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                   >
                     {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
@@ -95,7 +95,7 @@ export default function NearbyLocationsForm({ value, onChange, errors }: NearbyL
                     value={editDistance}
                     onChange={e => setEditDistance(e.target.value)}
                     placeholder="e.g. 700m"
-                    className="w-24 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-2 py-1 text-sm focus:outline-none focus:border-[var(--primary)]"
+                    className="w-24 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
                   />
                   <div className="flex gap-1">
                     <button type="button" onClick={() => saveEdit(loc.id)}
@@ -148,16 +148,16 @@ export default function NearbyLocationsForm({ value, onChange, errors }: NearbyL
         <input type="text" value={name} onChange={e => setName(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && add()}
           placeholder="Name, e.g. Holy Angels School"
-          className="sm:col-span-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]" />
+          className="sm:col-span-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
         <select value={category} onChange={e => setCategory(e.target.value as any)}
-          className="bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3 py-2 text-xs focus:outline-none focus:border-[var(--primary)]">
+          className="bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]">
           {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
         <div className="flex gap-2">
           <input type="text" value={distance} onChange={e => setDistance(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && add()}
             placeholder="e.g. 700m"
-            className="flex-1 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]" />
+            className="flex-1 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
           <button type="button" onClick={add} disabled={!name.trim() || !distance.trim()}
             className="px-3 py-2 bg-[var(--primary)] text-white rounded-[var(--radius-xs)] hover:opacity-90 disabled:opacity-40">
             <Plus className="w-4 h-4" />

@@ -29,7 +29,7 @@ export function IntentBadge({ intent, score }: { intent: LeadIntent | null; scor
     <span className="inline-flex items-center gap-1.5">
       <StatusBadge kind="intent" value={intent} />
       {typeof score === 'number' && (
-        <span className="text-[10px] font-black tabular-nums text-[var(--text-muted)]">{score}</span>
+        <span className="text-xs font-black tabular-nums text-[var(--text-muted)]">{score}</span>
       )}
     </span>
   )
@@ -53,7 +53,7 @@ export function AdvisorAvatar({ name, className }: { name: string | null | undef
     .join('')
   return (
     <span
-      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--primary-light)] text-[10px] font-black text-[var(--primary-strong)] ${className ?? ''}`}
+      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--primary-light)] text-xs font-black text-[var(--primary-strong)] ${className ?? ''}`}
       aria-hidden="true"
     >
       {initials || 'NA'}

@@ -392,7 +392,7 @@ export default function AIChatPage() {
                   <span className="text-[11px] sm:text-xs font-bold text-[var(--text-primary)] truncate" style={{ fontFamily: 'var(--font-display)' }}>
                     Propcinity AI Advisor
                   </span>
-                  <span className="text-[9px] text-[var(--text-muted)] hidden sm:inline">• RERA Verified</span>
+                  <span className="text-xs text-[var(--text-muted)] hidden sm:inline">• RERA Verified</span>
                 </div>
 
                 <div className="flex items-center gap-1 flex-shrink-0">
@@ -400,7 +400,7 @@ export default function AIChatPage() {
                     <button
                       onClick={() => setShowClearConfirm(true)}
                       aria-label="Clear chat history"
-                      className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[var(--primary)] rounded transition-colors"
+                      className="inline-flex items-center px-1.5 py-0.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--primary)] rounded transition-colors"
                       title="Clear chat history"
                     >
                       <RotateCcw className="w-3 h-3" aria-hidden="true" />
@@ -408,7 +408,7 @@ export default function AIChatPage() {
                   )}
 
                   <div
-                    className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                    className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold ${
                       remaining <= 1 ? 'bg-red-50 text-red-600' : 'bg-[var(--surface-raised)] text-[var(--text-secondary)]'
                     }`}
                     role="status"
@@ -485,7 +485,7 @@ export default function AIChatPage() {
               {/* Syncing indicator — shows briefly while loading server data */}
               {isSyncing && !isLoading && messages.length <= 1 && (
                 <div className="flex justify-center py-2">
-                  <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
                     <Loader2 className="w-3 h-3 animate-spin" />
                     <span>Syncing your chat...</span>
                   </div>
@@ -577,7 +577,7 @@ export default function AIChatPage() {
                   }
                   rows={1}
                   aria-label="Ask Propcinity AI a question"
-                  className="flex-1 min-w-0 resize-none overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-4 py-3 text-base sm:text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)] focus:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  className="flex-1 min-w-0 resize-none overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-4 py-3 text-base sm:text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] focus:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                   style={{ maxHeight: '120px' }}
                 />
                 <button
