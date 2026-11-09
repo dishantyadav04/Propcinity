@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { BlogInput } from '@/lib/blog-schema';
 import { slugify } from '@/lib/utils';
+import SeoPreview from '@/components/admin/SeoPreview';
 import type { Blog } from '@/types/blog';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 import {
@@ -509,6 +510,11 @@ export default function BlogForm({ blogId }: BlogFormProps) {
                 placeholder={excerpt || 'Brief page description for search results'}
                 className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] resize-none" />
             </div>
+            <SeoPreview
+              title={metaTitle || title}
+              description={metaDescription || excerpt}
+              url={`${process.env.NEXT_PUBLIC_APP_URL || 'https://propcinity.in'}/blogs/${slug || 'your-post'}`}
+            />
             <div>
               <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Canonical URL</label>
               <input value={canonicalUrl} onChange={e => setCanonicalUrl(e.target.value)} placeholder="https://propcinity.in/blogs/..."
