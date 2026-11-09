@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Search, Users, MapPin, Target, Clock, Wallet, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { Search, Users, MapPin, Target, Clock, Wallet, Trash2, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminFetch } from '@/lib/admin-fetch';
 import { createResourceCache } from '@/lib/client-cache';
@@ -145,7 +146,7 @@ export default function AdminUsersPage() {
               <li key={user.id} className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-[var(--text-primary)]">{user.display_name || '—'}</p>
+                    <Link href={`/admin/users/${user.id}`} className="block truncate text-sm font-bold text-[var(--text-primary)] hover:text-[var(--primary)]">{user.display_name || '—'}</Link>
                     <p className="truncate text-xs text-[var(--text-muted)]">{user.email || '—'}</p>
                     {user.phone && <p className="text-xs text-[var(--text-muted)]">{user.phone}</p>}
                   </div>
@@ -190,9 +191,9 @@ export default function AdminUsersPage() {
                           </span>
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                          <Link href={`/admin/users/${user.id}`} className="block truncate text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--primary)]">
                             {user.display_name || '—'}
-                          </p>
+                          </Link>
                           <p className="text-xs text-[var(--text-muted)] truncate">{user.email || '—'}</p>
                           {user.phone && (
                             <p className="text-xs text-[var(--text-muted)]">{user.phone}</p>
@@ -238,6 +239,13 @@ export default function AdminUsersPage() {
                       {user.updated_at ? new Date(user.updated_at).toLocaleDateString('en-IN') : '—'}
                     </td>
                     <td className="px-4 py-3 text-right">
+                      <Link
+                        href={`/admin/users/${user.id}`}
+                        aria-label={`View ${user.display_name || user.email || 'user'}`}
+                        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--primary)]"
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      </Link>
                       <button
                         type="button"
                         onClick={() => handleDelete(user)}
