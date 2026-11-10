@@ -1,6 +1,7 @@
 'use server';
 
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/lib/supabase-server';
+import { deleteAccount } from '@/lib/account-deletion';
 
 export async function deleteUserAccount() {
   const supabase = await createServerSupabaseClient();
@@ -18,10 +19,21 @@ export async function deleteUserAccount() {
     throw new Error('Admin client not initialized');
   }
 
-  const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
-  if (deleteError) {
-    throw deleteError;
-  }
+  const result = await deleteAccount(admin, user.id);
 
-  return { success: true };
+  // Self-service deletion is not an admin action, but the audit trail should
+  // still show that the account was removed.
+  await admin.from('admin_audit_log').insert({
+    actor_name: 'Account deletion',
+    action: 'user.self_deleted',
+    entity_type: 'user',
+    entity_id: user.id,
+    summary: 'User deleted their own account',
+    meta: {
+      leadsAnonymized: result.leadsAnonymized,
+      posthog: result.posthog,
+    },
+  });
+
+  return { success: true, leadsAnonymized: result.leadsAnonymized };
 }

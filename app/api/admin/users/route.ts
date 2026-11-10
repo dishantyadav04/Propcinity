@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { logAdminAction } from '@/lib/admin-audit-server'
+import { deleteAccount } from '@/lib/account-deletion'
 
 export async function GET(req: NextRequest) {
   if (!await isAdminAuthenticated(req)) {
@@ -61,12 +62,16 @@ export async function DELETE(req: NextRequest) {
   }
 
   const failed: string[] = []
+  const anonymized: Record<string, number> = {}
   for (const id of ids) {
-    await supabase.from('user_intents').delete().eq('user_id', id)
-    await supabase.from('user_profiles').delete().eq('id', id)
-    const { error } = await supabase.auth.admin.deleteUser(id)
-    if (error && !/not found/i.test(error.message)) {
-      console.error('[admin/users] delete failed', id, error.message)
+    try {
+      const result = await deleteAccount(supabase, id)
+      anonymized[id] = result.leadsAnonymized
+      if (!result.posthog.ok && !result.posthog.skipped) {
+        console.warn('[admin/users] posthog delete failed', id, result.posthog.error)
+      }
+    } catch (error) {
+      console.error('[admin/users] delete failed', id, error instanceof Error ? error.message : error)
       failed.push(id)
     }
   }
@@ -77,7 +82,7 @@ export async function DELETE(req: NextRequest) {
     entityType: 'user',
     entityId: ids.length === 1 ? ids[0] : null,
     summary: `Deleted ${deleted} user${deleted === 1 ? '' : 's'}${failed.length > 0 ? ` (${failed.length} failed)` : ''}`,
-    meta: { userIds: ids, failed },
+    meta: { userIds: ids, failed, anonymizedLeads: anonymized },
   })
 
   return NextResponse.json({ deleted, failed })
