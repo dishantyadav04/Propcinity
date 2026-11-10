@@ -54,6 +54,7 @@ type SupabaseProjectRow = {
   construction_status: 'pre_launch' | 'under_construction' | 'ready_to_move'
   construction_percent: number
   is_published: boolean
+  publish_at?: string | null
   score_breakdown?: Record<string, number>
   rera_registrations?: unknown[]
   land_parcel_acres?: number
@@ -159,6 +160,7 @@ function mapProject(row: SupabaseProjectRow & Record<string, unknown>, unitConfi
     floorPlanImages: row.floor_plan_images || [],
     reraRegistrations: (row.rera_registrations || []) as Project['reraRegistrations'],
     isPublished: row.is_published,
+    publishAt: (row.publish_at as string | null) ?? null,
   }
 }
 
@@ -433,6 +435,7 @@ export async function adminGetAllProjects(page = 1, limit = 50, location?: strin
     // Explicit camelCase mappings — list page reads Project type (camelCase),
     // but the DB row spread only gives snake_case. Without these, values are undefined.
     isPublished: !!row.is_published,
+    publishAt: row.publish_at ?? null,
     constructionStatus: row.construction_status,
     constructionPercent: row.construction_percent ?? null,
     unitConfigs: (row.unit_configs || []).map((u: any) => ({

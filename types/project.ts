@@ -125,4 +125,5 @@ export interface Project {
   brochureUrl?: string
 
   isPublished: boolean
+  publishAt?: string | null
 }

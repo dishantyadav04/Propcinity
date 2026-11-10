@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/publish-blogs",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/publish-projects",
+      "schedule": "0 3 * * *"
     }
   ]
 }

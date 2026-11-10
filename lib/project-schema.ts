@@ -58,6 +58,7 @@ export const projectSchema = z.object({
   videos: z.array(z.object({ label: z.string(), youtubeUrl: z.string() })).optional().default([]),
   brochure_url: z.string().optional().nullable(),
   is_published: z.boolean().optional(),
+  publish_at: z.string().datetime({ offset: true }).optional().nullable(),
   nearby_locations: z.array(z.object({
     id: z.string(),
     name: z.string(),

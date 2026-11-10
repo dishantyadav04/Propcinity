@@ -13,6 +13,8 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { adminFetch } from '@/lib/admin-fetch';
 import { slugify } from '@/lib/utils';
+import { fromLocalInput, toLocalInput } from '@/lib/lead-format';
+import { isPublishScheduled, resolvePublishedFlag } from '@/lib/project-publish';
 import ProjectFormSectionNav, { type FormSection } from './ProjectFormSectionNav';
 import type { Builder } from '@/types/builder';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
@@ -378,6 +380,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
     setFormErrors([]);
 
     try {
+      const scheduled = isPublishScheduled(project.publishAt);
       const body: Record<string, unknown> = {
         ...project,
         builder_id: selectedBuilderId || null,
@@ -390,7 +393,8 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         floors_per_tower: project.floorsPerTower,
         construction_status: project.constructionStatus,
         construction_percent: project.constructionPercent ?? 0,
-        is_published: publish,
+        is_published: resolvePublishedFlag({ publish, publishAt: project.publishAt }),
+        publish_at: project.publishAt || null,
         rera_id: project.reraId,
         rera_expiry: project.reraExpiry,
         rera_link: project.reraLink,
@@ -455,6 +459,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         masterPlanImages: undefined,
         floorPlanImages: undefined,
         isPublished: undefined,
+        publishAt: undefined,
       };
 
       const response = await adminFetch(initialData ? `/api/admin/projects?id=${initialData.id}` : '/api/admin/projects', {
@@ -485,9 +490,11 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       }
 
       toast.success(
-        publish
-          ? (initialData ? "Project updated" : "Project published")
-          : "Draft saved"
+        scheduled
+          ? `Scheduled to publish ${new Date(project.publishAt as string).toLocaleString('en-IN')}`
+          : publish
+            ? (initialData ? "Project updated" : "Project published")
+            : "Draft saved"
       );
       setIsDirty(false);
       setStoredDraft(null);
@@ -1001,6 +1008,18 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
               className={`w-full min-w-0 bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 h-11 text-base md:text-sm appearance-none date-input-mobile ${errors.rera_possession_date ? 'border-red-500' : 'border-[var(--border)]'}`}
             />
             {renderFieldError('rera_possession_date')}
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Scheduled Publish</label>
+            <input
+              type="datetime-local"
+              value={toLocalInput(project.publishAt)}
+              onChange={(e) => setProject({...project, publishAt: fromLocalInput(e.target.value) })}
+              className="w-full min-w-0 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-4 py-2.5 h-11 text-base md:text-sm appearance-none"
+            />
+            <p className="text-xs text-[var(--text-muted)]">
+              Optional. Keeps the project hidden until this date, then the daily job publishes it.
+            </p>
           </div>
           <div className="space-y-2">
             <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Land Parcel (acres)</label>
