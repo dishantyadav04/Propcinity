@@ -3,6 +3,8 @@ import { cache } from 'react'
 import { createAdminSupabaseClient, createServerSupabaseClient, createStaticSupabaseClient } from '@/lib/supabase-server'
 import { cached } from '@/lib/server-cache'
 import { Project, UnitConfig, BuilderProject } from '@/types/project'
+import type { ProjectAnalytics } from '@/types/project'
+import { fillDailyViews } from '@/lib/project-view'
 import { bhkMatchLevel } from '@/lib/matched-units'
 import { MOCK_PROJECTS } from '@/lib/mock-data'
 import { deleteFromR2, cleanupRemovedR2Files } from '@/lib/r2'
@@ -416,6 +418,59 @@ export async function adminGetProjectSnapshot(id: string): Promise<Record<string
   if (!supabase) return null
   const { data } = await supabase.from('projects').select('*').eq('id', id).maybeSingle()
   return (data as Record<string, unknown> | null) ?? null
+}
+
+/** First-party daily views plus lead counts for the admin analytics page. */
+export async function adminGetProjectAnalytics(
+  id: string,
+  days = 30,
+): Promise<ProjectAnalytics> {
+  const supabase = createAdminSupabaseClient()
+  if (!supabase) throw new Error('Admin Supabase client unavailable')
+
+  const safeDays = Math.min(90, Math.max(1, Math.floor(days)))
+  const since = new Date(Date.now() - (safeDays - 1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+
+  const [statsResult, leadsResult] = await Promise.all([
+    supabase
+      .from('project_daily_stats')
+      .select('day, views')
+      .eq('project_id', id)
+      .gte('day', since)
+      .order('day', { ascending: true }),
+    supabase
+      .from('leads')
+      .select('status')
+      .eq('project_id', id),
+  ])
+
+  if (statsResult.error) throw statsResult.error
+  if (leadsResult.error) throw leadsResult.error
+
+  const daily = fillDailyViews(
+    (statsResult.data ?? []).map((row: { day: string; views: number }) => ({
+      day: String(row.day),
+      views: Number(row.views) || 0,
+    })),
+    safeDays,
+  )
+
+  const byStatus: Record<string, number> = {}
+  for (const row of leadsResult.data ?? []) {
+    const status = String((row as { status: string }).status)
+    byStatus[status] = (byStatus[status] ?? 0) + 1
+  }
+
+  return {
+    daily,
+    totalViews: daily.reduce((sum, row) => sum + row.views, 0),
+    leads: {
+      total: leadsResult.data?.length ?? 0,
+      byStatus,
+    },
+  }
 }
 
 export async function adminGetAllProjects(page = 1, limit = 50, location?: string): Promise<{ projects: unknown[]; total: number; page: number; limit: number }> {

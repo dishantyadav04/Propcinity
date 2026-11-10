@@ -21,6 +21,7 @@ export const nearbyLimiter   = createLimiter(60, '1 h')  // 60 map lookups/hour/
 export const adminLoginLimiter = createLimiter(5, '15 m') // 5 login attempts/15min/IP
 export const contactLimiter = createLimiter(5, '1 h') // 5 contact submissions/hour/IP
 export const publicReadLimiter = createLimiter(120, '1 m') // 120 catalog reads/min/IP
+export const projectViewLimiter = createLimiter(60, '1 h') // 60 first-party project view beacons/hour/IP
 
 export function getClientIp(request: Request): string {
   const vercelForwarded = request.headers.get('x-vercel-forwarded-for')

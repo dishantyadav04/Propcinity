@@ -127,3 +127,17 @@ export interface Project {
   isPublished: boolean
   publishAt?: string | null
 }
+
+export type ProjectDailyViews = {
+  day: string
+  views: number
+}
+
+export type ProjectAnalytics = {
+  daily: ProjectDailyViews[]
+  totalViews: number
+  leads: {
+    total: number
+    byStatus: Record<string, number>
+  }
+}

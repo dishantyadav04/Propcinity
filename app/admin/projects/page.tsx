@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Project } from "@/types/project";
 import Link from "next/link";
-import { Plus, Edit, Trash2, ExternalLink, Search, Circle, CircleDot, Copy, Eye } from "lucide-react";
+import { Plus, Edit, Trash2, ExternalLink, Search, Circle, CircleDot, Copy, Eye, BarChart3 } from "lucide-react";
 import { formatINR } from "@/lib/finance-calculations";
 import { adminFetch } from '@/lib/admin-fetch';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
@@ -236,6 +236,13 @@ export default function AdminProjectsPage() {
                         className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)] disabled:opacity-40">
                         <Copy className="w-4 h-4" />
                       </button>
+                      <Link
+                        href={`/admin/projects/${project.id}/analytics`}
+                        aria-label={`Analytics for ${project.name}`}
+                        title="Analytics"
+                        className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
+                        <BarChart3 className="w-4 h-4" />
+                      </Link>
                       <Link href={`/admin/projects/${project.id}/edit`} className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
                         <Edit className="w-4 h-4" />
                       </Link>
