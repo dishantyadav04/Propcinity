@@ -21,6 +21,8 @@ export type LeadActivityType =
   | 'follow_up'
   | 'site_visit'
   | 'system'
+  | 'consultation_cancelled'
+  | 'consultation_rescheduled'
 
 export type LeadActivityOutcome =
   | 'connected'
@@ -71,6 +73,9 @@ export interface AdminLead {
   status_changed_at: string | null
   lost_reason: string | null
   site_visit_at: string | null
+  cancelled_at: string | null
+  cancel_reason: string | null
+  reschedule_count: number
   phone_normalized: string | null
   projects: AdminLeadProject | null
   advisors: { id: string; name: string } | null

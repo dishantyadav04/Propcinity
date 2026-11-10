@@ -1,7 +1,9 @@
 'use client'
 
 import {
+  CalendarClock,
   CalendarDays,
+  CalendarX,
   ClipboardList,
   Mail,
   MessageCircle,
@@ -71,6 +73,8 @@ const ACTIVITY_ICONS: Record<LeadActivityType, LucideIcon> = {
   follow_up: CalendarDays,
   site_visit: CalendarDays,
   system: Settings2,
+  consultation_cancelled: CalendarX,
+  consultation_rescheduled: CalendarClock,
 }
 
 export function ActivityIcon({ type }: { type: LeadActivityType }) {

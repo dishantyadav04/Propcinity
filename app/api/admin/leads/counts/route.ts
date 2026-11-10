@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
   ] = await Promise.all([
     base(),
     base().eq('journey_stage', 'onboarding'),
-    base().eq('journey_stage', 'consultation_requested'),
+    base().eq('journey_stage', 'consultation_requested').is('cancelled_at', null),
     active().is('first_contacted_at', null),
     active().eq('intent_label', 'hot').is('first_contacted_at', null),
     active().not('next_follow_up_at', 'is', null).lt('next_follow_up_at', now.toISOString()),

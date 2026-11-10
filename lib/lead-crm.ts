@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LeadActivityOutcome, LeadActivityType, LeadStatus } from '@/types/admin-lead'
+import { planConsultationAction, type ConsultationAction } from '@/lib/lead-consultation'
 
 export const ACTIVE_STATUSES = [
   'new',
@@ -289,4 +290,58 @@ export async function mutateLead({
   }
 
   return { lead: updated as Record<string, unknown>, autoAdvanced, activities: inserted }
+}
+
+/**
+ * Cancel or reschedule a consultation. The caller has already validated the
+ * action with consultationActionSchema.
+ */
+export async function mutateConsultation({
+  supabase,
+  leadId,
+  action,
+  actor,
+}: {
+  supabase: SupabaseClient
+  leadId: string
+  action: ConsultationAction
+  actor: Actor
+}): Promise<{ lead: Record<string, unknown>; activity: Record<string, unknown> | null }> {
+  const { data: current, error } = await supabase.from('leads').select('*').eq('id', leadId).single()
+  if (error || !current) throw new Error('Lead not found')
+
+  const plan = planConsultationAction({
+    lead: {
+      site_visit_at: (current.site_visit_at as string | null) ?? null,
+      reschedule_count: Number(current.reschedule_count) || 0,
+      cancelled_at: (current.cancelled_at as string | null) ?? null,
+    },
+    action,
+  })
+
+  const { data: updated, error: updateError } = await supabase
+    .from('leads')
+    .update(plan.update)
+    .eq('id', leadId)
+    .select('*, projects(name, location, city), advisors(id, name)')
+    .single()
+
+  if (updateError || !updated) throw new Error('Failed to update consultation')
+
+  const { data: rows, error: activityError } = await supabase
+    .from('lead_activities')
+    .insert(activityRow(leadId, plan.activity.type, actor, {
+      body: plan.activity.body,
+      meta: plan.activity.meta,
+    }))
+    .select()
+
+  if (activityError) {
+    console.error('[lead-crm] consultation activity insert failed:', activityError)
+  }
+
+  return {
+    lead: updated as Record<string, unknown>,
+    activity: ((rows ?? [])[0] as Record<string, unknown> | undefined) ?? null,
+  }
 }

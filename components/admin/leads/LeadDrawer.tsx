@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Building2,
+  CalendarClock,
   CalendarDays,
   Copy,
   Mail,
@@ -26,6 +27,12 @@ import {
 import QuickLog from '@/components/admin/leads/QuickLog'
 import StatusDialog from '@/components/admin/leads/StatusDialog'
 import type { StatusSubmit } from '@/components/admin/leads/StatusDialog'
+import ConsultationDialog from '@/components/admin/leads/ConsultationDialog'
+import type { ConsultationSubmit } from '@/components/admin/leads/ConsultationDialog'
+import {
+  CONSULTATION_CANCEL_LABELS,
+  type ConsultationCancelReason,
+} from '@/lib/lead-consultation'
 import { adminFetch, getActingAs } from '@/lib/admin-fetch'
 import {
   formatBudget,
@@ -71,6 +78,8 @@ const ACTIVITY_LABELS: Record<LeadActivityType, string> = {
   follow_up: 'Follow-up',
   site_visit: 'Site visit',
   system: 'System',
+  consultation_cancelled: 'Consultation cancelled',
+  consultation_rescheduled: 'Consultation rescheduled',
 }
 
 const OUTCOME_LABELS: Record<LeadActivityOutcome, string> = {
@@ -109,6 +118,8 @@ export default function LeadDrawer({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [statusOpen, setStatusOpen] = useState(false)
+  const [consultationOpen, setConsultationOpen] = useState(false)
+  const [consultationMode, setConsultationMode] = useState<'reschedule' | 'cancel'>('reschedule')
   const [template, setTemplate] = useState<WhatsAppTemplateId>('first_contact')
 
   const load = useCallback(async () => {
@@ -136,6 +147,7 @@ export default function LeadDrawer({
     if (!open) {
       setDetail(null)
       setStatusOpen(false)
+      setConsultationOpen(false)
     }
   }, [open])
 
@@ -194,6 +206,29 @@ export default function LeadDrawer({
     } catch {
       return 'Could not update status'
     }
+  }
+
+  const submitConsultation = async (payload: ConsultationSubmit): Promise<string | null> => {
+    if (!lead) return 'Lead not loaded'
+    try {
+      const res = await adminFetch(`/api/admin/leads/${lead.id}/consultation`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json().catch(() => null) as { error?: string } | null
+      if (!res.ok) return data?.error ?? 'Could not update the consultation'
+      toast.success(payload.action === 'cancel' ? 'Consultation cancelled' : 'Consultation rescheduled')
+      await refresh()
+      return null
+    } catch {
+      return 'Could not update the consultation'
+    }
+  }
+
+  const openConsultation = (mode: 'reschedule' | 'cancel') => {
+    setConsultationMode(mode)
+    setConsultationOpen(true)
   }
 
   const assign = async (value: string) => {
@@ -348,6 +383,42 @@ export default function LeadDrawer({
                 <DetailField label="Source" value={humanizeQualification(lead.trigger_source)} />
               </dl>
             </section>
+
+            {(lead.journey_stage === 'consultation_requested' || !!lead.site_visit_at || !!lead.cancelled_at) && (
+              <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+                    <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                    Consultation
+                  </h3>
+                  {lead.cancelled_at ? (
+                    <Badge tone="danger">Cancelled</Badge>
+                  ) : lead.site_visit_at ? (
+                    <Badge tone="primary">Scheduled</Badge>
+                  ) : null}
+                </div>
+                <dl className="mt-2 divide-y divide-[var(--border)]">
+                  <DetailField label="Scheduled" value={formatDateTime(lead.site_visit_at)} />
+                  <DetailField label="Reschedules" value={lead.reschedule_count ?? 0} />
+                  {lead.cancelled_at && (
+                    <DetailField
+                      label="Cancelled"
+                      value={`${formatDateTime(lead.cancelled_at)}${lead.cancel_reason ? ` · ${CONSULTATION_CANCEL_LABELS[lead.cancel_reason as ConsultationCancelReason] ?? lead.cancel_reason}` : ''}`}
+                    />
+                  )}
+                </dl>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => openConsultation('reschedule')}>
+                    Reschedule
+                  </Button>
+                  {!lead.cancelled_at && (
+                    <Button variant="secondary" size="sm" onClick={() => openConsultation('cancel')}>
+                      Cancel consultation
+                    </Button>
+                  )}
+                </div>
+              </section>
+            )}
 
             <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
               <div className="flex items-center justify-between gap-3">
@@ -509,6 +580,15 @@ export default function LeadDrawer({
         initialSiteVisitAt={lead?.site_visit_at}
         onSubmit={submitStatus}
       />
+
+      {consultationOpen && (
+        <ConsultationDialog
+          onClose={() => setConsultationOpen(false)}
+          initialSiteVisitAt={lead?.site_visit_at}
+          initialMode={consultationMode}
+          onSubmit={submitConsultation}
+        />
+      )}
     </>
   )
 }

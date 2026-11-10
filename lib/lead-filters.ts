@@ -56,7 +56,11 @@ export function applyLeadFilters(query: LeadSelectQuery, searchParams: URLSearch
   if (intent) next = next.eq('intent_label', intent)
 
   const journey = searchParams.get('journey') ?? ''
-  if (journey) next = next.eq('journey_stage', journey)
+  if (journey) {
+    next = next.eq('journey_stage', journey)
+    // Cancelled consultations stay in the CRM but leave the active view.
+    if (journey === 'consultation_requested') next = next.is('cancelled_at', null)
+  }
 
   const assigned = searchParams.get('assigned') ?? ''
   if (assigned === 'unassigned') next = next.is('assigned_to', null)
