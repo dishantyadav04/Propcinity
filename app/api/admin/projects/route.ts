@@ -6,10 +6,12 @@ import { projectSchema, flattenZodError } from '@/lib/project-schema'
 import { invalidateProject } from '@/lib/cache-invalidation'
 import { noStore } from '@/lib/cache-control'
 import { logAdminAction } from '@/lib/admin-audit-server'
+import { shallowDiff } from '@/lib/audit'
 import {
   adminCreateProject,
   adminDeleteProject,
   adminGetAllProjects,
+  adminGetProjectSnapshot,
   adminTogglePublished,
   adminUpdateProject,
   getProjectSlugById,
@@ -64,6 +66,7 @@ export async function POST(request: NextRequest) {
       entityId: id,
       summary: `Created project ${parsed.data.name}`,
       meta: { slug: parsed.data.slug, city: parsed.data.city ?? null },
+      diff: shallowDiff(null, parsed.data as Record<string, unknown>),
     })
     return NextResponse.json({ success: true, id })
   } catch (err) {
@@ -101,6 +104,7 @@ export async function PUT(request: NextRequest) {
   try {
     // Read the slug BEFORE the update so we can bust the old URL's caches if it changes.
     const oldSlug = await getProjectSlugById(idParsed.data.id)
+    const before = await adminGetProjectSnapshot(idParsed.data.id)
     await adminUpdateProject(idParsed.data.id, parsed.data)
     await invalidateProject(parsed.data.slug)
     if (oldSlug && oldSlug !== parsed.data.slug) await invalidateProject(oldSlug)
@@ -110,6 +114,15 @@ export async function PUT(request: NextRequest) {
       entityId: idParsed.data.id,
       summary: `Updated project ${parsed.data.name}`,
       meta: { slug: parsed.data.slug },
+      // Only compare the submitted fields, otherwise untouched columns look removed.
+      diff: shallowDiff(
+        before
+          ? Object.fromEntries(
+              Object.keys(parsed.data).map((key) => [key, before[key]]),
+            )
+          : null,
+        parsed.data as Record<string, unknown>,
+      ),
     })
     return NextResponse.json({ success: true })
   } catch (err) {
@@ -129,6 +142,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   const slug = await getProjectSlugById(parsed.data.id)
+  const before = await adminGetProjectSnapshot(parsed.data.id)
   try {
     await adminDeleteProject(parsed.data.id)
   } catch (err) {
@@ -146,6 +160,15 @@ export async function DELETE(request: NextRequest) {
     entityId: parsed.data.id,
     summary: `Deleted project ${slug ?? parsed.data.id}`,
     meta: { slug: slug ?? null },
+    diff: shallowDiff(
+      {
+        name: before?.name ?? null,
+        slug: before?.slug ?? null,
+        city: before?.city ?? null,
+        is_published: before?.is_published ?? null,
+      },
+      null,
+    ),
   })
   return NextResponse.json({ success: true })
 }
@@ -175,6 +198,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   const slug = await getProjectSlugById(idParsed.data.id)
+  const before = await adminGetProjectSnapshot(idParsed.data.id)
   try {
     await adminTogglePublished(idParsed.data.id, parsed.data.isPublished)
   } catch (err) {
@@ -189,6 +213,10 @@ export async function PATCH(request: NextRequest) {
     entityId: idParsed.data.id,
     summary: `${parsed.data.isPublished ? 'Published' : 'Unpublished'} project ${slug ?? idParsed.data.id}`,
     meta: { isPublished: parsed.data.isPublished },
+    diff: shallowDiff(
+      { is_published: before?.is_published ?? null },
+      { is_published: parsed.data.isPublished },
+    ),
   })
   return NextResponse.json({ success: true, isPublished: parsed.data.isPublished })
 }

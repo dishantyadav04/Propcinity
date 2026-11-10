@@ -4,6 +4,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { logAdminAction } from '@/lib/admin-audit-server'
+import { shallowDiff } from '@/lib/audit'
 
 const advisorSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -72,6 +73,7 @@ export async function POST(req: NextRequest) {
     entityId: data.id,
     summary: `Added advisor ${data.name}`,
     meta: { phone: data.phone ?? null, email: data.email ?? null },
+    diff: shallowDiff(null, parsed.data as Record<string, unknown>),
   })
 
   return NextResponse.json({ advisor: data }, { headers: noStore() })
@@ -102,6 +104,12 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'No changes' }, { status: 400 })
   }
 
+  const { data: before } = await supabase
+    .from('advisors')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle()
+
   const { data, error } = await supabase
     .from('advisors')
     .update(update)
@@ -130,6 +138,17 @@ export async function PATCH(req: NextRequest) {
         ? `Reactivated advisor ${data.name}`
         : `Updated advisor ${data.name} (${changed.join(', ')})`,
     meta: { changed, patch },
+    diff: shallowDiff(
+      before
+        ? Object.fromEntries(
+            Object.keys(update).map((key) => [
+              key,
+              (before as Record<string, unknown>)[key],
+            ]),
+          )
+        : null,
+      update,
+    ),
   })
 
   return NextResponse.json({ advisor: data }, { headers: noStore() })

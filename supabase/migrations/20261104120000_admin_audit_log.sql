@@ -24,3 +24,7 @@ create index if not exists admin_audit_log_actor_idx
 
 -- RLS with no policies means only the service-role client can read or write.
 alter table admin_audit_log enable row level security;
+
+-- Retention note (pending policy sign-off): purge rows older than 12 months,
+-- e.g. `delete from admin_audit_log where created_at < now() - interval '12 months';`
+-- Run monthly from a scheduled job once the retention window is confirmed.

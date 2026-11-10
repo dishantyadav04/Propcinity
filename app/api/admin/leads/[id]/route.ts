@@ -5,6 +5,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { getActor, leadPatchSchema, mutateLead } from '@/lib/lead-crm'
 import { auditLeadName, logAdminAction } from '@/lib/admin-audit-server'
+import { shallowDiff } from '@/lib/audit'
 
 const LEAD_SELECT = '*, projects(name, location, city), advisors(id, name)'
 const UUID = z.string().uuid()
@@ -92,6 +93,11 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 
   try {
     const actor = await getActor(req, supabase)
+    const { data: before } = await supabase
+      .from('leads')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle()
     const result = await mutateLead({
       supabase,
       leadId: id,
@@ -106,6 +112,12 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       entityId: id,
       summary: `Updated ${auditLeadName(result.lead)}${changed.length > 0 ? ` (${changed.join(', ')})` : ''}`,
       meta: { changed, patch: parsed.data },
+      diff: shallowDiff(
+        before
+          ? Object.fromEntries(changed.map((key) => [key, (before as Record<string, unknown>)[key]]))
+          : null,
+        parsed.data as Record<string, unknown>,
+      ),
     }, actor)
 
     return NextResponse.json(result, { headers: noStore() })

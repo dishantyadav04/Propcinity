@@ -40,6 +40,7 @@ vi.mock('@/services/blogs', () => ({
 vi.mock('@/services/projects', () => ({
   adminUpdateProject: vi.fn(async () => {}),
   adminDeleteProject: vi.fn(async () => {}),
+  adminGetProjectSnapshot: vi.fn(async () => null),
   getProjectSlugById: vi.fn(async () => 'my-project'),
 }))
 

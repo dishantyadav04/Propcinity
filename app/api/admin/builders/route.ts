@@ -7,6 +7,7 @@ import { noStore } from '@/lib/cache-control'
 import { invalidateCache } from '@/lib/server-cache'
 import { builderCacheKeys } from '@/lib/cache-keys'
 import { logAdminAction } from '@/lib/admin-audit-server'
+import { shallowDiff } from '@/lib/audit'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -67,6 +68,7 @@ export async function POST(req: NextRequest) {
     entityId: data.id,
     summary: `Created builder ${data.name}`,
     meta: { slug: data.slug ?? null },
+    diff: shallowDiff(null, parsedBody.data as Record<string, unknown>),
   })
   return NextResponse.json({ builder: data })
 }
@@ -92,10 +94,10 @@ export async function PUT(req: NextRequest) {
   const supabase = createAdminSupabaseClient()
   if (!supabase) return NextResponse.json({ error: 'Config error' }, { status: 500 })
 
-  // 1. Fetch current logo_url before overwriting
+  // 1. Fetch the current row before overwriting (logo + audit diff)
   const { data: existing } = await supabase
     .from('builders')
-    .select('logo_url')
+    .select('*')
     .eq('id', id)
     .single()
 
@@ -130,6 +132,14 @@ export async function PUT(req: NextRequest) {
     entityId: id,
     summary: `Updated builder ${data.name}`,
     meta: { slug: data.slug ?? null },
+    diff: shallowDiff(
+      existing
+        ? Object.fromEntries(
+            Object.keys(parsedBody.data).map((key) => [key, existing[key as keyof typeof existing]]),
+          )
+        : null,
+      parsedBody.data as Record<string, unknown>,
+    ),
   })
   return NextResponse.json({ builder: data })
 }
@@ -144,7 +154,7 @@ export async function DELETE(req: NextRequest) {
 
   const { data: existing } = await supabase
     .from('builders')
-    .select('name')
+    .select('*')
     .eq('id', id)
     .maybeSingle()
 
@@ -159,6 +169,13 @@ export async function DELETE(req: NextRequest) {
     entityType: 'builder',
     entityId: id,
     summary: `Deleted builder ${existing?.name ?? id}`,
+    diff: shallowDiff(
+      {
+        name: existing?.name ?? null,
+        slug: existing?.slug ?? null,
+      },
+      null,
+    ),
   })
   return NextResponse.json({ success: true })
 }

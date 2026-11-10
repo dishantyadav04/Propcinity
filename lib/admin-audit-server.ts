@@ -1,5 +1,8 @@
 import type { AuditEntityType } from '@/types/admin-audit'
+import type { AuditDiff } from '@/lib/audit'
+import { AUDIT_DIFF_META_KEY, AUDIT_IP_META_KEY, sanitizeAuditMeta } from '@/lib/audit'
 import { getActor, type Actor } from '@/lib/lead-crm'
+import { getClientIp } from '@/lib/rate-limit'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 
 type AuditInput = {
@@ -8,6 +11,8 @@ type AuditInput = {
   entityId?: string | null
   summary: string
   meta?: Record<string, unknown>
+  /** Field-level changes, redacted/clipped by shallowDiff. */
+  diff?: AuditDiff | null
 }
 
 /**
@@ -27,6 +32,14 @@ export async function logAdminAction(
     if (!supabase) return
 
     const resolved = actor ?? await getActor(request, supabase)
+    const meta = sanitizeAuditMeta({
+      ...(entry.meta ?? {}),
+      [AUDIT_IP_META_KEY]: getClientIp(request),
+    }) as Record<string, unknown>
+    if (entry.diff && Object.keys(entry.diff).length > 0) {
+      meta[AUDIT_DIFF_META_KEY] = entry.diff
+    }
+
     const { error } = await supabase.from('admin_audit_log').insert({
       actor_id: resolved.id,
       actor_name: resolved.name,
@@ -34,7 +47,7 @@ export async function logAdminAction(
       entity_type: entry.entityType,
       entity_id: entry.entityId ?? null,
       summary: entry.summary.slice(0, 500),
-      meta: entry.meta ?? {},
+      meta,
     })
 
     if (error) {

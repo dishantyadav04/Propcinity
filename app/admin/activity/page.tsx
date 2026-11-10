@@ -18,6 +18,7 @@ import {
   auditEntityHref,
   auditEntityLabel,
 } from '@/lib/admin-audit'
+import { auditDiff, auditIp, formatAuditValue } from '@/lib/audit'
 import { relativeTime } from '@/lib/lead-sla'
 import { AUDIT_ENTITY_TYPES, type AdminAuditEntry, type AdminAuditResponse } from '@/types/admin-audit'
 
@@ -60,6 +61,40 @@ function ActivitySkeleton() {
         ))}
       </div>
     </div>
+  )
+}
+
+function AuditDiffDetails({ meta }: { meta: Record<string, unknown> }) {
+  const diff = auditDiff(meta)
+  const fields = Object.entries(diff)
+  if (fields.length === 0) return null
+
+  return (
+    <details className="mt-1.5">
+      <summary className="cursor-pointer text-xs font-bold text-[var(--primary)]">
+        {fields.length} changed field{fields.length === 1 ? '' : 's'}
+      </summary>
+      <div className="mt-2 overflow-x-auto rounded-[var(--radius-xs)] border border-[var(--border)]">
+        <table className="w-full text-left text-xs">
+          <thead className="bg-[var(--surface-raised)] text-[var(--text-muted)]">
+            <tr>
+              <th className="px-2 py-1 font-black uppercase tracking-widest">Field</th>
+              <th className="px-2 py-1 font-black uppercase tracking-widest">Before</th>
+              <th className="px-2 py-1 font-black uppercase tracking-widest">After</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border)]">
+            {fields.map(([field, [before, after]]) => (
+              <tr key={field}>
+                <td className="whitespace-nowrap px-2 py-1 font-mono font-semibold text-[var(--text-primary)]">{field}</td>
+                <td className="max-w-[16rem] break-words px-2 py-1 text-[var(--text-muted)]">{formatAuditValue(before)}</td>
+                <td className="max-w-[16rem] break-words px-2 py-1 text-[var(--text-secondary)]">{formatAuditValue(after)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   )
 }
 
@@ -155,6 +190,7 @@ function ActivityContent() {
           <p className="font-semibold text-[var(--text-primary)]">{relativeTime(entry.created_at)}</p>
           <p className="text-xs text-[var(--text-muted)]">
             {new Date(entry.created_at).toLocaleString('en-IN', {
+              timeZone: 'Asia/Kolkata',
               day: 'numeric',
               month: 'short',
               hour: 'numeric',
@@ -168,10 +204,15 @@ function ActivityContent() {
       key: 'actor',
       header: 'Advisor',
       render: (entry) => (
-        <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-secondary)]">
-          <UserRound className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-          {entry.actor_name}
-        </span>
+        <div>
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-secondary)]">
+            <UserRound className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+            {entry.actor_name}
+          </span>
+          {auditIp(entry.meta) && (
+            <p className="mt-0.5 font-mono text-xs text-[var(--text-muted)]">{auditIp(entry.meta)}</p>
+          )}
+        </div>
       ),
     },
     {
@@ -209,6 +250,7 @@ function ActivityContent() {
                 {entry.action}
               </span>
             )}
+            <AuditDiffDetails meta={entry.meta} />
           </div>
         )
       },
@@ -318,9 +360,11 @@ function ActivityContent() {
                   <UserRound className="h-3 w-3" aria-hidden="true" />
                   {entry.actor_name}
                 </span>
+                {auditIp(entry.meta) && <span className="font-mono">{auditIp(entry.meta)}</span>}
                 <span>{auditEntityLabel(entry.entity_type)}</span>
-                <span>{new Date(entry.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                <span>{new Date(entry.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
               </div>
+              <AuditDiffDetails meta={entry.meta} />
               {href && (
                 <Link href={href} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--primary)] hover:underline">
                   Open lead

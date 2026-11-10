@@ -5,6 +5,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { blogSchema } from '@/lib/blog-schema'
 import { adminGetAllBlogs, adminCreateBlog, adminGetBlogBySlug } from '@/services/blogs'
 import { logAdminAction } from '@/lib/admin-audit-server'
+import { shallowDiff } from '@/lib/audit'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
       entityId: id,
       summary: `Created blog ${parsed.data.title}`,
       meta: { slug: parsed.data.slug, status: parsed.data.status ?? 'draft' },
+      diff: shallowDiff(null, parsed.data as Record<string, unknown>),
     })
     return NextResponse.json({ success: true, id })
   } catch (err) {

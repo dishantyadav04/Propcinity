@@ -6,6 +6,7 @@ import { noStore } from '@/lib/cache-control';
 import { invalidateCache } from '@/lib/server-cache';
 import { locationCacheKeys } from '@/lib/cache-keys';
 import { logAdminAction } from '@/lib/admin-audit-server';
+import { shallowDiff } from '@/lib/audit';
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -34,6 +35,7 @@ export async function POST(request: NextRequest) {
       entityId: locality.id,
       summary: `Created locality ${locality.name}`,
       meta: { cityId: body.city_id },
+      diff: shallowDiff(null, { city_id: body.city_id, name: body.name }),
     });
     return NextResponse.json({ locality }, { status: 201 });
   } catch (err) {

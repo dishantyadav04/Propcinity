@@ -14,6 +14,7 @@ import { invalidateCache } from '@/lib/server-cache'
 import { blogCacheKeys } from '@/lib/cache-keys'
 import { Blog } from '@/types/blog'
 import { logAdminAction } from '@/lib/admin-audit-server'
+import { shallowDiff } from '@/lib/audit'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -64,6 +65,7 @@ export async function PUT(
   }
 
   try {
+    const before = await adminGetBlogById(id)
     await adminUpdateBlog(id, parsed.data)
     await invalidateBlog(parsed.data.slug)
     await logAdminAction(request, {
@@ -72,6 +74,17 @@ export async function PUT(
       entityId: id,
       summary: `Updated blog ${parsed.data.title}`,
       meta: { slug: parsed.data.slug },
+      diff: shallowDiff(
+        before
+          ? Object.fromEntries(
+              Object.keys(parsed.data).map((key) => [
+                key,
+                (before as unknown as Record<string, unknown>)[key],
+              ]),
+            )
+          : null,
+        parsed.data as Record<string, unknown>,
+      ),
     })
     return NextResponse.json({ success: true })
   } catch (err) {
@@ -101,6 +114,14 @@ export async function DELETE(
     entityId: id,
     summary: `Deleted blog ${existing?.title ?? id}`,
     meta: { slug: existing?.slug ?? null },
+    diff: shallowDiff(
+      {
+        title: existing?.title ?? null,
+        slug: existing?.slug ?? null,
+        status: existing?.status ?? null,
+      },
+      null,
+    ),
   })
   return NextResponse.json({ success: true })
 }
@@ -132,6 +153,10 @@ export async function PATCH(
       entityId: id,
       summary: `Changed blog status to ${parsed.data.status} for ${existing?.title ?? 'a blog'}`,
       meta: { status: parsed.data.status, slug: existing?.slug ?? null },
+      diff: shallowDiff(
+        { status: existing?.status ?? null },
+        { status: parsed.data.status },
+      ),
     })
     return NextResponse.json({ success: true, status: parsed.data.status })
   } catch (err) {

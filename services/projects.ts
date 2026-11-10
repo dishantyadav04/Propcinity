@@ -410,6 +410,14 @@ export async function getProjectSlugById(id: string): Promise<string | null> {
   return data?.slug ?? null
 }
 
+/** Top-level project row for audit diffs (no joined unit configs). */
+export async function adminGetProjectSnapshot(id: string): Promise<Record<string, unknown> | null> {
+  const supabase = createAdminSupabaseClient()
+  if (!supabase) return null
+  const { data } = await supabase.from('projects').select('*').eq('id', id).maybeSingle()
+  return (data as Record<string, unknown> | null) ?? null
+}
+
 export async function adminGetAllProjects(page = 1, limit = 50, location?: string): Promise<{ projects: unknown[]; total: number; page: number; limit: number }> {
   const supabase = createAdminSupabaseClient()
   if (!supabase) {
