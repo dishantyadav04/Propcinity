@@ -16,6 +16,12 @@ describe('leadPatchSchema', () => {
     expect(leadPatchSchema.safeParse({ status: 'closed_lost', lost_reason: 'budget_mismatch' }).success).toBe(true)
   })
 
+  it('requires the final deal value when marking a lead won', () => {
+    expect(leadPatchSchema.safeParse({ status: 'closed_won' }).success).toBe(false)
+    expect(leadPatchSchema.safeParse({ status: 'closed_won', closed_value: 0 }).success).toBe(false)
+    expect(leadPatchSchema.safeParse({ status: 'closed_won', closed_value: 8_500_000 }).success).toBe(true)
+  })
+
   it('requires a future site visit date', () => {
     expect(leadPatchSchema.safeParse({ status: 'site_visit_scheduled' }).success).toBe(false)
     expect(leadPatchSchema.safeParse({
@@ -46,6 +52,7 @@ describe('leadBulkSchema', () => {
   it('requires lost reasons and visit dates for bulk status changes', () => {
     expect(leadBulkSchema.safeParse({ ids, action: 'status', value: 'closed_lost' }).success).toBe(false)
     expect(leadBulkSchema.safeParse({ ids, action: 'status', value: 'closed_lost', lost_reason: 'other' }).success).toBe(true)
+    expect(leadBulkSchema.safeParse({ ids, action: 'status', value: 'closed_won' }).success).toBe(false)
     expect(leadBulkSchema.safeParse({ ids, action: 'status', value: 'site_visit_scheduled' }).success).toBe(false)
     expect(leadBulkSchema.safeParse({
       ids,

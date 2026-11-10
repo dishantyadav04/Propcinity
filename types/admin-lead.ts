@@ -73,6 +73,7 @@ export interface AdminLead {
   status_changed_at: string | null
   lost_reason: string | null
   site_visit_at: string | null
+  closed_value: number | null
   cancelled_at: string | null
   cancel_reason: string | null
   reschedule_count: number

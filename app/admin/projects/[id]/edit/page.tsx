@@ -88,6 +88,10 @@ export default function EditProjectPage() {
           videos: raw.videos || [],
           brochureUrl: raw.brochure_url || '',
           isPublished: !!raw.is_published,
+          publishAt: raw.publish_at ?? null,
+          commissionRate: raw.commission_rate ?? null,
+          commissionTierThreshold: raw.commission_tier_threshold ?? null,
+          commissionTierRate: raw.commission_tier_rate ?? null,
         };
 
         setProject(mapped);

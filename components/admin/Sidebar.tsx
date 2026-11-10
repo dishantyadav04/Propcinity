@@ -7,6 +7,7 @@ import {
   Building2,
   HardHat,
   History,
+  IndianRupee,
   LayoutDashboard,
   Mail,
   MessageSquare,
@@ -37,6 +38,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: 'Sales',
     items: [
       { label: 'Leads', href: '/admin/leads', icon: MessageSquare, badgeKey: 'leadsAttention' },
+      { label: 'Revenue', href: '/admin/revenue', icon: IndianRupee },
       { label: 'Contact', href: '/admin/contact', icon: Mail, badgeKey: 'unreadContact' },
       { label: 'Users', href: '/admin/users', icon: Users },
       { label: 'Team', href: '/admin/team', icon: UsersRound },

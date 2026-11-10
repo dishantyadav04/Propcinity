@@ -180,6 +180,7 @@ export default function BulkActions({
         onClose={() => setStatusOpen(false)}
         title="Set status for selected leads"
         description={`${selectedIds.length} selected`}
+        excludedStatuses={['closed_won']}
         submitLabel="Update status"
         onSubmit={submitStatus}
       />

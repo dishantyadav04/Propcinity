@@ -78,6 +78,7 @@ export const leadPatchSchema = z
     site_visit_at: isoDateTime.nullable().optional(),
     assigned_to: z.string().uuid().nullable().optional(),
     next_follow_up_at: isoDateTime.nullable().optional(),
+    closed_value: z.number().nonnegative().max(1_000_000_000_000).nullable().optional(),
   })
   .refine((data) => {
     if (data.status === 'closed_lost' || data.status === 'rejected') {
@@ -85,6 +86,12 @@ export const leadPatchSchema = z
     }
     return true
   }, { message: 'A lost reason is required when closing a lead', path: ['lost_reason'] })
+  .refine((data) => {
+    if (data.status === 'closed_won') {
+      return typeof data.closed_value === 'number' && data.closed_value > 0
+    }
+    return true
+  }, { message: 'The final deal value is required when marking a lead won', path: ['closed_value'] })
   .refine((data) => {
     if (data.status === 'site_visit_scheduled') {
       if (!data.site_visit_at) return false
@@ -117,6 +124,13 @@ export const leadBulkSchema = z
       const parsed = statusEnum.safeParse(data.value)
       if (!parsed.success) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid status', path: ['value'] })
+      }
+      if (data.value === 'closed_won') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Close won leads individually so the deal value can be recorded',
+          path: ['value'],
+        })
       }
       if ((data.value === 'closed_lost' || data.value === 'rejected') && !data.lost_reason) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'A lost reason is required', path: ['lost_reason'] })
@@ -225,6 +239,9 @@ export async function mutateLead({
   if (patch.status && patch.status !== currentStatus) {
     update.status_changed_at = now
     if (isClosedStatus(patch.status)) update.next_follow_up_at = null
+    if (patch.status !== 'closed_won' && currentStatus === 'closed_won') {
+      update.closed_value = null
+    }
     activityRows.push(activityRow(leadId, 'status_change', actor, {
       meta: { from: currentStatus, to: patch.status },
     }))

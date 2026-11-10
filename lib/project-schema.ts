@@ -59,6 +59,9 @@ export const projectSchema = z.object({
   brochure_url: z.string().optional().nullable(),
   is_published: z.boolean().optional(),
   publish_at: z.string().datetime({ offset: true }).optional().nullable(),
+  commission_rate: z.number().min(0).max(100).optional().nullable(),
+  commission_tier_threshold: z.number().nonnegative().optional().nullable(),
+  commission_tier_rate: z.number().min(0).max(100).optional().nullable(),
   nearby_locations: z.array(z.object({
     id: z.string(),
     name: z.string(),

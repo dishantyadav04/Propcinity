@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/admin/ui/Modal'
 import { LEAD_STATUS_OPTIONS, fromLocalInput, toLocalInput } from '@/lib/lead-format'
-import { LOST_REASONS, LOST_REASON_LABELS, isClosedStatus } from '@/lib/lead-crm'
+import { LOST_REASONS, LOST_REASON_LABELS } from '@/lib/lead-crm'
 import type { LeadStatus } from '@/types/admin-lead'
 
 export type StatusSubmit = {
   status: LeadStatus
   lost_reason: string | null
   site_visit_at: string | null
+  closed_value: number | null
 }
 
 export default function StatusDialog({
@@ -21,6 +22,8 @@ export default function StatusDialog({
   currentStatus,
   initialLostReason,
   initialSiteVisitAt,
+  initialClosedValue,
+  excludedStatuses = [],
   submitLabel = 'Save status',
   onSubmit,
 }: {
@@ -31,12 +34,17 @@ export default function StatusDialog({
   currentStatus?: LeadStatus | null
   initialLostReason?: string | null
   initialSiteVisitAt?: string | null
+  initialClosedValue?: number | null
+  excludedStatuses?: LeadStatus[]
   submitLabel?: string
   onSubmit: (payload: StatusSubmit) => Promise<string | null>
 }) {
   const [status, setStatus] = useState<LeadStatus | ''>(currentStatus ?? '')
   const [lostReason, setLostReason] = useState(initialLostReason ?? '')
   const [siteVisitAt, setSiteVisitAt] = useState(toLocalInput(initialSiteVisitAt))
+  const [closedValue, setClosedValue] = useState(
+    initialClosedValue != null ? String(initialClosedValue) : '',
+  )
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -45,9 +53,10 @@ export default function StatusDialog({
     setStatus(currentStatus ?? '')
     setLostReason(initialLostReason ?? '')
     setSiteVisitAt(toLocalInput(initialSiteVisitAt))
+    setClosedValue(initialClosedValue != null ? String(initialClosedValue) : '')
     setError('')
     setBusy(false)
-  }, [open, currentStatus, initialLostReason, initialSiteVisitAt])
+  }, [open, currentStatus, initialLostReason, initialSiteVisitAt, initialClosedValue])
 
   const submit = async () => {
     setError('')
@@ -55,9 +64,18 @@ export default function StatusDialog({
       setError('Choose a status')
       return
     }
-    if (isClosedStatus(status) && !lostReason) {
+    const requiresReason = status === 'closed_lost' || status === 'rejected'
+    if (requiresReason && !lostReason) {
       setError('Choose why this lead was lost')
       return
+    }
+    let dealValue: number | null = null
+    if (status === 'closed_won') {
+      dealValue = Number(closedValue)
+      if (!Number.isFinite(dealValue) || dealValue <= 0) {
+        setError('Enter the final deal value')
+        return
+      }
     }
     const visitIso = fromLocalInput(siteVisitAt)
     if (status === 'site_visit_scheduled') {
@@ -70,8 +88,9 @@ export default function StatusDialog({
     setBusy(true)
     const message = await onSubmit({
       status,
-      lost_reason: isClosedStatus(status) ? lostReason : null,
+      lost_reason: requiresReason ? lostReason : null,
       site_visit_at: status === 'site_visit_scheduled' ? visitIso : null,
+      closed_value: dealValue,
     })
     setBusy(false)
     if (message) {
@@ -106,13 +125,13 @@ export default function StatusDialog({
             className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
             <option value="">Choose a status</option>
-            {LEAD_STATUS_OPTIONS.map((option) => (
+            {LEAD_STATUS_OPTIONS.filter((option) => !excludedStatuses.includes(option.value)).map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>
         </label>
 
-        {status && isClosedStatus(status) && (
+        {status && (status === 'closed_lost' || status === 'rejected') && (
           <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
             Lost reason
             <select
@@ -125,6 +144,25 @@ export default function StatusDialog({
                 <option key={reason} value={reason}>{LOST_REASON_LABELS[reason]}</option>
               ))}
             </select>
+          </label>
+        )}
+
+        {status === 'closed_won' && (
+          <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+            Final deal value (INR)
+            <input
+              type="number"
+              min={0}
+              step="1"
+              inputMode="numeric"
+              value={closedValue}
+              onChange={(event) => setClosedValue(event.target.value)}
+              placeholder="e.g. 8500000"
+              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            />
+            <span className="mt-1 block text-[0.65rem] font-semibold normal-case tracking-normal text-[var(--text-muted)]">
+              Used to calculate commission for revenue reporting.
+            </span>
           </label>
         )}
 

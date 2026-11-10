@@ -43,6 +43,7 @@ import {
   humanizeStatus,
 } from '@/lib/lead-format'
 import { relativeTime } from '@/lib/lead-sla'
+import { formatIndianPrice } from '@/lib/utils'
 import { buildWhatsappUrl, WHATSAPP_TEMPLATES } from '@/lib/lead-templates'
 import type { WhatsAppTemplateId } from '@/lib/lead-templates'
 import { explainDbLeadScore } from '@/lib/lead-score-explain'
@@ -379,6 +380,9 @@ export default function LeadDrawer({
                 )} />
                 <DetailField label="Next follow-up" value={formatDateTime(lead.next_follow_up_at)} />
                 <DetailField label="Site visit" value={formatDateTime(lead.site_visit_at)} />
+                {lead.closed_value != null && (
+                  <DetailField label="Closed value" value={formatIndianPrice(lead.closed_value)} />
+                )}
                 <DetailField label="Created" value={formatDateTime(lead.created_at)} />
                 <DetailField label="Source" value={humanizeQualification(lead.trigger_source)} />
               </dl>
@@ -578,6 +582,7 @@ export default function LeadDrawer({
         currentStatus={lead?.status}
         initialLostReason={lead?.lost_reason}
         initialSiteVisitAt={lead?.site_visit_at}
+        initialClosedValue={lead?.closed_value}
         onSubmit={submitStatus}
       />
 

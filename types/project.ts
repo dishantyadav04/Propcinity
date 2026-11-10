@@ -126,6 +126,11 @@ export interface Project {
 
   isPublished: boolean
   publishAt?: string | null
+
+  // Commercials (A3 revenue)
+  commissionRate?: number | null
+  commissionTierThreshold?: number | null
+  commissionTierRate?: number | null
 }
 
 export type ProjectDailyViews = {

@@ -57,6 +57,9 @@ type SupabaseProjectRow = {
   construction_percent: number
   is_published: boolean
   publish_at?: string | null
+  commission_rate?: number | null
+  commission_tier_threshold?: number | null
+  commission_tier_rate?: number | null
   score_breakdown?: Record<string, number>
   rera_registrations?: unknown[]
   land_parcel_acres?: number
@@ -163,6 +166,9 @@ function mapProject(row: SupabaseProjectRow & Record<string, unknown>, unitConfi
     reraRegistrations: (row.rera_registrations || []) as Project['reraRegistrations'],
     isPublished: row.is_published,
     publishAt: (row.publish_at as string | null) ?? null,
+    commissionRate: (row.commission_rate as number | null) ?? null,
+    commissionTierThreshold: (row.commission_tier_threshold as number | null) ?? null,
+    commissionTierRate: (row.commission_tier_rate as number | null) ?? null,
   }
 }
 
@@ -499,6 +505,9 @@ export async function adminGetAllProjects(page = 1, limit = 50, location?: strin
     // but the DB row spread only gives snake_case. Without these, values are undefined.
     isPublished: !!row.is_published,
     publishAt: row.publish_at ?? null,
+    commissionRate: row.commission_rate ?? null,
+    commissionTierThreshold: row.commission_tier_threshold ?? null,
+    commissionTierRate: row.commission_tier_rate ?? null,
     constructionStatus: row.construction_status,
     constructionPercent: row.construction_percent ?? null,
     unitConfigs: (row.unit_configs || []).map((u: any) => ({
@@ -694,6 +703,7 @@ export async function adminUpdateProject(
     litigationDetails, commencementCertificate, occupancyCertificate, legalNotes,
     brochureUrl, paymentPlans, bankApprovals,
     nearbyLocations, internalAmenities, externalAmenities, reraRegistrations, masterPlanImages, floorPlanImages,
+    publishAt, commissionRate, commissionTierThreshold, commissionTierRate,
     ...project
   } = projectData as any
 
