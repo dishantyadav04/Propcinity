@@ -7,6 +7,7 @@ import { User, Phone, Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { signUpWithEmail, signInWithGoogle } from '@/lib/supabase-auth'
 import { AUTH_SIGNIN_HREF } from '@/lib/auth-links'
+import { sanitizePhoneInput } from '@/lib/phone'
 import { Suspense } from 'react'
 
 function SignUpContent() {
@@ -113,7 +114,7 @@ function SignUpContent() {
             <span className="absolute left-9 top-1/2 -translate-y-1/2 text-sm text-[var(--text-muted)] font-semibold">+91</span>
             <input
               value={form.phone}
-              onChange={e => set('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+              onChange={e => set('phone', sanitizePhoneInput(e.target.value))}
               placeholder="10-digit mobile" type="tel" required pattern="[0-9]{10}"
               className="w-full pl-16 pr-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
                 rounded-[var(--radius)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LeadActivityOutcome, LeadActivityType, LeadStatus } from '@/types/admin-lead'
 import { planConsultationAction, type ConsultationAction } from '@/lib/lead-consultation'
+import { toIndianMobile } from '@/lib/phone'
 
 export const ACTIVE_STATUSES = [
   'new',
@@ -153,7 +154,7 @@ export type LeadBulkInput = z.infer<typeof leadBulkSchema>
 export type Actor = { id: string | null; name: string }
 
 export function normalizePhone(value: string | null | undefined): string {
-  return (value ?? '').replace(/\D/g, '').slice(-10)
+  return toIndianMobile(value)
 }
 
 export function isClosedStatus(status: string): boolean {

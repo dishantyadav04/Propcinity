@@ -2,6 +2,7 @@
 
 import { resetGuestModeCache } from '@/hooks/useGuestMode'
 import { createClient } from '@/lib/supabase'
+import { isValidIndianMobile, toIndianMobile } from '@/lib/phone'
 
 // ─── OAuth 2.0 (Google) ───────────────────────────────────────────────────────
 
@@ -32,8 +33,11 @@ export async function signInWithGoogle(redirectAfter = '/dashboard') {
  */
 export async function updateUserPhone(phone: string) {
   const supabase = createClient()
-  const digits = phone.replace(/\D/g, '').replace(/^91/, '').slice(-10)
-  const formattedPhone = digits ? `+91${digits}` : ''
+  const digits = toIndianMobile(phone)
+  if (!isValidIndianMobile(digits)) {
+    throw new Error('Enter a valid 10-digit mobile number')
+  }
+  const formattedPhone = `+91${digits}`
 
   // Write to auth metadata
   const { error: authError } = await supabase.auth.updateUser({
@@ -84,7 +88,7 @@ export async function signUpWithEmail(
     options: {
       data: {
         full_name: metadata.name,
-        phone: metadata.phone ? `+91${metadata.phone.replace(/\D/g, '').replace(/^91/, '').slice(-10)}` : '',
+        phone: metadata.phone ? `+91${toIndianMobile(metadata.phone)}` : '',
       },
       emailRedirectTo: `${window.location.origin}/auth/confirm`,
     },

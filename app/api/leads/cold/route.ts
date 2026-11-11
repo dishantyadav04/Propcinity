@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase-server'
 import { generateBookingRef } from '@/lib/booking-ref'
 import { leadsColdLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
+import { toIndianMobile } from '@/lib/phone'
 
 const TIMELINE_MAP: Record<string, string> = {
   under_1_year: 'within_3_months',
@@ -60,12 +61,8 @@ export async function POST(request: NextRequest) {
     bhkTypes, subLocations, propertyType, preferences,
   } = parsed.data
 
-  // Strip +91 / 0 prefix and any spaces or dashes — normalise to 10 bare digits
-  const phone = parsed.data.phone
-    .replace(/\+91/g, '')
-    .replace(/^0/, '')
-    .replace(/\D/g, '')
-    .slice(-10)
+  // Reduce to 10 bare digits, dropping +91 / leading 0 when present.
+  const phone = toIndianMobile(parsed.data.phone)
 
   // Validate the cleaned phone
   if (!/^[6-9]\d{9}$/.test(phone)) {

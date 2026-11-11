@@ -1,5 +1,6 @@
 import { formatIndianPrice } from '@/lib/utils'
 import type { LeadIntent, LeadStatus } from '@/types/admin-lead'
+import { formatIndianMobile } from '@/lib/phone'
 
 export const LEAD_STATUS_OPTIONS: { value: LeadStatus; label: string }[] = [
   { value: 'new', label: 'New' },
@@ -112,9 +113,7 @@ export function humanizeQualification(value: string | null | undefined): string 
 
 export function formatPhone(phone: string | null | undefined): string {
   if (!phone) return 'No phone'
-  const digits = phone.replace(/\D/g, '')
-  if (digits.length === 10) return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`
-  return phone
+  return formatIndianMobile(phone)
 }
 
 export function isOverdue(value: string | null | undefined, now = Date.now()): boolean {

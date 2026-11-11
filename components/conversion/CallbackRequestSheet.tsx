@@ -5,6 +5,7 @@ import { Drawer } from "vaul";
 import { X, CalendarDays, CheckCircle2, Loader2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
+import { sanitizePhoneInput, toIndianMobile } from "@/lib/phone";
 
 interface CallbackRequestSheetProps {
   isOpen: boolean;
@@ -32,7 +33,7 @@ export default function CallbackRequestSheet({ isOpen, onClose }: CallbackReques
 
     const intent = storage.get<Record<string, any> | null>(STORAGE_KEYS.USER_INTENT, null);
     if (intent?.name) setName(intent.name);
-    if (intent?.phone) setPhone(intent.phone);
+    if (intent?.phone) setPhone(toIndianMobile(intent.phone));
     if (intent?.purpose) {
       const mapped = intent.purpose === 'self-use' ? 'self_use' : intent.purpose;
       setPurpose(mapped);
@@ -50,7 +51,7 @@ export default function CallbackRequestSheet({ isOpen, onClose }: CallbackReques
           .single()
           .then(({ data }) => {
             if (data?.display_name) setName(prev => prev || data.display_name);
-            if (data?.phone) setPhone(prev => prev || data.phone.replace('+91', ''));
+            if (data?.phone) setPhone(prev => prev || toIndianMobile(data.phone));
           });
 
         supabase.from('user_intents')
@@ -78,7 +79,7 @@ export default function CallbackRequestSheet({ isOpen, onClose }: CallbackReques
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const cleanPhone = phone.replace(/\+91/g, '').replace(/\D/g, '').slice(-10);
+    const cleanPhone = toIndianMobile(phone);
     setIsLoading(true);
 
     try {
@@ -118,7 +119,7 @@ export default function CallbackRequestSheet({ isOpen, onClose }: CallbackReques
       toast.error('Please fill name and phone');
       return;
     }
-    const cleanPhone = phone.replace(/\+91/g, '').replace(/\D/g, '').slice(-10);
+    const cleanPhone = toIndianMobile(phone);
     if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
       toast.error('Please enter a valid 10-digit Indian mobile number');
       return;
@@ -163,7 +164,7 @@ export default function CallbackRequestSheet({ isOpen, onClose }: CallbackReques
                 <div className="space-y-2">
                   <label className="text-sm font-bold text-[var(--text-primary)]">Phone Number</label>
                   <input required type="tel" placeholder="98765 43210"
-                    value={phone} onChange={e => setPhone(e.target.value)}
+                    value={phone} onChange={e => setPhone(sanitizePhoneInput(e.target.value))}
                     className="w-full px-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
                 </div>
                 <div className="space-y-2">

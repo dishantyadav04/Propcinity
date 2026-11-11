@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Phone, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { updateUserPhone } from '@/lib/supabase-auth'
+import { sanitizePhoneInput } from '@/lib/phone'
 import { safeInternalPath } from '@/lib/safe-redirect'
 
 function PhoneContent() {
@@ -62,7 +63,7 @@ function PhoneContent() {
             <span className="absolute left-9 top-1/2 -translate-y-1/2 text-sm text-[var(--text-muted)] font-semibold">+91</span>
             <input
               value={phone}
-              onChange={e => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+              onChange={e => setPhone(sanitizePhoneInput(e.target.value))}
               placeholder="10-digit mobile"
               type="tel"
               required

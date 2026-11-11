@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { stampIntent, pushIntent } from '@/lib/cloud-sync';
 import { useGuestMode } from "@/hooks/useGuestMode";
+import { sanitizePhoneInput } from '@/lib/phone';
 
 // PLACEHOLDER: Photo upload feature (camera button, R2 upload, avatar URL persistence)
 if (process.env.NODE_ENV === 'development') {
@@ -145,7 +146,12 @@ export default function PersonalInfoPage() {
                   <input
                     type={field.type}
                     value={form[field.key]}
-                    onChange={e => setForm(prev => ({ ...prev, [field.key]: e.target.value }))}
+                    onChange={e => {
+                      const value = field.key === 'phone'
+                        ? sanitizePhoneInput(e.target.value)
+                        : e.target.value;
+                      setForm(prev => ({ ...prev, [field.key]: value }));
+                    }}
                     placeholder={field.placeholder}
                     className="w-full text-sm font-semibold text-[var(--text-primary)] bg-transparent
                       border-b border-[var(--border-strong)] focus:border-[var(--primary)]

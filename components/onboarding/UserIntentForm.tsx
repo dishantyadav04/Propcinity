@@ -10,6 +10,7 @@ import {
 import { useRouter } from "next/navigation";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { stampIntent, touchPicks, schedulePicksPush } from '@/lib/cloud-sync';
+import { toIndianMobile } from '@/lib/phone';
 import { cn, formatIndianPrice } from "@/lib/utils";
 import type { City, Locality } from "@/types/location";
 
@@ -281,7 +282,7 @@ export default function UserIntentForm() {
     //    Fire-and-forget. Never block the user. Never show this error in UI.
     if (user) {
       // Strip +91 prefix before sending — API expects 10 bare digits
-      const cleanPhone = phone.replace(/\+91/g, '').replace(/^0/, '').replace(/\D/g, '').slice(-10)
+      const cleanPhone = toIndianMobile(phone)
 
       fetch('/api/leads/cold', {
         method: 'POST',
