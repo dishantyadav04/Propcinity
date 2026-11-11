@@ -25,9 +25,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: process.env.CI
-      ? `npm run build && npm start -- -p ${PORT}`
-      : `npm run dev -- -p ${PORT}`,
+    // The production build is verified by the `check` CI job. Running the dev
+    // server here avoids a second full build (and its network dependencies) in
+    // the smoke-test job, which previously failed on a clean runner.
+    command: `npm run dev -- -p ${PORT}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
