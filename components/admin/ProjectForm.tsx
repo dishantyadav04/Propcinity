@@ -398,6 +398,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         commission_rate: project.commissionRate ?? null,
         commission_tier_threshold: project.commissionTierThreshold ?? null,
         commission_tier_rate: project.commissionTierRate ?? null,
+        maintenance_per_sqft: project.maintenancePerSqft ?? null,
         rera_id: project.reraId,
         rera_expiry: project.reraExpiry,
         rera_link: project.reraLink,
@@ -466,6 +467,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         commissionRate: undefined,
         commissionTierThreshold: undefined,
         commissionTierRate: undefined,
+        maintenancePerSqft: undefined,
       };
 
       const response = await adminFetch(initialData ? `/api/admin/projects?id=${initialData.id}` : '/api/admin/projects', {
@@ -1066,6 +1068,21 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
             />
             <p className="text-xs text-[var(--text-muted)]">
               The base rate applies up to the threshold; the tier rate applies above it.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Maintenance (₹/sq ft/month)</label>
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              value={project.maintenancePerSqft ?? ''}
+              onChange={(e) => setProject({...project, maintenancePerSqft: e.target.value === '' ? undefined : Number(e.target.value) })}
+              className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm"
+              placeholder="e.g. 4.5"
+            />
+            <p className="text-xs text-[var(--text-muted)]">
+              Used by the cost-of-ownership panel. Leave blank to show an estimate.
             </p>
           </div>
           <div className="space-y-2">
