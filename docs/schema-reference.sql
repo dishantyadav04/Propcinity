@@ -67,7 +67,6 @@ create table projects (
   videos jsonb default '[]'::jsonb,
   brochure_url text,
 
-  commission_rate numeric,
   is_published boolean default false,
   created_at timestamptz default now(),
   updated_at timestamptz default now()
@@ -179,13 +178,12 @@ create view projects_public as
     commencement_certificate, occupancy_certificate,
     payment_plans, bank_approvals,
     is_published, created_at, updated_at
-    -- commission_rate is deliberately excluded
     -- trust_score, risk_label, builder_score are deliberately excluded
   from projects
   where is_published = true;
 
 comment on view projects_public is
-  'Public project view. commission_rate, trust_score, risk_label,
+  'Public project view. trust_score, risk_label,
    builder_score are intentionally excluded for security.';
 
 -- updated_at trigger

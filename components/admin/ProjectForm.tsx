@@ -395,9 +395,6 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         construction_percent: project.constructionPercent ?? 0,
         is_published: resolvePublishedFlag({ publish, publishAt: project.publishAt }),
         publish_at: project.publishAt || null,
-        commission_rate: project.commissionRate ?? null,
-        commission_tier_threshold: project.commissionTierThreshold ?? null,
-        commission_tier_rate: project.commissionTierRate ?? null,
         maintenance_per_sqft: project.maintenancePerSqft ?? null,
         rera_id: project.reraId,
         rera_expiry: project.reraExpiry,
@@ -464,9 +461,6 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         floorPlanImages: undefined,
         isPublished: undefined,
         publishAt: undefined,
-        commissionRate: undefined,
-        commissionTierThreshold: undefined,
-        commissionTierRate: undefined,
         maintenancePerSqft: undefined,
       };
 
@@ -1027,47 +1021,6 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
             />
             <p className="text-xs text-[var(--text-muted)]">
               Optional. Keeps the project hidden until this date, then the daily job publishes it.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Commission Rate (%)</label>
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step="0.01"
-              value={project.commissionRate ?? ''}
-              onChange={(e) => setProject({...project, commissionRate: e.target.value === '' ? null : Number(e.target.value) })}
-              className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm"
-              placeholder="e.g. 3"
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Tier Threshold (INR)</label>
-            <input
-              type="number"
-              min={0}
-              step="1"
-              value={project.commissionTierThreshold ?? ''}
-              onChange={(e) => setProject({...project, commissionTierThreshold: e.target.value === '' ? null : Number(e.target.value) })}
-              className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm"
-              placeholder="e.g. 10000000"
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Tier Rate (%)</label>
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step="0.01"
-              value={project.commissionTierRate ?? ''}
-              onChange={(e) => setProject({...project, commissionTierRate: e.target.value === '' ? null : Number(e.target.value) })}
-              className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm"
-              placeholder="e.g. 5"
-            />
-            <p className="text-xs text-[var(--text-muted)]">
-              The base rate applies up to the threshold; the tier rate applies above it.
             </p>
           </div>
           <div className="space-y-2">

@@ -1106,4 +1106,41 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
-*Last updated: 8 November 2026.*
+## Admin Overlay Offset + Revenue Loading + Breadcrumb Labels (11 November 2026)
+
+**What was broken:** dialogs opened from the leads drawer sat 16px below the viewport top (their backdrop left the header strip uncovered and the panel was nudged off-centre), the revenue page blanked the whole admin shell behind the full-screen `PageLoader`, and the header breadcrumb on `/admin/revenue` and `/admin/team` read "Admin > Detail".
+
+**Root cause:** `Modal` and `PageLoader` rendered their `fixed inset-0` overlays inline, inside page containers that use `space-y-*`. Those utilities add `margin-top` to every following sibling, so the fixed overlay inherited a top margin (16-20px) and no longer covered the viewport. The breadcrumb bug was the `SEGMENT_LABELS` map missing the newer `revenue` and `team` routes (and `analytics` / `preview`).
+
+**Changes**
+- `components/admin/ui/Modal.tsx`: portal to `document.body` (same mounted pattern as `Drawer`), so `space-y-*` margins or ancestor transforms cannot offset it. Escape/focus/scroll-lock behaviour is unchanged.
+- `components/ui/PageLoader.tsx`: portal to `document.body` for full-viewport coverage.
+- `app/admin/revenue/page.tsx`: replaced the full-screen loader with an in-page skeleton so the sidebar and header stay visible; range switches show an "Updating…" status; added a "Try again" action; guarded stale aborted requests with an `active` flag.
+- `lib/admin-breadcrumbs.ts` (new): moved `SEGMENT_LABELS` + `buildBreadcrumbs` out of `AdminHeader`; added `revenue`, `team`, `analytics`, `preview` and `login`.
+- `components/admin/AdminHeader.tsx`: consumes the shared breadcrumb helpers.
+- `tests/admin-breadcrumbs.test.ts` (new): scans every `app/admin/**/page.tsx` and fails when a static route segment has no label, plus asserts the revenue/team/analytics crumbs.
+
+**Verification:** `npm run typecheck`, `npx eslint … --quiet`, `npm test` (46 files / 259 tests), `npx playwright test` (4 smoke tests) and `npm run build` pass. In the browser, the status dialog overlay now measures `top: 0, height: 100vh` with a `body` parent, Escape closes only the dialog and leaves the drawer open, closing the drawer restores `body` scroll, the revenue breadcrumb reads "Revenue", and the route shows the skeleton instead of "Analyzing Data".
+
+---
+
+## Revenue / Commission Removal (12 November 2026)
+
+**What changed:** removed the revenue reporting feature and per-project commission rules as one change set. The lead closing flow and `leads.closed_value` remain; only the helper text under the final deal value changed.
+
+- Deleted `app/admin/revenue/page.tsx`, `app/api/admin/revenue/route.ts`, `services/revenue.ts`, `types/revenue.ts`, `lib/commission.ts` and `tests/commission.test.ts` (including the empty route directories).
+- `components/admin/Sidebar.tsx`: dropped the Revenue link and its now-unused `IndianRupee` import.
+- `components/admin/leads/StatusDialog.tsx`: helper text now reads "The final agreed deal value."
+- `components/admin/ProjectForm.tsx`: removed the commission rate / tier threshold / tier rate inputs, save-payload keys and clone-reset keys.
+- `lib/project-schema.ts`, `services/projects.ts`, `types/project.ts`, `app/admin/projects/[id]/edit/page.tsx`: removed all `commission_*` / `commission*` fields, mappings and row typing.
+- `lib/admin-breadcrumbs.ts` + tests: dropped the `/admin/revenue` label and assertion.
+- `docs/schema-reference.sql`: removed commission from the documented `projects` table and `projects_public` notes.
+- `supabase/migrations/20261112140000_remove_revenue_commission.sql` (new, manual): pre-check queries, drop the three project columns/constraints, drop the revenue-only `leads_closed_won_value_idx`, and delete only the `commission_default` admin setting. `leads.closed_value`, the `admin_settings` table and the historical migrations are untouched.
+
+**Verification:** `npx tsc --noEmit`, `npx vitest run` (45 files / 252 tests), `npx eslint . --quiet` and `npm run build` pass. The build route table no longer lists `/admin/revenue` or `/api/admin/revenue`. `lib/project-schema.ts` is a plain `z.object`, so stale clients sending `commission_*` are silently stripped (no 400) rather than rejected.
+
+**Migration applied (12 November 2026):** the cleanup migration was run manually after the removal code landed — the two pre-check queries plus the drops/delete. Post-run checks against the live database: `select commission_rate from projects` returns `42703 column "projects.commission_rate" does not exist`, `leads.closed_value` still reads normally, and `admin_settings` has no `commission_default` row. `leads.closed_value`, its constraint and the `admin_settings` table remain in place.
+
+---
+
+*Last updated: 12 November 2026.*

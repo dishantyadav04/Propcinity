@@ -1,9 +1,20 @@
 'use client';
 
+import { useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 
+const subscribe = () => () => {};
+
 export default function PageLoader() {
-  return (
+  // false during SSR/hydration, true once running in the browser.
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
+
+  if (!mounted) return null;
+
+  // Portal to <body> so a `space-y-*` parent cannot push the fixed overlay
+  // down (and so no ancestor transform can offset it).
+  return createPortal(
     <div className="fixed inset-0 z-[100] bg-[var(--background)] flex items-center justify-center">
        <div className="absolute inset-0 bg-gradient-to-b from-[var(--primary)]/5 to-transparent blur-3xl" />
       <motion.div
@@ -23,6 +34,7 @@ export default function PageLoader() {
           Analyzing Data
         </motion.div>
       </motion.div>
-    </div>
+    </div>,
+    document.body,
   );
 }

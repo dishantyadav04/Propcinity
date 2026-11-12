@@ -161,7 +161,7 @@ export default function StatusDialog({
               className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             />
             <span className="mt-1 block text-[0.65rem] font-semibold normal-case tracking-normal text-[var(--text-muted)]">
-              Used to calculate commission for revenue reporting.
+              The final agreed deal value.
             </span>
           </label>
         )}

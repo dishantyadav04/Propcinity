@@ -1,8 +1,11 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+
+const subscribe = () => () => {}
 
 export default function Modal({
   open,
@@ -27,6 +30,8 @@ export default function Modal({
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
+  // false during SSR/hydration, true once running in the browser.
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false)
 
   // Keep the latest handler without re-running the focus/scroll effect on
   // every parent render. Inline `onClose` props used to remount focus on
@@ -74,9 +79,12 @@ export default function Modal({
     }
   }, [open, initialFocusRef])
 
-  if (!open) return null
+  if (!mounted || !open) return null
 
-  return (
+  // Portal to <body>: a parent `space-y-*` container would otherwise give the
+  // fixed overlay a margin-top, leaving an uncovered strip at the viewport top.
+  // Any ancestor transform/filter would also offset a fixed dialog.
+  return createPortal(
     <div
       className="animate-fade-in fixed inset-0 z-[110] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
       role="presentation"
@@ -115,6 +123,7 @@ export default function Modal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

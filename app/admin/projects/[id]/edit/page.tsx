@@ -90,9 +90,6 @@ export default function EditProjectPage() {
           isPublished: !!raw.is_published,
           publishAt: raw.publish_at ?? null,
           maintenancePerSqft: raw.maintenance_per_sqft ?? undefined,
-          commissionRate: raw.commission_rate ?? null,
-          commissionTierThreshold: raw.commission_tier_threshold ?? null,
-          commissionTierRate: raw.commission_tier_rate ?? null,
         };
 
         setProject(mapped);
