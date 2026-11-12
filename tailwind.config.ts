@@ -38,8 +38,10 @@ const config: Config = {
         'text-inverse': 'var(--text-inverse)',
       },
       fontFamily: {
-        display: ['var(--font-display)', 'Inter', 'system-ui', 'sans-serif'],
-        sans: ['var(--font-body)', 'Inter', 'system-ui', 'sans-serif'],
+        // The full self-hosted stack (latin, latin-ext, system fallbacks) lives
+        // in the CSS variable itself — see app/globals.css.
+        display: ['var(--font-display)'],
+        sans: ['var(--font-body)'],
       },
       fontWeight: {
         // Syne ships 700/800 only; avoid browser-synthesised 900.

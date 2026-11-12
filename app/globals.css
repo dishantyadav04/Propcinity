@@ -28,7 +28,14 @@
   --danger: #DC2626;
   --danger-light: #FEF2F2;
 
-  /* Typography — dark on light */
+  /* Typography — self-hosted via next/font/local.
+     Latin first, latin-ext second: the browser walks the list per glyph, so
+     ₹ (U+20B9) and other latin-ext characters resolve to the real face
+     instead of a system fallback. Inter/system remain the last resort. */
+  --font-body: var(--font-jakarta-latin), var(--font-jakarta-latin-ext), Inter, system-ui, sans-serif;
+  --font-display: var(--font-syne-latin), var(--font-syne-latin-ext), Inter, system-ui, sans-serif;
+
+  /* Dark on light */
   --text-primary: #141414;
   --text-secondary: #525252;
   --text-muted: #6B6B6B;
@@ -60,7 +67,7 @@ html {
 body {
   background: var(--background);
   color: var(--text-primary);
-  font-family: var(--font-body), Inter, system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: 16px;
   font-weight: 500;
   line-height: 24px;
@@ -89,7 +96,7 @@ optgroup {
 } */
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-display), Inter, system-ui, sans-serif;
+  font-family: var(--font-display);
   letter-spacing: -0.02em;
   /* Syne's tabular figures are wider and heavier; keep display type proportional. */
   font-variant-numeric: proportional-nums;

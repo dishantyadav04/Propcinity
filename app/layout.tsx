@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Syne, Plus_Jakarta_Sans } from 'next/font/google'
+import localFont from 'next/font/local'
 import { Suspense } from 'react'
 import { Toaster } from 'sonner'
 import './globals.css'
@@ -13,20 +13,49 @@ import PostHogProvider from '@/components/analytics/PostHogProvider'
 import PostHogPageView from '@/components/analytics/PostHogPageView'
 import { canonicalUrl } from '@/lib/seo'
 
-const syne = Syne({
-  subsets: ['latin'],
-  weight: ['700', '800'],
-  variable: '--font-display',
+// Fonts are self-hosted (variable woff2) so `next build` never calls Google
+// Fonts. Google intermittently answers css2 with extensionless /l/font?kit=…
+// URLs that Turbopack's font replacer cannot parse, which failed CI builds at
+// random (vercel/next.js#99114). Each family is split into a latin and a
+// latin-ext face; globals.css stacks them so ₹ and friends use the real glyphs.
+const syneLatin = localFont({
+  src: './fonts/syne-latin.woff2',
+  weight: '700 800',
+  style: 'normal',
+  variable: '--font-syne-latin',
   display: 'swap',
   preload: true,
+  adjustFontFallback: false,
 })
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-body',
+const syneLatinExt = localFont({
+  src: './fonts/syne-latin-ext.woff2',
+  weight: '700 800',
+  style: 'normal',
+  variable: '--font-syne-latin-ext',
+  display: 'swap',
+  preload: false,
+  adjustFontFallback: false,
+})
+
+const jakartaLatin = localFont({
+  src: './fonts/plus-jakarta-sans-latin.woff2',
+  weight: '400 800',
+  style: 'normal',
+  variable: '--font-jakarta-latin',
   display: 'swap',
   preload: true,
+  adjustFontFallback: false,
+})
+
+const jakartaLatinExt = localFont({
+  src: './fonts/plus-jakarta-sans-latin-ext.woff2',
+  weight: '400 800',
+  style: 'normal',
+  variable: '--font-jakarta-latin-ext',
+  display: 'swap',
+  preload: false,
+  adjustFontFallback: false,
 })
 
 export const viewport: Viewport = {
@@ -102,7 +131,12 @@ export default function RootLayout({
   }
 
   return (
-    <html lang="en" className={`${syne.variable} ${jakarta.variable}`} suppressHydrationWarning data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      className={`${syneLatin.variable} ${syneLatinExt.variable} ${jakartaLatin.variable} ${jakartaLatinExt.variable}`}
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+    >
       <body className="font-sans bg-[var(--background)] text-[var(--text-primary)] antialiased">
         <script
           type="application/ld+json"

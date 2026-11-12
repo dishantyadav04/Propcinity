@@ -1143,4 +1143,22 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
+## Self-hosted fonts — hermetic builds (12 November 2026)
+
+**What was broken:** `npm run build` failed intermittently in CI with `Turbopack build failed with 20 errors` and `next/font/google queries have exactly one entry` from `NextFontGoogleFontFileReplacer`, always on `plus_jakarta_sans_<hash>.module.css`. The same commit built cleanly locally, so it read as a flake.
+
+**Root cause:** `next/font/google` fetches `fonts.googleapis.com/css2` during the build. Google occasionally answers with extensionless `/l/font?kit=…&skey=…&v=…` URLs instead of `/s/…/*.woff2`; Turbopack passes the serialised font options through its query parser, the `&` splits them, and the "exactly one entry" assertion fails. Webpack fails on the same responses differently. The fetch is a 200, so Next's built-in retry never runs (vercel/next.js#99114).
+
+**Changes**
+- `app/fonts/` (new): four self-hosted variable woff2 files — `syne-latin`, `syne-latin-ext` (wght 700–800) and `plus-jakarta-sans-latin`, `plus-jakarta-sans-latin-ext` (wght 400–800). Google serves one variable file per subset, so ranges replace per-weight duplicates.
+- `app/layout.tsx`: `next/font/google` replaced with four `next/font/local` faces; only the latin faces preload. `adjustFontFallback: false` on all four so the metric-matched Arial does not sit between the latin and latin-ext families (the known `next/font/local` subset pitfall).
+- `app/globals.css`: `--font-body` and `--font-display` are now explicit stacks — latin face, latin-ext face, then Inter/system — so `₹` and other extended glyphs use the real typeface. The `body`/heading rules use the variables directly.
+- `tailwind.config.ts`: `fontFamily.display` / `fontFamily.sans` point at the variables only; the stack lives in one place.
+
+**Verification:** cold build (`rm -rf .next`) compiles and prerenders 109/109 pages with `✓ Compiled successfully`, no Google Fonts request and no `next/font` errors; `npx tsc --noEmit`, `npx eslint . --quiet` and `npx vitest run` (45 files / 252 tests) pass. In the browser, `body` resolves to `jakartaLatin, jakartaLatinExt, Inter, system-ui, sans-serif`, headings to `syneLatin, syneLatinExt, …`, all four faces report `loaded`, and the page makes zero requests to `fonts.gstatic.com` / `fonts.googleapis.com`. `₹` renders normally.
+
+**Still fetches Google at build time:** `app/icon.tsx`, `app/apple-icon.tsx` and `app/opengraph-image.tsx` pull a tiny Syne subset (`text=PC`) for Satori's `ImageResponse`. That is a separate path with its own regex/error mode and was left unchanged; it succeeded in every run observed.
+
+---
+
 *Last updated: 12 November 2026.*
