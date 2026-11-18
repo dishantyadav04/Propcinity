@@ -93,7 +93,7 @@
   },
   "app/api/leads/cold/route.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 2
+      "count": 1
     }
   },
   "app/api/leads/qualify/route.ts": {

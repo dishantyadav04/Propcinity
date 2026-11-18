@@ -27,6 +27,14 @@ export const blogSchema = z.object({
   ogImage: z.string().url().optional().or(z.literal('')),
   faqJsonld: z.array(blogFaqItemSchema).optional(),
   keywords: z.array(z.string()).default([]),
+}).superRefine((data, ctx) => {
+  if (data.status === 'scheduled') {
+    if (!data.scheduledAt) {
+      ctx.addIssue({ code: 'custom', path: ['scheduledAt'], message: 'Schedule date is required' })
+    } else if (new Date(data.scheduledAt).getTime() <= Date.now()) {
+      ctx.addIssue({ code: 'custom', path: ['scheduledAt'], message: 'Schedule date must be in the future' })
+    }
+  }
 })
 
 export type BlogInput = z.infer<typeof blogSchema>

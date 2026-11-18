@@ -25,8 +25,8 @@ const schema = z.object({
   timeline:     z.string().optional(),
   purpose:      z.string().optional(),
   city:         z.string().optional(),
-  budgetMin:    z.number().min(0).optional(),
-  budgetMax:    z.number().min(0).optional(),
+  budgetMin:    z.number().min(0).nullable().optional(),
+  budgetMax:    z.number().min(0).nullable().optional(),
   isOpenBudget: z.boolean().optional(),
   bhkTypes:     z.array(z.string()).max(10).optional(),
   subLocations: z.array(z.string()).max(20).optional(),
@@ -78,13 +78,15 @@ export async function POST(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: 'DB error' }, { status: 500 })
 
   // 3. Check if cold lead already exists for this user
-  const { data: existing } = await supabase
+  const { data: existingRows } = await supabase
     .from('leads')
     .select('id')
     .eq('user_id', user.id)
     .is('project_id', null)
     .eq('journey_stage', 'onboarding')
-    .maybeSingle()
+    .order('created_at', { ascending: false })
+    .limit(1)
+  const existing = existingRows?.[0] ?? null
 
   const mappedTimeline = (timeline && TIMELINE_MAP[timeline]) ? TIMELINE_MAP[timeline] : 'exploring'
   const mappedPurpose = (purpose && PURPOSE_MAP[purpose]) ? PURPOSE_MAP[purpose] : 'self_use'
@@ -143,16 +145,14 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     if ((error as any)?.code === '23505') {
-      // A 23505 here means the bad old index is still active (no WHERE project_id IS NOT NULL).
-      // Log it clearly so it's visible in server logs.
-      console.error('[leads/cold] BLOCKED by unique index — run the SQL migration to fix:', (error as any)?.message)
-      // Try to fetch the existing row and return its id anyway
-      const { data: fallback } = await supabase
+      const { data: winner } = await supabase
         .from('leads')
         .select('id')
         .eq('user_id', user.id)
-        .maybeSingle()
-      return NextResponse.json({ success: true, leadId: fallback?.id ?? null, blocked: true })
+        .is('project_id', null)
+        .eq('journey_stage', 'onboarding')
+        .limit(1)
+      return NextResponse.json({ success: true, leadId: winner?.[0]?.id ?? null })
     }
     console.error('[leads/cold] Insert error:', error)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })

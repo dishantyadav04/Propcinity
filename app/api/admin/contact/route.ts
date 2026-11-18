@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 
@@ -38,14 +39,19 @@ export async function PATCH(req: NextRequest) {
   const id = searchParams.get('id')
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
 
-  const body = await req.json()
+  const parsed = z
+    .object({ status: z.enum(['new', 'read', 'replied']) })
+    .safeParse(await req.json().catch(() => null))
+  if (!parsed.success || !z.string().uuid().safeParse(id).success) {
+    return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  }
   const supabase = createAdminSupabaseClient()
   if (!supabase) return NextResponse.json({ error: 'Config error' }, { status: 500 })
 
-  const { error } = await supabase
-    .from('contact_messages')
-    .update({ status: body.status })
-    .eq('id', id)
+  let update = supabase.from('contact_messages').update({ status: parsed.data.status }).eq('id', id)
+  // Auto-"read" on expand must never downgrade a message that was already replied to.
+  if (parsed.data.status === 'read') update = update.eq('status', 'new')
+  const { error } = await update
 
   if (error) {
     console.error('[admin/contact] DB error:', error)

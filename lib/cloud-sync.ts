@@ -29,6 +29,16 @@ async function getUserId(): Promise<string | null> {
 
 // ─── Intent (preferences) ──────────────────────────────────────────────────
 
+const LOCAL_ONLY_KEYS = ['name', 'phone', 'email'] as const
+
+function adoptRemote(local: Record<string, unknown>, remote: Record<string, unknown>): Record<string, unknown> {
+  const keep: Record<string, unknown> = {}
+  for (const key of LOCAL_ONLY_KEYS) {
+    if (local[key] !== undefined && remote[key] === undefined) keep[key] = local[key]
+  }
+  return { ...keep, ...remote }
+}
+
 /** Stamp an intent with "last edited now". Call this every time the user changes preferences. */
 export function stampIntent<T extends Record<string, any>>(intent: T): T & { updatedAt: string } {
   return { ...intent, updatedAt: new Date().toISOString() }
@@ -60,11 +70,11 @@ export function rebuildIntentFromRow(row: Record<string, any>): Record<string, a
   return merged
 }
 
-export async function pushIntent(intent: Record<string, any>): Promise<void> {
+export async function pushIntent(intent: Record<string, any>): Promise<boolean> {
   const userId = await getUserId()
-  if (!userId) return
+  if (!userId) return false
   try {
-    await createClient().from('user_intents').upsert(
+    const { error } = await createClient().from('user_intents').upsert(
       {
         user_id: userId,
         intent_data: intent, // the FULL intent, same shape as localStorage
@@ -79,8 +89,10 @@ export async function pushIntent(intent: Record<string, any>): Promise<void> {
       },
       { onConflict: 'user_id' }
     )
+    return !error
   } catch {
     // localStorage still works; the next sync retries
+    return false
   }
 }
 
@@ -110,9 +122,9 @@ export async function reconcileIntent(): Promise<SyncResult> {
 
   if (!remote && local) {
     const stamped = local.updatedAt ? local : stampIntent(local)
-    await pushIntent(stamped)
+    const pushed = await pushIntent(stamped)
     if (!local.updatedAt) storage.set(STORAGE_KEYS.USER_INTENT, stamped)
-    return 'pushed'
+    return pushed ? 'pushed' : 'none'
   }
 
   if (remote && !local) {
@@ -133,13 +145,12 @@ export async function reconcileIntent(): Promise<SyncResult> {
     return 'adopted'
   }
   if (remoteTs > localTs) {
-    storage.set(STORAGE_KEYS.USER_INTENT, { ...local!, ...remote! })
+    storage.set(STORAGE_KEYS.USER_INTENT, adoptRemote(local!, remote!))
     window.dispatchEvent(new Event(INTENT_EVENT))
     return 'adopted'
   }
   if (localTs > remoteTs) {
-    await pushIntent(local!)
-    return 'pushed'
+    return (await pushIntent(local!)) ? 'pushed' : 'none'
   }
   return 'same'
 }
@@ -160,19 +171,21 @@ export function schedulePicksPush(): void {
   pushTimer = setTimeout(() => { void pushPicks() }, 800)
 }
 
-async function pushPicks(): Promise<void> {
+async function pushPicks(): Promise<boolean> {
   const userId = await getUserId()
-  if (!userId) return
+  if (!userId) return false
   const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, [])
   const rejected = storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, [])
   const stamp = storage.get<string | null>(STORAGE_KEYS.PICKS_UPDATED_AT, null) ?? new Date().toISOString()
   try {
-    await createClient().from('user_dashboard_picks').upsert(
+    const { error } = await createClient().from('user_dashboard_picks').upsert(
       { user_id: userId, curated_ids: curated, rejected_ids: rejected, updated_at: stamp },
       { onConflict: 'user_id' }
     )
+    return !error
   } catch {
     // retried on the next change / sync
+    return false
   }
 }
 
@@ -200,8 +213,7 @@ export async function reconcilePicks(): Promise<SyncResult> {
   if (!row) {
     if (localCurated.length === 0 && localRejected.length === 0) return 'none'
     if (!localStamp) touchPicks()
-    await pushPicks()
-    return 'pushed'
+    return (await pushPicks()) ? 'pushed' : 'none'
   }
 
   const remoteCurated: string[] = row.curated_ids ?? []
@@ -230,8 +242,7 @@ export async function reconcilePicks(): Promise<SyncResult> {
     return 'adopted'
   }
   if (localTs > remoteTs) {
-    await pushPicks()
-    return 'pushed'
+    return (await pushPicks()) ? 'pushed' : 'none'
   }
   return 'same'
 }

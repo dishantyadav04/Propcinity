@@ -25,6 +25,11 @@ export interface ResourceCache<T> {
   invalidate(): void
 }
 
+/** Drops every registered cache. Use on sign-out so user-specific data can't leak to the next session. */
+export function clearAllResourceCaches(): void {
+  for (const slot of registry.values()) slot.entry = null
+}
+
 export function createResourceCache<T>(name: string, ttlMs: number): ResourceCache<T> {
   if (!registry.has(name)) {
     registry.set(name, { entry: null, ttlMs })

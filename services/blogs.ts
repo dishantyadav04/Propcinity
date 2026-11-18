@@ -6,6 +6,7 @@ import { BlogInput } from '@/lib/blog-schema'
 import { cleanupRemovedR2Files, deleteFromR2 } from '@/lib/r2'
 import sanitizeHtml from 'sanitize-html'
 import { SANITIZE_CONFIG } from '@/lib/sanitize'
+import { resolveBlogDates } from '@/lib/blog-dates'
 
 type SupabaseBlogRow = {
   id: string
@@ -85,7 +86,10 @@ function mapBlogRow(row: SupabaseBlogRow): Blog {
   }
 }
 
-function mapBlogInputToRow(data: BlogInput): Record<string, unknown> {
+function mapBlogInputToRow(
+  data: BlogInput,
+  existingPublishedAt?: string | null,
+): Record<string, unknown> {
   // Sanitize HTML content on write
   const cleanHtml = sanitizeHtml(data.contentHtml, SANITIZE_CONFIG)
 
@@ -106,8 +110,12 @@ function mapBlogInputToRow(data: BlogInput): Record<string, unknown> {
     category: data.category || null,
     tags: data.tags,
     status: data.status,
-    published_at: data.publishedAt || (data.status === 'published' ? new Date().toISOString() : null),
-    scheduled_at: data.scheduledAt || null,
+    ...resolveBlogDates({
+      status: data.status,
+      publishedAt: data.publishedAt,
+      scheduledAt: data.scheduledAt,
+      existingPublishedAt,
+    }),
     reading_time_minutes: readingTime,
     meta_title: data.metaTitle || null,
     meta_description: data.metaDescription || null,
@@ -325,12 +333,12 @@ export async function adminUpdateBlog(id: string, data: BlogInput): Promise<void
   // 1. Fetch current image URLs before overwriting
   const { data: existing } = await supabase
     .from('blogs')
-    .select('cover_image, author_avatar, og_image')
+    .select('cover_image, author_avatar, og_image, published_at')
     .eq('id', id)
     .single()
 
   // 2. Write the update
-  const row = mapBlogInputToRow(data)
+  const row = mapBlogInputToRow(data, existing?.published_at ?? null)
   const { error } = await supabase.from('blogs').update(row).eq('id', id)
   if (error) throw new Error(error.message)
 
@@ -375,10 +383,20 @@ export async function adminToggleBlogStatus(id: string, status: Blog['status']):
   const supabase = createAdminSupabaseClient()
   if (!supabase) throw new Error('Supabase not configured')
 
-  const update: Record<string, unknown> = { status }
-  if (status === 'published') {
-    update.published_at = new Date().toISOString()
+  const { data: current, error: readError } = await supabase
+    .from('blogs')
+    .select('published_at, scheduled_at')
+    .eq('id', id)
+    .maybeSingle()
+  if (readError || !current) throw new Error('Blog not found')
+
+  if (status === 'scheduled' && !(current.scheduled_at && new Date(current.scheduled_at).getTime() > Date.now())) {
+    throw new Error('Set a future schedule date in the editor first')
   }
+
+  const update: Record<string, unknown> = { status }
+  if (status === 'published') update.published_at = current.published_at ?? new Date().toISOString()
+  if (status !== 'scheduled') update.scheduled_at = null
 
   const { error } = await supabase
     .from('blogs')

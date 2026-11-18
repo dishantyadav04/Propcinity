@@ -59,7 +59,9 @@ export function applyLeadFilters(query: LeadSelectQuery, searchParams: URLSearch
   if (journey) {
     next = next.eq('journey_stage', journey)
     // Cancelled consultations stay in the CRM but leave the active view.
-    if (journey === 'consultation_requested') next = next.is('cancelled_at', null)
+    if (journey === 'consultation_requested') {
+      next = next.is('cancelled_at', null).in('status', [...ACTIVE_STATUSES])
+    }
   }
 
   const assigned = searchParams.get('assigned') ?? ''

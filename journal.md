@@ -2,7 +2,7 @@
 
 **Project:** Propcinity — Real Estate Decision Intelligence Platform for Pune
 **Started:** 20 April 2026
-**Last Updated:** 6 November 2026
+**Last Updated:** 18 November 2026
 **Total Commits:** 334
 **Duration:** ~5 months of active development
 
@@ -1161,4 +1161,127 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
-*Last updated: 12 November 2026.*
+## Lifecycle & State-Machine Hardening (16–18 November 2026)
+
+**What I was trying to do:** Close a batch of 18 lifecycle and state-machine defects where the database, the API and the UI disagreed about what could happen next. The recurring pattern was a write that looked successful locally but left a lead, project, blog, quota or cache in a state another screen could not explain. The pass deliberately kept public response shapes unchanged and added tests only for the pure decision logic.
+
+### Lead transitions and conflict safety
+
+- Extracted the shared status lists into `lib/lead-status.ts` (`ACTIVE_STATUSES`, `CLOSED_STATUSES`, `isClosedStatus`); `lib/lead-crm.ts` re-exports them so existing imports keep working, and `lib/lead-consultation.ts` can use them without a circular import.
+- Added `assertTransition`, `derivedFieldsForStatus`, `impliesContact`, `LeadConflictError` and `LeadTransitionError` to `lib/lead-crm.ts`. Active → active and active → closed are free. A closed lead can only be reopened to `contacted` (or switched between closed states). Leaving `closed_won` clears `closed_value`; `lost_reason` survives only on `closed_lost` / `rejected`; closing clears `next_follow_up_at`.
+- Lead and consultation writes now use optimistic concurrency (`.eq('status', currentStatus)`) and a zero-row result raises `LeadConflictError`. The lead and consultation routes map that to **409** and illegal transitions to **400** instead of a generic 500.
+- `first_contacted_at` is set only for statuses that imply a human reached the buyer — not for `new`, `rejected` or `closed_lost`.
+- Bulk status changes validate each selected lead, skip illegal transitions instead of failing the whole batch, only update rows whose status actually changes, and report the number really updated. Lead counts and the "active consultations" filter now exclude cancelled and closed records.
+
+### Consultations
+
+- `planConsultationAction` refuses to reschedule a closed lead and refuses to cancel an already-cancelled consultation.
+- Cancelling a `site_visit_scheduled` visit moves the lead back to `contacted` and clears `site_visit_at`; the original date stays in the activity metadata. Rescheduling a `new` or `contacted` lead promotes it to `site_visit_scheduled`.
+- `isActiveConsultation` returns false for closed leads as well as cancelled ones.
+
+### Cold leads and qualification
+
+- The cold-lead budget fields accept `null` from the onboarding form. Cold lead lookup is now a deterministic newest-first query instead of `.maybeSingle()`, which could throw when old duplicates existed. On a 23505 unique violation the route fetches the winning row instead of returning `{ blocked: true }` with no usable id.
+- Qualification now pre-checks the same user + project and returns **409** before doing any work. Upgrading a cold lead no longer resets an already-worked lead's status or follow-up; it reopens only `closed_lost` / `rejected` cold leads, inserts an upgrade activity, and maps a 23505 on the upgrade path to the same 409.
+- Onboarding no longer creates the cold lead if the profile/intent write failed, stores the completion flag only after the profile upsert succeeds, and logs rejected cold-lead responses. `UserIntentForm` sends `undefined` (not `null`) for an open-ended maximum budget.
+- New `20261116120200_lead_integrity.sql` cleans impossible rows first, adds `NOT VALID` + `VALIDATE` checks for status, closed value, and cancelled-but-scheduled combinations, de-duplicates cold leads (keeps the newest per user) and adds the partial unique index that the 23505 handling depends on.
+
+### Scheduled publishing
+
+- Project form: "Save draft" on an existing project no longer changes its live/offline flag, and `publish_at` is only written when Publish is pressed. The project list toggle now clears `publish_at` on both publish and unpublish, so the cron can never republish something an admin just took offline.
+- New migration replaces `publish_due_projects()` and clears `publish_at` when it flips a project live.
+- Blog dates moved into `lib/blog-dates.ts` with tests: editing a published post keeps its original `published_at`, drafts keep publication history, non-scheduled posts clear `scheduled_at`, and `blogSchema.superRefine` requires a future schedule date. The status toggle refuses "scheduled" without a future date and the route returns **400** for that case.
+- New `publish_due_blogs()` migration publishes at `scheduled_at` (copying it into `published_at` and clearing `scheduled_at`). The cron now calls the RPC instead of stamping `now()`, so a blog scheduled for 09:00 is not silently published at 03:00.
+
+### AI chat quota
+
+- `reserveChat` uses Redis `INCR` + `EXPIRE` to atomically claim one daily slot and `DECR` when over the limit; `releaseChat` runs in `finally` when the request fails before an answer is committed. Cached answers still consume one slot, matching what the user sees.
+- The route returns `code: 'daily_limit'` and `remainingToday: 0`; the chat page renders the real limit message as an assistant bubble instead of a generic 429 string.
+- Clear-history now only clears the UI after the DELETE succeeds; on failure it restores the previous messages and shows an error toast.
+
+### Auth, onboarding and session hygiene
+
+- `storeSessionToken` returns a boolean, and login responds **503** instead of issuing a cookie that the edge can never validate when Redis is missing or throws. The token id is no longer logged, the cookie is `sameSite: 'strict'`, and edge validation fails closed in production.
+- `useGuestMode` keeps the local onboarding flag on transient auth/DB errors and clears it only on a confirmed sign-out, so a flaky request cannot throw a completed user back to guest mode.
+- The old `/api/onboarding/complete` cookie endpoint and `lib/onboarding-cookie.ts` were deleted; onboarding writes the local flag only after the server accepts the profile, and stays on the form with an error toast if it does not.
+- Sign-out clears every registered resource cache plus `propcinity_ai_chat_cache` and `financeProfile`, so one user's AI chat or finance answers cannot survive into the next session.
+- Contact status updates are Zod/UUID validated, auto-"read" can no longer downgrade a `replied` message, and a failure to update the status after the reply email was sent is logged rather than swallowed.
+
+### Cloud sync, PWA and the slug cache
+
+- `pushIntent` / `pushPicks` return `Promise<boolean>` and report `'none'` on failure instead of claiming `'pushed'`; remote intent adoption preserves local-only `name` / `phone` / `email` keys.
+- The PWA install prompt always captures `beforeinstallprompt` so manual install keeps working; the dismissal cooldown only hides the banner. Dismissal is recorded only when `userChoice.outcome === 'dismissed'`, and `appinstalled` hides the banner.
+- The proxy caches a "missing" project/blog slug for only 5 seconds, so a freshly published page does not 404 for a full minute.
+- The qualification sheet uses a ref-managed close timer, cleans it up on unmount, resets a stale success screen when reopened for another project, and no longer overwrites a prefilled value the user already changed.
+
+### Migrations added (not applied)
+
+- `20261116120000_publish_due_projects_clear_schedule.sql`
+- `20261116120100_publish_due_blogs.sql`
+- `20261116120200_lead_integrity.sql`
+
+**Verification:** `npm run typecheck`, `npx eslint . --quiet` and `npm test` (46 files / 268 tests) pass. New and extended tests: `tests/lead-transitions.test.ts`, `tests/lead-consultation.test.ts`, `tests/blog-dates.test.ts`.
+
+---
+
+## Mobile Kanban: Press-and-Hold Drag (18 November 2026)
+
+**What was wrong:** the lead board used a `PointerSensor` with an 8px activation distance while sitting inside a `snap-x overflow-x-auto` container. On a phone the browser treats the first movement as a horizontal scroll gesture, cancels the pointer stream, and the card never lifts cleanly — so cards felt stuck, and fast swipes over cards made the board feel laggy.
+
+**Changes**
+
+- Replaced `PointerSensor` with `MouseSensor` (6px) for mouse and `TouchSensor` with `{ delay: 180, tolerance: 8 }` for touch, plus `KeyboardSensor`. A quick swipe now scrolls; a press-and-hold starts a drag.
+- `collisionDetection` prefers `pointerWithin` (the column under the finger) and falls back to `closestCorners` for keyboard drags.
+- The board disables scroll snapping while a drag is active (`snap-none`) and uses `overscroll-x-contain`, so dnd-kit auto-scroll no longer fights CSS snap or triggers back-swipe navigation.
+- A long press that becomes a drag no longer opens the lead drawer afterwards: clicks are suppressed for 300ms after drag end, and the native long-press context menu / callout is blocked on cards.
+- `BoardCard` and `BoardCardContent` are memoized, the drag overlay skips the drop animation, and its width is capped at `min(17rem, 100vw - 2rem)`.
+- The hint text now says "On touch, press and hold a card, then drag."
+
+**Verification:** `npm run typecheck`, `npx eslint . --quiet` and `npm test` (46 files / 268 tests) pass. Real-device QA is still needed — see the open items below.
+
+---
+
+## Current Open Items (18 November 2026)
+
+> This list supersedes the "What Remains (As of 20 September 2026)" section above. It covers the unshipped database work from this batch plus the known product and QA gaps that are still open.
+
+### Deploy / database (must happen in this order)
+
+1. **Back up or merge duplicate cold leads before applying `20261116120200_lead_integrity.sql`.** The migration deletes every cold lead except the newest per user. Export the rows first if anyone worked the older leads.
+2. Apply the three new migrations in order:
+   - `20261116120000_publish_due_projects_clear_schedule.sql`
+   - `20261116120100_publish_due_blogs.sql`
+   - `20261116120200_lead_integrity.sql`
+3. Confirm the older manual migrations are actually present in production. Journals previously flagged these as manual steps: `20261029120000_user_dashboard_picks.sql`, `20261102120000_lead_crm.sql`, `20261103120000_dashboard_stats.sql`, `20261104120000_admin_audit_log.sql`, `20261105120000_backfill_new_lead_followups.sql` and `20261107120000_slug_redirects.sql`. `20261112140000_remove_revenue_commission.sql` was already applied and verified.
+4. Confirm `publish_due_projects()` and `publish_due_blogs()` exist after the deploy, then confirm both Vercel crons still call `/api/cron/publish-projects` and `/api/cron/publish-blogs`. Both remain daily at 03:00 UTC, so a scheduled project/blog can still go live up to 24 hours late; move to a more frequent schedule if exact-time publishing matters.
+5. Confirm production env vars: `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_PASSWORD`, `ADMIN_TOTP_SECRET`, the Supabase service-role key and `NEXT_PUBLIC_APP_URL`. Admin login now fails closed in production without Redis.
+6. Re-test admin login on mobile after the `sameSite: 'strict'` change: login, refresh and navigate between admin pages on iOS Safari and Android Chrome.
+7. Purge any `blogs:*` and `projects:*` Redis keys if old scheduled state needs to disappear immediately (normal TTLs still apply).
+8. Existing PWA users should clear site data once so the old service worker cache rules are replaced; the new worker takes over on the next visit.
+
+### Code and product gaps
+
+- **Per-item cloud merge is still missing.** `reconcileIntent` gained field-level adoption for local-only keys, but `user_dashboard_picks` still resolves conflicts by newest timestamp, so two devices editing different projects at once can lose one side's add/remove. This was intentionally left as a separate design task.
+- **Status UI does not reflect the new transition rules.** A closed lead may only reopen to `contacted`, but `StatusDialog` still lists `new` and the other active stages. The drawer surfaces the returned 400 message, but the options should be filtered (or the dialog should explain why some are unavailable). Bulk status changes silently skip illegal transitions and only report the count updated.
+- **Cloud sync reset and saved projects remain local-only.** Profile → Preferences "Reset" removes the local intent, but CloudSync re-adopts the remote row until the reset writes a tombstone or clears the server copy. Saved projects are still per-device.
+- **Kanban needs real-device QA.** Verify press-and-hold drag, horizontal scrolling between columns, auto-scroll while dragging near an edge, no accidental drawer open after a drag, and snap restoring after a drop on iOS Safari and Android Chrome. A full 100-lead board may still be heavy on low-end phones; reducing the board page size or virtualising off-screen columns is the next lever. Pen/stylus drag is not supported now that the board uses `MouseSensor` + `TouchSensor` rather than `PointerSensor`.
+- **No automated component tests for `LeadBoard`.** The repo has pure-function tests only; the drag/scroll interaction is covered by manual QA.
+- **AI chat still has a hardcoded Pune location keyword list.** It works, but a database lookup or embedding search would scale better; prompt and match tuning also continue.
+- **Generic error messages remain in routes outside this pass.** AI chat, leads and contact now surface more detail; other admin/public routes still collapse infrastructure failures into "something went wrong".
+- **Admin performance follow-up:** Sentry Replay is disabled on `/admin`, but PostHog session recording was still active on admin at the time of the earlier trace. Re-check admin scrolling on a consented browser.
+- **Build-time Google Fonts:** `app/icon.tsx`, `app/apple-icon.tsx` and `app/opengraph-image.tsx` still fetch a tiny Syne subset for Satori. They succeeded in every observed run, but they are the remaining non-hermetic build path.
+- **Slug redirect TODO:** `next.config.ts` still has four commented redirects waiting for current slugs from `select slug from projects_public order by slug;`, plus a duplicate "everland"/"everlyn" confirmation. The apex-vs-www primary host, `NEXT_PUBLIC_APP_URL` and Search Console resubmission from the 8 November phase are also still deployment steps, not code.
+- **CSP:** `next.config.ts` still allows `'unsafe-inline'`; the nonce-based policy remains a post-launch TODO.
+
+### Suggested manual QA for this batch
+
+- Cold lead → qualification upgrade on the same project (expect 409), on a different project (expect upgrade + activity), and on a lead already worked by an admin (status and follow-up must survive).
+- Close a lead, try to reopen it to `new` (expect a clear 400) and to `contacted` (expect success).
+- Bulk-update a mixed selection that includes closed leads (illegal rows should be skipped, count should match what changed).
+- Edit a published blog and confirm `published_at` does not change; schedule a future post and confirm the cron publishes at the scheduled time once the SQL is applied.
+- Save a draft on a live project (must stay live), publish a scheduled project, then unpublish it and confirm the cron does not republish it.
+- Exhaust the AI daily quota and confirm the 429 message is rendered as an assistant bubble; fail the clear-history request and confirm the messages return with an error toast.
+
+---
+
+*Last updated: 18 November 2026.*

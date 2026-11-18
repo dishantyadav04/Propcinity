@@ -904,7 +904,9 @@ export async function adminTogglePublished(id: string, isPublished: boolean): Pr
   if (!supabase) throw new Error('Database not configured')
   const { error } = await supabase
     .from('projects')
-    .update({ is_published: isPublished })
+    // A manual publish/unpublish is explicit intent: drop any pending schedule so the
+    // cron can never undo it (unpublish -> cron republish).
+    .update({ is_published: isPublished, publish_at: null })
     .eq('id', id)
   if (error) throw new Error(`Toggle failed: ${error.message}`)
 }

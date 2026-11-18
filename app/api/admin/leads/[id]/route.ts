@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
-import { getActor, leadPatchSchema, mutateLead } from '@/lib/lead-crm'
+import { getActor, leadPatchSchema, mutateLead, LeadConflictError, LeadTransitionError } from '@/lib/lead-crm'
 import { auditLeadName, logAdminAction } from '@/lib/admin-audit-server'
 import { shallowDiff } from '@/lib/audit'
 
@@ -122,6 +122,12 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json(result, { headers: noStore() })
   } catch (error) {
+    if (error instanceof LeadConflictError) {
+      return NextResponse.json({ error: error.message }, { status: 409 })
+    }
+    if (error instanceof LeadTransitionError) {
+      return NextResponse.json({ error: error.message }, { status: 400 })
+    }
     console.error('[admin/leads/:id] update error:', error)
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }

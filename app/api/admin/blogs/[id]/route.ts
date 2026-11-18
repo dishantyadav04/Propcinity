@@ -160,6 +160,9 @@ export async function PATCH(
     })
     return NextResponse.json({ success: true, status: parsed.data.status })
   } catch (err) {
+    if (err instanceof Error && err.message.startsWith('Set a future schedule')) {
+      return NextResponse.json({ error: err.message }, { status: 400 })
+    }
     console.error('[admin/blogs] Toggle status error:', err)
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })

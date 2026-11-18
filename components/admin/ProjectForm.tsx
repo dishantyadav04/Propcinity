@@ -393,8 +393,12 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         floors_per_tower: project.floorsPerTower,
         construction_status: project.constructionStatus,
         construction_percent: project.constructionPercent ?? 0,
-        is_published: resolvePublishedFlag({ publish, publishAt: project.publishAt }),
-        publish_at: project.publishAt || null,
+        // "Save draft" on an existing project must not change its live/offline state.
+        ...(initialData && !publish
+          ? {}
+          : { is_published: resolvePublishedFlag({ publish, publishAt: project.publishAt }) }),
+        // A schedule only applies when the admin actually hit Publish.
+        publish_at: publish ? (project.publishAt || null) : null,
         maintenance_per_sqft: project.maintenancePerSqft ?? null,
         rera_id: project.reraId,
         rera_expiry: project.reraExpiry,
@@ -492,7 +496,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       }
 
       toast.success(
-        scheduled
+        publish && scheduled
           ? `Scheduled to publish ${new Date(project.publishAt as string).toLocaleString('en-IN')}`
           : publish
             ? (initialData ? "Project updated" : "Project published")

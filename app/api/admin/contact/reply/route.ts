@@ -47,10 +47,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to send reply email' }, { status: 500 })
   }
 
-  await supabase
+  const { error: statusError } = await supabase
     .from('contact_messages')
     .update({ status: 'replied' })
     .eq('id', messageId)
+  if (statusError) console.error('[contact/reply] status update failed after email sent:', statusError)
 
   await logAdminAction(request, {
     action: 'contact.replied',

@@ -132,18 +132,20 @@ export function extractTokenId(token: string): string {
 
 // ── Redis — optional, for token revocation ─────────────────────
 
-export async function storeSessionToken(token: string): Promise<void> {
+/** Returns true when the session is usable (stored, or dev mode without Redis). */
+export async function storeSessionToken(token: string): Promise<boolean> {
   const redis = getRedis()
   if (!redis) {
     console.warn('[admin-auth] Redis not configured — session stored in cookie only')
-    return
+    return process.env.NODE_ENV !== 'production'
   }
   const tokenId = extractTokenId(token)
   try {
     await redis.set(`admin_session:${tokenId}`, '1', { ex: ADMIN_COOKIE_MAX_AGE })
-    console.log('[admin-auth] Session token stored in Redis successfully:', tokenId)
+    return true
   } catch (e) {
     console.error('[admin-auth] Redis storeSessionToken failed:', e)
+    return false
   }
 }
 

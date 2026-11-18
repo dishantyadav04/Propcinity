@@ -58,13 +58,18 @@ export async function POST(request: NextRequest) {
   }
 
   const token = generateSessionToken()
-  await storeSessionToken(token)
+  if (!(await storeSessionToken(token))) {
+    return NextResponse.json(
+      { error: 'Could not start a session. Try again in a moment.' },
+      { status: 503 }
+    )
+  }
 
   const response = NextResponse.json({ success: true })
   response.cookies.set(ADMIN_COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'strict', // matches README and the logout cookie
     maxAge: ADMIN_COOKIE_MAX_AGE,
     path: '/',
   })

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Drawer } from "vaul";
 import { X, CalendarDays, CheckCircle2, Loader2, ArrowLeft } from "lucide-react";
 import { Project, UnitConfig } from "@/types/project";
@@ -28,6 +28,19 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
   const [budgetReady, setBudgetReady] = useState<string>('no_still_planning');
   const [financeType, setFinanceType] = useState<string>('unsure');
   const [purpose, setPurpose] = useState<string>('self_use');
+
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      // Reopening (possibly for another project) must never show a stale success screen.
+      if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset a stale success screen when the sheet reopens
+      setIsSuccess(false);
+    }
+  }, [isOpen, project.id]);
+
+  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
 
   useEffect(() => {
     if (!isOpen) setStep(1);
@@ -69,7 +82,7 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
           .then(({ data }) => {
             if (data?.purpose) {
               const mapped = data.purpose === 'self-use' ? 'self_use' : data.purpose
-              setPurpose(prev => prev || (mapped as any))
+              if (!intent?.purpose) setPurpose(mapped as any)
             }
             if (data?.timeline) {
               const map: Record<string, string> = {
@@ -78,7 +91,7 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
                 '3_to_5_years': '6_12_months',
                 '5_plus': 'exploring',
               }
-              setTimeline(prev => prev || (map[data.timeline] ?? data.timeline))
+              if (!intent?.timeline) setTimeline(map[data.timeline] ?? data.timeline)
             }
           })
       })
@@ -139,7 +152,11 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
       if (!res.ok) throw new Error('Failed');
       setIsSuccess(true);
       toast.success('Consultation requested!');
-      setTimeout(() => { setIsSuccess(false); onClose(); }, 2000);
+      closeTimer.current = setTimeout(() => {
+        closeTimer.current = null;
+        setIsSuccess(false);
+        onClose();
+      }, 2000);
     } catch {
       toast.error('Something went wrong. Please try again.');
     } finally {

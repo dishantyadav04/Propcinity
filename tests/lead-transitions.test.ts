@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   MAX_BULK_LEADS,
+  assertTransition,
+  derivedFieldsForStatus,
+  impliesContact,
   leadBulkSchema,
   leadPatchSchema,
   normalizePhone,
@@ -74,5 +77,59 @@ describe('normalizePhone', () => {
     expect(normalizePhone('098765-43210')).toBe('9876543210')
     expect(normalizePhone(null)).toBe('')
     expect(normalizePhone('123')).toBe('123')
+  })
+})
+
+describe('assertTransition', () => {
+  it('blocks reopening a won lead to new', () => {
+    expect(() => assertTransition('closed_won', 'new')).toThrow()
+  })
+
+  it('allows reopening a lost lead to contacted', () => {
+    expect(() => assertTransition('closed_lost', 'contacted')).not.toThrow()
+  })
+
+  it('allows active to active and same-status updates', () => {
+    expect(() => assertTransition('new', 'contacted')).not.toThrow()
+    expect(() => assertTransition('qualified', 'negotiating')).not.toThrow()
+    expect(() => assertTransition('contacted', 'contacted')).not.toThrow()
+  })
+
+  it('allows switching between closed states but not to a mid-pipeline stage', () => {
+    expect(() => assertTransition('closed_lost', 'rejected')).not.toThrow()
+    expect(() => assertTransition('closed_won', 'closed_lost')).not.toThrow()
+    expect(() => assertTransition('rejected', 'qualified')).toThrow()
+  })
+})
+
+describe('derivedFieldsForStatus', () => {
+  it('clears deal value and lost reason when leaving a closed outcome', () => {
+    expect(derivedFieldsForStatus('contacted')).toMatchObject({
+      closed_value: null,
+      lost_reason: null,
+    })
+  })
+
+  it('keeps the lost reason only for lost/rejected and clears follow-up when closed', () => {
+    expect(derivedFieldsForStatus('closed_lost', 'budget_mismatch')).toMatchObject({
+      closed_value: null,
+      lost_reason: 'budget_mismatch',
+      next_follow_up_at: null,
+    })
+    expect(derivedFieldsForStatus('rejected', 'duplicate').lost_reason).toBe('duplicate')
+    expect(derivedFieldsForStatus('closed_won')).not.toHaveProperty('closed_value')
+  })
+})
+
+describe('impliesContact', () => {
+  it('is true once a human reached the buyer', () => {
+    expect(impliesContact('contacted')).toBe(true)
+    expect(impliesContact('qualified')).toBe(true)
+  })
+
+  it('is false for new and for closed-without-contact outcomes', () => {
+    expect(impliesContact('new')).toBe(false)
+    expect(impliesContact('rejected')).toBe(false)
+    expect(impliesContact('closed_lost')).toBe(false)
   })
 })

@@ -35,22 +35,32 @@ export default function InstallPromptProvider({ children }: { children: React.Re
     if (isStandalone) return
 
     const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) ?? 0)
-    if (dismissedAt && Date.now() - dismissedAt < DISMISS_COOLDOWN_MS) return
+    const inCooldown = dismissedAt > 0 && Date.now() - dismissedAt < DISMISS_COOLDOWN_MS
 
-    const handler = (e: Event) => {
+    // Always capture the event (so manual install keeps working); the cooldown only hides the banner.
+    const onPrompt = (e: Event) => {
       e.preventDefault()
       setDeferredPrompt(e as BeforeInstallPromptEvent)
-      setShowBanner(true)
+      if (!inCooldown) setShowBanner(true)
+    }
+    const onInstalled = () => {
+      setDeferredPrompt(null)
+      setShowBanner(false)
     }
 
-    window.addEventListener('beforeinstallprompt', handler)
-    return () => window.removeEventListener('beforeinstallprompt', handler)
+    window.addEventListener('beforeinstallprompt', onPrompt)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
   }, [])
 
   const promptInstall = useCallback(async () => {
     if (!deferredPrompt) return
     await deferredPrompt.prompt()
-    await deferredPrompt.userChoice
+    const { outcome } = await deferredPrompt.userChoice
+    if (outcome === 'dismissed') localStorage.setItem(DISMISS_KEY, String(Date.now()))
     setDeferredPrompt(null)
     setShowBanner(false)
   }, [deferredPrompt])

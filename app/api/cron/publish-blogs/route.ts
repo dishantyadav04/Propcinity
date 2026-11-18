@@ -12,14 +12,7 @@ export async function GET(request: NextRequest) {
   const supabase = createAdminSupabaseClient()
   if (!supabase) return NextResponse.json({ error: 'DB unavailable' }, { status: 500 })
 
-  const now = new Date().toISOString()
-
-  const { data, error } = await supabase
-    .from('blogs')
-    .update({ status: 'published', published_at: now })
-    .eq('status', 'scheduled')
-    .lte('scheduled_at', now)
-    .select('id, slug, title')
+  const { data, error } = await supabase.rpc('publish_due_blogs')
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
-import { getActor, mutateConsultation } from '@/lib/lead-crm'
+import { getActor, mutateConsultation, LeadConflictError } from '@/lib/lead-crm'
 import { consultationActionSchema } from '@/lib/lead-consultation'
 import { auditLeadName, logAdminAction } from '@/lib/admin-audit-server'
 
@@ -53,6 +53,15 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json(result, { headers: noStore() })
   } catch (error) {
+    if (error instanceof LeadConflictError) {
+      return NextResponse.json({ error: error.message }, { status: 409 })
+    }
+    if (error instanceof Error && (
+      error.message.startsWith('This lead is closed') ||
+      error.message.startsWith('This consultation is already cancelled')
+    )) {
+      return NextResponse.json({ error: error.message }, { status: 400 })
+    }
     console.error('[admin/leads/:id/consultation] error:', error)
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }

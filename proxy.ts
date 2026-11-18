@@ -48,7 +48,9 @@ function getSingleSlug(pathname: string, prefix: string): string | null {
 function cachedSlugResult(key: string): SlugResult | undefined {
   const entry = slugCache.get(key)
   if (!entry) return undefined
-  if (Date.now() - entry.at > SLUG_CACHE_TTL_MS) {
+  // "missing" is cached briefly so a just-published project/blog doesn't 404 for a minute.
+  const ttl = entry.result.kind === 'missing' ? 5_000 : SLUG_CACHE_TTL_MS
+  if (Date.now() - entry.at > ttl) {
     slugCache.delete(key)
     return undefined
   }

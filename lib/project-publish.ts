@@ -1,8 +1,9 @@
 /**
  * Scheduled publishing helpers for projects.
  *
- * A future `publish_at` keeps a project hidden, even if the admin clicks
- * "Publish": the daily cron flips `is_published` once the date passes.
+ * A future `publish_at` keeps a project hidden when saved via the project form.
+ * A manual toggle (list page) goes live/offline immediately and clears `publish_at`.
+ * The daily cron flips `is_published` once the date passes and clears `publish_at`.
  */
 export function isPublishScheduled(
   publishAt: string | null | undefined,

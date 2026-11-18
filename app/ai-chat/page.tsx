@@ -9,6 +9,7 @@ import { storage } from "@/lib/storage";
 import { useGuestMode } from "@/hooks/useGuestMode";
 import { createResourceCache } from "@/lib/client-cache";
 import CallbackRequestSheet from "@/components/conversion/CallbackRequestSheet";
+import { toast } from "sonner";
 
 interface Message {
   role: 'user' | 'assistant';
@@ -293,12 +294,19 @@ export default function AIChatPage() {
         body: JSON.stringify({ question: questionText, userContext }),
       });
 
+      const data = await res.json().catch(() => ({}));
+
       if (res.status === 429) {
-        fail("You've sent too many messages. Please wait a moment before asking again.");
+        if (data?.code === 'daily_limit') {
+          updateCache(
+            [...baseMsgs, { role: 'assistant' as const, content: data.error }],
+            0
+          );
+        } else {
+          fail("You've sent too many messages. Please wait a moment before asking again.");
+        }
         return;
       }
-
-      const data = await res.json();
 
       if (data.error && data.error !== 'Project not found') {
         fail(data.error);
@@ -343,13 +351,15 @@ export default function AIChatPage() {
   };
 
   const handleClearChat = async () => {
-    const resetMsgs = [WELCOME_MESSAGE];
-    updateCache(resetMsgs, remaining);
+    const previousMsgs = messages;
     setShowClearConfirm(false);
     try {
-      await fetch('/api/ai/ask', { method: 'DELETE' });
+      const res = await fetch('/api/ai/ask', { method: 'DELETE' });
+      if (!res.ok) throw new Error('delete failed');
+      updateCache([WELCOME_MESSAGE], remaining);
     } catch {
-      // Non-critical
+      updateCache(previousMsgs, remaining); // keep UI and server in agreement
+      toast.error('Could not clear your chat history. Please try again.');
     }
   };
 

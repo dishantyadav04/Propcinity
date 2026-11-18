@@ -48,6 +48,8 @@ function formatProjectsForPrompt(projects: any[]): string {
   }).join('\n')
 }
 
+const quotaKey = (userId: string) => `ai_chats:${userId}:${new Date().toISOString().slice(0, 10)}`
+
 async function getUserChatCount(userId: string): Promise<number> {
   try {
     const redis = getRedis()
@@ -55,8 +57,7 @@ async function getUserChatCount(userId: string): Promise<number> {
       if (process.env.NODE_ENV === 'production') throw new Error('Quota store unavailable')
       return 0
     }
-    const key = `ai_chats:${userId}:${new Date().toISOString().slice(0, 10)}`
-    const count = await redis.get<number>(key)
+    const count = await redis.get<number>(quotaKey(userId))
     return count ?? 0
   } catch (err) {
     console.error('[ai/ask] Redis get count failed:', err)
@@ -64,26 +65,35 @@ async function getUserChatCount(userId: string): Promise<number> {
   }
 }
 
-async function incrementUserChatCount(userId: string): Promise<number> {
+/** Atomically takes one slot. Returns ok=false (and gives the slot back) when over the limit. */
+async function reserveChat(userId: string): Promise<{ ok: boolean; count: number }> {
+  const redis = getRedis()
+  if (!redis) {
+    if (process.env.NODE_ENV === 'production') throw new Error('Quota store unavailable')
+    return { ok: true, count: 1 }
+  }
+  const key = quotaKey(userId)
+  const count = await redis.incr(key)
+  await redis.expire(key, 25 * 60 * 60) // every time: a crash after INCR can no longer leak the key
+  if (count > DAILY_LIMIT) {
+    await redis.decr(key)
+    return { ok: false, count: DAILY_LIMIT }
+  }
+  return { ok: true, count }
+}
+
+async function releaseChat(userId: string): Promise<void> {
   try {
     const redis = getRedis()
-    if (!redis) {
-      if (process.env.NODE_ENV === 'production') throw new Error('Quota store unavailable')
-      return 1
-    }
-    const key = `ai_chats:${userId}:${new Date().toISOString().slice(0, 10)}`
-    const newCount = await redis.incr(key)
-    if (newCount === 1) {
-      await redis.expire(key, 25 * 60 * 60)
-    }
-    return newCount
+    if (redis) await redis.decr(quotaKey(userId))
   } catch (err) {
-    console.error('[ai/ask] Redis increment failed:', err)
-    throw err
+    console.error('[ai/ask] quota release failed:', err)
   }
 }
 
 export async function POST(request: NextRequest) {
+  let reservedUserId: string | null = null
+  let committed = false
   try {
     if (process.env.NODE_ENV === 'production' && !process.env.UPSTASH_REDIS_REST_URL) {
       console.error('[SECURITY] UPSTASH_REDIS_REST_URL is not set in production. Rate limiting is DISABLED.')
@@ -129,13 +139,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
     }
 
-    const usedToday = await getUserChatCount(user.id)
-    if (usedToday >= DAILY_LIMIT) {
+    const reservation = await reserveChat(user.id)
+    if (!reservation.ok) {
       return NextResponse.json(
-        { error: `You've reached your ${DAILY_LIMIT} daily chat limit. Try again tomorrow.` },
+        {
+          error: `You've reached your ${DAILY_LIMIT} daily chat limit. Try again tomorrow.`,
+          code: 'daily_limit',
+          remainingToday: 0,
+        },
         { status: 429 }
       )
     }
+    reservedUserId = user.id
 
     const isGeneralChat = !projectId || projectId === '00000000-0000-0000-0000-000000000000'
 
@@ -143,11 +158,12 @@ export async function POST(request: NextRequest) {
     const cacheKey = makeCacheKey(question, isGeneralChat ? 'general' : projectId!, user.id, { userContext, compareProjectIds })
     const cached = await getChatCache(cacheKey)
     if (cached) {
+      committed = true
       return NextResponse.json({
         answer: cached.answer,
         provider: cached.provider,
         cached: true,
-        remainingToday: DAILY_LIMIT - usedToday,
+        remainingToday: Math.max(0, DAILY_LIMIT - reservation.count),
       })
     }
 
@@ -260,7 +276,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const newCount = await incrementUserChatCount(user.id)
+    const newCount = reservation.count
+    committed = true
     await setChatCache(cacheKey, answer, provider)
 
     // Persist to chat history â€” best-effort, never blocks the response.
@@ -276,6 +293,8 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error('[api/ai/ask] POST failed:', err)
     return NextResponse.json({ error: 'AI chat temporarily unavailable' }, { status: 500 })
+  } finally {
+    if (reservedUserId && !committed) await releaseChat(reservedUserId)
   }
 }
 

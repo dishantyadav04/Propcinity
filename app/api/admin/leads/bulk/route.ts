@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
-import { getActor, isClosedStatus, leadBulkSchema, type Actor } from '@/lib/lead-crm'
+import { getActor, assertTransition, derivedFieldsForStatus, impliesContact, leadBulkSchema, type Actor } from '@/lib/lead-crm'
+import type { LeadStatus } from '@/types/admin-lead'
 import { logAdminAction } from '@/lib/admin-audit-server'
 
 type BulkLead = {
@@ -71,36 +72,34 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  let targetIds = current.map((lead) => lead.id)
+
   if (action === 'status') {
+    const changing = current.filter((lead) => lead.status !== value)
+    // Skip leads whose transition is illegal instead of failing the whole batch.
+    const allowed = changing.filter((lead) => {
+      try { assertTransition(lead.status as LeadStatus, value as LeadStatus); return true } catch { return false }
+    })
+    targetIds = allowed.map((lead) => lead.id) // only touch leads that actually change
+
     update.status = value
     update.status_changed_at = now
-    if (isClosedStatus(value)) {
-      update.next_follow_up_at = null
-      update.lost_reason = lostReason ?? null
-    }
-    if (value === 'site_visit_scheduled' && siteVisitAt) {
-      update.site_visit_at = siteVisitAt
-    }
-    for (const lead of current) {
-      if (lead.status !== value) {
-        activityRows.push(activity(lead.id, 'status_change', actor, {
-          from: lead.status,
-          to: value,
-        }))
-      }
+    Object.assign(update, derivedFieldsForStatus(value as LeadStatus, lostReason))
+    if (value === 'site_visit_scheduled' && siteVisitAt) update.site_visit_at = siteVisitAt
+
+    for (const lead of allowed) {
+      activityRows.push(activity(lead.id, 'status_change', actor, { from: lead.status, to: value }))
     }
 
-    if (value !== 'new') {
-      const touched = current.filter((lead) => !lead.first_contacted_at).map((lead) => lead.id)
+    if (impliesContact(value as LeadStatus)) {
+      const touched = allowed.filter((lead) => !lead.first_contacted_at).map((lead) => lead.id)
       if (touched.length > 0) {
         const { error: contactError } = await supabase
           .from('leads')
           .update({ first_contacted_at: now })
           .in('id', touched)
           .is('first_contacted_at', null)
-        if (contactError) {
-          console.error('[admin/leads/bulk] first contact update error:', contactError)
-        }
+        if (contactError) console.error('[admin/leads/bulk] first contact update error:', contactError)
       }
     }
   }
@@ -112,10 +111,14 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  if (targetIds.length === 0) {
+    return NextResponse.json({ updated: 0 }, { headers: noStore() })
+  }
+
   const { error: updateError } = await supabase
     .from('leads')
     .update(update)
-    .in('id', current.map((lead) => lead.id))
+    .in('id', targetIds)
 
   if (updateError) {
     console.error('[admin/leads/bulk] update error:', updateError)
@@ -137,5 +140,5 @@ export async function POST(req: NextRequest) {
     meta: { action, value, leadIds: current.map((lead) => lead.id) },
   }, actor)
 
-  return NextResponse.json({ updated: current.length }, { headers: noStore() })
+  return NextResponse.json({ updated: targetIds.length }, { headers: noStore() })
 }

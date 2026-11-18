@@ -3,17 +3,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LeadActivityOutcome, LeadActivityType, LeadStatus } from '@/types/admin-lead'
 import { planConsultationAction, type ConsultationAction } from '@/lib/lead-consultation'
 import { toIndianMobile } from '@/lib/phone'
+import { ACTIVE_STATUSES, CLOSED_STATUSES, isClosedStatus } from '@/lib/lead-status'
 
-export const ACTIVE_STATUSES = [
-  'new',
-  'contacted',
-  'site_visit_scheduled',
-  'site_visit_done',
-  'qualified',
-  'negotiating',
-] as const
-
-export const CLOSED_STATUSES = ['closed_won', 'closed_lost', 'rejected'] as const
+export { ACTIVE_STATUSES, CLOSED_STATUSES, isClosedStatus }
 
 export const LOST_REASONS = [
   'budget_mismatch',
@@ -157,12 +149,52 @@ export function normalizePhone(value: string | null | undefined): string {
   return toIndianMobile(value)
 }
 
-export function isClosedStatus(status: string): boolean {
-  return (CLOSED_STATUSES as readonly string[]).includes(status)
-}
-
 export function statusLabel(status: string): string {
   return status.replace(/_/g, ' ')
+}
+
+export class LeadConflictError extends Error {
+  constructor() {
+    super('Lead was changed by someone else. Refresh and try again.')
+    this.name = 'LeadConflictError'
+  }
+}
+
+export class LeadTransitionError extends Error {
+  constructor(from: string, to: string) {
+    super(`Cannot move a lead from ${from} to ${to}`)
+    this.name = 'LeadTransitionError'
+  }
+}
+
+/** Statuses that imply a human actually reached the buyer. */
+const CONTACT_IMPLIED_STATUSES: ReadonlySet<LeadStatus> = new Set([
+  'contacted', 'site_visit_scheduled', 'site_visit_done', 'qualified', 'negotiating', 'closed_won',
+])
+
+export function impliesContact(status: LeadStatus): boolean {
+  return CONTACT_IMPLIED_STATUSES.has(status)
+}
+
+/**
+ * Active <-> active and active -> closed are free (the board is a kanban).
+ * A closed lead can only be reopened to "contacted" (or switched between closed states).
+ */
+export function assertTransition(from: LeadStatus, to: LeadStatus): void {
+  if (from === to) return
+  if (isClosedStatus(from) && !isClosedStatus(to) && to !== 'contacted') {
+    throw new LeadTransitionError(from, to)
+  }
+}
+
+/** Derived columns that must follow a status change. */
+export function derivedFieldsForStatus(to: LeadStatus, patchLostReason?: string | null): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  if (to !== 'closed_won') out.closed_value = null
+  if (to === 'closed_lost' || to === 'rejected') out.lost_reason = patchLostReason ?? null
+  else out.lost_reason = null
+  if (isClosedStatus(to)) out.next_follow_up_at = null
+  return out
 }
 
 /** Resolve the optional "acting as" advisor from the request header. */
@@ -238,11 +270,10 @@ export async function mutateLead({
   let autoAdvanced = false
 
   if (patch.status && patch.status !== currentStatus) {
+    assertTransition(currentStatus, patch.status)
     update.status_changed_at = now
-    if (isClosedStatus(patch.status)) update.next_follow_up_at = null
-    if (patch.status !== 'closed_won' && currentStatus === 'closed_won') {
-      update.closed_value = null
-    }
+    Object.assign(update, derivedFieldsForStatus(patch.status, patch.lost_reason))
+    if (patch.status === 'closed_won') update.closed_value = patch.closed_value
     activityRows.push(activityRow(leadId, 'status_change', actor, {
       meta: { from: currentStatus, to: patch.status },
     }))
@@ -281,18 +312,20 @@ export async function mutateLead({
     }
   }
 
-  if (patch.status && patch.status !== 'new' && !current.first_contacted_at) {
+  if (patch.status && impliesContact(patch.status) && !current.first_contacted_at) {
     update.first_contacted_at = now
   }
 
-  const { data: updated, error: updateError } = await supabase
+  const { data: updatedRows, error: updateError } = await supabase
     .from('leads')
     .update(update)
     .eq('id', leadId)
+    .eq('status', currentStatus) // optimistic concurrency: nobody changed the status since we read it
     .select('*, projects(name, location, city), advisors(id, name)')
-    .single()
 
-  if (updateError || !updated) throw new Error('Failed to update lead')
+  if (updateError) throw new Error('Failed to update lead')
+  const updated = updatedRows?.[0]
+  if (!updated) throw new LeadConflictError()
 
   let inserted: Record<string, unknown>[] = []
   if (activityRows.length > 0) {
@@ -333,18 +366,21 @@ export async function mutateConsultation({
       site_visit_at: (current.site_visit_at as string | null) ?? null,
       reschedule_count: Number(current.reschedule_count) || 0,
       cancelled_at: (current.cancelled_at as string | null) ?? null,
+      status: current.status as LeadStatus,
     },
     action,
   })
 
-  const { data: updated, error: updateError } = await supabase
+  const { data: updatedRows, error: updateError } = await supabase
     .from('leads')
     .update(plan.update)
     .eq('id', leadId)
+    .eq('status', current.status as string)
     .select('*, projects(name, location, city), advisors(id, name)')
-    .single()
 
-  if (updateError || !updated) throw new Error('Failed to update consultation')
+  if (updateError) throw new Error('Failed to update consultation')
+  const updated = updatedRows?.[0]
+  if (!updated) throw new LeadConflictError()
 
   const { data: rows, error: activityError } = await supabase
     .from('lead_activities')

@@ -12,6 +12,7 @@ import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { stampIntent, touchPicks, schedulePicksPush } from '@/lib/cloud-sync';
 import { toIndianMobile } from '@/lib/phone';
 import { cn, formatIndianPrice } from "@/lib/utils";
+import { toast } from "sonner";
 import type { City, Locality } from "@/types/location";
 
 const OPTIONAL_PREFS = [
@@ -200,16 +201,17 @@ export default function UserIntentForm() {
       rejectedProjects: [], savedProjects: []
     });
     storage.set(STORAGE_KEYS.USER_INTENT, intent);
-    storage.set(STORAGE_KEYS.ONBOARDING_DONE, true);
     // New preferences → matches change. Forget old "removed" matches so a 95% match can't stay hidden.
     storage.set(STORAGE_KEYS.REJECTED_IDS, []);
     touchPicks();
     schedulePicksPush();
 
+    let saved = false;
+
     try {
       if (user) {
         // 1. Update user_profiles with onboarding state
-        await supabase.from('user_profiles').upsert({
+        const { error: profileError } = await supabase.from('user_profiles').upsert({
           id: user.id,
           display_name: name,
           phone: phone,
@@ -218,11 +220,9 @@ export default function UserIntentForm() {
           onboarding_complete: true,
           last_active: new Date().toISOString(),
         }, { onConflict: 'id' })
+        if (profileError) throw profileError
 
-        // Populate the onboarding-status cache cookie now, so the redirect to
-        // /dashboard right after this doesn't hit a cache miss in proxy.ts.
-        fetch('/api/onboarding/complete', { method: 'POST' })
-          .catch((err) => console.warn('[onboarding] cache cookie set failed (non-blocking):', err))
+        storage.set(STORAGE_KEYS.ONBOARDING_DONE, true); // only after the server agrees
 
         // 2. Save intent answers to user_intents
         const intentPayload = {
@@ -274,13 +274,17 @@ export default function UserIntentForm() {
           }
         }
       }
+      saved = true
     } catch (err) {
       console.warn('[onboarding] Profile/intent upsert failed:', err)
+      toast.error('Could not save your preferences. Please try again.')
+      setIsLoading(false)
+      return
     }
 
-    // 4. Create cold lead — OUTSIDE try/catch so it always fires even if upserts above fail
+    // 4. Create cold lead — only after the profile/intent writes succeeded.
     //    Fire-and-forget. Never block the user. Never show this error in UI.
-    if (user) {
+    if (user && saved) {
       // Strip +91 prefix before sending — API expects 10 bare digits
       const cleanPhone = toIndianMobile(phone)
 
@@ -295,14 +299,18 @@ export default function UserIntentForm() {
           purpose:      form.purpose,
           city:         form.city,
           budgetMin:    form.budgetMin  || 0,
-          budgetMax:    form.isOpenMax  ? null : (form.budgetMax || 0),
+          budgetMax:    form.isOpenMax  ? undefined : (form.budgetMax || 0),
           isOpenBudget: form.isOpenMax,
           bhkTypes:     form.bhkType,
           subLocations: form.subLocations,
           propertyType: form.propertyType,
           preferences:  form.preferences,
         }),
-      }).catch(err => console.error('[onboarding] cold lead creation failed silently:', err))
+      })
+        .then((res) => {
+          if (!res.ok) console.error('[onboarding] cold lead rejected:', res.status)
+        })
+        .catch(err => console.error('[onboarding] cold lead creation failed:', err))
     }
 
     await new Promise(r => setTimeout(r, 1000));

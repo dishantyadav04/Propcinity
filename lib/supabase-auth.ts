@@ -3,6 +3,7 @@
 import { resetGuestModeCache } from '@/hooks/useGuestMode'
 import { createClient } from '@/lib/supabase'
 import { isValidIndianMobile, toIndianMobile } from '@/lib/phone'
+import { clearAllResourceCaches } from '@/lib/client-cache'
 
 // ─── OAuth 2.0 (Google) ───────────────────────────────────────────────────────
 
@@ -149,6 +150,7 @@ export async function resetPassword(email: string) {
  */
 export async function signOut() {
   resetGuestModeCache()
+  clearAllResourceCaches()
   const supabase = createClient()
   const { error } = await supabase.auth.signOut()
   if (error) console.error('Sign out error:', error)
@@ -163,6 +165,8 @@ export async function signOut() {
       'propcinity_ai_rank_hash',
       'propcinity_reco_cache',
       'propcinity_picks_updated_at',
+      'propcinity_ai_chat_cache',
+      'financeProfile',
     ]
     keysToRemove.forEach(k => localStorage.removeItem(k))
   }

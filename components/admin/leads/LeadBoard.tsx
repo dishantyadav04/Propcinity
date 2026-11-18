@@ -1,23 +1,33 @@
 'use client'
 
-import { useState } from 'react'
+import { memo, useRef, useState } from 'react'
+import type { RefObject } from 'react'
 import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCorners,
+  pointerWithin,
   useDraggable,
   useDroppable,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
+import type { CollisionDetection, DragEndEvent, DragStartEvent } from '@dnd-kit/core'
 import { Building2, CalendarDays } from 'lucide-react'
 import { AdvisorAvatar, IntentBadge } from '@/components/admin/leads/shared'
 import { BOARD_STATUSES, isOverdue } from '@/lib/lead-format'
 import { relativeTime } from '@/lib/lead-sla'
 import type { AdminLead, LeadStatus } from '@/types/admin-lead'
+
+// Touch drags report the finger position, so prefer the column under the finger
+// and only fall back to corner proximity for keyboard drags.
+const collisionDetection: CollisionDetection = (args) => {
+  const pointerCollisions = pointerWithin(args)
+  return pointerCollisions.length > 0 ? pointerCollisions : closestCorners(args)
+}
 
 export default function LeadBoard({
   leads,
@@ -29,17 +39,33 @@ export default function LeadBoard({
   onMove: (lead: AdminLead, status: LeadStatus) => void
 }) {
   const [activeId, setActiveId] = useState<string | null>(null)
+  // A long press that starts a drag must not also fire the card's click handler.
+  const suppressOpenRef = useRef(false)
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    // Touch needs a press-and-hold so a quick swipe still scrolls the board.
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
     useSensor(KeyboardSensor),
   )
 
   const activeLead = leads.find((lead) => lead.id === activeId) ?? null
 
-  const onDragStart = (event: DragStartEvent) => setActiveId(String(event.active.id))
+  const releaseOpenSuppression = () => {
+    // Browsers can dispatch the synthetic click slightly after touchend, so hold
+    // the suppression briefly instead of releasing it on the next tick.
+    window.setTimeout(() => {
+      suppressOpenRef.current = false
+    }, 300)
+  }
+
+  const onDragStart = (event: DragStartEvent) => {
+    suppressOpenRef.current = true
+    setActiveId(String(event.active.id))
+  }
 
   const onDragEnd = (event: DragEndEvent) => {
     setActiveId(null)
+    releaseOpenSuppression()
     const over = event.over?.id
     if (!over) return
     const status = String(over) as LeadStatus
@@ -48,19 +74,28 @@ export default function LeadBoard({
     onMove(lead, status)
   }
 
+  const onDragCancel = () => {
+    setActiveId(null)
+    releaseOpenSuppression()
+  }
+
   return (
     <div className="space-y-3">
       <p className="text-xs text-[var(--text-muted)]">
-        Drag cards between stages. Use the list view on smaller screens for the full details.
+        Drag cards between stages. On touch, press and hold a card, then drag.
       </p>
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={collisionDetection}
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
-        onDragCancel={() => setActiveId(null)}
+        onDragCancel={onDragCancel}
       >
-        <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-3">
+        <div
+          className={`-mx-1 flex gap-3 overflow-x-auto overscroll-x-contain px-1 pb-3 ${
+            activeId ? 'snap-none' : 'snap-x'
+          }`}
+        >
           {BOARD_STATUSES.map((column) => {
             const columnLeads = leads.filter((lead) => lead.status === column.value)
             return (
@@ -70,13 +105,14 @@ export default function LeadBoard({
                 label={column.label}
                 leads={columnLeads}
                 onOpen={onOpen}
+                suppressOpenRef={suppressOpenRef}
               />
             )
           })}
         </div>
-        <DragOverlay>
+        <DragOverlay dropAnimation={null}>
           {activeLead ? (
-            <div className="w-72 rotate-1 rounded-[var(--radius)] border border-[var(--primary)] bg-[var(--surface)] p-3 shadow-[var(--shadow-lg)]">
+            <div className="w-[min(17rem,calc(100vw-2rem))] rotate-1 rounded-[var(--radius)] border border-[var(--primary)] bg-[var(--surface)] p-3 shadow-[var(--shadow-lg)]">
               <BoardCardContent lead={activeLead} />
             </div>
           ) : null}
@@ -91,11 +127,13 @@ function BoardColumn({
   label,
   leads,
   onOpen,
+  suppressOpenRef,
 }: {
   status: LeadStatus
   label: string
   leads: AdminLead[]
   onOpen: (lead: AdminLead) => void
+  suppressOpenRef: RefObject<boolean>
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
 
@@ -121,14 +159,22 @@ function BoardColumn({
             Drop a lead here
           </p>
         ) : leads.map((lead) => (
-          <BoardCard key={lead.id} lead={lead} onOpen={onOpen} />
+          <BoardCard key={lead.id} lead={lead} onOpen={onOpen} suppressOpenRef={suppressOpenRef} />
         ))}
       </div>
     </section>
   )
 }
 
-function BoardCard({ lead, onOpen }: { lead: AdminLead; onOpen: (lead: AdminLead) => void }) {
+const BoardCard = memo(function BoardCard({
+  lead,
+  onOpen,
+  suppressOpenRef,
+}: {
+  lead: AdminLead
+  onOpen: (lead: AdminLead) => void
+  suppressOpenRef: RefObject<boolean>
+}) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: lead.id })
 
   return (
@@ -136,11 +182,15 @@ function BoardCard({ lead, onOpen }: { lead: AdminLead; onOpen: (lead: AdminLead
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      className={`cursor-grab touch-manipulation select-none rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-[var(--shadow-sm)] active:cursor-grabbing ${isDragging ? 'opacity-40' : ''}`}
+      onContextMenu={(event) => event.preventDefault()}
+      className={`cursor-grab touch-manipulation select-none rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-[var(--shadow-sm)] [-webkit-touch-callout:none] active:cursor-grabbing ${isDragging ? 'opacity-40' : ''}`}
     >
       <button
         type="button"
-        onClick={() => onOpen(lead)}
+        onClick={() => {
+          if (suppressOpenRef.current) return
+          onOpen(lead)
+        }}
         onKeyDown={(event) => event.stopPropagation()}
         className="block w-full text-left"
         aria-label={`Open ${lead.name}`}
@@ -149,9 +199,9 @@ function BoardCard({ lead, onOpen }: { lead: AdminLead; onOpen: (lead: AdminLead
       </button>
     </div>
   )
-}
+})
 
-function BoardCardContent({ lead }: { lead: AdminLead }) {
+const BoardCardContent = memo(function BoardCardContent({ lead }: { lead: AdminLead }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
@@ -176,4 +226,4 @@ function BoardCardContent({ lead }: { lead: AdminLead }) {
       </div>
     </div>
   )
-}
+})

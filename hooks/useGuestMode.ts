@@ -49,32 +49,47 @@ export function useGuestMode() {
     if (freshVerified() !== null) return // checked a moment ago — no network call
 
     const check = async () => {
+      const local = storage.get<boolean | null>(STORAGE_KEYS.ONBOARDING_DONE, null)
+      // On a network/DB error, trust the last known local answer instead of flipping state.
+      const fallbackToLocal = () => {
+        if (!cancelled) setVerified(local === true ? false : true)
+      }
       try {
         const supabase = createClient()
-        const { data: { user } } = await supabase.auth.getUser()
-        if (user) {
-          // Check if onboarding is actually complete in the database
-          const { data: profile } = await supabase
-            .from('user_profiles')
-            .select('onboarding_complete')
-            .eq('id', user.id)
-            .maybeSingle()
+        const { data: { user }, error: userError } = await supabase.auth.getUser()
 
-          if (profile?.onboarding_complete) {
-            storage.set(STORAGE_KEYS.ONBOARDING_DONE, true)
-            lastVerified = { guest: false, at: Date.now() }
-            if (!cancelled) setVerified(false)
-          } else {
-            storage.set(STORAGE_KEYS.ONBOARDING_DONE, false)
-            if (!cancelled) setVerified(true)
+        if (!user) {
+          if (userError && userError.name !== 'AuthSessionMissingError') {
+            fallbackToLocal() // transient (offline, 5xx): keep the stored flag
+            return
           }
+          storage.remove(STORAGE_KEYS.ONBOARDING_DONE) // genuinely signed out
+          if (!cancelled) setVerified(true)
           return
         }
+
+        const { data: profile, error: profileError } = await supabase
+          .from('user_profiles')
+          .select('onboarding_complete')
+          .eq('id', user.id)
+          .maybeSingle()
+
+        if (profileError) {
+          fallbackToLocal() // do not overwrite a completed user's flag because a query failed
+          return
+        }
+
+        if (profile?.onboarding_complete) {
+          storage.set(STORAGE_KEYS.ONBOARDING_DONE, true)
+          lastVerified = { guest: false, at: Date.now() }
+          if (!cancelled) setVerified(false)
+        } else {
+          storage.set(STORAGE_KEYS.ONBOARDING_DONE, false)
+          if (!cancelled) setVerified(true)
+        }
       } catch {
-        // Supabase unavailable — fall through to guest mode
+        fallbackToLocal()
       }
-      storage.remove(STORAGE_KEYS.ONBOARDING_DONE)
-      if (!cancelled) setVerified(true)
     }
     check()
     return () => { cancelled = true }

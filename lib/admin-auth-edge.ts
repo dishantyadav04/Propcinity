@@ -97,6 +97,10 @@ export async function isAdminAuthenticatedEdge(request: NextRequest): Promise<bo
   if (!redis) return process.env.NODE_ENV !== 'production'
 
   const tokenId = cookie.value.split('.')[0]
-  const exists = await redis.get(`admin_session:${tokenId}`)
-  return exists !== null
+  try {
+    const exists = await redis.get(`admin_session:${tokenId}`)
+    return exists !== null
+  } catch {
+    return process.env.NODE_ENV !== 'production'
+  }
 }

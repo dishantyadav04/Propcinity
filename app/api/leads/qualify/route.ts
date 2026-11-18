@@ -74,18 +74,35 @@ export async function POST(request: NextRequest) {
     userId = user?.id ?? null
   }
 
+  if (userId) {
+    const { data: dup } = await supabase
+      .from('leads')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('project_id', leadData.projectId)
+      .limit(1)
+    if (dup && dup.length > 0) {
+      return NextResponse.json(
+        { error: "You've already submitted a consultation request for this project." },
+        { status: 409 }
+      )
+    }
+  }
+
   // NEW: Find-or-upgrade pattern — upgrade cold lead if exists, otherwise fresh insert
   let bookingRef = generateBookingRef()
   let leadId: string
 
   if (userId) {
-    const { data: coldLead } = await supabase
+    const { data: coldRows } = await supabase
       .from('leads')
-      .select('id, booking_ref')
+      .select('id, booking_ref, status')
       .eq('user_id', userId)
       .is('project_id', null)
       .eq('journey_stage', 'onboarding')
-      .maybeSingle()
+      .order('created_at', { ascending: false })
+      .limit(1)
+    const coldLead = coldRows?.[0] ?? null
 
     if (coldLead) {
       // UPGRADE path — update the cold lead in-place
@@ -112,15 +129,33 @@ export async function POST(request: NextRequest) {
           intent_label: leadWithScore.intentLabel,
           trigger_source: 'consultation_sheet|upgraded_from_onboarding',
           journey_stage: 'consultation_requested',
-          status: 'new',
-          next_follow_up_at: new Date().toISOString(),
+          // Do not undo work an admin already did on this cold lead.
+          ...(coldLead.status === 'new'
+            ? { next_follow_up_at: new Date().toISOString() }
+            : {}),
+          ...(['closed_lost', 'rejected'].includes(coldLead.status)
+            ? { status: 'new', status_changed_at: new Date().toISOString(), lost_reason: null }
+            : {}),
         })
         .eq('id', coldLead.id)
 
       if (updateError) {
+        if ((updateError as { code?: string })?.code === '23505') {
+          return NextResponse.json(
+            { error: "You've already submitted a consultation request for this project." },
+            { status: 409 }
+          )
+        }
         console.error('[leads/qualify] Upgrade error:', updateError)
         return NextResponse.json({ error: 'Failed to save consultation' }, { status: 500 })
       }
+      await supabase.from('lead_activities').insert({
+        lead_id: coldLead.id,
+        type: 'system',
+        body: 'Cold lead upgraded to a consultation request',
+        meta: { from_stage: 'onboarding', to_stage: 'consultation_requested' },
+        actor_name: 'System',
+      })
 
       leadId = coldLead.id
     } else {
