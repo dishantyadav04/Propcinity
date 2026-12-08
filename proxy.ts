@@ -267,10 +267,13 @@ export async function proxy(request: NextRequest) {
   // Determine auth state by validating the session against Supabase
   const { data: { user } } = await supabase.auth.getUser()
 
-  // 1. Redirect signed-in users away from the marketing landing page (/) to the dashboard
+  // 1. Redirect signed-in users away from the marketing landing page (/) to /case (or /dashboard)
+  const useCaseHome = process.env.NEXT_PUBLIC_FLAG_CASE_FILE === 'true'
   if (pathname === '/') {
     if (user) {
-      const redirectResponse = NextResponse.redirect(new URL('/dashboard', request.url))
+      const redirectResponse = NextResponse.redirect(
+        new URL(useCaseHome ? '/case' : '/dashboard', request.url)
+      )
       // Transfer any refreshed Supabase cookies to the redirect response
       supabaseResponse.cookies.getAll().forEach((cookie) => {
         redirectResponse.cookies.set(cookie.name, cookie.value, {
@@ -284,6 +287,22 @@ export async function proxy(request: NextRequest) {
       })
       return redirectResponse
     }
+  }
+
+  // 1b. When consulting case file flag is active, send /dashboard to /case
+  if (useCaseHome && pathname === '/dashboard' && user) {
+    const redirectResponse = NextResponse.redirect(new URL('/case', request.url))
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie.name, cookie.value, {
+        path: cookie.path,
+        domain: cookie.domain,
+        maxAge: cookie.maxAge,
+        secure: cookie.secure,
+        sameSite: cookie.sameSite,
+        httpOnly: cookie.httpOnly,
+      })
+    })
+    return redirectResponse
   }
 
   // 2. Redirect signed-out users from protected routes to the sign-in page, preserving the redirect target

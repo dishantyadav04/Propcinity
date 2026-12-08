@@ -82,6 +82,10 @@ const nextConfig: NextConfig = {
       [
         "connect-src 'self'",
         process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+        process.env.NEXT_PUBLIC_SUPABASE_URL
+          ? process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/^https:/, 'wss:')
+          : '',
+        'wss://*.supabase.co',
         // PostHog ingestion host (events)
         process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://ingest.propcinity.in',
         // PostHog assets host (decide endpoint — feature flags, session recording)

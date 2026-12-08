@@ -104,4 +104,25 @@ export interface VerificationSummaryRecord {
   signed_off_at: string | null
   buyer_acknowledged_at: string | null
   created_at: string
+  updated_at?: string
+}
+
+export interface CaseEventRecord {
+  id: string
+  case_id: string
+  actor_type: 'buyer' | 'advisor' | 'admin' | 'system'
+  actor_id?: string | null
+  kind: string
+  payload: Record<string, unknown>
+  visible_to_buyer: boolean
+  created_at: string
+}
+
+export interface CaseMessageRecord {
+  id: string
+  case_id: string
+  sender_type: 'buyer' | 'advisor' | 'ai'
+  sender_id: string | null
+  body: string
+  created_at: string
 }
