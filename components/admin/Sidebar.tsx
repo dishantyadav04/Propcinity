@@ -9,6 +9,7 @@ import {
   History,
   LayoutDashboard,
   Mail,
+  MapPin,
   MessageSquare,
   Newspaper,
   PanelLeftClose,
@@ -47,6 +48,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Projects', href: '/admin/projects', icon: Building2 },
       { label: 'Builders', href: '/admin/builders', icon: HardHat },
+      { label: 'Localities', href: '/admin/localities', icon: MapPin },
       { label: 'Blogs', href: '/admin/blogs', icon: Newspaper },
     ],
   },
