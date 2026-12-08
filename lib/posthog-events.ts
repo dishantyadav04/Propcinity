@@ -30,3 +30,44 @@ export function trackEMICalculated(data: {
 }): void {
   track('emi_calculated', data)
 }
+
+export function trackProfileStepCompleted(data: {
+  stepId: string
+  paymentMode: 'loan' | 'cash'
+  propertyType: 'flat' | 'house' | 'land'
+}): void {
+  track('decision_profile_step_completed', data)
+}
+
+export function trackBudgetReadinessViewed(data: {
+  paymentMode: 'loan' | 'cash'
+  readinessStatus: 'green' | 'amber' | 'red'
+}): void {
+  track('budget_readiness_viewed', data)
+}
+
+export function trackShortlistViewed(data: {
+  count: number
+}): void {
+  track('shortlist_viewed', data)
+}
+
+export function trackDecisionRoomOpened(data: {
+  projectCount: number
+}): void {
+  track('decision_room_opened', data)
+}
+
+export function trackCaseCreated(data: {
+  paymentMode: 'loan' | 'cash'
+  propertyType: 'flat' | 'house' | 'land'
+  assigned: boolean
+}): void {
+  track('consulting_case_created', data)
+}
+
+export function trackVerificationAcknowledged(data: {
+  verificationStatus: 'green' | 'amber' | 'red'
+}): void {
+  track('verification_acknowledged', data)
+}

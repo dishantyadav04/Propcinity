@@ -6,13 +6,13 @@ import BottomNav from '@/components/layout/BottomNav'
 import Footer from '@/components/layout/Footer'
 
 // Routes that render their own full-height, chrome-free experience —
-// no header, no bottom nav, no footer at all.
-const CHROME_HIDDEN_PREFIXES = ['/auth', '/admin']
+// no buyer header, no bottom nav, no footer at all.
+const CHROME_HIDDEN_PREFIXES = ['/auth', '/admin', '/advisor', '/start']
 
 // Routes that keep the header + bottom nav for navigation, but skip the
 // full marketing footer because it doesn't fit a full-height, fixed-input
 // layout like the AI chat screen.
-const FOOTER_HIDDEN_PREFIXES = ['/auth', '/ai-chat']
+const FOOTER_HIDDEN_PREFIXES = ['/auth', '/ai-chat', '/advisor', '/start']
 
 function matchesPrefix(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`))

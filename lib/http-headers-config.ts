@@ -17,6 +17,9 @@ export type HeaderRule = {
 
 const NO_STORE_SOURCES = [
   '/api/admin/(.*)',
+  '/api/advisor/(.*)',
+  '/api/buyer-profile/(.*)',
+  '/api/cases/(.*)',
   '/api/leads/(.*)',
   '/api/contact/(.*)',
   '/api/onboarding/(.*)',

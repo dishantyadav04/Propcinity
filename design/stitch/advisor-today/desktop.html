@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Propcinity Advisor Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Syne:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#fffbff",
+            "error": "#ba1a1a",
+            "outline-variant": "#e7bdb2",
+            "tertiary-fixed": "#7ffc97",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#c8c6c5",
+            "on-error-container": "#93000a",
+            "secondary": "#5f5e5e",
+            "surface-container": "#eeeeec",
+            "background": "#f9f9f7",
+            "primary-fixed-dim": "#ffb5a0",
+            "primary-container": "#d83900",
+            "error-container": "#ffdad6",
+            "outline": "#926f66",
+            "on-surface": "#1a1c1b",
+            "on-secondary-fixed-variant": "#474646",
+            "on-secondary": "#ffffff",
+            "surface-bright": "#f9f9f7",
+            "surface-tint": "#b12d00",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed": "#002109",
+            "primary": "#ad2c00",
+            "surface-container-high": "#e8e8e6",
+            "tertiary-container": "#00873a",
+            "on-tertiary-container": "#f7fff2",
+            "inverse-on-surface": "#f1f1ef",
+            "primary-fixed": "#ffdbd1",
+            "on-secondary-fixed": "#1c1b1b",
+            "on-background": "#1a1c1b",
+            "tertiary-fixed-dim": "#62df7d",
+            "on-error": "#ffffff",
+            "surface": "#f9f9f7",
+            "on-secondary-container": "#636262",
+            "secondary-fixed": "#e5e2e1",
+            "secondary-container": "#e2dfde",
+            "on-primary-fixed": "#3b0900",
+            "on-tertiary-fixed-variant": "#005320",
+            "surface-dim": "#dadad8",
+            "on-surface-variant": "#5d4038",
+            "inverse-primary": "#ffb5a0",
+            "surface-variant": "#e2e3e1",
+            "surface-container-low": "#f4f4f2",
+            "on-primary-fixed-variant": "#872000",
+            "surface-container-highest": "#e2e3e1",
+            "tertiary": "#006b2c",
+            "surface-container-lowest": "#ffffff",
+            "inverse-surface": "#2f3130"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "fontFamily": {
+            "headline": ["Syne"],
+            "display": ["Syne"],
+            "body": ["Plus Jakarta Sans"],
+            "label": ["Plus Jakarta Sans"]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-[#FAFAF8] text-[#141414] font-body min-h-screen flex flex-col antialiased selection:bg-[#FF4500] selection:text-white">
+<!-- TopNavBar -->
+<header class="bg-surface dark:bg-inverse-surface border-b border-outline-variant/20 flex justify-between items-center px-6 py-4 w-full sticky top-0 z-30">
+<div class="flex items-center space-x-3">
+<span class="text-xl font-bold font-headline text-primary dark:text-inverse-primary tracking-tight">Propcinity</span>
+<span class="text-xs px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-medium">Advisor Portal</span>
+</div>
+<div class="flex items-center space-x-4">
+<div class="flex items-center space-x-2 bg-surface-container-low px-3 py-1.5 rounded-full border border-outline-variant/10">
+<span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-pulse"></span>
+<span class="text-xs font-semibold text-on-surface">Online Status</span>
+</div>
+<button aria-label="Notifications" class="p-2 rounded-full hover:bg-surface-container-high transition-colors relative text-on-surface-variant">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full"></span>
+</button>
+<div class="w-9 h-9 rounded-full overflow-hidden bg-surface-container-high border border-outline-variant/20">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of an Indian real estate advisor in a crisp charcoal suit, smiling confidently inside a modern brightly lit Pune corporate office with minimalist architectural glass details." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBoRDq3BxXQafvtKVdvekMIY9bhkH-1NrwXyXoR-xC4vtD9QwCmTupzFCKxG-LqQ3PXJOZ-_6UcXsrVVCRxamFLzwwRu7NoL3XOVOyyzrWyaIPBZEX5n0PbubC7Zh4c0zHM-L-ZeUwCJpyAhi2XfVybiCA9enWhn7GGixKTBrOZ8XiCuKx8FwB7uKMpcJ6Idlhz8hIMIE7jKnzYWCgCb9eyyypQB7KBw1HBVaYMmlNQ0EH8qeKkahxQGKILXCkXVQ"/>
+</div>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden">
+<!-- SideNavBar -->
+<aside class="flex flex-col w-64 h-[calc(100vh-73px)] p-4 space-y-2 bg-surface-container-low dark:bg-inverse-surface border-r border-outline-variant/20 shrink-0 sticky top-[73px] overflow-y-auto">
+<div class="flex items-center space-x-3 px-3 py-3 mb-2">
+<div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold font-headline">PA</div>
+<div>
+<h2 class="text-sm font-bold font-headline text-primary dark:text-inverse-primary">Propcinity Advisor</h2>
+<p class="text-xs text-on-surface-variant">Pune Consulting</p>
+</div>
+</div>
+<nav class="flex-1 space-y-1">
+<!-- Today - Active State -->
+<a class="flex items-center justify-between px-3 py-2.5 bg-primary-container text-on-primary-container font-semibold rounded-lg transition-all duration-200" href="#">
+<div class="flex items-center space-x-3">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">today</span>
+<span class="text-sm font-body">Today</span>
+</div>
+</a>
+<!-- Cases -->
+<a class="flex items-center justify-between px-3 py-2.5 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-all duration-200" href="#">
+<div class="flex items-center space-x-3">
+<span class="material-symbols-outlined text-xl">folder</span>
+<span class="text-sm font-body">Cases</span>
+</div>
+</a>
+<!-- Messages -->
+<a class="flex items-center justify-between px-3 py-2.5 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-all duration-200" href="#">
+<div class="flex items-center space-x-3">
+<span class="material-symbols-outlined text-xl">mail</span>
+<span class="text-sm font-body">Messages</span>
+</div>
+<span class="bg-primary text-on-primary text-xs px-2 py-0.5 rounded-full font-bold">3</span>
+</a>
+<!-- Verification -->
+<a class="flex items-center justify-between px-3 py-2.5 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-all duration-200" href="#">
+<div class="flex items-center space-x-3">
+<span class="material-symbols-outlined text-xl">verified</span>
+<span class="text-sm font-body">Verification</span>
+</div>
+</a>
+<!-- Locality data -->
+<a class="flex items-center justify-between px-3 py-2.5 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-all duration-200" href="#">
+<div class="flex items-center space-x-3">
+<span class="material-symbols-outlined text-xl">map</span>
+<span class="text-sm font-body">Locality data</span>
+</div>
+</a>
+<!-- Availability -->
+<a class="flex items-center justify-between px-3 py-2.5 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-all duration-200" href="#">
+<div class="flex items-center space-x-3">
+<span class="material-symbols-outlined text-xl">schedule</span>
+<span class="text-sm font-body">Availability</span>
+</div>
+</a>
+<!-- Profile -->
+<a class="flex items-center justify-between px-3 py-2.5 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-all duration-200" href="#">
+<div class="flex items-center space-x-3">
+<span class="material-symbols-outlined text-xl">person</span>
+<span class="text-sm font-body">Profile</span>
+</div>
+</a>
+</nav>
+<div class="pt-4 mt-auto border-t border-outline-variant/10">
+<button class="w-full py-2.5 px-4 bg-surface hover:bg-surface-container-high text-primary font-bold rounded-lg border border-outline-variant/20 transition-all text-xs font-headline flex items-center justify-center space-x-2 shadow-sm">
+<span class="material-symbols-outlined text-sm">bolt</span>
+<span>Quick Action</span>
+</button>
+<div class="mt-4 px-2 py-2 rounded-lg bg-surface flex items-center space-x-3 border border-outline-variant/10">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold font-headline shrink-0">RD</div>
+<div class="overflow-hidden">
+<p class="text-xs font-bold text-on-surface truncate">Rohan Deshmukh</p>
+<p class="text-[10px] text-on-surface-variant truncate">Senior Advisor</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 overflow-y-auto p-8 bg-[#FAFAF8]">
+<div class="max-w-7xl mx-auto space-y-8">
+<!-- Header Greeting -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<h1 class="text-3xl lg:text-4xl font-extrabold font-headline text-[#141414] tracking-tight">Good morning, Rohan</h1>
+<p class="text-sm text-on-surface-variant mt-1 font-body">Here is your portfolio briefing and active advisory queue for today in Pune.</p>
+</div>
+<div class="flex items-center space-x-3">
+<span class="text-xs bg-surface border border-outline-variant/20 px-3 py-1.5 rounded-lg text-on-surface-variant font-medium">Pune Western Corridor</span>
+<span class="text-xs bg-primary/10 text-primary px-3 py-1.5 rounded-lg font-bold">Active Shift</span>
+</div>
+</div>
+<!-- 4 Compact Stat Tiles -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Stat 1 -->
+<div class="bg-white p-5 rounded-xl border border-[rgba(20,20,20,0.08)] shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">New assignments</span>
+<span class="w-8 h-8 rounded-lg bg-primary-container/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-lg">assignment</span>
+</span>
+</div>
+<div class="mt-4 flex items-baseline space-x-2">
+<span class="text-3xl font-extrabold font-headline text-[#141414]">2</span>
+<span class="text-xs text-primary font-medium">Requires review</span>
+</div>
+</div>
+<!-- Stat 2 -->
+<div class="bg-white p-5 rounded-xl border border-[rgba(20,20,20,0.08)] shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Tasks due</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">checklist</span>
+</span>
+</div>
+<div class="mt-4 flex items-baseline space-x-2">
+<span class="text-3xl font-extrabold font-headline text-[#141414]">5</span>
+<span class="text-xs text-on-surface-variant">Due by 6 PM</span>
+</div>
+</div>
+<!-- Stat 3 -->
+<div class="bg-white p-5 rounded-xl border border-[rgba(20,20,20,0.08)] shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Unread messages</span>
+<span class="w-8 h-8 rounded-lg bg-primary-container/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-lg">mail</span>
+</span>
+</div>
+<div class="mt-4 flex items-baseline space-x-2">
+<span class="text-3xl font-extrabold font-headline text-[#141414]">3</span>
+<span class="text-xs text-primary font-medium">Unread thread</span>
+</div>
+</div>
+<!-- Stat 4 -->
+<div class="bg-white p-5 rounded-xl border border-[rgba(20,20,20,0.08)] shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Alerts</span>
+<span class="w-8 h-8 rounded-lg bg-[#D97706]/10 flex items-center justify-center text-[#D97706]">
+<span class="material-symbols-outlined text-lg">warning</span>
+</span>
+</div>
+<div class="mt-4 flex items-baseline space-x-2">
+<span class="text-3xl font-extrabold font-headline text-[#141414]">1</span>
+<span class="text-xs text-[#D97706] font-medium">Amber status</span>
+</div>
+</div>
+</div>
+<!-- New Assignments Section -->
+<section class="space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-xl font-bold font-headline text-[#141414]">New assignments</h2>
+<span class="text-xs text-on-surface-variant">Action required within 24 hours</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Buyer Summary Card 1 -->
+<div class="bg-white p-6 rounded-xl border border-[rgba(20,20,20,0.08)] shadow-sm flex flex-col justify-between space-y-4">
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="text-xs font-bold text-primary px-2.5 py-1 bg-primary-container/10 rounded-md">Tier 1 Buyer Profile</span>
+<span class="text-xs text-on-surface-variant">Assigned 2 hrs ago</span>
+</div>
+<h3 class="text-lg font-bold font-headline text-[#141414]">Vikram &amp; Sneha Kulkarni</h3>
+<p class="text-xs text-on-surface-variant mt-1">Looking for 3 BHK in Baner / Aundh corridor. Verified documentation preference with legal sign-off priority.</p>
+<div class="mt-4 grid grid-cols-2 gap-2 text-xs bg-surface-container-low p-3 rounded-lg border border-[rgba(20,20,20,0.04)]">
+<div>
+<span class="text-on-surface-variant block">Target Locality</span>
+<span class="font-semibold text-on-surface">Baner, Pune</span>
+</div>
+<div>
+<span class="text-on-surface-variant block">Consultation Type</span>
+<span class="font-semibold text-on-surface">Full Verification</span>
+</div>
+</div>
+</div>
+<div class="flex items-center space-x-3 pt-2">
+<button class="flex-1 py-2.5 bg-primary hover:bg-primary/90 text-on-primary font-bold rounded-lg text-xs transition-all shadow-sm">
+                  Accept Assignment
+                </button>
+<button class="px-4 py-2.5 bg-surface hover:bg-surface-container-high text-on-surface font-semibold rounded-lg text-xs border border-outline-variant/20 transition-all">
+                  Decline
+                </button>
+</div>
+</div>
+<!-- Buyer Summary Card 2 -->
+<div class="bg-white p-6 rounded-xl border border-[rgba(20,20,20,0.08)] shadow-sm flex flex-col justify-between space-y-4">
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="text-xs font-bold text-primary px-2.5 py-1 bg-primary-container/10 rounded-md">Tier 2 Buyer Profile</span>
+<span class="text-xs text-on-surface-variant">Assigned 4 hrs ago</span>
+</div>
+<h3 class="text-lg font-bold font-headline text-[#141414]">Aditya Joshi</h3>
+<p class="text-xs text-on-surface-variant mt-1">Looking for 2 BHK near Hinjewadi IT Park. Focus on builder credibility and structural verification reports.</p>
+<div class="mt-4 grid grid-cols-2 gap-2 text-xs bg-surface-container-low p-3 rounded-lg border border-[rgba(20,20,20,0.04)]">
+<div>
+<span class="text-on-surface-variant block">Target Locality</span>
+<span class="font-semibold text-on-surface">Hinjewadi, Pune</span>
+</div>
+<div>
+<span class="text-on-surface-variant block">Consultation Type</span>
+<span class="font-semibold text-on-surface">Locality Data &amp; Legal</span>
+</div>
+</div>
+</div>
+<div class="flex items-center space-x-3 pt-2">
+<button class="flex-1 py-2.5 bg-primary hover:bg-primary/90 text-on-primary font-bold rounded-lg text-xs transition-all shadow-sm">
+                  Accept Assignment
+                </button>
+<button class="px-4 py-2.5 bg-surface hover:bg-surface-container-high text-on-surface font-semibold rounded-lg text-xs border border-outline-variant/20 transition-all">
+                  Decline
+                </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Two Column Section: Due today tasks & Recent messages -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+<!-- Due Today Tasks List (2 cols width) -->
+<div class="lg:col-span-2 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-xl font-bold font-headline text-[#141414]">Due today</h2>
+<span class="text-xs font-semibold text-on-surface-variant">5 tasks pending</span>
+</div>
+<div class="bg-white rounded-xl border border-[rgba(20,20,20,0.08)] shadow-sm divide-y divide-[rgba(20,20,20,0.06)]">
+<!-- Task Item 1 -->
+<div class="p-4 flex items-center justify-between hover:bg-surface-container-low/50 transition-colors">
+<div class="flex items-center space-x-3">
+<input class="w-4 h-4 rounded border-outline text-primary focus:ring-primary cursor-pointer" type="checkbox"/>
+<div>
+<p class="text-sm font-bold text-on-surface">Review title deed documents for Wakad property</p>
+<p class="text-xs text-on-surface-variant">Legal verification check with advocate team</p>
+</div>
+</div>
+<span class="text-[11px] font-semibold text-[#D97706] bg-[#D97706]/10 px-2.5 py-1 rounded-full">Due 12:00 PM</span>
+</div>
+<!-- Task Item 2 -->
+<div class="p-4 flex items-center justify-between hover:bg-surface-container-low/50 transition-colors">
+<div class="flex items-center space-x-3">
+<input class="w-4 h-4 rounded border-outline text-primary focus:ring-primary cursor-pointer" type="checkbox"/>
+<div>
+<p class="text-sm font-bold text-on-surface">Update Baner locality water supply metrics</p>
+<p class="text-xs text-on-surface-variant">Quarterly data refresh from municipal portal</p>
+</div>
+</div>
+<span class="text-[11px] font-semibold text-on-surface-variant bg-surface-container-high px-2.5 py-1 rounded-full">Due 2:30 PM</span>
+</div>
+<!-- Task Item 3 -->
+<div class="p-4 flex items-center justify-between hover:bg-surface-container-low/50 transition-colors">
+<div class="flex items-center space-x-3">
+<input class="w-4 h-4 rounded border-outline text-primary focus:ring-primary cursor-pointer" type="checkbox"/>
+<div>
+<p class="text-sm font-bold text-on-surface">Client consultation call with Priya Sharma</p>
+<p class="text-xs text-on-surface-variant">Discussion on Hinjewadi project shortlisting</p>
+</div>
+</div>
+<span class="text-[11px] font-semibold text-primary bg-primary-container/10 px-2.5 py-1 rounded-full">Due 4:00 PM</span>
+</div>
+<!-- Task Item 4 -->
+<div class="p-4 flex items-center justify-between hover:bg-surface-container-low/50 transition-colors">
+<div class="flex items-center space-x-3">
+<input class="w-4 h-4 rounded border-outline text-primary focus:ring-primary cursor-pointer" type="checkbox"/>
+<div>
+<p class="text-sm font-bold text-on-surface">Verify builder RERA compliance certificate</p>
+<p class="text-xs text-on-surface-variant">Kothrud society project phase II</p>
+</div>
+</div>
+<span class="text-[11px] font-semibold text-on-surface-variant bg-surface-container-high px-2.5 py-1 rounded-full">Due 5:15 PM</span>
+</div>
+<!-- Task Item 5 -->
+<div class="p-4 flex items-center justify-between hover:bg-surface-container-low/50 transition-colors">
+<div class="flex items-center space-x-3">
+<input class="w-4 h-4 rounded border-outline text-primary focus:ring-primary cursor-pointer" type="checkbox"/>
+<div>
+<p class="text-sm font-bold text-on-surface">Submit daily advisory summary report</p>
+<p class="text-xs text-on-surface-variant">Internal consulting log submission</p>
+</div>
+</div>
+<span class="text-[11px] font-semibold text-on-surface-variant bg-surface-container-high px-2.5 py-1 rounded-full">Due 6:00 PM</span>
+</div>
+</div>
+</div>
+<!-- Recent Messages List (1 col width) -->
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-xl font-bold font-headline text-[#141414]">Recent messages</h2>
+<span class="text-xs text-primary font-bold">3 unread</span>
+</div>
+<div class="bg-white rounded-xl border border-[rgba(20,20,20,0.08)] shadow-sm divide-y divide-[rgba(20,20,20,0.06)]">
+<!-- Message 1 -->
+<div class="p-4 hover:bg-surface-container-low/50 transition-colors cursor-pointer space-y-1 relative">
+<div class="absolute top-4 right-4 w-2 h-2 bg-primary rounded-full"></div>
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-on-surface">Priya Sharma</span>
+<span class="text-[10px] text-on-surface-variant">10:42 AM</span>
+</div>
+<p class="text-xs text-on-surface-variant line-clamp-2">Could you please clarify the carpet area calculations for the Baner project unit?</p>
+</div>
+<!-- Message 2 -->
+<div class="p-4 hover:bg-surface-container-low/50 transition-colors cursor-pointer space-y-1 relative">
+<div class="absolute top-4 right-4 w-2 h-2 bg-primary rounded-full"></div>
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-on-surface">Adv. Nikhil Joshi</span>
+<span class="text-[10px] text-on-surface-variant">9:15 AM</span>
+</div>
+<p class="text-xs text-on-surface-variant line-clamp-2">The title search report for Wakad survey number 42 is now ready for review.</p>
+</div>
+<!-- Message 3 -->
+<div class="p-4 hover:bg-surface-container-low/50 transition-colors cursor-pointer space-y-1 relative">
+<div class="absolute top-4 right-4 w-2 h-2 bg-primary rounded-full"></div>
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-on-surface">Sameer Deshmukh</span>
+<span class="text-[10px] text-on-surface-variant">Yesterday</span>
+</div>
+<p class="text-xs text-on-surface-variant line-clamp-2">Thanks for the consultation session yesterday. We are finalizing our choice.</p>
+</div>
+<!-- Message 4 -->
+<div class="p-4 hover:bg-surface-container-low/50 transition-colors cursor-pointer space-y-1">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-on-surface">Propcinity Ops</span>
+<span class="text-[10px] text-on-surface-variant">2 days ago</span>
+</div>
+<p class="text-xs text-on-surface-variant line-clamp-2">Weekly locality data update guidelines have been updated for Western Pune.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>
