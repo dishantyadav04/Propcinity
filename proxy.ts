@@ -148,7 +148,30 @@ function notFoundResponse(): NextResponse {
   })
 }
 
+const ADVISOR_HOST = process.env.ADVISOR_HOST
+
+function rewriteAdvisorSubdomain(request: NextRequest): NextResponse | null {
+  if (!ADVISOR_HOST) return null
+  const host = request.headers.get('host') ?? ''
+  if (host !== ADVISOR_HOST) return null
+  const { pathname } = request.nextUrl
+  const passthrough =
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/api') ||
+    pathname.startsWith('/advisor')
+  if (passthrough) return null
+  const url = request.nextUrl.clone()
+  url.pathname = `/advisor${pathname === '/' ? '' : pathname}`
+  const res = NextResponse.rewrite(url)
+  res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  res.headers.set('Cache-Control', 'no-store')
+  return res
+}
+
 export async function proxy(request: NextRequest) {
+  const subdomainRewrite = rewriteAdvisorSubdomain(request)
+  if (subdomainRewrite) return subdomainRewrite
+
   let supabaseResponse = NextResponse.next({
     request,
   })
@@ -201,13 +224,14 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Only the landing page and signed-in sections need a session lookup.
+  const isAdvisorPath = pathname.startsWith('/advisor')
   const isProtectedRoute =
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/profile') ||
-    pathname.startsWith('/saved')
+    pathname.startsWith('/saved') ||
+    pathname.startsWith('/case')
 
-  if (pathname !== '/' && !isProtectedRoute && !pathname.startsWith('/admin')) {
+  if (pathname !== '/' && !isProtectedRoute && !isAdvisorPath && !pathname.startsWith('/admin')) {
     return NextResponse.next({ request })
   }
 
@@ -216,6 +240,10 @@ export async function proxy(request: NextRequest) {
 
   if (!supabaseUrl || !supabaseKey) {
     console.warn('[proxy] Supabase env vars not set')
+    if (isAdvisorPath) {
+      supabaseResponse.headers.set('X-Robots-Tag', 'noindex, nofollow')
+      supabaseResponse.headers.set('Cache-Control', 'no-store')
+    }
     return supabaseResponse
   }
 
@@ -279,6 +307,11 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  if (isAdvisorPath) {
+    supabaseResponse.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    supabaseResponse.headers.set('Cache-Control', 'no-store')
+  }
+
   return supabaseResponse
 }
 
@@ -286,6 +319,9 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     '/',
+    '/advisor/:path*',
+    '/case/:path*',
+    '/start/:path*',
     '/dashboard/:path*',
     '/profile/:path*',
     '/saved/:path*',
