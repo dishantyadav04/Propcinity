@@ -13,7 +13,9 @@ All migrations are additive, idempotent where possible, and safe on a live datab
 ## 2. Environment Configuration
 
 - Verify `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RESEND_API_KEY`.
-- Configure `ADVISOR_HOST` (optional subdomain, e.g. `advisor.propcinity.in`) and `NEXT_PUBLIC_ADVISOR_URL` in Vercel + DNS + Supabase Auth Redirect URLs (`https://<advisor-host>/advisor/accept-invite`).
+- Configure optional subdomains in Vercel + DNS:
+  - `ADVISOR_HOST=advisor.propcinity.in` & `NEXT_PUBLIC_ADVISOR_URL=https://advisor.propcinity.in` (also add `https://advisor.propcinity.in/advisor/accept-invite` and `/advisor/login` to Supabase Auth Redirect URLs).
+  - `ADMIN_HOST=admin.propcinity.in` & `NEXT_PUBLIC_ADMIN_URL=https://admin.propcinity.in` (serves `/admin/*` cleanly from `https://admin.propcinity.in/` with host-scoped `admin_session` cookie and `noindex, nofollow`).
 - Ensure Supabase Auth invite emails point to `/advisor/accept-invite`.
 - Verify CSP `connect-src` allows `wss://*.supabase.co` for Realtime case chat.
 

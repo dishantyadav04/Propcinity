@@ -148,18 +148,28 @@ function notFoundResponse(): NextResponse {
   })
 }
 
-const ADVISOR_HOST = process.env.ADVISOR_HOST
+function getNormalizedHost(request: NextRequest): string {
+  const raw = request.headers.get('host') ?? request.nextUrl.host ?? ''
+  return raw.split(':')[0]?.trim().toLowerCase() ?? ''
+}
+
+function getConfiguredHost(envValue: string | undefined): string | null {
+  if (!envValue) return null
+  return envValue.split(':')[0]?.trim().toLowerCase() || null
+}
+
+function isStaticOrApiPassthrough(pathname: string): boolean {
+  return pathname.startsWith('/_next') || pathname.startsWith('/api')
+}
 
 function rewriteAdvisorSubdomain(request: NextRequest): NextResponse | null {
-  if (!ADVISOR_HOST) return null
-  const host = request.headers.get('host') ?? ''
-  if (host !== ADVISOR_HOST) return null
+  const advisorHost = getConfiguredHost(process.env.ADVISOR_HOST)
+  if (!advisorHost) return null
+  if (getNormalizedHost(request) !== advisorHost) return null
+
   const { pathname } = request.nextUrl
-  const passthrough =
-    pathname.startsWith('/_next') ||
-    pathname.startsWith('/api') ||
-    pathname.startsWith('/advisor')
-  if (passthrough) return null
+  if (isStaticOrApiPassthrough(pathname) || pathname.startsWith('/advisor')) return null
+
   const url = request.nextUrl.clone()
   url.pathname = `/advisor${pathname === '/' ? '' : pathname}`
   const res = NextResponse.rewrite(url)
@@ -168,7 +178,47 @@ function rewriteAdvisorSubdomain(request: NextRequest): NextResponse | null {
   return res
 }
 
+async function handleAdminSubdomain(request: NextRequest): Promise<NextResponse | null> {
+  const adminHost = getConfiguredHost(process.env.ADMIN_HOST)
+  if (!adminHost) return null
+  if (getNormalizedHost(request) !== adminHost) return null
+
+  const { pathname } = request.nextUrl
+  if (isStaticOrApiPassthrough(pathname)) return null
+
+  const targetPathname = pathname.startsWith('/admin')
+    ? pathname
+    : `/admin${pathname === '/' ? '' : pathname}`
+
+  const isLoginRoute =
+    targetPathname === '/admin/login' || targetPathname.startsWith('/admin/login/')
+
+  if (!isLoginRoute) {
+    const isAdminAuthenticated = await isAdminAuthenticatedEdge(request)
+    if (!isAdminAuthenticated) {
+      const loginUrl = new URL('/login', request.url)
+      loginUrl.searchParams.set('from', targetPathname)
+      const redirectRes = NextResponse.redirect(loginUrl)
+      redirectRes.headers.set('X-Robots-Tag', 'noindex, nofollow')
+      redirectRes.headers.set('Cache-Control', 'no-store')
+      return redirectRes
+    }
+  }
+
+  const res =
+    targetPathname === pathname
+      ? NextResponse.next({ request })
+      : NextResponse.rewrite(Object.assign(request.nextUrl.clone(), { pathname: targetPathname }))
+
+  res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  res.headers.set('Cache-Control', 'no-store')
+  return res
+}
+
 export async function proxy(request: NextRequest) {
+  const adminSubdomainResponse = await handleAdminSubdomain(request)
+  if (adminSubdomainResponse) return adminSubdomainResponse
+
   const subdomainRewrite = rewriteAdvisorSubdomain(request)
   if (subdomainRewrite) return subdomainRewrite
 
@@ -185,7 +235,10 @@ export async function proxy(request: NextRequest) {
       if (!isAdminAuthenticated) {
         const loginUrl = new URL('/admin/login', request.url)
         loginUrl.searchParams.set('from', earlyPathname)
-        return NextResponse.redirect(loginUrl)
+        const redirectRes = NextResponse.redirect(loginUrl)
+        redirectRes.headers.set('X-Robots-Tag', 'noindex, nofollow')
+        redirectRes.headers.set('Cache-Control', 'no-store')
+        return redirectRes
       }
     }
   }
@@ -240,7 +293,7 @@ export async function proxy(request: NextRequest) {
 
   if (!supabaseUrl || !supabaseKey) {
     console.warn('[proxy] Supabase env vars not set')
-    if (isAdvisorPath) {
+    if (isAdvisorPath || pathname.startsWith('/admin')) {
       supabaseResponse.headers.set('X-Robots-Tag', 'noindex, nofollow')
       supabaseResponse.headers.set('Cache-Control', 'no-store')
     }
@@ -326,7 +379,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (isAdvisorPath) {
+  if (isAdvisorPath || pathname.startsWith('/admin')) {
     supabaseResponse.headers.set('X-Robots-Tag', 'noindex, nofollow')
     supabaseResponse.headers.set('Cache-Control', 'no-store')
   }
@@ -334,18 +387,11 @@ export async function proxy(request: NextRequest) {
   return supabaseResponse
 }
 
-// Strictly scope the proxy (middleware) to match only the target routes to avoid performance overhead
+// Match page routes (excluding static assets & API routes) so admin/advisor subdomain
+// clean paths (e.g. admin.propcinity.in/leads, advisor.propcinity.in/cases) are rewritten,
+// while non-target main-domain routes fast-exit before any Supabase call.
 export const config = {
   matcher: [
-    '/',
-    '/advisor/:path*',
-    '/case/:path*',
-    '/start/:path*',
-    '/dashboard/:path*',
-    '/profile/:path*',
-    '/saved/:path*',
-    '/admin/:path*',
-    '/projects/:path*',
-    '/blogs/:path*',
+    '/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|txt|xml|woff|woff2)$).*)',
   ],
 }
