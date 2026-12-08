@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
+  Briefcase,
   Building2,
   HardHat,
   History,
@@ -14,6 +15,7 @@ import {
   Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
+  UserCheck,
   Users,
   UsersRound,
   ExternalLink,
@@ -38,6 +40,8 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: 'Sales',
     items: [
       { label: 'Leads', href: '/admin/leads', icon: MessageSquare, badgeKey: 'leadsAttention' },
+      { label: 'Cases', href: '/admin/cases', icon: Briefcase },
+      { label: 'Advisors', href: '/admin/advisors', icon: UserCheck },
       { label: 'Contact', href: '/admin/contact', icon: Mail, badgeKey: 'unreadContact' },
       { label: 'Users', href: '/admin/users', icon: Users },
       { label: 'Team', href: '/admin/team', icon: UsersRound },
