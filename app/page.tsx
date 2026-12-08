@@ -6,8 +6,13 @@ import { CRITERIA_ICONS } from "@/components/property/MatchBreakdown";
 import { CRITERIA_LABELS, CRITERIA_ORDER, CRITERIA_DESCRIPTIONS } from "@/lib/match-labels";
 import type { Metadata } from 'next'
 import { canonicalUrl } from '@/lib/seo'
+import { isFeatureEnabled } from '@/lib/feature-flags'
+import ConsultingHome from '@/components/home/ConsultingHome'
 
 export const metadata: Metadata = {
+  title: "Propcinity — Pune Home-Buying Consulting | Decide, don't scroll.",
+  description:
+    'Independent Pune home-buying consulting. Build your decision profile, get a curated shortlist of 5 to 10 homes with honest risks, and verify with a licensed advocate before booking.',
   alternates: { canonical: canonicalUrl('/') },
 }
 
@@ -109,6 +114,10 @@ function CitySilhouette() {
 }
 
 export default function LandingPage() {
+  if (isFeatureEnabled('consulting_shell')) {
+    return <ConsultingHome />
+  }
+
   return (
     <div className="min-h-screen bg-[var(--background)] overflow-x-hidden">
 
