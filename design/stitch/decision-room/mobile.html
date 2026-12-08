@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Propcinity — Decision Room</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Syne:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-lowest": "#ffffff",
+            "on-secondary": "#ffffff",
+            "inverse-on-surface": "#f1f1ef",
+            "secondary": "#5f5e5e",
+            "outline-variant": "#e7bdb2",
+            "on-tertiary-fixed-variant": "#005320",
+            "error": "#ba1a1a",
+            "surface-bright": "#f9f9f7",
+            "on-surface-variant": "#5d4038",
+            "on-tertiary-container": "#f7fff2",
+            "primary": "#ad2c00",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed": "#1c1b1b",
+            "background": "#f9f9f7",
+            "surface-tint": "#b12d00",
+            "on-error-container": "#93000a",
+            "on-primary-fixed": "#3b0900",
+            "on-background": "#1a1c1b",
+            "tertiary-fixed-dim": "#62df7d",
+            "primary-fixed": "#ffdbd1",
+            "secondary-fixed-dim": "#c8c6c5",
+            "primary-fixed-dim": "#ffb5a0",
+            "surface-variant": "#e2e3e1",
+            "surface-container-high": "#e8e8e6",
+            "on-surface": "#1a1c1b",
+            "outline": "#926f66",
+            "primary-container": "#d83900",
+            "on-secondary-container": "#636262",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#474646",
+            "surface-dim": "#dadad8",
+            "surface": "#f9f9f7",
+            "on-tertiary": "#ffffff",
+            "surface-container-highest": "#e2e3e1",
+            "tertiary-container": "#00873a",
+            "on-tertiary-fixed": "#002109",
+            "surface-container-low": "#f4f4f2",
+            "on-primary-fixed-variant": "#872000",
+            "tertiary-fixed": "#7ffc97",
+            "inverse-primary": "#ffb5a0",
+            "on-error": "#ffffff",
+            "tertiary": "#006b2c",
+            "surface-container": "#eeeeec",
+            "inverse-surface": "#2f3130",
+            "secondary-fixed": "#e5e2e1",
+            "secondary-container": "#e2dfde",
+            "on-primary-container": "#fffbff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Syne"
+            ],
+            "display": [
+              "Syne"
+            ],
+            "body": [
+              "Plus Jakarta Sans"
+            ],
+            "label": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen pb-40">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 flex justify-between items-center w-full px-4 h-14 bg-surface dark:bg-inverse-surface shadow-sm dark:shadow-none">
+<div class="flex items-center gap-3">
+<button aria-label="Menu" class="p-1.5 -ml-1.5 rounded-lg text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary" type="button">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<span class="text-xl font-headline font-extrabold text-on-surface dark:text-inverse-on-surface tracking-tight">Propcinity</span>
+</div>
+<div class="hidden md:flex items-center gap-6">
+<a class="text-sm font-label text-on-surface-variant hover:text-on-surface transition-colors" href="#">Home</a>
+<a class="text-sm font-label text-primary font-bold" href="#">Shortlist</a>
+<a class="text-sm font-label text-on-surface-variant hover:text-on-surface transition-colors" href="#">My Case</a>
+<a class="text-sm font-label text-on-surface-variant hover:text-on-surface transition-colors" href="#">Advisor</a>
+<a class="text-sm font-label text-on-surface-variant hover:text-on-surface transition-colors" href="#">Profile</a>
+</div>
+<div class="flex items-center gap-2 md:hidden">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-medium">
+<span class="material-symbols-outlined text-sm">location_on</span>
+        Pune
+      </span>
+</div>
+</header>
+<main class="max-w-md mx-auto px-4 pt-5 space-y-5">
+<!-- Page Header -->
+<section class="flex items-baseline justify-between">
+<div>
+<h1 class="font-headline font-bold text-3xl tracking-tight text-on-surface">Decision Room</h1>
+<p class="text-sm text-secondary mt-0.5">3 projects · Side-by-side advisory view</p>
+</div>
+<button class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary rounded" type="button">
+<span class="material-symbols-outlined text-base">tune</span>
+        Weights
+      </button>
+</section>
+<!-- Highlighted Dark Verdict Card -->
+<section class="rounded-xl bg-inverse-surface text-inverse-on-surface p-5 shadow-md space-y-4">
+<div class="flex items-start justify-between gap-3">
+<div class="space-y-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-semibold tracking-tight">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">verified</span>
+            Best for you because...
+          </span>
+<h2 class="font-headline font-bold text-xl leading-snug tracking-tight">
+            Verbena Residences, Baner
+          </h2>
+</div>
+<div class="shrink-0 flex flex-col items-center justify-center bg-on-surface/40 rounded-xl px-3 py-2 border border-inverse-on-surface/10">
+<span class="font-headline font-extrabold text-2xl text-tertiary-fixed tabular-nums leading-none">84</span>
+<span class="text-[11px] text-inverse-on-surface/70 font-medium mt-1">/ 100 Fit</span>
+</div>
+</div>
+<div class="space-y-2.5 pt-1 border-t border-inverse-on-surface/10">
+<div class="flex items-start gap-2.5 text-sm">
+<span class="font-headline font-bold text-primary-fixed-dim shrink-0">01.</span>
+<p class="text-inverse-on-surface/90 leading-relaxed">
+<span class="font-semibold text-inverse-on-surface">Usable Space:</span> Lowest loading factor at 24% giving 1,180 sq.ft. usable RERA carpet area.
+          </p>
+</div>
+<div class="flex items-start gap-2.5 text-sm">
+<span class="font-headline font-bold text-primary-fixed-dim shrink-0">02.</span>
+<p class="text-inverse-on-surface/90 leading-relaxed">
+<span class="font-semibold text-inverse-on-surface">Road &amp; Access:</span> Cleanest 24m DP road access.
+          </p>
+</div>
+<div class="flex items-start gap-2.5 text-sm">
+<span class="font-headline font-bold text-primary-fixed-dim shrink-0">03.</span>
+<p class="text-inverse-on-surface/90 leading-relaxed">
+<span class="font-semibold text-inverse-on-surface">Dual Commute:</span> 18-min Hinjewadi Ph 2 &amp; 22-min Kothrud.
+          </p>
+</div>
+</div>
+</section>
+<!-- Sticky 3-Column Compact Project Header Strip -->
+<section class="sticky top-14 z-30 -mx-4 px-4 py-3 bg-surface/95 backdrop-blur-sm shadow-sm">
+<div class="grid grid-cols-3 gap-2">
+<!-- Project 1 -->
+<div class="bg-surface-container-lowest rounded-xl p-2.5 border border-on-surface/10 flex flex-col items-center text-center shadow-sm">
+<div class="relative w-12 h-12 flex items-center justify-center">
+<svg class="w-12 h-12 -rotate-90" viewbox="0 0 48 48">
+<circle class="text-surface-container-high" cx="24" cy="24" fill="none" r="20" stroke="currentColor" stroke-width="4"></circle>
+<circle class="text-tertiary" cx="24" cy="24" fill="none" r="20" stroke="currentColor" stroke-dasharray="125.6" stroke-dashoffset="20.1" stroke-linecap="round" stroke-width="4"></circle>
+</svg>
+<span class="absolute font-headline font-extrabold text-sm text-on-surface tabular-nums">84</span>
+</div>
+<p class="font-headline font-bold text-xs text-on-surface mt-1.5 leading-tight line-clamp-2">Verbena Residences</p>
+<span class="text-[10px] font-semibold text-tertiary mt-0.5">Baner</span>
+</div>
+<!-- Project 2 -->
+<div class="bg-surface-container-lowest rounded-xl p-2.5 border border-on-surface/10 flex flex-col items-center text-center shadow-sm">
+<div class="relative w-12 h-12 flex items-center justify-center">
+<svg class="w-12 h-12 -rotate-90" viewbox="0 0 48 48">
+<circle class="text-surface-container-high" cx="24" cy="24" fill="none" r="20" stroke="currentColor" stroke-width="4"></circle>
+<circle class="text-tertiary" cx="24" cy="24" fill="none" r="20" stroke="currentColor" stroke-dasharray="125.6" stroke-dashoffset="26.4" stroke-linecap="round" stroke-width="4"></circle>
+</svg>
+<span class="absolute font-headline font-extrabold text-sm text-on-surface tabular-nums">79</span>
+</div>
+<p class="font-headline font-bold text-xs text-on-surface mt-1.5 leading-tight line-clamp-2">Panchshil Towers West</p>
+<span class="text-[10px] font-medium text-secondary mt-0.5">Wakad</span>
+</div>
+<!-- Project 3 -->
+<div class="bg-surface-container-lowest rounded-xl p-2.5 border border-on-surface/10 flex flex-col items-center text-center shadow-sm">
+<div class="relative w-12 h-12 flex items-center justify-center">
+<svg class="w-12 h-12 -rotate-90" viewbox="0 0 48 48">
+<circle class="text-surface-container-high" cx="24" cy="24" fill="none" r="20" stroke="currentColor" stroke-width="4"></circle>
+<circle class="text-primary" cx="24" cy="24" fill="none" r="20" stroke="currentColor" stroke-dasharray="125.6" stroke-dashoffset="36.4" stroke-linecap="round" stroke-width="4"></circle>
+</svg>
+<span class="absolute font-headline font-extrabold text-sm text-on-surface tabular-nums">71</span>
+</div>
+<p class="font-headline font-bold text-xs text-on-surface mt-1.5 leading-tight line-clamp-2">VTP Bellissimo</p>
+<span class="text-[10px] font-medium text-secondary mt-0.5">Hinjewadi</span>
+</div>
+</div>
+</section>
+<!-- 1. Price & Total Cost -->
+<section class="bg-surface-container-lowest rounded-xl p-4 border border-on-surface/10 shadow-sm space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">payments</span>
+<h3 class="font-headline font-bold text-base text-on-surface">1. Price &amp; Total Cost</h3>
+</div>
+<span class="text-xs text-secondary font-medium">3 BHK</span>
+</div>
+<!-- Base Price & Benchmark -->
+<div class="space-y-2">
+<p class="text-xs font-semibold text-secondary">Base Price &amp; Benchmark</p>
+<div class="grid grid-cols-3 gap-2">
+<div class="bg-surface-container-low rounded-lg p-2.5">
+<p class="font-headline font-bold text-sm text-on-surface tabular-nums">Rs 1.16 Cr</p>
+<span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-tertiary-fixed/50 text-on-tertiary-fixed-variant text-[10px] font-semibold leading-tight">3% below median</span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2.5">
+<p class="font-headline font-bold text-sm text-on-surface tabular-nums">Rs 1.19 Cr</p>
+<span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-surface-container-high text-secondary text-[10px] font-semibold leading-tight">At median</span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2.5">
+<p class="font-headline font-bold text-sm text-on-surface tabular-nums">Rs 1.12 Cr</p>
+<span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-tertiary-fixed/50 text-on-tertiary-fixed-variant text-[10px] font-semibold leading-tight">5% below median</span>
+</div>
+</div>
+</div>
+<!-- Total All-in Cost -->
+<div class="space-y-2 pt-2 border-t border-on-surface/10">
+<p class="text-xs font-semibold text-secondary">Total All-in Cost (incl. stamp duty &amp; GST)</p>
+<div class="grid grid-cols-3 gap-2">
+<div class="bg-primary-fixed/40 rounded-lg p-2.5 border border-primary/20">
+<p class="font-headline font-extrabold text-sm text-on-surface tabular-nums">Rs 1.28 Cr</p>
+<p class="text-[10px] text-on-primary-fixed-variant font-medium mt-0.5">Best value/sq.ft</p>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2.5">
+<p class="font-headline font-bold text-sm text-on-surface tabular-nums">Rs 1.31 Cr</p>
+<p class="text-[10px] text-secondary mt-0.5">All-in</p>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2.5">
+<p class="font-headline font-bold text-sm text-on-surface tabular-nums">Rs 1.24 Cr</p>
+<p class="text-[10px] text-secondary mt-0.5">All-in</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Commute (Work & Family) -->
+<section class="bg-surface-container-lowest rounded-xl p-4 border border-on-surface/10 shadow-sm space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">commute</span>
+<h3 class="font-headline font-bold text-base text-on-surface">2. Commute (Work &amp; Family)</h3>
+</div>
+<span class="text-xs text-secondary font-medium">Peak 9 AM</span>
+</div>
+<div class="space-y-3">
+<!-- Hinjewadi Ph 2 -->
+<div>
+<p class="text-xs font-semibold text-secondary mb-1.5">Hinjewadi Ph 2 (Work)</p>
+<div class="grid grid-cols-3 gap-2">
+<div class="bg-surface-container-low rounded-lg p-2.5 text-center">
+<p class="font-headline font-bold text-base text-on-surface tabular-nums">18 min</p>
+</div>
+<div class="bg-tertiary-fixed/40 rounded-lg p-2.5 text-center border border-tertiary/20">
+<p class="font-headline font-bold text-base text-on-tertiary-fixed-variant tabular-nums">12 min</p>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2.5 text-center">
+<p class="font-headline font-bold text-base text-on-surface tabular-nums">16 min</p>
+</div>
+</div>
+</div>
+<!-- Kothrud -->
+<div>
+<p class="text-xs font-semibold text-secondary mb-1.5">Kothrud (Family)</p>
+<div class="grid grid-cols-3 gap-2">
+<div class="bg-tertiary-fixed/40 rounded-lg p-2.5 text-center border border-tertiary/20">
+<p class="font-headline font-bold text-base text-on-tertiary-fixed-variant tabular-nums">22 min</p>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2.5 text-center">
+<p class="font-headline font-bold text-base text-on-surface tabular-nums">28 min</p>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2.5 text-center">
+<p class="font-headline font-bold text-base text-on-surface tabular-nums">24 min</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Locality Score & Range Bar -->
+<section class="bg-surface-container-lowest rounded-xl p-4 border border-on-surface/10 shadow-sm space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">analytics</span>
+<h3 class="font-headline font-bold text-base text-on-surface">3. Locality Score &amp; Range Bar</h3>
+</div>
+</div>
+<!-- Sub-scores -->
+<div class="space-y-2.5">
+<div class="grid grid-cols-4 items-center gap-2 text-xs">
+<span class="font-medium text-secondary">Connectivity</span>
+<span class="font-headline font-bold text-on-surface text-center tabular-nums bg-surface-container-low py-1.5 rounded">86</span>
+<span class="font-headline font-bold text-on-surface text-center tabular-nums bg-surface-container-low py-1.5 rounded">78</span>
+<span class="font-headline font-bold text-on-surface text-center tabular-nums bg-surface-container-low py-1.5 rounded">74</span>
+</div>
+<div class="grid grid-cols-4 items-center gap-2 text-xs">
+<span class="font-medium text-secondary">Water &amp; Civic</span>
+<span class="font-headline font-bold text-on-surface text-center tabular-nums bg-surface-container-low py-1.5 rounded">82</span>
+<span class="font-headline font-bold text-on-surface text-center tabular-nums bg-surface-container-low py-1.5 rounded">80</span>
+<span class="font-headline font-bold text-on-surface text-center tabular-nums bg-surface-container-low py-1.5 rounded">68</span>
+</div>
+<div class="grid grid-cols-4 items-center gap-2 text-xs">
+<span class="font-medium text-secondary">Livability</span>
+<span class="font-headline font-bold text-on-surface text-center tabular-nums bg-surface-container-low py-1.5 rounded">88</span>
+<span class="font-headline font-bold text-on-surface text-center tabular-nums bg-surface-container-low py-1.5 rounded">76</span>
+<span class="font-headline font-bold text-on-surface text-center tabular-nums bg-surface-container-low py-1.5 rounded">72</span>
+</div>
+</div>
+<!-- 5-Yr Growth Low / Base / High Range Bar -->
+<div class="pt-3 border-t border-on-surface/10 space-y-3">
+<div class="flex items-center justify-between">
+<p class="text-xs font-semibold text-on-surface">5-Yr Growth Outlook (Low / Base / High)</p>
+<span class="text-[11px] text-secondary">Annualized</span>
+</div>
+<div class="space-y-2.5">
+<!-- Verbena -->
+<div class="space-y-1">
+<div class="flex justify-between text-[11px]">
+<span class="font-semibold text-on-surface">Verbena (Baner)</span>
+<span class="font-semibold text-tertiary tabular-nums">5.2% · <span class="underline">7.8%</span> · 10.4%</span>
+</div>
+<div class="relative h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="absolute left-[22%] right-[18%] top-0 bottom-0 bg-tertiary/30 rounded-full"></div>
+<div class="absolute left-[54%] top-0 bottom-0 w-2 bg-tertiary rounded-full"></div>
+</div>
+</div>
+<!-- Panchshil -->
+<div class="space-y-1">
+<div class="flex justify-between text-[11px]">
+<span class="font-medium text-secondary">Panchshil (Wakad)</span>
+<span class="font-medium text-secondary tabular-nums">4.6% · 6.9% · 9.1%</span>
+</div>
+<div class="relative h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="absolute left-[18%] right-[26%] top-0 bottom-0 bg-secondary/30 rounded-full"></div>
+<div class="absolute left-[46%] top-0 bottom-0 w-2 bg-secondary rounded-full"></div>
+</div>
+</div>
+<!-- VTP -->
+<div class="space-y-1">
+<div class="flex justify-between text-[11px]">
+<span class="font-medium text-secondary">VTP (Hinjewadi)</span>
+<span class="font-medium text-secondary tabular-nums">4.1% · 6.4% · 8.8%</span>
+</div>
+<div class="relative h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="absolute left-[14%] right-[28%] top-0 bottom-0 bg-primary/30 rounded-full"></div>
+<div class="absolute left-[42%] top-0 bottom-0 w-2 bg-primary rounded-full"></div>
+</div>
+</div>
+</div>
+<p class="text-[11px] text-secondary pt-1">
+          Source: MahaRERA, PMC DP &amp; Propcinity Pune Index, updated 12 Nov 2026
+        </p>
+</div>
+</section>
+<!-- 4. Risk Flags -->
+<section class="bg-surface-container-lowest rounded-xl p-4 border border-on-surface/10 shadow-sm space-y-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">warning</span>
+<h3 class="font-headline font-bold text-base text-on-surface">4. Risk Flags</h3>
+</div>
+<div class="grid grid-cols-3 gap-2">
+<!-- Verbena -->
+<div class="bg-surface-container-low rounded-lg p-2.5 flex flex-col justify-between">
+<span class="inline-flex items-start gap-1 px-2 py-1 rounded-md bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-semibold leading-tight">
+<span class="material-symbols-outlined text-xs shrink-0 mt-0.5">schedule</span>
+            Possession 14 mo away
+          </span>
+</div>
+<!-- Panchshil -->
+<div class="bg-surface-container-low rounded-lg p-2.5 flex flex-col justify-between">
+<span class="inline-flex items-start gap-1 px-2 py-1 rounded-md bg-error-container text-on-error-container text-[11px] font-semibold leading-tight">
+<span class="material-symbols-outlined text-xs shrink-0 mt-0.5">report</span>
+            Score capped: Wakad bridge traffic
+          </span>
+</div>
+<!-- VTP -->
+<div class="bg-surface-container-low rounded-lg p-2.5 flex flex-col justify-between">
+<span class="inline-flex items-start gap-1 px-2 py-1 rounded-md bg-primary-fixed text-on-primary-fixed-variant text-[11px] font-semibold leading-tight">
+<span class="material-symbols-outlined text-xs shrink-0 mt-0.5">groups</span>
+            Higher density 112 units/acre
+          </span>
+</div>
+</div>
+</section>
+<!-- 5. MahaRERA & Possession -->
+<section class="bg-surface-container-lowest rounded-xl p-4 border border-on-surface/10 shadow-sm space-y-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">gavel</span>
+<h3 class="font-headline font-bold text-base text-on-surface">5. MahaRERA &amp; Possession</h3>
+</div>
+<div class="grid grid-cols-3 gap-2">
+<div class="bg-surface-container-low rounded-lg p-2.5 space-y-1">
+<p class="text-[11px] font-semibold text-on-surface tabular-nums">P52100028491</p>
+<span class="inline-block px-1.5 py-0.5 rounded bg-surface-container-high text-secondary text-[10px] font-semibold">Dec 2027</span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2.5 space-y-1">
+<p class="text-[11px] font-semibold text-on-surface tabular-nums">P52100031042</p>
+<span class="inline-block px-1.5 py-0.5 rounded bg-tertiary-fixed/50 text-on-tertiary-fixed-variant text-[10px] font-semibold">OC Received</span>
+</div>
+<div class="bg-surface-container-low rounded-lg p-2.5 space-y-1">
+<p class="text-[11px] font-semibold text-on-surface tabular-nums">P52100029118</p>
+<span class="inline-block px-1.5 py-0.5 rounded bg-surface-container-high text-secondary text-[10px] font-semibold">Jun 2028</span>
+</div>
+</div>
+</section>
+</main>
+<!-- Compact Floating Advisor Strip above Mobile Nav Bar -->
+<div class="fixed bottom-16 left-0 right-0 z-40 px-3 pb-2 pointer-events-none">
+<div class="max-w-md mx-auto bg-surface-container-lowest rounded-xl p-3 shadow-lg border border-on-surface/10 flex items-center justify-between gap-3 pointer-events-auto">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-full bg-inverse-surface text-inverse-on-surface flex items-center justify-center shrink-0 font-headline font-bold text-xs">
+          RD
+        </div>
+<div class="min-w-0">
+<p class="text-xs font-bold text-on-surface truncate">Rohan Deshmukh</p>
+<p class="text-[11px] text-secondary truncate">Last note: Cleanest DP road access</p>
+</div>
+</div>
+<button class="shrink-0 bg-primary-container hover:bg-primary text-on-primary-container font-semibold text-xs px-3.5 py-2.5 rounded-xl active:scale-95 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary" type="button">
+        Ask Rohan
+      </button>
+</div>
+</div>
+<!-- BottomNavBar -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-1.5 bg-surface-container-lowest dark:bg-inverse-surface shadow-md dark:shadow-none">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary rounded-xl" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label text-xs font-medium mt-0.5">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-fixed dark:bg-primary-container text-primary dark:text-on-primary-container rounded-xl px-3 py-1.5 font-semibold active:scale-95 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+<span class="font-label text-xs font-semibold mt-0.5">Shortlist</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary rounded-xl" href="#">
+<span class="material-symbols-outlined">folder_open</span>
+<span class="font-label text-xs font-medium mt-0.5">My Case</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary rounded-xl" href="#">
+<span class="material-symbols-outlined">support_agent</span>
+<span class="font-label text-xs font-medium mt-0.5">Advisor</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary rounded-xl" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label text-xs font-medium mt-0.5">Profile</span>
+</a>
+</nav>
+</body></html>

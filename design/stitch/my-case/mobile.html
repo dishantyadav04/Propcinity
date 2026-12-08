@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Propcinity — My Case</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Syne:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#c8c6c5",
+            "surface-container-lowest": "#ffffff",
+            "surface-tint": "#b12d00",
+            "surface-container-high": "#e8e8e6",
+            "on-tertiary-fixed": "#002109",
+            "tertiary": "#006b2c",
+            "tertiary-fixed-dim": "#62df7d",
+            "secondary": "#5f5e5e",
+            "surface": "#f9f9f7",
+            "on-secondary": "#ffffff",
+            "inverse-surface": "#2f3130",
+            "on-primary-fixed-variant": "#872000",
+            "on-surface": "#1a1c1b",
+            "surface-container-low": "#f4f4f2",
+            "surface-bright": "#f9f9f7",
+            "on-background": "#1a1c1b",
+            "on-error": "#ffffff",
+            "error": "#ba1a1a",
+            "background": "#f9f9f7",
+            "tertiary-container": "#00873a",
+            "primary": "#ad2c00",
+            "outline": "#926f66",
+            "primary-container": "#d83900",
+            "surface-variant": "#e2e3e1",
+            "surface-container-highest": "#e2e3e1",
+            "primary-fixed": "#ffdbd1",
+            "on-tertiary-fixed-variant": "#005320",
+            "tertiary-fixed": "#7ffc97",
+            "on-primary": "#ffffff",
+            "inverse-primary": "#ffb5a0",
+            "on-primary-fixed": "#3b0900",
+            "on-primary-container": "#fffbff",
+            "on-tertiary-container": "#f7fff2",
+            "on-secondary-fixed": "#1c1b1b",
+            "on-error-container": "#93000a",
+            "secondary-fixed": "#e5e2e1",
+            "on-secondary-container": "#636262",
+            "surface-container": "#eeeeec",
+            "on-surface-variant": "#5d4038",
+            "secondary-container": "#e2dfde",
+            "error-container": "#ffdad6",
+            "inverse-on-surface": "#f1f1ef",
+            "outline-variant": "#e7bdb2",
+            "on-secondary-fixed-variant": "#474646",
+            "surface-dim": "#dadad8",
+            "primary-fixed-dim": "#ffb5a0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Syne"
+            ],
+            "display": [
+              "Syne"
+            ],
+            "body": [
+              "Plus Jakarta Sans"
+            ],
+            "label": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-fixed selection:text-on-primary-fixed pb-24">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface dark:bg-inverse-surface flex justify-between items-center w-full px-4 py-3 shadow-sm">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+</div>
+<span class="text-xl font-headline font-extrabold tracking-tight text-on-surface dark:text-inverse-on-surface">Propcinity</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-xs font-body font-semibold text-primary dark:text-inverse-primary bg-primary-fixed/60 px-2.5 py-1 rounded-lg">CASE-PNQ-402</span>
+</div>
+</header>
+<main class="max-w-md mx-auto px-4 pt-4 space-y-5">
+<!-- Page Header: My Case -->
+<section class="flex items-start justify-between">
+<div>
+<h1 class="text-2xl font-headline font-extrabold tracking-tight text-on-surface">My Case</h1>
+<p class="text-xs font-medium text-secondary mt-0.5">Case #PC-2048 · Loan buyer</p>
+</div>
+<span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-surface-container-lowest text-primary shadow-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+        Verify
+      </span>
+</section>
+<!-- 9-Stage Horizontal Scrollable Timeline -->
+<section aria-label="Case progress timeline" class="-mx-4 px-4">
+<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+<!-- Stage 1: Profile (Done) -->
+<div class="flex items-center shrink-0">
+<div class="flex items-center gap-1.5 bg-surface-container-lowest px-2.5 py-1.5 rounded-lg shadow-sm">
+<span class="w-5 h-5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</span>
+<span class="text-xs font-semibold text-on-surface">Profile</span>
+</div>
+<div class="w-3 h-0.5 bg-tertiary-fixed-dim mx-0.5"></div>
+</div>
+<!-- Stage 2: Shortlist (Done) -->
+<div class="flex items-center shrink-0">
+<div class="flex items-center gap-1.5 bg-surface-container-lowest px-2.5 py-1.5 rounded-lg shadow-sm">
+<span class="w-5 h-5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</span>
+<span class="text-xs font-semibold text-on-surface">Shortlist</span>
+</div>
+<div class="w-3 h-0.5 bg-tertiary-fixed-dim mx-0.5"></div>
+</div>
+<!-- Stage 3: Advisor (Done) -->
+<div class="flex items-center shrink-0">
+<div class="flex items-center gap-1.5 bg-surface-container-lowest px-2.5 py-1.5 rounded-lg shadow-sm">
+<span class="w-5 h-5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</span>
+<span class="text-xs font-semibold text-on-surface">Advisor</span>
+</div>
+<div class="w-3 h-0.5 bg-primary-fixed-dim mx-0.5"></div>
+</div>
+<!-- Stage 4: Verify (Active) -->
+<div class="flex items-center shrink-0">
+<div class="flex items-center gap-1.5 bg-primary text-on-primary px-3 py-1.5 rounded-lg shadow-sm">
+<span class="w-5 h-5 rounded-full bg-on-primary/20 text-on-primary flex items-center justify-center text-[11px] font-bold">4</span>
+<span class="text-xs font-bold">Verify</span>
+</div>
+<div class="w-3 h-0.5 bg-surface-container-highest mx-0.5"></div>
+</div>
+<!-- Stage 5: Book -->
+<div class="flex items-center shrink-0">
+<div class="flex items-center gap-1.5 bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<span class="w-5 h-5 rounded-full bg-surface-container-highest text-secondary flex items-center justify-center text-[11px] font-semibold">5</span>
+<span class="text-xs font-medium text-secondary">Book</span>
+</div>
+<div class="w-3 h-0.5 bg-surface-container-highest mx-0.5"></div>
+</div>
+<!-- Stage 6: Loan -->
+<div class="flex items-center shrink-0">
+<div class="flex items-center gap-1.5 bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<span class="w-5 h-5 rounded-full bg-surface-container-highest text-secondary flex items-center justify-center text-[11px] font-semibold">6</span>
+<span class="text-xs font-medium text-secondary">Loan</span>
+</div>
+<div class="w-3 h-0.5 bg-surface-container-highest mx-0.5"></div>
+</div>
+<!-- Stage 7: Registration -->
+<div class="flex items-center shrink-0">
+<div class="flex items-center gap-1.5 bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<span class="w-5 h-5 rounded-full bg-surface-container-highest text-secondary flex items-center justify-center text-[11px] font-semibold">7</span>
+<span class="text-xs font-medium text-secondary">Registration</span>
+</div>
+<div class="w-3 h-0.5 bg-surface-container-highest mx-0.5"></div>
+</div>
+<!-- Stage 8: Tracking -->
+<div class="flex items-center shrink-0">
+<div class="flex items-center gap-1.5 bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<span class="w-5 h-5 rounded-full bg-surface-container-highest text-secondary flex items-center justify-center text-[11px] font-semibold">8</span>
+<span class="text-xs font-medium text-secondary">Tracking</span>
+</div>
+<div class="w-3 h-0.5 bg-surface-container-highest mx-0.5"></div>
+</div>
+<!-- Stage 9: Handover -->
+<div class="flex items-center shrink-0">
+<div class="flex items-center gap-1.5 bg-surface-container-low px-2.5 py-1.5 rounded-lg">
+<span class="w-5 h-5 rounded-full bg-surface-container-highest text-secondary flex items-center justify-center text-[11px] font-semibold">9</span>
+<span class="text-xs font-medium text-secondary">Handover</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Horizontally Scrollable Pill Tabs -->
+<nav aria-label="Case sections" class="-mx-4 px-4">
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1" id="case-tabs">
+<button class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-on-surface text-surface transition-all duration-150 active:scale-95" data-tab="overview">Overview</button>
+<button class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-surface-container-lowest text-secondary hover:bg-surface-container transition-all duration-150 active:scale-95" data-tab="documents">Documents</button>
+<button class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-surface-container-lowest text-secondary hover:bg-surface-container transition-all duration-150 active:scale-95" data-tab="messages">Messages</button>
+<button class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-surface-container-lowest text-secondary hover:bg-surface-container transition-all duration-150 active:scale-95" data-tab="visits">Visits</button>
+<button class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-surface-container-lowest text-secondary hover:bg-surface-container transition-all duration-150 active:scale-95" data-tab="verification">Verification</button>
+<button class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-surface-container-lowest text-secondary hover:bg-surface-container transition-all duration-150 active:scale-95" data-tab="negotiation">Negotiation</button>
+<button class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-surface-container-lowest text-secondary hover:bg-surface-container transition-all duration-150 active:scale-95" data-tab="loan">Loan</button>
+<button class="tab-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-surface-container-lowest text-secondary hover:bg-surface-container transition-all duration-150 active:scale-95" data-tab="tracking">Tracking</button>
+</div>
+</nav>
+<!-- Overview Tab Content -->
+<div class="space-y-4" id="tab-overview">
+<!-- 1. Highlighted "Next step" Card -->
+<section class="bg-surface-container-lowest rounded-lg p-4 shadow-sm border border-primary-fixed">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2">
+<span class="w-7 h-7 rounded-lg bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</span>
+<h2 class="text-base font-headline font-bold text-on-surface">Next step</h2>
+</div>
+<span class="text-[11px] font-semibold text-primary bg-primary-fixed/60 px-2 py-0.5 rounded-lg">Action required</span>
+</div>
+<p class="text-sm font-medium text-on-surface-variant leading-relaxed mb-4">
+          Review advocate verification summary before booking Verbena Residences
+        </p>
+<button class="w-full bg-primary hover:bg-primary-container text-on-primary font-semibold text-sm py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-all duration-150 active:scale-95" type="button">
+<span>Open verification</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</section>
+<!-- 2. Dedicated Advisor Card -->
+<section class="bg-surface-container-lowest rounded-lg p-4 shadow-sm">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="relative shrink-0">
+<img alt="Rohan Deshmukh" class="w-12 h-12 rounded-lg object-cover bg-surface-container" data-alt="A clean, modern editorial portrait of an Indian male real estate senior advisor in his early thirties wearing a crisp charcoal blazer over a light collared shirt, warm natural daylight, soft neutral off-white studio background, confident and approachable expression, high-key light mode aesthetic matching a refined consulting platform." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAAxSBxevcw6APy9OEJ9oQxXsNeaCaCBrORxlxR33WGXqIC5GESAKY-HFp8LDz6MZBfemthIYi_tMF5ZMyQeDADqf8oaqYQYwb-rXfcvqYk3ZGXSPKh3GBxCRSuY1Jt87nqCfRtdIqkQ6gJEsQpQl9ac3MSxOytxUoVZDK_8vkJW6uHnkeB5cQDP_FLslKUGOKD5bBgZGABe6dk6RFOy5gN8yXeF3hGXBJdj2e1Q5HX0yOmDmxXmQhNgkNUFpPC-w"/>
+<span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-tertiary border-2 border-surface-container-lowest"></span>
+</div>
+<div class="min-w-0">
+<p class="text-xs font-medium text-secondary">Dedicated Advisor</p>
+<h3 class="text-sm font-headline font-bold text-on-surface truncate">Rohan Deshmukh · Senior Advisor</h3>
+</div>
+</div>
+</div>
+<div class="mt-3.5">
+<button class="w-full bg-surface-container-low hover:bg-surface-container text-on-surface font-semibold text-xs py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[17px] text-primary">chat_bubble</span>
+<span>Message advisor</span>
+<span aria-label="Unread message" class="w-2 h-2 rounded-full bg-primary"></span>
+</button>
+</div>
+</section>
+<!-- 3. Recent Activity Feed List -->
+<section class="bg-surface-container-lowest rounded-lg p-4 shadow-sm">
+<div class="flex items-center justify-between mb-3">
+<h2 class="text-base font-headline font-bold text-on-surface">Recent activity</h2>
+<span class="text-xs font-medium text-secondary">Last 7 days</span>
+</div>
+<div class="space-y-3.5">
+<!-- Activity Item 1 -->
+<div class="flex items-start gap-3">
+<div class="w-7 h-7 rounded-lg bg-tertiary-fixed/60 text-on-tertiary-fixed flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]">gavel</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-tertiary-fixed/50 text-on-tertiary-fixed">Advocate</span>
+<span class="text-[11px] font-medium text-secondary shrink-0">Today, 11:20 AM</span>
+</div>
+<p class="text-xs font-medium text-on-surface mt-1 leading-relaxed">
+                Uploaded title &amp; RERA verification summary for Verbena Residences (MahaRERA P52100048192).
+              </p>
+</div>
+</div>
+<!-- Activity Item 2 -->
+<div class="flex items-start gap-3 pt-3 border-t border-surface-container">
+<div class="w-7 h-7 rounded-lg bg-primary-fixed/60 text-primary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]">support_agent</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-primary-fixed/60 text-on-primary-fixed">Advisor</span>
+<span class="text-[11px] font-medium text-secondary shrink-0">Yesterday, 4:45 PM</span>
+</div>
+<p class="text-xs font-medium text-on-surface mt-1 leading-relaxed">
+                Shared updated pre-sanction loan checklist for HDFC &amp; SBI home loan desk.
+              </p>
+</div>
+</div>
+<!-- Activity Item 3 -->
+<div class="flex items-start gap-3 pt-3 border-t border-surface-container">
+<div class="w-7 h-7 rounded-lg bg-surface-container text-on-surface flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]">person</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-surface-container text-on-surface">You</span>
+<span class="text-[11px] font-medium text-secondary shrink-0">14 Oct, 6:10 PM</span>
+</div>
+<p class="text-xs font-medium text-on-surface mt-1 leading-relaxed">
+                Confirmed Verbena Residences (3 BHK, Tower B) as primary shortlist for legal check.
+              </p>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Placeholder Container for Other Tabs -->
+<div class="hidden bg-surface-container-lowest rounded-lg p-6 text-center shadow-sm" id="tab-placeholder">
+<div class="w-10 h-10 rounded-lg bg-surface-container text-secondary flex items-center justify-center mx-auto mb-2">
+<span class="material-symbols-outlined text-[20px]">folder_open</span>
+</div>
+<h3 class="text-sm font-headline font-bold text-on-surface" id="placeholder-title">Section</h3>
+<p class="text-xs font-medium text-secondary mt-1">All case records for this section are synced with your advisor.</p>
+</div>
+</main>
+<!-- BottomNavBar (Mobile) -->
+<nav aria-label="Primary navigation" class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-2 bg-surface dark:bg-inverse-surface shadow-sm dark:shadow-none">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">home</span>
+<span class="text-[11px] font-body font-medium mt-0.5">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">bookmark</span>
+<span class="text-[11px] font-body font-medium mt-0.5">Shortlist</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-fixed text-on-primary-fixed dark:bg-primary-container dark:text-on-primary-container rounded-lg px-3 py-1.5 font-semibold active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">folder_open</span>
+<span class="text-[11px] font-body font-semibold mt-0.5">My Case</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">support_agent</span>
+<span class="text-[11px] font-body font-medium mt-0.5">Advisor</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">person</span>
+<span class="text-[11px] font-body font-medium mt-0.5">Profile</span>
+</a>
+</nav>
+<script>
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const overviewTab = document.getElementById('tab-overview');
+    const placeholderTab = document.getElementById('tab-placeholder');
+    const placeholderTitle = document.getElementById('placeholder-title');
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tabButtons.forEach((b) => {
+          b.classList.remove('bg-on-surface', 'text-surface', 'font-semibold');
+          b.classList.add('bg-surface-container-lowest', 'text-secondary', 'font-medium');
+        });
+        btn.classList.remove('bg-surface-container-lowest', 'text-secondary', 'font-medium');
+        btn.classList.add('bg-on-surface', 'text-surface', 'font-semibold');
+
+        const target = btn.getAttribute('data-tab');
+        if (target === 'overview') {
+          overviewTab.classList.remove('hidden');
+          placeholderTab.classList.add('hidden');
+        } else {
+          overviewTab.classList.add('hidden');
+          placeholderTab.classList.remove('hidden');
+          placeholderTitle.textContent = btn.textContent.trim();
+        }
+      });
+    });
+  </script>
+</body></html>
