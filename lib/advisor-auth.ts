@@ -14,9 +14,13 @@ export async function getAdvisorSession(): Promise<AdvisorSession | null> {
   if (!supabase) return null
 
   // getUser() validates the JWT with Supabase; never trust getSession() for authorization.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  let user = null
+  try {
+    const { data } = await supabase.auth.getUser()
+    user = data.user
+  } catch {
+    return null
+  }
   if (!user || user.app_metadata?.role !== 'advisor') return null
 
   const { data: advisor } = await supabase

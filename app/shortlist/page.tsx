@@ -12,7 +12,9 @@ export const metadata: Metadata = {
 }
 
 export default async function ShortlistPage() {
-  const dbProjects = await getPublishedProjectsCached().catch(() => [])
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const isPlaceholder = !supabaseUrl || supabaseUrl.includes('placeholder.supabase.co')
+  const dbProjects = isPlaceholder ? [] : await getPublishedProjectsCached().catch(() => [])
   const projects = dbProjects.length > 0 ? dbProjects : MOCK_PROJECTS
   return <ShortlistClient projects={projects} />
 }

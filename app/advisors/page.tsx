@@ -17,7 +17,12 @@ export const metadata: Metadata = {
 }
 
 async function loadPublicAdvisors(): Promise<PublicAdvisor[]> {
-  if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true') {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (
+    process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true' ||
+    !supabaseUrl ||
+    supabaseUrl.includes('placeholder.supabase.co')
+  ) {
     return MOCK_PUBLIC_ADVISORS
   }
   try {
