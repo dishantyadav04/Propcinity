@@ -23,6 +23,7 @@ import Button from '@/components/ui/Button'
 import Avatar from '@/components/ui/Avatar'
 import EmptyState from '@/components/ui/EmptyState'
 import ProgressTimeline, { BUYER_JOURNEY_STAGES, type TimelineStage } from '@/components/ui/ProgressTimeline'
+import { CaseDocumentsPanel, CaseNegotiationPanel, CaseTrackingPanel } from '@/components/case/CaseWorkflowPanels'
 import { useCaseMessages } from '@/hooks/useCaseMessages'
 import { formatINR } from '@/lib/finance-calculations'
 import type {
@@ -728,25 +729,11 @@ export default function BuyerCaseClient({
       )}
 
       {tab === 'documents' && (
-        extraTabsContent?.documents ?? (
-          <Card padding="lg" className="space-y-2">
-            <h2 className="text-base font-extrabold text-[var(--text-primary)]">Document Vault</h2>
-            <p className="text-sm text-[var(--text-secondary)]">
-              Store your RERA certificates, cost sheets, sanction letters, and signed advocate verification summaries securely in one place.
-            </p>
-          </Card>
-        )
+        extraTabsContent?.documents ?? <CaseDocumentsPanel caseId={caseRow.id} />
       )}
 
       {tab === 'negotiation' && (
-        extraTabsContent?.negotiation ?? (
-          <Card padding="lg" className="space-y-2">
-            <h2 className="text-base font-extrabold text-[var(--text-primary)]">Negotiation & Benchmark Tracker</h2>
-            <p className="text-sm text-[var(--text-secondary)]">
-              Track developer quotes against locality per-sq-ft medians and all-inclusive outlay before paying a booking token.
-            </p>
-          </Card>
-        )
+        extraTabsContent?.negotiation ?? <CaseNegotiationPanel caseId={caseRow.id} />
       )}
 
       {tab === 'loan' && (
@@ -772,12 +759,10 @@ export default function BuyerCaseClient({
 
       {tab === 'tracking' && (
         extraTabsContent?.tracking ?? (
-          <Card padding="lg" className="space-y-2">
-            <h2 className="text-base font-extrabold text-[var(--text-primary)]">Post-Booking Tracking & Snagging</h2>
-            <p className="text-sm text-[var(--text-secondary)]">
-              Once booked, track construction milestones, inspection snagging checklists, and handover readiness here.
-            </p>
-          </Card>
+          <CaseTrackingPanel
+            caseId={caseRow.id}
+            propertyType={(caseRow.property_type ?? 'flat') as 'flat' | 'house' | 'land'}
+          />
         )
       )}
     </div>
