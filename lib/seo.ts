@@ -47,5 +47,6 @@ export const PRIVATE_PATHS = [
 export const NOINDEX_PATHS = [
   '/offline',
   '/shortlist',
+  '/shortlist/all',
   '/decision-room',
 ] as const
