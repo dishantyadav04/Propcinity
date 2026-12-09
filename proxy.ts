@@ -277,6 +277,19 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // Legacy listing routes -> Consulting equivalents when consulting_shell is active
+  const useConsultingRoutes = process.env.NEXT_PUBLIC_FLAG_CONSULTING_SHELL !== 'false'
+  if (useConsultingRoutes && pathname === '/explore') {
+    const target = new URL('/shortlist', request.url)
+    target.search = request.nextUrl.search
+    return NextResponse.redirect(target, 301)
+  }
+  if (useConsultingRoutes && pathname === '/compare') {
+    const target = new URL('/decision-room', request.url)
+    target.search = request.nextUrl.search
+    return NextResponse.redirect(target, 301)
+  }
+
   const isAdvisorPath = pathname.startsWith('/advisor')
   const isProtectedRoute =
     pathname.startsWith('/dashboard') ||
@@ -321,7 +334,7 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
 
   // 1. Redirect signed-in users away from the marketing landing page (/) to /case (or /dashboard)
-  const useCaseHome = process.env.NEXT_PUBLIC_FLAG_CASE_FILE === 'true'
+  const useCaseHome = process.env.NEXT_PUBLIC_FLAG_CASE_FILE !== 'false'
   if (pathname === '/') {
     if (user) {
       const redirectResponse = NextResponse.redirect(

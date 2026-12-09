@@ -12,9 +12,9 @@ describe('feature flags', () => {
     expect(SHOW_BUILDER_SCORE).toBe(false)
   })
 
-  it('defaults all consulting and advisor platform flags to false when unset', () => {
+  it('defaults core consulting flags to true and optional post-handover flags to false', () => {
     const flags = getFeatureFlags({})
-    const expectedKeys: FeatureFlagKey[] = [
+    const enabledByDefault: FeatureFlagKey[] = [
       'consulting_shell',
       'decision_profile',
       'shortlist',
@@ -23,28 +23,34 @@ describe('feature flags', () => {
       'advisor_platform',
       'verification',
       'tracking',
+    ]
+    const disabledByDefault: FeatureFlagKey[] = [
       'nearby_works_alerts',
       'after_sale_hub',
     ]
-    for (const key of expectedKeys) {
+    for (const key of enabledByDefault) {
+      expect(flags[key]).toBe(true)
+      expect(isFeatureEnabled(key, {})).toBe(true)
+    }
+    for (const key of disabledByDefault) {
       expect(flags[key]).toBe(false)
       expect(isFeatureEnabled(key, {})).toBe(false)
     }
   })
 
-  it('enables flags when set to true or 1 and disables when false or 0', () => {
+  it('allows overriding any flag via true/1 or false/0 env vars', () => {
     const env = {
-      [FEATURE_FLAG_ENV_KEYS.consulting_shell]: 'true',
-      [FEATURE_FLAG_ENV_KEYS.decision_profile]: '1',
-      [FEATURE_FLAG_ENV_KEYS.shortlist]: 'false',
-      [FEATURE_FLAG_ENV_KEYS.advisor_platform]: '0',
-      [FEATURE_FLAG_ENV_KEYS.verification]: 'invalid',
+      [FEATURE_FLAG_ENV_KEYS.consulting_shell]: 'false',
+      [FEATURE_FLAG_ENV_KEYS.decision_profile]: '0',
+      [FEATURE_FLAG_ENV_KEYS.shortlist]: 'true',
+      [FEATURE_FLAG_ENV_KEYS.nearby_works_alerts]: '1',
+      [FEATURE_FLAG_ENV_KEYS.after_sale_hub]: 'invalid',
     }
     const flags = getFeatureFlags(env)
-    expect(flags.consulting_shell).toBe(true)
-    expect(flags.decision_profile).toBe(true)
-    expect(flags.shortlist).toBe(false)
-    expect(flags.advisor_platform).toBe(false)
-    expect(flags.verification).toBe(false)
+    expect(flags.consulting_shell).toBe(false)
+    expect(flags.decision_profile).toBe(false)
+    expect(flags.shortlist).toBe(true)
+    expect(flags.nearby_works_alerts).toBe(true)
+    expect(flags.after_sale_hub).toBe(false)
   })
 })

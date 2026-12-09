@@ -38,20 +38,22 @@ function parseBoolFlag(value: string | undefined, fallback = false): boolean {
 
 /**
  * Pure evaluator for all consulting & advisor platform feature flags.
- * Every new surface defaults to false until explicitly flipped via environment variable.
+ * Core consulting & advisor surfaces default to true (and can be rolled back
+ * immediately by setting any NEXT_PUBLIC_FLAG_*=false); optional post-handover
+ * add-ons (nearby_works_alerts, after_sale_hub) default to false.
  */
 export function getFeatureFlags(
   env: Record<string, string | undefined> = process.env,
 ): FeatureFlagMap {
   return {
-    consulting_shell: parseBoolFlag(env[FLAG_ENV_KEYS.consulting_shell], false),
-    decision_profile: parseBoolFlag(env[FLAG_ENV_KEYS.decision_profile], false),
-    shortlist: parseBoolFlag(env[FLAG_ENV_KEYS.shortlist], false),
-    decision_room: parseBoolFlag(env[FLAG_ENV_KEYS.decision_room], false),
-    case_file: parseBoolFlag(env[FLAG_ENV_KEYS.case_file], false),
-    advisor_platform: parseBoolFlag(env[FLAG_ENV_KEYS.advisor_platform], false),
-    verification: parseBoolFlag(env[FLAG_ENV_KEYS.verification], false),
-    tracking: parseBoolFlag(env[FLAG_ENV_KEYS.tracking], false),
+    consulting_shell: parseBoolFlag(env[FLAG_ENV_KEYS.consulting_shell], true),
+    decision_profile: parseBoolFlag(env[FLAG_ENV_KEYS.decision_profile], true),
+    shortlist: parseBoolFlag(env[FLAG_ENV_KEYS.shortlist], true),
+    decision_room: parseBoolFlag(env[FLAG_ENV_KEYS.decision_room], true),
+    case_file: parseBoolFlag(env[FLAG_ENV_KEYS.case_file], true),
+    advisor_platform: parseBoolFlag(env[FLAG_ENV_KEYS.advisor_platform], true),
+    verification: parseBoolFlag(env[FLAG_ENV_KEYS.verification], true),
+    tracking: parseBoolFlag(env[FLAG_ENV_KEYS.tracking], true),
     nearby_works_alerts: parseBoolFlag(env[FLAG_ENV_KEYS.nearby_works_alerts], false),
     after_sale_hub: parseBoolFlag(env[FLAG_ENV_KEYS.after_sale_hub], false),
   }
@@ -67,14 +69,14 @@ export function isFeatureEnabled(
 
 // Note: client components must read NEXT_PUBLIC_* via direct property access for static inlining.
 export const FLAGS: FeatureFlagMap = {
-  consulting_shell: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_CONSULTING_SHELL, false),
-  decision_profile: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_DECISION_PROFILE, false),
-  shortlist: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_SHORTLIST, false),
-  decision_room: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_DECISION_ROOM, false),
-  case_file: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_CASE_FILE, false),
-  advisor_platform: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_ADVISOR_PLATFORM, false),
-  verification: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_VERIFICATION, false),
-  tracking: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_TRACKING, false),
+  consulting_shell: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_CONSULTING_SHELL, true),
+  decision_profile: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_DECISION_PROFILE, true),
+  shortlist: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_SHORTLIST, true),
+  decision_room: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_DECISION_ROOM, true),
+  case_file: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_CASE_FILE, true),
+  advisor_platform: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_ADVISOR_PLATFORM, true),
+  verification: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_VERIFICATION, true),
+  tracking: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_TRACKING, true),
   nearby_works_alerts: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_NEARBY_WORKS_ALERTS, false),
   after_sale_hub: parseBoolFlag(process.env.NEXT_PUBLIC_FLAG_AFTER_SALE_HUB, false),
 }
