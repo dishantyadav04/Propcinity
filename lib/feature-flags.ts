@@ -59,9 +59,10 @@ export function getFeatureFlags(
 
 export function isFeatureEnabled(
   flag: FeatureFlagKey,
-  env: Record<string, string | undefined> = process.env,
+  env?: Record<string, string | undefined>,
 ): boolean {
-  return getFeatureFlags(env)[flag]
+  if (env) return getFeatureFlags(env)[flag]
+  return FLAGS[flag]
 }
 
 // Note: client components must read NEXT_PUBLIC_* via direct property access for static inlining.
