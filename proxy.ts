@@ -148,80 +148,7 @@ function notFoundResponse(): NextResponse {
   })
 }
 
-function getNormalizedHost(request: NextRequest): string {
-  const raw = request.headers.get('host') ?? request.nextUrl.host ?? ''
-  return raw.split(':')[0]?.trim().toLowerCase() ?? ''
-}
-
-function getConfiguredHost(envValue: string | undefined): string | null {
-  if (!envValue) return null
-  return envValue.split(':')[0]?.trim().toLowerCase() || null
-}
-
-function isStaticOrApiPassthrough(pathname: string): boolean {
-  return pathname.startsWith('/_next') || pathname.startsWith('/api')
-}
-
-function rewriteAdvisorSubdomain(request: NextRequest): NextResponse | null {
-  const advisorHost = getConfiguredHost(process.env.ADVISOR_HOST)
-  if (!advisorHost) return null
-  if (getNormalizedHost(request) !== advisorHost) return null
-
-  const { pathname } = request.nextUrl
-  if (isStaticOrApiPassthrough(pathname) || pathname.startsWith('/advisor')) return null
-
-  const url = request.nextUrl.clone()
-  url.pathname = `/advisor${pathname === '/' ? '' : pathname}`
-  const res = NextResponse.rewrite(url)
-  res.headers.set('X-Robots-Tag', 'noindex, nofollow')
-  res.headers.set('Cache-Control', 'no-store')
-  return res
-}
-
-async function handleAdminSubdomain(request: NextRequest): Promise<NextResponse | null> {
-  const adminHost = getConfiguredHost(process.env.ADMIN_HOST)
-  if (!adminHost) return null
-  if (getNormalizedHost(request) !== adminHost) return null
-
-  const { pathname } = request.nextUrl
-  if (isStaticOrApiPassthrough(pathname)) return null
-
-  const targetPathname = pathname.startsWith('/admin')
-    ? pathname
-    : `/admin${pathname === '/' ? '' : pathname}`
-
-  const isLoginRoute =
-    targetPathname === '/admin/login' || targetPathname.startsWith('/admin/login/')
-
-  if (!isLoginRoute) {
-    const isAdminAuthenticated = await isAdminAuthenticatedEdge(request)
-    if (!isAdminAuthenticated) {
-      const loginUrl = new URL('/login', request.url)
-      loginUrl.searchParams.set('from', targetPathname)
-      const redirectRes = NextResponse.redirect(loginUrl)
-      redirectRes.headers.set('X-Robots-Tag', 'noindex, nofollow')
-      redirectRes.headers.set('Cache-Control', 'no-store')
-      return redirectRes
-    }
-  }
-
-  const res =
-    targetPathname === pathname
-      ? NextResponse.next({ request })
-      : NextResponse.rewrite(Object.assign(request.nextUrl.clone(), { pathname: targetPathname }))
-
-  res.headers.set('X-Robots-Tag', 'noindex, nofollow')
-  res.headers.set('Cache-Control', 'no-store')
-  return res
-}
-
 export async function proxy(request: NextRequest) {
-  const adminSubdomainResponse = await handleAdminSubdomain(request)
-  if (adminSubdomainResponse) return adminSubdomainResponse
-
-  const subdomainRewrite = rewriteAdvisorSubdomain(request)
-  if (subdomainRewrite) return subdomainRewrite
-
   let supabaseResponse = NextResponse.next({
     request,
   })
@@ -235,10 +162,7 @@ export async function proxy(request: NextRequest) {
       if (!isAdminAuthenticated) {
         const loginUrl = new URL('/admin/login', request.url)
         loginUrl.searchParams.set('from', earlyPathname)
-        const redirectRes = NextResponse.redirect(loginUrl)
-        redirectRes.headers.set('X-Robots-Tag', 'noindex, nofollow')
-        redirectRes.headers.set('Cache-Control', 'no-store')
-        return redirectRes
+        return NextResponse.redirect(loginUrl)
       }
     }
   }
@@ -277,27 +201,13 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Legacy listing routes -> Consulting equivalents when consulting_shell is active
-  const useConsultingRoutes = process.env.NEXT_PUBLIC_FLAG_CONSULTING_SHELL !== 'false'
-  if (useConsultingRoutes && pathname === '/explore') {
-    const target = new URL('/shortlist', request.url)
-    target.search = request.nextUrl.search
-    return NextResponse.redirect(target, 301)
-  }
-  if (useConsultingRoutes && pathname === '/compare') {
-    const target = new URL('/decision-room', request.url)
-    target.search = request.nextUrl.search
-    return NextResponse.redirect(target, 301)
-  }
-
-  const isAdvisorPath = pathname.startsWith('/advisor')
+  // Only the landing page and signed-in sections need a session lookup.
   const isProtectedRoute =
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/profile') ||
-    pathname.startsWith('/saved') ||
-    pathname.startsWith('/case')
+    pathname.startsWith('/saved')
 
-  if (pathname !== '/' && !isProtectedRoute && !isAdvisorPath && !pathname.startsWith('/admin')) {
+  if (pathname !== '/' && !isProtectedRoute && !pathname.startsWith('/admin')) {
     return NextResponse.next({ request })
   }
 
@@ -306,10 +216,6 @@ export async function proxy(request: NextRequest) {
 
   if (!supabaseUrl || !supabaseKey) {
     console.warn('[proxy] Supabase env vars not set')
-    if (isAdvisorPath || pathname.startsWith('/admin')) {
-      supabaseResponse.headers.set('X-Robots-Tag', 'noindex, nofollow')
-      supabaseResponse.headers.set('Cache-Control', 'no-store')
-    }
     return supabaseResponse
   }
 
@@ -333,13 +239,10 @@ export async function proxy(request: NextRequest) {
   // Determine auth state by validating the session against Supabase
   const { data: { user } } = await supabase.auth.getUser()
 
-  // 1. Redirect signed-in users away from the marketing landing page (/) to /case (or /dashboard)
-  const useCaseHome = process.env.NEXT_PUBLIC_FLAG_CASE_FILE !== 'false'
+  // 1. Redirect signed-in users away from the marketing landing page (/) to the dashboard
   if (pathname === '/') {
     if (user) {
-      const redirectResponse = NextResponse.redirect(
-        new URL(useCaseHome ? '/case' : '/dashboard', request.url)
-      )
+      const redirectResponse = NextResponse.redirect(new URL('/dashboard', request.url))
       // Transfer any refreshed Supabase cookies to the redirect response
       supabaseResponse.cookies.getAll().forEach((cookie) => {
         redirectResponse.cookies.set(cookie.name, cookie.value, {
@@ -353,22 +256,6 @@ export async function proxy(request: NextRequest) {
       })
       return redirectResponse
     }
-  }
-
-  // 1b. When consulting case file flag is active, send /dashboard to /case
-  if (useCaseHome && pathname === '/dashboard' && user) {
-    const redirectResponse = NextResponse.redirect(new URL('/case', request.url))
-    supabaseResponse.cookies.getAll().forEach((cookie) => {
-      redirectResponse.cookies.set(cookie.name, cookie.value, {
-        path: cookie.path,
-        domain: cookie.domain,
-        maxAge: cookie.maxAge,
-        secure: cookie.secure,
-        sameSite: cookie.sameSite,
-        httpOnly: cookie.httpOnly,
-      })
-    })
-    return redirectResponse
   }
 
   // 2. Redirect signed-out users from protected routes to the sign-in page, preserving the redirect target
@@ -392,19 +279,18 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (isAdvisorPath || pathname.startsWith('/admin')) {
-    supabaseResponse.headers.set('X-Robots-Tag', 'noindex, nofollow')
-    supabaseResponse.headers.set('Cache-Control', 'no-store')
-  }
-
   return supabaseResponse
 }
 
-// Match page routes (excluding static assets & API routes) so admin/advisor subdomain
-// clean paths (e.g. admin.propcinity.in/leads, advisor.propcinity.in/cases) are rewritten,
-// while non-target main-domain routes fast-exit before any Supabase call.
+// Strictly scope the proxy (middleware) to match only the target routes to avoid performance overhead
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|txt|xml|woff|woff2)$).*)',
+    '/',
+    '/dashboard/:path*',
+    '/profile/:path*',
+    '/saved/:path*',
+    '/admin/:path*',
+    '/projects/:path*',
+    '/blogs/:path*',
   ],
 }

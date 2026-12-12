@@ -122,7 +122,6 @@ export default function LeadDrawer({
   const [consultationOpen, setConsultationOpen] = useState(false)
   const [consultationMode, setConsultationMode] = useState<'reschedule' | 'cancel'>('reschedule')
   const [template, setTemplate] = useState<WhatsAppTemplateId>('first_contact')
-  const [convertingCase, setConvertingCase] = useState(false)
 
   const load = useCallback(async () => {
     if (!open || !leadId) return
@@ -266,27 +265,6 @@ export default function LeadDrawer({
     document.getElementById('lead-quick-log')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  const convertToCase = async () => {
-    if (!lead) return
-    setConvertingCase(true)
-    try {
-      const res = await adminFetch(`/api/admin/leads/${lead.id}/convert-to-case`, {
-        method: 'POST',
-      })
-      const data = await res.json().catch(() => null) as { alreadyConverted?: boolean; error?: string } | null
-      if (!res.ok) {
-        toast.error(data?.error ?? 'Could not convert lead to consulting case')
-        return
-      }
-      toast.success(data?.alreadyConverted ? 'Lead is already linked to a consulting case' : 'Converted lead into a consulting case')
-      await refresh()
-    } catch {
-      toast.error('Could not convert lead to consulting case')
-    } finally {
-      setConvertingCase(false)
-    }
-  }
-
   return (
     <>
       <Drawer
@@ -408,22 +386,6 @@ export default function LeadDrawer({
                 <DetailField label="Created" value={formatDateTime(lead.created_at)} />
                 <DetailField label="Source" value={humanizeQualification(lead.trigger_source)} />
               </dl>
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
-                <p className="text-xs text-[var(--text-muted)]">
-                  Consulting handoff (keeps lead &amp; activity history intact)
-                </p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={convertingCase || !lead.user_id}
-                  onClick={() => void convertToCase()}
-                  title={!lead.user_id ? 'Buyer must sign in to link a user account first' : 'Create a shared consulting case from this lead'}
-                >
-                  {convertingCase ? 'Converting...' : 'Convert to Case'}
-                </Button>
-              </div>
             </section>
 
             {(lead.journey_stage === 'consultation_requested' || !!lead.site_visit_at || !!lead.cancelled_at) && (

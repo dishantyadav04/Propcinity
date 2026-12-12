@@ -46,8 +46,8 @@ AI ASSISTANT DATA
 TECHNICAL & SECURITY DATA
 • IP address, browser/device fingerprint, and error/crash context. Purpose: fraud prevention, rate-limiting abuse of our platform, and diagnosing bugs via Sentry (our error-monitoring sub-processor). Retained only as long as needed for these purposes (see Section 6).
 
-COMMUNICATION & CONSULTING CASE DATA
-• Content of messages you exchange in your Consulting Case File (with your assigned advisor or AI assistant), site visit requests, verification acknowledgements, and document metadata you upload. Purpose: delivering buyer-side consulting from shortlist to handover. Upon account deletion under DPDPA 2023, your Decision Profile, Case File, messages, documents, and tracking items are permanently deleted.
+COMMUNICATION DATA
+• Content of messages you send us via the contact form or email. Purpose: responding to your query and improving support quality.
 
 WHAT WE DO NOT COLLECT
 • Aadhaar, PAN, passport, or other government ID numbers
@@ -83,7 +83,8 @@ We use the following processors to operate Propcinity. Each is bound by contract
 • Sentry — error monitoring and crash diagnostics (may capture IP address and device/browser context when an error occurs)
 • PostHog — product analytics, only if you've consented to Analytics cookies; IP anonymisation enabled
 • Upstash (Redis) — short-lived rate-limiting and caching infrastructure; stores IP-derived identifiers only as long as needed to enforce rate limits (typically minutes to hours)
-• Resend — transactional email delivery (e.g. account emails, enquiry confirmations, advisor case updates)
+• Resend — transactional email delivery (e.g. account emails, enquiry confirmations)
+• Razorpay — payment processing, only if and when we introduce paid features; we never store your card or bank details ourselves
 
 WE DO NOT:
 • Sell your personal data to any third party

@@ -22,9 +22,6 @@ export const adminLoginLimiter = createLimiter(5, '15 m') // 5 login attempts/15
 export const contactLimiter = createLimiter(5, '1 h') // 5 contact submissions/hour/IP
 export const publicReadLimiter = createLimiter(120, '1 m') // 120 catalog reads/min/IP
 export const projectViewLimiter = createLimiter(60, '1 h') // 60 first-party project view beacons/hour/IP
-export const buyerProfileLimiter = createLimiter(60, '1 h') // 60 decision profile saves/hour/user
-export const advisorInviteLimiter = createLimiter(10, '1 h') // 10 advisor invites/hour/admin
-export const caseMessageLimiter = createLimiter(120, '1 h') // 120 case messages/hour/user
 
 export function getClientIp(request: Request): string {
   const vercelForwarded = request.headers.get('x-vercel-forwarded-for')

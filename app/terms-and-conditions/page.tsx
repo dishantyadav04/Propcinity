@@ -69,11 +69,10 @@ decision-making based on YOUR stated preferences. It is NOT an assessment of
 builder reliability, project quality, or investment merit, and is not a
 guarantee of any outcome.
 
-These AI recommendations and assistant replies are NOT:
-- Professional legal advice (pre-booking legal verification opinions are reviewed and signed off exclusively by a human licensed advocate)
-- Tax advice (consult a qualified Chartered Accountant for tax or capital-gains impact)
+These recommendations are NOT:
+- Professional legal advice
 - Architectural or structural assessments
-- Financial investment advice or guaranteed returns (all future locality projections are low/base/high ranges with stated assumptions)
+- Financial investment advice
 - Guarantees of property quality, possession timeline, or appreciation
 
 You must engage your own legal, financial, and technical advisors before committing to any property purchase. Propcinity is not liable for decisions made based on AI recommendations.`

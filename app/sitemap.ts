@@ -62,15 +62,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Static public pages come from PUBLIC_STATIC_PATHS (lib/seo.ts), so a new page can't be forgotten.
   // Per-page hints below are optional; anything not listed gets a sensible default.
   const STATIC_HINTS: Record<string, { changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly'; priority: number }> = {
-    '/how-it-works': { changeFrequency: 'monthly', priority: 0.9 },
-    '/services': { changeFrequency: 'monthly', priority: 0.9 },
-    '/advisors': { changeFrequency: 'weekly', priority: 0.8 },
-    '/tools': { changeFrequency: 'monthly', priority: 0.8 },
-    '/guides': { changeFrequency: 'daily', priority: 0.8 },
-    '/trust': { changeFrequency: 'monthly', priority: 0.7 },
-    '/explore': { changeFrequency: 'daily', priority: 0.7 },
+    '/explore': { changeFrequency: 'daily', priority: 0.9 },
     '/blogs': { changeFrequency: 'daily', priority: 0.8 },
-    '/compare': { changeFrequency: 'weekly', priority: 0.6 },
+    '/compare': { changeFrequency: 'weekly', priority: 0.7 },
     '/about': { changeFrequency: 'monthly', priority: 0.6 },
     '/faq': { changeFrequency: 'monthly', priority: 0.6 },
     '/contact': { changeFrequency: 'monthly', priority: 0.5 },

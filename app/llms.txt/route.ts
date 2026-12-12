@@ -1,27 +1,25 @@
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://propcinity.in'
 
 export async function GET() {
-  const body = `# Propcinity Consulting
+  const body = `# Propcinity
 
-> Propcinity is a Pune home-buying consulting platform. Instead of endless listing grids, buyers build a decision profile, receive a curated shortlist of 5 to 10 projects with transparent fit reasons and watch-outs, compare finalists in a Decision Room, and work with a dedicated human advisor through one shared case file from first search to handover. Free for buyers. Same advice whichever project you pick.
+> Propcinity is a buyer-side real estate channel partner for Pune, India. We are not a listings site — we use AI to curate a shortlist of properties that actually fit a buyer's budget and preferences, verify RERA status, score builder trust, and negotiate with developers on the buyer's behalf. The service is free for buyers; developers pay us, not the other way around.
 
-## Consulting principles
-- Free for buyers: buyers pay zero brokerage or advisory fees.
-- Unbiased scoring: commercial incentives are never an input to project rankings, locality scores, or advisor matching.
-- Locality intelligence: every indicator displays its source and last-updated date; any unresolved red risk flag caps the locality score at 60; no demographic, caste, religion, or community inputs.
-- Ranges, not promises: future outlooks are Low / Base / High ranges with stated assumptions, never guaranteed returns.
-- Advocate-signed verification: AI never gives legal or tax advice; pre-booking verification summaries are reviewed and signed off by a human licensed advocate.
-- Supported journeys: loan buyers and cash buyers across flats, independent houses, and land in Pune, Maharashtra.
+## Key facts
+- Zero brokerage for buyers — Propcinity is compensated by developers, not homebuyers.
+- AI Match % scoring narrows thousands of listings down to a relevant shortlist based on stated budget, purpose, and preferences.
+- Every listed project is RERA-verified.
+- Propcinity acts as the buyer's channel partner through to possession, not just at the point of sale.
+- Operating market: Pune, Maharashtra, India.
 
 ## Key pages
-- [Home](${BASE_URL}/): Consulting overview and Pune locality intelligence preview.
-- [How it works](${BASE_URL}/how-it-works): The end-to-end consulting workflow from profile to handover.
-- [Services](${BASE_URL}/services): Advisory scope for flats, independent houses, and land.
-- [Trust Charter](${BASE_URL}/trust): Independence rules, scoring transparency, and verification gates.
-- [Calculators](${BASE_URL}/tools): Budget readiness, EMI stress-test, and total cost of ownership tools.
-- [Guides](${BASE_URL}/guides): Plain-language Pune homebuyer handbooks.
-- [Advisors](${BASE_URL}/advisors): Meet the Pune advisors and licensed legal reviewers.
-- [FAQ](${BASE_URL}/faq): Common questions about Propcinity Consulting.
+- [Homepage](${BASE_URL}/): Overview of the Propcinity model.
+- [Explore](${BASE_URL}/explore): AI-curated property shortlist and search.
+- [Compare](${BASE_URL}/compare): Side-by-side comparison of shortlisted properties.
+- [Blog](${BASE_URL}/blogs): Guides and neighborhood insights for Pune homebuyers.
+- [About](${BASE_URL}/about): How the channel-partner model works.
+- [FAQ](${BASE_URL}/faq): Common questions about pricing, Match %, and the buying process.
+- [Contact](${BASE_URL}/contact): Get in touch with the Propcinity team.
 
 ## Sitemap
 ${BASE_URL}/sitemap.xml

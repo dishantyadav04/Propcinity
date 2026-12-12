@@ -128,34 +128,3 @@ export async function sendOpsAlert(data: {
     `,
   })
 }
-
-export async function sendCaseMessageNotification(data: {
-  recipientEmail?: string | null
-  recipientName: string
-  caseId: string
-  senderLabel: string
-  preview: string
-  caseUrl: string
-}): Promise<void> {
-  if (!data.recipientEmail || !process.env.RESEND_API_KEY) return
-  try {
-    await getResendClient().emails.send({
-      from: 'Propcinity Consulting <hello@propcinity.com>',
-      to: data.recipientEmail,
-      subject: `New update on your Propcinity case (${e(data.caseId.slice(0, 8))})`,
-      html: `
-        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
-          <h2>Hi ${e(data.recipientName)},</h2>
-          <p><strong>${e(data.senderLabel)}</strong> posted an update on your consulting case:</p>
-          <blockquote style="border-left:3px solid #FF4500;padding:8px 14px;color:#333;margin:16px 0;">
-            ${e(data.preview.slice(0, 220))}
-          </blockquote>
-          <p><a href="${e(data.caseUrl)}" style="display:inline-block;background:#FF4500;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Open Case File</a></p>
-          <p style="color:#666;font-size:12px;">Propcinity is free for buyers. You can manage notifications inside your case settings.</p>
-        </div>
-      `,
-    })
-  } catch (err) {
-    console.error('[resend] case message notification skipped:', err instanceof Error ? err.message : 'error')
-  }
-}
