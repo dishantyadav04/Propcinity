@@ -307,16 +307,13 @@
   },
   "components/property/ProjectDetailClient.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 5
+      "count": 4
     },
     "react-hooks/preserve-manual-memoization": {
       "count": 2
     },
     "react-hooks/set-state-in-effect": {
       "count": 3
-    },
-    "react-hooks/static-components": {
-      "count": 2
     }
   },
   "components/property/WhyThisFitsYou.tsx": {
