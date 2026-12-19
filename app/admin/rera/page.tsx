@@ -11,7 +11,7 @@ export default function AdminReraPage() {
           RERA Weekly Sync &amp; Dossiers
         </h1>
         <p className="mt-1 text-sm text-[var(--text-muted)]">
-          Upload weekly MahaRERA capture JSON files (or push from the capture CLI) to populate each project&apos;s RERA Dossier section and track weekly compliance diffs.
+          Fetch MahaRERA data directly from the admin panel, launch a one-click local browser capture for full MahaCRITI tabs, or upload capture JSON files to update Supabase and each project&apos;s RERA Dossier section.
         </p>
       </div>
       <ReraDossierManager />

@@ -14,24 +14,40 @@ import type { ReraProjectDossier } from '@/lib/rera/types'
 const {
   isAdminAuthenticated,
   adminIngestReraCapture,
+  adminSaveReraDossier,
   invalidateCache,
   logAdminAction,
   captureException,
+  lookupMahaReraPublic,
+  lookupComplaintCount,
 } = vi.hoisted(() => ({
   isAdminAuthenticated: vi.fn(),
   adminIngestReraCapture: vi.fn(),
+  adminSaveReraDossier: vi.fn(),
   invalidateCache: vi.fn(),
   logAdminAction: vi.fn(),
   captureException: vi.fn(),
+  lookupMahaReraPublic: vi.fn(),
+  lookupComplaintCount: vi.fn(),
 }))
 
 vi.mock('@sentry/nextjs', () => ({ captureException }))
 vi.mock('@/lib/admin-auth', () => ({ isAdminAuthenticated }))
-vi.mock('@/services/rera-dossiers', () => ({ adminIngestReraCapture }))
+vi.mock('@/services/rera-dossiers', () => ({ adminIngestReraCapture, adminSaveReraDossier }))
 vi.mock('@/lib/server-cache', () => ({ invalidateCache }))
 vi.mock('@/lib/admin-audit-server', () => ({ logAdminAction }))
+vi.mock('@/lib/rera/maharera-lookup', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/rera/maharera-lookup')>()
+  return {
+    ...actual,
+    lookupMahaReraPublic,
+    lookupComplaintCount,
+  }
+})
 
 import { POST as ingestPost } from '@/app/api/admin/rera/ingest/route'
+import { POST as fetchPost } from '@/app/api/admin/rera/fetch/route'
+import { POST as captureLocalPost } from '@/app/api/admin/rera/capture-local/route'
 
 function makeEnvelope(overrides: Record<string, unknown> = {}) {
   return {
@@ -265,5 +281,97 @@ describe('POST /api/admin/rera/ingest', () => {
     expect(res.status).toBe(200)
     expect(isAdminAuthenticated).not.toHaveBeenCalled()
     expect(invalidateCache).toHaveBeenCalledWith('rera:dossier:P52100045678')
+  })
+})
+
+describe('POST /api/admin/rera/fetch & /api/admin/rera/capture-local', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    isAdminAuthenticated.mockResolvedValue(true)
+    invalidateCache.mockResolvedValue(undefined)
+    logAdminAction.mockResolvedValue(undefined)
+  })
+
+  it('rejects unauthenticated fetch requests with 401', async () => {
+    isAdminAuthenticated.mockResolvedValue(false)
+    const req = new NextRequest('http://localhost/api/admin/rera/fetch', {
+      method: 'POST',
+      body: JSON.stringify({ reraId: 'P52100045678' }),
+    })
+    const res = await fetchPost(req)
+    expect(res.status).toBe(401)
+  })
+
+  it('stops cleanly with 503 captcha_required when MahaRERA returns a CAPTCHA gate', async () => {
+    lookupMahaReraPublic.mockResolvedValue({ matches: [], blockedByCaptcha: true })
+    const req = new NextRequest('http://localhost/api/admin/rera/fetch', {
+      method: 'POST',
+      body: JSON.stringify({ reraId: 'P52100045678' }),
+    })
+    const res = await fetchPost(req)
+    expect(res.status).toBe(503)
+    const body = await res.json()
+    expect(body.error).toBe('captcha_required')
+    expect(adminSaveReraDossier).not.toHaveBeenCalled()
+  })
+
+  it('fetches from MahaRERA public directory, saves to Supabase, busts cache, and logs audit', async () => {
+    lookupMahaReraPublic.mockResolvedValue({
+      blockedByCaptcha: false,
+      matches: [
+        {
+          reraId: 'P52100045678',
+          viewId: 999111,
+          name: 'Skyline Residency',
+          promoter: 'Skyline Builders',
+          taluka: 'Haveli',
+          state: 'MAHARASHTRA',
+          district: 'Pune',
+          pincode: '411045',
+          lastModified: '2026-12-18',
+          hasCertificate: true,
+          hasExtensionCertificate: false,
+          mahacritiUrl: 'https://maharerait.maharashtra.gov.in/public/project/view/999111',
+        },
+      ],
+    })
+    lookupComplaintCount.mockResolvedValue(2)
+    adminSaveReraDossier.mockResolvedValue({
+      reraId: 'P52100045678',
+      projectName: 'Skyline Residency',
+      status: 'promoted',
+      changesCount: 1,
+      snapshotCount: 1,
+      capturedAt: '2026-12-19T12:00:00.000Z',
+    })
+
+    const req = new NextRequest('http://localhost/api/admin/rera/fetch', {
+      method: 'POST',
+      body: JSON.stringify({ reraId: 'p52100045678' }),
+    })
+    const res = await fetchPost(req)
+    expect(res.status).toBe(200)
+    expect(adminSaveReraDossier).toHaveBeenCalledTimes(1)
+    expect(invalidateCache).toHaveBeenCalledWith('rera:dossier:P52100045678')
+    expect(logAdminAction).toHaveBeenCalledWith(
+      req,
+      expect.objectContaining({
+        action: 'rera_dossier.fetched',
+        entityType: 'rera_dossier',
+        entityId: 'P52100045678',
+      }),
+    )
+  })
+
+  it('rejects non-localhost capture-local calls with 403 local_only', async () => {
+    const req = new NextRequest('https://propcinity.in/api/admin/rera/capture-local', {
+      method: 'POST',
+      headers: { host: 'propcinity.in' },
+      body: JSON.stringify({ reraId: 'P52100045678' }),
+    })
+    const res = await captureLocalPost(req)
+    expect(res.status).toBe(403)
+    const body = await res.json()
+    expect(body.error).toBe('local_only')
   })
 })

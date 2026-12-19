@@ -258,12 +258,17 @@ export async function adminListReraStatus(): Promise<{
   }
 }
 
-export async function adminIngestReraCapture(
-  envelope: CaptureEnvelope,
+export async function adminSaveReraDossier(
+  incomingDossier: ReraProjectDossier,
+  options: {
+    capturedAt?: string
+    source: 'manual-capture' | 'vendor-feed' | 'admin-upload'
+    rawEnvelope?: Record<string, unknown> | null
+  },
 ): Promise<ReraIngestResult> {
   const supabase = requireAdminClient()
-  const reraId = envelope.reraId.toUpperCase()
-  const incomingDossier = captureToDossier(envelope)
+  const reraId = incomingDossier.reraId.trim().toUpperCase()
+  const capturedAt = options.capturedAt ?? incomingDossier.lastSyncedAt ?? new Date().toISOString()
 
   const { data: existingRow, error: existingErr } = await supabase
     .from('rera_dossiers')
@@ -274,25 +279,45 @@ export async function adminIngestReraCapture(
   if (existingErr) throw new Error(existingErr.message)
 
   const existing = existingRow as Record<string, unknown> | null
+  const existingDossier = existing ? hydrateDossierRow(existing) : null
+
+  // Protect rich full MahaCRITI dossiers from being overwritten by thin public-directory cards.
+  const dossierToStore: ReraProjectDossier =
+    existingDossier &&
+    existingDossier.fieldCompleteness === 'full' &&
+    incomingDossier.fieldCompleteness === 'partial'
+      ? {
+          ...existingDossier,
+          lastSyncedAt: capturedAt,
+          officialMahaReraUrl:
+            incomingDossier.officialMahaReraUrl || existingDossier.officialMahaReraUrl,
+          mahareraViewId: incomingDossier.mahareraViewId || existingDossier.mahareraViewId,
+        }
+      : {
+          ...incomingDossier,
+          reraId,
+          lastSyncedAt: capturedAt,
+          isSampleData: false,
+        }
+
   const existingCapturedMs =
     typeof existing?.captured_at === 'string' ? Date.parse(existing.captured_at) : Number.NaN
-  const incomingCapturedMs = Date.parse(envelope.capturedAt)
+  const incomingCapturedMs = Date.parse(capturedAt)
   const isOlderThanCurrent =
     Number.isFinite(existingCapturedMs) &&
     Number.isFinite(incomingCapturedMs) &&
     incomingCapturedMs < existingCapturedMs
 
   if (isOlderThanCurrent && existing) {
-    // Archive the older snapshot without rolling back the latest promoted dossier.
     const { error: snapErr } = await supabase
       .from('rera_dossier_snapshots')
       .upsert(
         {
           rera_id: reraId,
-          captured_at: envelope.capturedAt,
-          source: envelope.source,
-          dossier: incomingDossier,
-          raw_envelope: envelope,
+          captured_at: capturedAt,
+          source: options.source,
+          dossier: dossierToStore,
+          raw_envelope: options.rawEnvelope ?? null,
         },
         { onConflict: 'rera_id,captured_at' },
       )
@@ -311,34 +336,31 @@ export async function adminIngestReraCapture(
 
     return {
       reraId,
-      projectName: incomingDossier.name || reraId,
+      projectName: dossierToStore.name || reraId,
       status: 'archived_older',
       changesCount: 0,
       snapshotCount: nextCount,
-      capturedAt: envelope.capturedAt,
+      capturedAt,
     }
   }
 
   let newEvents: ChangelogEvent[] = []
-  let mergedChangelog: ChangelogEvent[] = incomingDossier.changelog ?? []
+  let mergedChangelog: ChangelogEvent[] = dossierToStore.changelog ?? []
 
-  if (existing) {
-    const previousDossier = hydrateDossierRow(existing)
-    if (previousDossier) {
-      const detected = diffDossiers(previousDossier, incomingDossier)
-      newEvents = changesToEvents(detected, reraId, envelope.capturedAt)
-      mergedChangelog = mergeChangelogEvents(
-        [...newEvents, ...(incomingDossier.changelog ?? [])],
-        previousDossier.changelog ?? [],
-      )
-      incomingDossier.trackingSince =
-        previousDossier.trackingSince ?? previousDossier.lastSyncedAt ?? envelope.capturedAt
-    }
+  if (existingDossier) {
+    const detected = diffDossiers(existingDossier, dossierToStore)
+    newEvents = changesToEvents(detected, reraId, capturedAt)
+    mergedChangelog = mergeChangelogEvents(
+      [...newEvents, ...(dossierToStore.changelog ?? [])],
+      existingDossier.changelog ?? [],
+    )
+    dossierToStore.trackingSince =
+      existingDossier.trackingSince ?? existingDossier.lastSyncedAt ?? capturedAt
   } else {
-    incomingDossier.trackingSince = envelope.capturedAt
+    dossierToStore.trackingSince = capturedAt
   }
 
-  incomingDossier.changelog = mergedChangelog
+  dossierToStore.changelog = mergedChangelog
 
   const { count: existingSnapCount } = await supabase
     .from('rera_dossier_snapshots')
@@ -349,24 +371,24 @@ export async function adminIngestReraCapture(
 
   const upsertPayload = {
     rera_id: reraId,
-    maharera_view_id: incomingDossier.mahareraViewId || null,
-    project_name: incomingDossier.name || null,
-    status: incomingDossier.status,
-    registration_date: incomingDossier.registrationDate || null,
-    original_completion_date: incomingDossier.originalCompletionDate || null,
-    revised_completion_date: incomingDossier.revisedCompletionDate || null,
-    total_units: incomingDossier.totalUnits || 0,
-    sold_units: incomingDossier.soldUnits || 0,
-    complaints_count: incomingDossier.complaints.length,
-    litigations_count: incomingDossier.litigations.length,
-    construction_pct: averageConstructionPct(incomingDossier),
-    tracking_tier: incomingDossier.trackingTier,
-    source_label: incomingDossier.sourceLabel,
-    official_url: incomingDossier.officialMahaReraUrl,
-    dossier: incomingDossier,
+    maharera_view_id: dossierToStore.mahareraViewId || null,
+    project_name: dossierToStore.name || null,
+    status: dossierToStore.status,
+    registration_date: dossierToStore.registrationDate || null,
+    original_completion_date: dossierToStore.originalCompletionDate || null,
+    revised_completion_date: dossierToStore.revisedCompletionDate || null,
+    total_units: dossierToStore.totalUnits || 0,
+    sold_units: dossierToStore.soldUnits || 0,
+    complaints_count: dossierToStore.complaints.length,
+    litigations_count: dossierToStore.litigations.length,
+    construction_pct: averageConstructionPct(dossierToStore),
+    tracking_tier: dossierToStore.trackingTier,
+    source_label: dossierToStore.sourceLabel,
+    official_url: dossierToStore.officialMahaReraUrl,
+    dossier: dossierToStore,
     changelog: mergedChangelog,
     snapshot_count: estimatedSnapshotCount,
-    captured_at: envelope.capturedAt,
+    captured_at: capturedAt,
     updated_at: new Date().toISOString(),
   }
 
@@ -381,10 +403,10 @@ export async function adminIngestReraCapture(
     .upsert(
       {
         rera_id: reraId,
-        captured_at: envelope.capturedAt,
-        source: envelope.source,
-        dossier: incomingDossier,
-        raw_envelope: envelope,
+        captured_at: capturedAt,
+        source: options.source,
+        dossier: dossierToStore,
+        raw_envelope: options.rawEnvelope ?? null,
       },
       { onConflict: 'rera_id,captured_at' },
     )
@@ -406,12 +428,23 @@ export async function adminIngestReraCapture(
 
   return {
     reraId,
-    projectName: incomingDossier.name || reraId,
+    projectName: dossierToStore.name || reraId,
     status: 'promoted',
     changesCount: newEvents.length,
     snapshotCount: finalCount,
-    capturedAt: envelope.capturedAt,
+    capturedAt,
   }
+}
+
+export async function adminIngestReraCapture(
+  envelope: CaptureEnvelope,
+): Promise<ReraIngestResult> {
+  const incomingDossier = captureToDossier(envelope)
+  return adminSaveReraDossier(incomingDossier, {
+    capturedAt: envelope.capturedAt,
+    source: envelope.source,
+    rawEnvelope: envelope as unknown as Record<string, unknown>,
+  })
 }
 
 export async function adminDeleteReraDossier(rawId: string): Promise<void> {
