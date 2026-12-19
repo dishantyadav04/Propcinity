@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Project, UnitConfig, ManualNearbyLocation } from "@/types/project";
 import { UserIntent } from "@/types/user";
 import { calculateEMI, formatINR } from "@/lib/finance-calculations";
+import { ltvForPrice } from "@/lib/cost-of-ownership";
 import { getRepresentativeUnit } from "@/lib/matched-units";
 import { formatPossession, matchesPreference, scoreMatchedUnit } from "@/lib/match-score";
 import { isLocationMatch } from "@/services/fit-analysis";
@@ -97,8 +98,7 @@ const avgPricePerSqft = (p: Project): number | null => {
   return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
 };
 
-// Same defaults as the EMI calculator on the project page: 85% loan, 8.5%, 20 years.
-const EMI_LOAN_SHARE = 0.85;
+// Same defaults as the cost panel on the project page: RBI LTV tiers, 8.5%, 20 years.
 const EMI_RATE = 8.5;
 const EMI_MONTHS = 240;
 
@@ -381,7 +381,7 @@ function CompareContent() {
   // ── Derived values used by several rows ──
   const startingEmi = (p: Project): number | null => {
     const price = priceFrom(p);
-    return price ? calculateEMI(price * EMI_LOAN_SHARE, EMI_RATE, EMI_MONTHS) : null;
+    return price ? calculateEMI(Math.round(price * ltvForPrice(price)), EMI_RATE, EMI_MONTHS) : null;
   };
 
   const rows: Row[] = [
@@ -511,12 +511,15 @@ function CompareContent() {
         best: 'min',
         key: startingEmi,
         render: (p: Project) => {
+          const price = priceFrom(p);
           const emi = startingEmi(p);
-          if (emi === null) return muted('Not listed');
+          if (price === null || emi === null) return muted('Not listed');
           return (
             <div className="space-y-0.5">
               <p className="text-sm font-bold">{formatINR(emi)}/mo</p>
-              <p className="text-xs text-[var(--text-muted)]">on starting price, 85% loan, 8.5%, 20 yrs</p>
+              <p className="text-xs text-[var(--text-muted)]">
+                on starting price, {Math.round(ltvForPrice(price) * 100)}% loan, 8.5%, 20 yrs
+              </p>
             </div>
           );
         },
