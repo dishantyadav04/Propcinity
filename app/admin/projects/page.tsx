@@ -9,6 +9,7 @@ import { formatINR } from "@/lib/finance-calculations";
 import { adminFetch } from '@/lib/admin-fetch';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
 import ProjectCsvImport from '@/components/admin/ProjectCsvImport';
+import HousieyExtensionImport from '@/components/admin/HousieyExtensionImport';
 import { toast } from 'sonner';
 
 export default function AdminProjectsPage() {
@@ -120,6 +121,7 @@ export default function AdminProjectsPage() {
           <p className="mt-1 text-sm text-[var(--text-muted)]">Manage your property listings and data · {total} total</p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <HousieyExtensionImport onImported={() => loadProjects(1, debouncedLocation)} />
           <ProjectCsvImport onImported={() => loadProjects(1, debouncedLocation)} />
           <Link
             href="/admin/projects/new"

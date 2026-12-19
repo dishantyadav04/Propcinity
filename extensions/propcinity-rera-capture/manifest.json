@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "Propcinity MahaRERA Sync",
-  "version": "1.0.0",
-  "description": "Human-in-the-loop MahaRERA dossier capture for Propcinity admins. Solve the CAPTCHA yourself in Chrome, then click Sync to update Propcinity directly.",
+  "name": "Propcinity Admin Sync (MahaRERA & Housiey)",
+  "version": "1.1.0",
+  "description": "Human-in-the-loop MahaRERA dossier sync and Housiey.com property + unit-plan draft importer for Propcinity admins.",
   "permissions": ["tabs", "storage"],
   "host_permissions": [
     "https://*.maharashtra.gov.in/*",
     "https://*.mahaonline.gov.in/*",
+    "https://housiey.com/*",
+    "https://*.housiey.com/*",
     "https://*/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
@@ -15,7 +17,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Propcinity MahaRERA Sync",
+    "default_title": "Propcinity Admin Sync",
     "default_popup": "popup.html"
   },
   "content_scripts": [
@@ -40,9 +42,28 @@
     },
     {
       "matches": [
-        "https://*/admin/rera*",
-        "http://localhost/admin/rera*",
-        "http://127.0.0.1/admin/rera*"
+        "https://housiey.com/*",
+        "https://*.housiey.com/*"
+      ],
+      "js": ["housiey-interceptor.js"],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://housiey.com/*",
+        "https://*.housiey.com/*"
+      ],
+      "js": ["housiey-content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://*/admin*",
+        "http://localhost/admin*",
+        "http://127.0.0.1/admin*"
       ],
       "js": ["admin-bridge.js"],
       "run_at": "document_idle",

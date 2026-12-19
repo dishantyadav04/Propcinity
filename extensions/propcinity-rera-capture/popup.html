@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Propcinity MahaRERA Sync</title>
+    <title>Propcinity Admin Sync</title>
     <style>
       body {
         width: 310px;
@@ -49,8 +49,12 @@
         font-size: 12px;
         cursor: pointer;
       }
-      button.secondary {
+      .btn-row {
+        display: flex;
+        gap: 6px;
         margin-top: 8px;
+      }
+      button.secondary {
         background: #f1f5f9;
         color: #0f172a;
       }
@@ -72,19 +76,22 @@
     </style>
   </head>
   <body>
-    <h1>Propcinity MahaRERA Sync</h1>
+    <h1>Propcinity Admin Sync</h1>
     <p class="sub">
-      Auto-detects your Propcinity Admin URL whenever you visit <code>/admin/rera</code>. Solve the CAPTCHA yourself on MahaRERA, then click Sync.
+      Works on <strong>MahaRERA</strong> (weekly RERA dossier sync) and <strong>Housiey.com</strong> (draft project + unit plan importer). Auto-links whenever you visit your Propcinity Admin panel.
     </p>
 
     <label for="origin">Propcinity Admin URL</label>
     <input id="origin" type="url" placeholder="https://propcinity.in" />
 
-    <label for="token">RERA_INGEST_TOKEN (optional if /admin/rera tab is open)</label>
+    <label for="token">RERA_INGEST_TOKEN (optional if Admin tab is open)</label>
     <input id="token" type="password" placeholder="Optional bearer token" />
 
     <button id="save" type="button">Save Settings</button>
-    <button id="openAdmin" type="button" class="secondary">Open /admin/rera</button>
+    <div class="btn-row">
+      <button id="openProjects" type="button" class="secondary">Admin Projects</button>
+      <button id="openRera" type="button" class="secondary">Admin RERA</button>
+    </div>
 
     <div id="status"></div>
     <div id="lastSync" style="display: none"></div>
