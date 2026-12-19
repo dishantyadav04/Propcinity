@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase-server';
+import { createAdminSupabaseClient, createStaticSupabaseClient } from '@/lib/supabase-server';
 import { City, Locality } from '@/types/location';
 
 type LocationFallbackStore = {
@@ -59,7 +59,7 @@ export async function getCities(): Promise<City[]> {
     return store.cities.filter((city) => city.is_active).sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  const supabase = await createServerSupabaseClient();
+  const supabase = createStaticSupabaseClient();
   if (!supabase) return [];
   const { data, error } = await supabase
     .from('cities')
@@ -82,7 +82,7 @@ export async function getLocalitiesByCity(cityId: string): Promise<Locality[]> {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  const supabase = await createServerSupabaseClient();
+  const supabase = createStaticSupabaseClient();
   if (!supabase) return [];
   const { data, error } = await supabase
     .from('localities')

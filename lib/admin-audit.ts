@@ -44,6 +44,7 @@ const ENTITY_LABELS: Record<AuditEntityType, string> = {
   user: 'User',
   bank: 'Bank',
   loan_product: 'Loan product',
+  rera_dossier: 'RERA dossier',
 }
 
 const VERB_TONES: Record<string, AuditTone> = {

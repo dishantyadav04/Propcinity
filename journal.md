@@ -1299,6 +1299,15 @@ Implemented the buyer-side home-loan and finance layer across Phases 1–7:
 
 1. `supabase/migrations/20261213120000_loan_products.sql` — creates `banks` and `loan_products` tables, indexes, and public active-row SELECT RLS policies (applied during Phase 2; verify in production before deploy).
 2. `supabase/migrations/20261213120100_lead_finance_snapshot.sql` — adds `leads.finance_snapshot`, `leads.finance_consent_at`, `leads_finance_snapshot_requires_consent` check constraint, and updates `delete_user_data()` to scrub both columns on account deletion.
+3. `supabase/migrations/20261219120000_rera_dossiers.sql` — creates `rera_dossiers` (public read-only RLS) and `rera_dossier_snapshots` (service-role only) for weekly MahaRERA dossier ingestion, automated weekly diff changelogs, and the standalone RERA Dossier project section.
+
+### Weekly MahaRERA Dossier Integration (19 December 2026)
+
+- **Ported pure TypeScript MahaRERA core (`lib/rera/*`)**: `types.ts`, `format.ts`, `dom-normalizer.ts`, `mahacriti-normalizer.ts`, `capture-format.ts`, and `snapshot-diff.ts` (zero Go runtime, zero new dependencies, no fake sample data).
+- **Supabase storage & service (`services/rera-dossiers.ts`)**: public cookie-free cached reads (`getReraDossier`, `getReraDossiersByIds`) and service-role admin ingestion (`adminIngestReraCapture`) with out-of-order snapshot protection and automatic weekly diffing.
+- **Public & Admin APIs**: `GET /api/rera-dossiers?ids=...`, `GET/DELETE /api/admin/rera`, and `POST /api/admin/rera/ingest` (accepts admin session cookie OR `Authorization: Bearer <RERA_INGEST_TOKEN>` for weekly CLI pushes).
+- **Admin weekly sync UI (`/admin/rera`)**: tracks every project's RERA IDs with 7-day freshness badges (`Fresh`, `Due (>7d)`, `Missing`), multi-file capture JSON upload, and copyable weekly CLI ingest snippet.
+- **3-Section Project Page (`components/property/ProjectDetailClient.tsx` + `ReraSection.tsx`)**: removed `RERA` from the top Project Details tab bar and mounted a standalone full-width **RERA Registration & Statutory Dossier** section (`#section-rera`) below **Home Loan & Finance** (`#section-finance`), with QR codes, phase switcher, RERA loan risk bridge, and 9 horizontal dossier tabs.
 
 ### Pre-launch checklist (VERIFY before going live)
 

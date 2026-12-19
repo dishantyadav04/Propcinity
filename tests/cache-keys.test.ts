@@ -5,6 +5,7 @@ import {
   locationCacheKeys,
   builderCacheKeys,
   loanCacheKeys,
+  reraCacheKeys,
 } from '@/lib/cache-keys'
 
 describe('projectCacheKeys()', () => {
@@ -60,5 +61,17 @@ describe('builderCacheKeys()', () => {
 describe('loanCacheKeys()', () => {
   it('invalidates both loan products and banks keys', () => {
     expect(loanCacheKeys()).toEqual(expect.arrayContaining(['loans:products', 'loans:banks']))
+  })
+})
+
+describe('reraCacheKeys()', () => {
+  it('uses wildcard when no reraId is provided', () => {
+    expect(reraCacheKeys()).toEqual(expect.arrayContaining(['rera:dossiers:list', 'rera:dossier:*']))
+  })
+
+  it('normalizes reraId to uppercase when provided', () => {
+    expect(reraCacheKeys('p52100000001')).toEqual(
+      expect.arrayContaining(['rera:dossiers:list', 'rera:dossier:P52100000001']),
+    )
   })
 })

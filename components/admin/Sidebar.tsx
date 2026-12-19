@@ -14,6 +14,7 @@ import {
   Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
+  QrCode,
   Users,
   UsersRound,
   ExternalLink,
@@ -50,6 +51,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
       { label: 'Builders', href: '/admin/builders', icon: HardHat },
       { label: 'Blogs', href: '/admin/blogs', icon: Newspaper },
       { label: 'Banks', href: '/admin/banks', icon: Landmark },
+      { label: 'RERA', href: '/admin/rera', icon: QrCode },
     ],
   },
   {

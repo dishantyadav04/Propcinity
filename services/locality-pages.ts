@@ -54,8 +54,7 @@ export async function getLocalityStaticParams(): Promise<{ city: string; localit
       }
     }
   } catch (err) {
-    // Location reads need request-scoped cookies. During a build without a
-    // request they can fail; pages still render on demand (dynamicParams=true).
+    // If Supabase is unreachable during build, pages still render on demand (dynamicParams=true).
     console.error('[locality-pages] could not precompute paths:', err)
   }
   return out

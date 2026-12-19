@@ -12,6 +12,7 @@ export const AUDIT_ENTITY_TYPES = [
   'user',
   'bank',
   'loan_product',
+  'rera_dossier',
 ] as const
 
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number]

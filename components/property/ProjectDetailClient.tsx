@@ -11,9 +11,10 @@ const GallerySlider = dynamic(() => import("@/components/property/GallerySlider"
 const FinanceTab = dynamic(() => import("@/components/property/FinanceTab"), {
   loading: () => <div className="h-64 w-full bg-[var(--surface-raised)] animate-pulse rounded-[var(--radius)]" />,
 });
-import RiskFlags from "@/components/property/RiskFlags";
-import { deriveRiskFlags } from "@/lib/finance-engine";
-import { isFinanceSectionHash, resolveProjectTabHash, type ProjectTabId } from "@/lib/project-tabs";
+const ReraSection = dynamic(() => import("@/components/property/ReraSection"), {
+  loading: () => <div className="h-64 w-full bg-[var(--surface-raised)] animate-pulse rounded-[var(--radius)]" />,
+});
+import { isFinanceSectionHash, isReraSectionHash, resolveProjectTabHash, type ProjectTabId } from "@/lib/project-tabs";
 import InsightsPanel from "@/components/property/InsightsPanel";
 import AmenityGrid from "@/components/property/AmenityGrid";
 import LocationSection from "@/components/map/LocationSection";
@@ -44,7 +45,6 @@ import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { INTENT_EVENT } from "@/lib/cloud-sync";
 import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
 import { getWeightedMatchDetails, TIER_FAIR, TIER_GOOD, TIER_GREAT } from "@/lib/match-score";
-import { QRCodeSVG } from "qrcode.react";
 import MatchBreakdown from "@/components/property/MatchBreakdown";
 import WhyThisFitsYou from "@/components/property/WhyThisFitsYou";
 import Badge from "@/components/ui/Badge";
@@ -67,7 +67,6 @@ const ALL_TABS: ProjectTabDef[] = [
   { id: 'pricing', label: 'Pricing', icon: IndianRupee },
   { id: 'pros-cons', label: 'Pros & Cons', icon: Scale },
   { id: 'legal', label: 'Legal', icon: FileCheck2 },
-  { id: 'rera', label: 'RERA', icon: QrCode },
   { id: 'builder', label: 'Builder', icon: Building2 },
 ];
 
@@ -248,9 +247,16 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const tabsRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const financeSectionRef = useRef<HTMLElement>(null);
+  const reraSectionRef = useRef<HTMLElement>(null);
 
   const scrollToFinanceSection = () => {
     const el = financeSectionRef.current ?? document.getElementById('section-finance');
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const scrollToReraSection = () => {
+    const el = reraSectionRef.current ?? document.getElementById('section-rera');
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -321,11 +327,16 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     window.scrollTo(0, 0);
   }, [project.id]);
 
-  // Sync deep-linked URL hashes (e.g. #location, #pricing, #finance, #bank-approvals)
+  // Sync deep-linked URL hashes (e.g. #location, #pricing, #finance, #bank-approvals, #rera)
   useEffect(() => {
     const syncFromHash = () => {
       if (isFinanceSectionHash(window.location.hash)) {
         const el = financeSectionRef.current ?? document.getElementById('section-finance');
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      if (isReraSectionHash(window.location.hash)) {
+        const el = reraSectionRef.current ?? document.getElementById('section-rera');
         el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
@@ -1180,97 +1191,6 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                       </div>
                     );
 
-                  case 'rera':
-                    return (
-                      <div id="section-rera">
-                        <h2 className="text-lg font-black text-[var(--text-primary)] mb-5"
-                          style={{ fontFamily: 'var(--font-display)' }}>
-                          RERA Registration
-                        </h2>
-                        <GuestGate
-                          isGuest={isGuest}
-                          label="Sign up to view RERA registration details"
-                          blur={true}
-                        >
-                          {(() => {
-                            const regs = project.reraRegistrations?.length
-                              ? project.reraRegistrations
-                              : project.reraId
-                                ? [{ id: 'legacy', reraId: project.reraId, reraLink: project.reraLink, description: undefined }]
-                                : [];
-
-                            if (regs.length === 0) {
-                              return <p className="text-sm text-[var(--text-muted)] italic">RERA details not available.</p>;
-                            }
-
-                            return (
-                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
-                                {regs.map(reg => (
-                                  <div key={reg.id} className="flex flex-col items-center gap-3 p-4
-                                    bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-sm)]">
-                                    {reg.reraLink ? (
-                                      <a href={reg.reraLink} target="_blank" rel="noopener noreferrer"
-                                        className="group flex flex-col items-center gap-1">
-                                        <div className="w-28 h-28 bg-white border border-[var(--border)] rounded-lg flex items-center justify-center
-                                          group-hover:shadow-md transition-shadow p-1">
-                                          <QRCodeSVG
-                                            value={reg.reraLink}
-                                            size={104}
-                                            level="M"
-                                            marginSize={1}
-                                            title={`RERA QR code for ${reg.reraId}`}
-                                            aria-label={`QR code linking to RERA registration ${reg.reraId}`}
-                                          />
-                                        </div>
-                                        <p className="text-xs text-[var(--primary)] font-bold group-hover:underline uppercase tracking-wider">
-                                          Scan or open link
-                                        </p>
-                                      </a>
-                                    ) : (
-                                      <div className="w-28 h-28 bg-[var(--border)] rounded-lg flex items-center justify-center">
-                                        <p className="text-xs text-[var(--text-muted)] text-center px-2">No RERA link</p>
-                                      </div>
-                                    )}
-                                    <div className="text-center">
-                                      <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
-                                        RERA No.
-                                      </p>
-                                      <p className="text-sm font-bold text-[var(--text-primary)] mt-0.5 break-all">
-                                        {reg.reraId}
-                                      </p>
-                                      {reg.description && (
-                                        <p className="text-xs text-[var(--text-muted)] mt-0.5">{reg.description}</p>
-                                      )}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            );
-                          })()}
-                          {(() => {
-                            const reraRisk = deriveRiskFlags(project);
-                            return (
-                              <div className="mt-6 space-y-3 border-t border-[var(--border)] pt-5">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
-                                    What this means for your loan
-                                  </h3>
-                                  <button
-                                    type="button"
-                                    onClick={scrollToFinanceSection}
-                                    className="text-xs font-bold text-[var(--primary)] hover:underline"
-                                  >
-                                    Open Finance plan
-                                  </button>
-                                </div>
-                                <RiskFlags flags={reraRisk.flags} level={reraRisk.level} />
-                              </div>
-                            );
-                          })()}
-                        </GuestGate>
-                      </div>
-                    );
-
                   case 'builder':
                     return (
                       <div id="section-builder">
@@ -1545,7 +1465,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
         id="section-finance"
         ref={financeSectionRef}
         aria-labelledby="project-finance-heading"
-        className="max-w-6xl mx-auto px-4 sm:px-6 pb-24 lg:pb-12 scroll-mt-24"
+        className="max-w-6xl mx-auto px-4 sm:px-6 pb-8 scroll-mt-24"
       >
         <div className="bg-white border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-sm)] overflow-hidden">
           <div className="border-b border-[var(--border)] bg-[var(--surface-raised)]/50 px-5 py-4 sm:px-6">
@@ -1567,18 +1487,72 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   </p>
                 </div>
               </div>
-              <Link
-                href="/loans"
-                className="text-xs font-bold text-[var(--primary)] hover:underline"
-              >
-                Compare all banks on Loans hub
-              </Link>
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={scrollToReraSection}
+                  className="text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--primary)] hover:underline"
+                >
+                  Jump to RERA Dossier
+                </button>
+                <Link
+                  href="/loans"
+                  className="text-xs font-bold text-[var(--primary)] hover:underline"
+                >
+                  Compare all banks on Loans hub
+                </Link>
+              </div>
             </div>
           </div>
 
           <div className="p-5 sm:p-6">
             <GuestGate isGuest={isGuest} label="Sign up to see your personal finance plan" blur={true}>
               <FinanceTab project={project} />
+            </GuestGate>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Standalone RERA Dossier & Compliance Section (below Home Loan & Finance) ── */}
+      <section
+        id="section-rera"
+        ref={reraSectionRef}
+        aria-labelledby="project-rera-heading"
+        className="max-w-6xl mx-auto px-4 sm:px-6 pb-24 lg:pb-12 scroll-mt-24"
+      >
+        <div className="bg-white border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-sm)] overflow-hidden">
+          <div className="border-b border-[var(--border)] bg-[var(--surface-raised)]/50 px-5 py-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-light)] text-[var(--primary-strong)]">
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2
+                    id="project-rera-heading"
+                    className="text-lg font-black text-[var(--text-primary)]"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    RERA Registration &amp; Statutory Dossier
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Weekly-synced MahaRERA registration QR, construction progress, sales ledger, escrow bank, documents &amp; complaints for {project.name}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={scrollToFinanceSection}
+                className="text-xs font-bold text-[var(--primary)] hover:underline"
+              >
+                Back to Home Loan &amp; Finance
+              </button>
+            </div>
+          </div>
+
+          <div className="p-5 sm:p-6">
+            <GuestGate isGuest={isGuest} label="Sign up to view RERA registration & dossier details" blur={true}>
+              <ReraSection project={project} onOpenFinance={scrollToFinanceSection} />
             </GuestGate>
           </div>
         </div>

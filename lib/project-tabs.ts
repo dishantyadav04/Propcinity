@@ -7,7 +7,6 @@ export const PROJECT_TAB_IDS = [
   'pricing',
   'pros-cons',
   'legal',
-  'rera',
   'builder',
 ] as const
 
@@ -24,11 +23,26 @@ export const FINANCE_TAB_IDS = [
 
 export type FinanceTabId = (typeof FINANCE_TAB_IDS)[number]
 
+export const RERA_TAB_IDS = [
+  'overview',
+  'construction',
+  'buildings',
+  'sales',
+  'financials',
+  'legal',
+  'professionals',
+  'complaints',
+  'changelog',
+] as const
+
+export type ReraTabId = (typeof RERA_TAB_IDS)[number]
+
 const TAB_SET = new Set<string>(PROJECT_TAB_IDS)
 const FINANCE_HASHES = new Set(['finance', 'bank-approvals'])
+const RERA_HASHES = new Set(['rera', 'rera-dossier'])
 
 /**
- * Resolves a URL hash (e.g. `#pricing`, `#section-rera`) to a ProjectTabId in the top project section.
+ * Resolves a URL hash (e.g. `#pricing`, `#section-location`) to a ProjectTabId in the top project section.
  */
 export function resolveProjectTabHash(hash: string): ProjectTabId | null {
   const cleaned = hash.replace(/^#(?:section-)?/, '').trim()
@@ -43,4 +57,12 @@ export function resolveProjectTabHash(hash: string): ProjectTabId | null {
 export function isFinanceSectionHash(hash: string): boolean {
   const cleaned = hash.replace(/^#(?:section-)?/, '').trim()
   return FINANCE_HASHES.has(cleaned)
+}
+
+/**
+ * True when a URL hash targets the standalone RERA Dossier section below the finance section.
+ */
+export function isReraSectionHash(hash: string): boolean {
+  const cleaned = hash.replace(/^#(?:section-)?/, '').trim()
+  return RERA_HASHES.has(cleaned)
 }

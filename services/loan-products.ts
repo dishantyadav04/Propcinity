@@ -1,4 +1,4 @@
-import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase-server'
+import { createAdminSupabaseClient, createStaticSupabaseClient } from '@/lib/supabase-server'
 import { cached } from '@/lib/server-cache'
 import { toBankProduct, type LoanProductInput, type LoanProductRow } from '@/lib/loan-product-schema'
 import type { BankProduct } from '@/lib/finance-engine'
@@ -66,7 +66,7 @@ function normalizeAdminProduct(row: Record<string, unknown>): LoanProductAdminRe
 // ─── PUBLIC READS (anon key + RLS) ────────────────────────────────────────────
 
 async function fetchActiveBankProducts(): Promise<BankProduct[]> {
-  const supabase = await createServerSupabaseClient()
+  const supabase = createStaticSupabaseClient()
   if (!supabase) return []
 
   const { data, error } = await supabase
