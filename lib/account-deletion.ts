@@ -22,6 +22,14 @@ export async function deleteAccount(
     .eq('id', userId)
     .maybeSingle()
 
+  // Explicitly clear any consent-shared finance summaries on this user's leads
+  // before detaching user_id inside delete_user_data.
+  const { error: financeClearError } = await admin
+    .from('leads')
+    .update({ finance_snapshot: null, finance_consent_at: null })
+    .eq('user_id', userId)
+  if (financeClearError) throw new Error(financeClearError.message)
+
   const { data, error } = await admin.rpc('delete_user_data', { target_user_id: userId })
   if (error) throw new Error(error.message)
 

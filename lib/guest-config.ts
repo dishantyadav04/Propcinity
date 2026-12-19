@@ -15,7 +15,7 @@ export const GUEST_LIMITS = {
     // Tab IDs that are freely visible to guests
     freeTabs: ['overview', 'location', 'amenities'],
     // Tab IDs that are locked for guests
-    lockedTabs: ['floor-plans', 'pricing', 'pros-cons', 'legal', 'rera', 'builder'],
+    lockedTabs: ['floor-plans', 'pricing', 'pros-cons', 'legal', 'rera', 'finance', 'builder'],
     emiLocked: true,         // EMI calculator row inside Pricing tab
     aiLocked: true,          // Ask AI button
     dashboardActionLocked: true, // Add to Dashboard / Save buttons

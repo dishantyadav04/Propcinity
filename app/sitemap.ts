@@ -63,6 +63,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Per-page hints below are optional; anything not listed gets a sensible default.
   const STATIC_HINTS: Record<string, { changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly'; priority: number }> = {
     '/explore': { changeFrequency: 'daily', priority: 0.9 },
+    '/loans': { changeFrequency: 'weekly', priority: 0.8 },
+    '/loans/affordability': { changeFrequency: 'weekly', priority: 0.8 },
+    '/loans/emi-calculator': { changeFrequency: 'weekly', priority: 0.8 },
+    '/loans/compare': { changeFrequency: 'weekly', priority: 0.8 },
+    '/loans/guides': { changeFrequency: 'weekly', priority: 0.7 },
     '/blogs': { changeFrequency: 'daily', priority: 0.8 },
     '/compare': { changeFrequency: 'weekly', priority: 0.7 },
     '/about': { changeFrequency: 'monthly', priority: 0.6 },

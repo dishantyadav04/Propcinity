@@ -7,6 +7,7 @@ import { sendBuyerConfirmation, sendOpsAlert } from '@/lib/resend'
 import { getProjectsByIds } from '@/services/projects'
 import { calculateIntentScore } from '@/services/leads'
 import { leadsLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
+import { financeSnapshotSchema } from '@/lib/finance-snapshot-schema'
 
 // Singleton — reused across warm function invocations
 let _phClient: PostHog | null = null
@@ -41,6 +42,11 @@ const schema = z.object({
   savedProjectIds:    z.array(z.string().uuid()).optional(),
   rejectedProjectIds: z.array(z.string().uuid()).optional(),
   curatedProjectIds:  z.array(z.string().uuid()).optional(),
+  financeConsent: z.literal(true).optional(),
+  financeSnapshot: financeSnapshotSchema.optional(),
+}).refine((d) => !d.financeSnapshot || d.financeConsent === true, {
+  message: 'Consent required',
+  path: ['financeConsent'],
 })
 
 export async function POST(request: NextRequest) {
@@ -58,6 +64,13 @@ export async function POST(request: NextRequest) {
   }
 
   const leadData = parsed.data
+  const financeFields =
+    leadData.financeConsent === true && leadData.financeSnapshot
+      ? {
+          finance_snapshot: leadData.financeSnapshot,
+          finance_consent_at: new Date().toISOString(),
+        }
+      : {}
   const leadWithScore = calculateIntentScore(leadData)
   const projects = await getProjectsByIds([leadData.projectId])
   const projectName = projects[0]?.name || 'Selected Project'
@@ -136,6 +149,7 @@ export async function POST(request: NextRequest) {
           ...(['closed_lost', 'rejected'].includes(coldLead.status)
             ? { status: 'new', status_changed_at: new Date().toISOString(), lost_reason: null }
             : {}),
+          ...financeFields,
         })
         .eq('id', coldLead.id)
 
@@ -186,6 +200,7 @@ export async function POST(request: NextRequest) {
           status: 'new',
           next_follow_up_at: new Date().toISOString(),
           booking_ref: bookingRef,
+          ...financeFields,
         })
         .select('id')
         .single()
@@ -236,6 +251,7 @@ export async function POST(request: NextRequest) {
         status: 'new',
         next_follow_up_at: new Date().toISOString(),
         booking_ref: bookingRef,
+        ...financeFields,
       })
       .select('id')
       .single()

@@ -5,6 +5,7 @@ import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/sup
 import { sendBuyerConfirmation, sendOpsAlert } from '@/lib/resend'
 import { calculateIntentScore } from '@/services/leads'
 import { leadsLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
+import { financeSnapshotSchema } from '@/lib/finance-snapshot-schema'
 
 const schema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -16,6 +17,11 @@ const schema = z.object({
   financeType: z.enum(['self_funded', 'loan_approved', 'loan_not_applied', 'unsure']).optional().default('unsure'),
   purpose: z.enum(['self_use', 'investment', 'both']).optional().default('self_use'),
   triggerSource: z.string().trim().max(100).optional(),
+  financeConsent: z.literal(true).optional(),
+  financeSnapshot: financeSnapshotSchema.optional(),
+}).refine((d) => !d.financeSnapshot || d.financeConsent === true, {
+  message: 'Consent required',
+  path: ['financeConsent'],
 })
 
 export async function POST(request: NextRequest) {
@@ -33,6 +39,13 @@ export async function POST(request: NextRequest) {
   }
 
   const leadData = parsed.data
+  const financeFields =
+    leadData.financeConsent === true && leadData.financeSnapshot
+      ? {
+          finance_snapshot: leadData.financeSnapshot,
+          finance_consent_at: new Date().toISOString(),
+        }
+      : {}
   const leadWithScore = calculateIntentScore({
     ...leadData,
     projectId: '00000000-0000-0000-0000-000000000000',
@@ -114,6 +127,7 @@ export async function POST(request: NextRequest) {
       status: 'new',
       next_follow_up_at: new Date().toISOString(),
       booking_ref: bookingRef,
+      ...financeFields,
     })
     .select('id')
     .single()

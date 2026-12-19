@@ -4,6 +4,7 @@ import {
   blogCacheKeys,
   locationCacheKeys,
   builderCacheKeys,
+  loanCacheKeys,
 } from '@/lib/cache-keys'
 
 describe('projectCacheKeys()', () => {
@@ -53,5 +54,11 @@ describe('builderCacheKeys()', () => {
     expect(keys).toEqual(
       expect.arrayContaining(['builders:list', 'builders:detail:builder-123'])
     )
+  })
+})
+
+describe('loanCacheKeys()', () => {
+  it('invalidates both loan products and banks keys', () => {
+    expect(loanCacheKeys()).toEqual(expect.arrayContaining(['loans:products', 'loans:banks']))
   })
 })

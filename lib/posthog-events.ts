@@ -30,3 +30,10 @@ export function trackEMICalculated(data: {
 }): void {
   track('emi_calculated', data)
 }
+
+/** Tracks that a buyer opted in to share a coarse finance summary (no financial values). */
+export function trackFinanceSummaryShared(data: {
+  source: string
+}): void {
+  track('finance_summary_shared', data)
+}

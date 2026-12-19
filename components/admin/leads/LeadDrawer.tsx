@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CalendarDays,
   Copy,
+  Landmark,
   Mail,
   MapPin,
   MessageCircle,
@@ -44,6 +45,8 @@ import {
 } from '@/lib/lead-format'
 import { relativeTime } from '@/lib/lead-sla'
 import { formatIndianPrice } from '@/lib/utils'
+import { formatINR } from '@/lib/finance-calculations'
+import { VERDICT_LABELS } from '@/lib/compare-finance'
 import { buildWhatsappUrl, WHATSAPP_TEMPLATES } from '@/lib/lead-templates'
 import type { WhatsAppTemplateId } from '@/lib/lead-templates'
 import { explainDbLeadScore } from '@/lib/lead-score-explain'
@@ -453,7 +456,49 @@ export default function LeadDrawer({
                   Qualification answers are missing, so the score is based on the default profile.
                 </p>
               )}
+              {lead.finance_snapshot && (
+                <p className="mt-3 border-t border-[var(--border)] pt-2 text-xs text-[var(--text-muted)]">
+                  Buyer shared an optional finance summary ({VERDICT_LABELS[lead.finance_snapshot.verdict]} · {lead.finance_snapshot.emiToIncomeBand} EMI ratio) — shown for advisor context only (does not alter automated score).
+                </p>
+              )}
             </section>
+
+            {lead.finance_snapshot && (
+              <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+                    <Landmark className="h-4 w-4" aria-hidden="true" />
+                    Finance summary
+                  </h3>
+                  <Badge
+                    tone={
+                      lead.finance_snapshot.verdict === 'ready'
+                        ? 'success'
+                        : lead.finance_snapshot.verdict === 'tight'
+                          ? 'warning'
+                          : 'danger'
+                    }
+                  >
+                    {VERDICT_LABELS[lead.finance_snapshot.verdict]}
+                  </Badge>
+                </div>
+                <dl className="mt-2 divide-y divide-[var(--border)]">
+                  <DetailField label="Est. eligible loan" value={formatINR(lead.finance_snapshot.eligibleLoan)} />
+                  <DetailField label="Est. cash needed" value={formatINR(lead.finance_snapshot.cashNeeded)} />
+                  <DetailField label="EMI-to-income band" value={lead.finance_snapshot.emiToIncomeBand} />
+                  <DetailField label="Employment" value={humanizeQualification(lead.finance_snapshot.employment)} />
+                  <DetailField label="Credit band" value={humanizeQualification(lead.finance_snapshot.creditBand)} />
+                  <DetailField
+                    label="Assumed terms"
+                    value={`${lead.finance_snapshot.ratePct}% for ${lead.finance_snapshot.tenureYears} yrs`}
+                  />
+                  <DetailField label="Computed at" value={formatDateTime(lead.finance_snapshot.computedAt)} />
+                  {lead.finance_consent_at && (
+                    <DetailField label="Consent given" value={formatDateTime(lead.finance_consent_at)} />
+                  )}
+                </dl>
+              </section>
+            )}
 
             <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
               <h3 className="text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">Buyer profile</h3>

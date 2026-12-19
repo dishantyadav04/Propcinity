@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { buildPostHogDistinctIds, deletePostHogPerson } from '@/lib/posthog-delete'
+import { deleteAccount } from '@/lib/account-deletion'
 
 describe('buildPostHogDistinctIds', () => {
   it('keeps the user id and dedupes known emails', () => {
@@ -55,5 +57,35 @@ describe('deletePostHogPerson', () => {
 
     expect(result.ok).toBe(false)
     if (!result.ok && !result.skipped) expect(result.error).toContain('500')
+  })
+})
+
+describe('deleteAccount', () => {
+  it('clears finance_snapshot and finance_consent_at on leads before running delete_user_data', async () => {
+    const leadsEq = vi.fn(async () => ({ error: null }))
+    const leadsUpdate = vi.fn(() => ({ eq: leadsEq }))
+    const profileMaybeSingle = vi.fn(async () => ({ data: { email: 'buyer@example.com' } }))
+    const profileEq = vi.fn(() => ({ maybeSingle: profileMaybeSingle }))
+    const profileSelect = vi.fn(() => ({ eq: profileEq }))
+    const rpc = vi.fn(async () => ({ data: { leads_anonymized: 2 }, error: null }))
+    const deleteUser = vi.fn(async () => ({ error: null }))
+
+    const admin = {
+      from: vi.fn((table: string) => {
+        if (table === 'user_profiles') return { select: profileSelect }
+        if (table === 'leads') return { update: leadsUpdate }
+        throw new Error(`Unexpected table ${table}`)
+      }),
+      rpc,
+      auth: { admin: { deleteUser } },
+    } as unknown as SupabaseClient
+
+    const res = await deleteAccount(admin, 'user-123')
+
+    expect(leadsUpdate).toHaveBeenCalledWith({ finance_snapshot: null, finance_consent_at: null })
+    expect(leadsEq).toHaveBeenCalledWith('user_id', 'user-123')
+    expect(rpc).toHaveBeenCalledWith('delete_user_data', { target_user_id: 'user-123' })
+    expect(deleteUser).toHaveBeenCalledWith('user-123')
+    expect(res.leadsAnonymized).toBe(2)
   })
 })

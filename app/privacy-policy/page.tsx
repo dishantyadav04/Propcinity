@@ -49,6 +49,12 @@ TECHNICAL & SECURITY DATA
 COMMUNICATION DATA
 • Content of messages you send us via the contact form or email. Purpose: responding to your query and improving support quality.
 
+OPTIONAL FINANCE SUMMARY (OPT-IN ONLY)
+• Inputs you enter in our Finance tab and /loans calculators (monthly income, co-applicant income, existing EMIs, savings, age, rent) stay in your browser's localStorage on your device and are never sent to our servers by default.
+• Only if you explicitly tick the optional consent box when requesting a callback or consultation do we store a coarse finance summary with your enquiry: estimated eligible loan and upfront cash needed (rounded to the nearest ₹1 lakh), overall affordability verdict, EMI-to-income ratio band (<=30%, 30–45%, or >45%), employment type, CIBIL score band, and assumed rate/tenure.
+• What it NEVER contains: your exact monthly income, co-applicant income, savings balance, existing EMI amounts, or exact credit score.
+• Purpose & access: visible only to authorised in-house Propcinity advisors to help advise you better; never shared with banks or third-party loan agents. Cleared automatically when you delete your account or request erasure.
+
 WHAT WE DO NOT COLLECT
 • Aadhaar, PAN, passport, or other government ID numbers
 • Financial credentials, card numbers, or bank account details

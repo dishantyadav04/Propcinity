@@ -8,6 +8,12 @@ const GallerySlider = dynamic(() => import("@/components/property/GallerySlider"
   ssr: false,
   loading: () => <div className="aspect-[4/3] w-full bg-[var(--surface-raised)] animate-pulse rounded-[var(--radius)]" />,
 });
+const FinanceTab = dynamic(() => import("@/components/property/FinanceTab"), {
+  loading: () => <div className="h-64 w-full bg-[var(--surface-raised)] animate-pulse rounded-[var(--radius)]" />,
+});
+import RiskFlags from "@/components/property/RiskFlags";
+import { deriveRiskFlags } from "@/lib/finance-engine";
+import { resolveProjectTabHash, type ProjectTabId } from "@/lib/project-tabs";
 import InsightsPanel from "@/components/property/InsightsPanel";
 import AmenityGrid from "@/components/property/AmenityGrid";
 import LocationSection from "@/components/map/LocationSection";
@@ -47,19 +53,6 @@ import { useDashboardMembership } from "@/hooks/useDashboardMembership";
 import TimelineSection from "@/components/property/TimelineSection";
 
 // ── Tab definitions ────────────────────────────────────────
-type ProjectTabId =
-  | 'overview'
-  | 'why-fits'
-  | 'location'
-  | 'amenities'
-  | 'floor-plans'
-  | 'pricing'
-  | 'pros-cons'
-  | 'legal'
-  | 'rera'
-  | 'bank-approvals'
-  | 'builder';
-
 interface ProjectTabDef {
   id: ProjectTabId;
   label: string;
@@ -76,7 +69,7 @@ const ALL_TABS: ProjectTabDef[] = [
   { id: 'pros-cons', label: 'Pros & Cons', icon: Scale },
   { id: 'legal', label: 'Legal', icon: FileCheck2 },
   { id: 'rera', label: 'RERA', icon: QrCode },
-  { id: 'bank-approvals', label: 'Bank Approvals', icon: Landmark },
+  { id: 'finance', label: 'Finance', icon: Landmark },
   { id: 'builder', label: 'Builder', icon: Building2 },
 ];
 
@@ -268,12 +261,10 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
       (project.pros && project.pros.length > 0) ||
       (project.cons && project.cons.length > 0)
     );
-    const hasBankApprovals = Boolean(project.bankApprovals && project.bankApprovals.length > 0);
 
     return ALL_TABS.filter((tab) => {
       if (tab.id === 'amenities') return hasAmenities;
       if (tab.id === 'pros-cons') return hasProsCons;
-      if (tab.id === 'bank-approvals') return hasBankApprovals;
       return true;
     });
   }, [project]);
@@ -327,10 +318,10 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     window.scrollTo(0, 0);
   }, [project.id]);
 
-  // Sync deep-linked URL hashes (e.g. #location, #pricing, #section-builder) to active tab
+  // Sync deep-linked URL hashes (e.g. #location, #pricing, #bank-approvals -> #finance) to active tab
   useEffect(() => {
     const syncFromHash = () => {
-      const raw = window.location.hash.replace(/^#(?:section-)?/, '') as ProjectTabId;
+      const raw = resolveProjectTabHash(window.location.hash);
       if (raw && visibleTabs.some((t) => t.id === raw)) {
         setActiveTab(raw);
       }
@@ -1078,8 +1069,17 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                                             {isExpanded && (
                                               <tr>
                                                 <td colSpan={5} className="px-4 pb-4 bg-[var(--surface-raised)]/40">
-                                                  <div className="mt-1">
+                                                  <div className="mt-1 space-y-2">
                                                     <CostOfOwnershipPanel project={project} unit={unit} />
+                                                    <div className="flex justify-end">
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => handleTabClick('finance')}
+                                                        className="text-xs font-bold text-[var(--primary)] hover:underline"
+                                                      >
+                                                        Open full finance plan
+                                                      </button>
+                                                    </div>
                                                   </div>
                                                 </td>
                                               </tr>
@@ -1263,38 +1263,43 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                               </div>
                             );
                           })()}
+                          {(() => {
+                            const reraRisk = deriveRiskFlags(project);
+                            return (
+                              <div className="mt-6 space-y-3 border-t border-[var(--border)] pt-5">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                                    What this means for your loan
+                                  </h3>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleTabClick('finance')}
+                                    className="text-xs font-bold text-[var(--primary)] hover:underline"
+                                  >
+                                    Open Finance plan
+                                  </button>
+                                </div>
+                                <RiskFlags flags={reraRisk.flags} level={reraRisk.level} />
+                              </div>
+                            );
+                          })()}
                         </GuestGate>
                       </div>
                     );
 
-                  case 'bank-approvals':
+                  case 'finance':
                     return (
-                      <div id="section-bank-approvals">
-                        <h2 className="text-lg font-black text-[var(--text-primary)] mb-4"
-                          style={{ fontFamily: 'var(--font-display)' }}>
-                          Bank Approvals
+                      <div id="section-finance">
+                        <h2
+                          className="text-lg font-black text-[var(--text-primary)] mb-5"
+                          style={{ fontFamily: 'var(--font-display)' }}
+                        >
+                          Finance
                         </h2>
-                        <div className="flex flex-wrap gap-3">
-                          {(project.bankApprovals || []).map((bank, i) => (
-                            <div key={i}
-                              className="flex items-center gap-2 px-4 py-2 bg-[var(--surface-raised)] border border-[var(--border)]
-                                rounded-[var(--radius-sm)] shadow-sm">
-                              {bank.logoUrl
-                                ? (
-                                  <Image
-                                    src={bank.logoUrl}
-                                    alt={bank.bankName}
-                                    width={96}
-                                    height={24}
-                                    sizes="96px"
-                                    className="h-6 w-auto object-contain"
-                                  />
-                                )
-                                : <span className="text-sm font-bold text-[var(--text-primary)]">{bank.bankName}</span>
-                              }
-                            </div>
-                          ))}
-                        </div>
+                        {/* Mirror the Pricing tab's gating: pricing is gated for guests, so finance is too. */}
+                        <GuestGate isGuest={isGuest} label="Sign up to see your personal finance plan" blur={true}>
+                          <FinanceTab project={project} />
+                        </GuestGate>
                       </div>
                     );
 

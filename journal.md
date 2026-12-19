@@ -1284,4 +1284,42 @@ Next.js writes each `<loc>` as a plain template string without XML escaping. `Pr
 
 ---
 
-*Last updated: 18 November 2026.*
+## 19 December 2026 — Home-loan & finance layer (`prdv1-finance`)
+
+Implemented the buyer-side home-loan and finance layer across Phases 1–7:
+- **Phase 1**: Pure finance engine (`lib/finance-engine.ts`), v2 localStorage profile store (`lib/finance-profile.ts`), coarse consent snapshot (`lib/finance-snapshot.ts`), loan product schema (`lib/loan-product-schema.ts`), and fixed the `/compare` EMI LTV mismatch to use `ltvForPrice`.
+- **Phase 2**: `banks` and `loan_products` tables with public-read-only RLS, Redis-cached `services/loan-products.ts` and `GET /api/loan-products`, admin CRUD routes (`/api/admin/banks`, `/api/admin/loan-products`), and `/admin/banks` manager with 45-day stale rate warnings.
+- **Phase 3**: Lazy-loaded project page **Finance** tab (`components/property/FinanceTab.tsx`) with toggleable horizontal Top 3–5 bank loan options comparison cards, RERA risk flags shared with the RERA tab, `#bank-approvals -> #finance` hash alias, guest gating, and shared profile sync with `CostOfOwnershipPanel`.
+- **Phase 4**: Personal **"Your finances"** comparison rows (`lib/compare-finance.ts`) and inline collapsible `FinanceProfileForm` on `/compare`.
+- **Phase 5**: Public `/loans` hub (`/loans`, `/loans/affordability`, `/loans/emi-calculator`, `/loans/compare`, `/loans/guides`) with canonical metadata, sitemap, `llms.txt`, and header/footer navigation.
+- **Phase 6**: Explicit opt-in finance summary consent on `/api/leads/qualify` and `/api/leads/callback` (`.strict()` schema + DB check constraint), lead sheet consent checkboxes, in-house **"Finance summary"** card in `LeadDrawer`, Privacy Policy updates, `finance_summary_shared` PostHog event (no financial values), and automatic scrubbing on account deletion.
+- **Phase 7**: Edge-case unit tests, Playwright `/loans` and project Finance specs, empty-product warning log on `/api/loan-products`, accessibility verification, and `README.md` Finance documentation.
+
+### Migrations to apply in Supabase (in order)
+
+1. `supabase/migrations/20261213120000_loan_products.sql` — creates `banks` and `loan_products` tables, indexes, and public active-row SELECT RLS policies (applied during Phase 2; verify in production before deploy).
+2. `supabase/migrations/20261213120100_lead_finance_snapshot.sql` — adds `leads.finance_snapshot`, `leads.finance_consent_at`, `leads_finance_snapshot_requires_consent` check constraint, and updates `delete_user_data()` to scrub both columns on account deletion.
+
+### Pre-launch checklist (VERIFY before going live)
+
+1. **Verify `COST_DEFAULTS` in `lib/cost-of-ownership.ts`**:
+   - `stampDutyPct` (currently `7%` combined stamp duty + metro cess + local body tax — verify against current Maharashtra IGR rules)
+   - `registrationCap` (currently `₹30,000` — verify)
+   - `affordableCarpetCapSqft` (currently `645` sq ft / ~60 sq m — verify city metro classification)
+   - `gstStandardPct` (`5%`), `gstAffordablePct` (`1%`), `affordablePriceCap` (`₹45L`), `legalAndOtherPct` (`0.5%`), `maintenanceFallbackPerSqft` (`₹3/sq ft/month`)
+2. **Verify `FINANCE_DEFAULTS` in `lib/finance-engine.ts`**:
+   - `foirByBand` (`excellent: 0.50`, `good: 0.45`, `fair: 0.40`, `poor: 0`, `unknown: 0.45`)
+   - `maxAgeAtMaturity` (`salaried: 60`, `self_employed: 65`), `minAge` (`21`), `maxTenureYears` (`30`)
+   - `processingFeeGstPct` (`18%`), `holdingYears` (`7`), `tightBufferPct` (`3%`)
+3. **Load real bank rates in `/admin/banks`**:
+   - Add verified banks, aliases matching project `bank_approvals`, credit-band rates, fees, caps, `source_url`, and current `rate_as_of` dates. No rates are seeded in code or migrations.
+   - Set up a recurring ops cadence (<45 days) to review and refresh rates so stale badges do not accumulate.
+4. **Review disclaimers, privacy copy, and in-house lead policy**:
+   - Confirm estimate disclaimers on Finance tab, `/loans/*`, and `CostOfOwnershipPanel` match legal counsel's wording (estimates only, not a bank sanction or tax/legal advice).
+   - Confirm `app/privacy-policy/page.tsx` optional finance summary copy matches actual retention and erasure SOPs.
+   - Re-verify that `leads.finance_snapshot` remains strictly in-house (never forwarded to banks or third-party agents without a separate regulatory and consent review).
+5. **Confirm both migrations in production** and run a quick live smoke test on `/admin/banks`, `/api/loan-products`, `/loans`, `/compare`, and a project Finance tab.
+
+---
+
+*Last updated: 19 December 2026.*

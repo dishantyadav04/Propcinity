@@ -4,6 +4,7 @@ export const SEGMENT_LABELS: Record<string, string> = {
   projects: 'Projects',
   builders: 'Builders',
   blogs: 'Blogs',
+  banks: 'Banks',
   leads: 'Leads',
   contact: 'Contact',
   users: 'Users',

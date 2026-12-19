@@ -25,3 +25,7 @@ export function builderCacheKeys(id?: string): string[] {
   if (id) keys.push(`builders:detail:${id}`)
   return keys
 }
+
+export function loanCacheKeys(): string[] {
+  return ['loans:products', 'loans:banks']
+}

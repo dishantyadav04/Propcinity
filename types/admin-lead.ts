@@ -1,3 +1,5 @@
+import type { FinanceSnapshot } from '@/lib/finance-snapshot'
+
 export type LeadIntent = 'hot' | 'warm' | 'cold'
 
 export type LeadStatus =
@@ -98,6 +100,8 @@ export interface AdminLead {
   sub_locations: string[] | null
   property_type: string[] | null
   preferences: string[] | null
+  finance_snapshot?: FinanceSnapshot | null
+  finance_consent_at?: string | null
 }
 
 export interface LeadActivity {

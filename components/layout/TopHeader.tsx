@@ -35,12 +35,14 @@ export default function TopHeader() {
         { label: 'Explore', href: '/explore' },
         { label: 'AI Chat', href: GUEST_AI_CHAT_HREF },
         { label: 'Compare', href: '/compare' },
+        { label: 'Loans', href: '/loans' },
       ]
     : [
         { label: 'Dashboard', href: '/dashboard' },
         { label: 'Explore', href: '/explore' },
         { label: 'AI Chat', href: '/ai-chat' },
         { label: 'Compare', href: '/compare' },
+        { label: 'Loans', href: '/loans' },
       ];
 
   // Hrefs may carry a query string; compare only the path for the active state.

@@ -1,12 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { Project, UnitConfig } from '@/types/project'
 import { computeCost, affordability } from '@/lib/cost-of-ownership'
 import { formatINR } from '@/lib/finance-calculations'
-import { storage, STORAGE_KEYS } from '@/lib/storage'
-
-type Saved = { income?: string; existing?: string; ratePct?: number; tenure?: number }
+import { useFinanceProfile } from '@/hooks/useFinanceProfile'
 
 const STATUS_STYLE = {
   comfortable: 'bg-green-50 text-green-800 border-green-200',
@@ -21,20 +19,14 @@ const STATUS_TEXT = {
 } as const
 
 export default function CostOfOwnershipPanel({ project, unit }: { project: Project; unit: UnitConfig }) {
-  // The panel only mounts after the row is expanded on the client, so reading
-  // localStorage during the first render cannot cause an SSR mismatch.
-  const [saved] = useState<Saved>(() => storage.get<Saved>(STORAGE_KEYS.FINANCE, {}))
-  const [ratePct, setRatePct] = useState(saved.ratePct ?? 8.5)
-  const [tenure, setTenure] = useState(saved.tenure ?? 20)
-  const [income, setIncome] = useState(saved.income ?? '')
-  const [existing, setExisting] = useState(saved.existing ?? '')
+  const { finance, update } = useFinanceProfile()
+  const { ratePct, tenureYears, monthlyIncome, existingEmis } = finance
 
-  useEffect(() => {
-    storage.set(STORAGE_KEYS.FINANCE, { income, existing, ratePct, tenure } satisfies Saved)
-  }, [income, existing, ratePct, tenure])
-
-  const cost = useMemo(() => computeCost(project, unit, { ratePct, tenureYears: tenure }), [project, unit, ratePct, tenure])
-  const aff = affordability(Number(income) || 0, Number(existing) || 0, cost.monthlyEmi)
+  const cost = useMemo(
+    () => computeCost(project, unit, { ratePct, tenureYears }),
+    [project, unit, ratePct, tenureYears],
+  )
+  const aff = affordability(monthlyIncome, existingEmis, cost.monthlyEmi)
 
   const rows: [string, number, boolean?][] = [
     ['Base price', cost.price],
@@ -77,13 +69,27 @@ export default function CostOfOwnershipPanel({ project, unit }: { project: Proje
       <div className="grid grid-cols-2 gap-3 text-xs">
         <label className="space-y-1">
           <span className="flex justify-between"><span>Interest rate</span><span>{ratePct}%</span></span>
-          <input type="range" min={6} max={13} step={0.1} value={ratePct}
-            onChange={(e) => setRatePct(Number(e.target.value))} className="w-full" />
+          <input
+            type="range"
+            min={6}
+            max={13}
+            step={0.1}
+            value={ratePct}
+            onChange={(e) => update({ ratePct: Number(e.target.value) })}
+            className="w-full"
+          />
         </label>
         <label className="space-y-1">
-          <span className="flex justify-between"><span>Tenure</span><span>{tenure} yrs</span></span>
-          <input type="range" min={5} max={30} step={1} value={tenure}
-            onChange={(e) => setTenure(Number(e.target.value))} className="w-full" />
+          <span className="flex justify-between"><span>Tenure</span><span>{tenureYears} yrs</span></span>
+          <input
+            type="range"
+            min={5}
+            max={30}
+            step={1}
+            value={tenureYears}
+            onChange={(e) => update({ tenureYears: Number(e.target.value) })}
+            className="w-full"
+          />
         </label>
       </div>
 
@@ -95,14 +101,22 @@ export default function CostOfOwnershipPanel({ project, unit }: { project: Proje
       <div className="space-y-2 border-t border-[var(--border)] pt-3">
         <p className="text-xs font-bold">Can I afford this?</p>
         <div className="grid grid-cols-2 gap-2">
-          <input inputMode="numeric" placeholder="Monthly income (₹)" value={income}
-            onChange={(e) => setIncome(e.target.value.replace(/\D/g, ''))}
+          <input
+            inputMode="numeric"
+            placeholder="Monthly income (INR)"
+            value={monthlyIncome ? String(monthlyIncome) : ''}
+            onChange={(e) => update({ monthlyIncome: Number(e.target.value.replace(/\D/g, '')) || 0 })}
             aria-label="Monthly household income in rupees"
-            className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm" />
-          <input inputMode="numeric" placeholder="Existing EMIs (₹/mo)" value={existing}
-            onChange={(e) => setExisting(e.target.value.replace(/\D/g, ''))}
+            className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+          />
+          <input
+            inputMode="numeric"
+            placeholder="Existing EMIs (INR/mo)"
+            value={existingEmis ? String(existingEmis) : ''}
+            onChange={(e) => update({ existingEmis: Number(e.target.value.replace(/\D/g, '')) || 0 })}
             aria-label="Existing monthly loan payments in rupees"
-            className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm" />
+            className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+          />
         </div>
         <p className="text-[11px] text-[var(--text-muted)]">Stays on this device. Never sent to our servers.</p>
         {aff && (

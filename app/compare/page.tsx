@@ -7,12 +7,16 @@ import { Project, UnitConfig, ManualNearbyLocation } from "@/types/project";
 import { UserIntent } from "@/types/user";
 import { calculateEMI, formatINR } from "@/lib/finance-calculations";
 import { ltvForPrice } from "@/lib/cost-of-ownership";
+import { financeRowsFor, type CompareFinanceSummary } from "@/lib/compare-finance";
+import type { FundingVerdict, RiskLevel } from "@/lib/finance-engine";
+import { useFinanceProfile } from "@/hooks/useFinanceProfile";
+import FinanceProfileForm from "@/components/finance/FinanceProfileForm";
 import { getRepresentativeUnit } from "@/lib/matched-units";
 import { formatPossession, matchesPreference, scoreMatchedUnit } from "@/lib/match-score";
 import { isLocationMatch } from "@/services/fit-analysis";
 import { formatDistance, parseDistanceM } from "@/lib/distance";
 import { stripAmenityPrefix } from "@/lib/amenity-icons";
-import { CheckCircle2, XCircle, ArrowLeft, Plus, Loader2, ChevronLeft, ChevronRight, X, Scale, MapPin, TrendingDown, TrendingUp } from "lucide-react";
+import { CheckCircle2, XCircle, ArrowLeft, Plus, Loader2, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, X, Scale, MapPin, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useGuestMode } from "@/hooks/useGuestMode";
@@ -28,6 +32,8 @@ import { safeInternalPath } from "@/lib/safe-redirect";
 type Row = {
   label: string;
   render: (p: Project) => React.ReactNode;
+  /** Optional single full-width cell rendered across all project columns (e.g. profile prompt). */
+  fullRow?: React.ReactNode;
   /** Comparable value used to flag rows where projects differ. Return null when there is no data. */
   key?: (p: Project) => string | number | null;
   /** Section this row belongs to. A header row is drawn when the section changes. */
@@ -130,6 +136,20 @@ const NEARBY_ROWS: { category: ManualNearbyLocation['category']; label: string }
   { category: 'supermarket', label: 'Nearest Supermarket' },
 ];
 
+const VERDICT_BADGE_TONE: Record<FundingVerdict, string> = {
+  ready: 'border-green-200 bg-green-50 text-green-800',
+  tight: 'border-amber-200 bg-amber-50 text-amber-800',
+  short: 'border-red-200 bg-red-50 text-red-800',
+  not_eligible: 'border-red-200 bg-red-50 text-red-800',
+};
+
+const RISK_BADGE_TONE: Record<RiskLevel, string> = {
+  clear: 'border-green-200 bg-green-50 text-green-800',
+  caution: 'border-amber-200 bg-amber-50 text-amber-800',
+  blocked: 'border-red-200 bg-red-50 text-red-800',
+  unknown: 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]',
+};
+
 const triState = (value: boolean | undefined) => (value === undefined ? null : Number(value));
 
 function CompareContent() {
@@ -142,8 +162,11 @@ function CompareContent() {
   const idsParam = searchParams?.get('ids');
   const [diffOnly, setDiffOnly] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [financeFormOpen, setFinanceFormOpen] = useState(false);
+  const { finance, update: updateFinance, ready: financeReady } = useFinanceProfile();
   // Stable timestamp for date comparisons, captured once instead of calling Date.now() during render.
   const [nowMs] = useState(() => Date.now());
+  const nowDate = useMemo(() => new Date(nowMs), [nowMs]);
 
   // Saved onboarding intent — null for guests / users who skipped onboarding.
   // When null, the table falls back to today's generic behavior unchanged.
@@ -249,6 +272,7 @@ function CompareContent() {
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = scrollRef.current;
     if (!el) return;
+    if ((e.target as HTMLElement).closest('input, select, textarea, button, a, label')) return;
     isDraggingRef.current = true;
     dragStartXRef.current = e.pageX - el.offsetLeft;
     dragStartScrollLeftRef.current = el.scrollLeft;
@@ -272,6 +296,14 @@ function CompareContent() {
     projects.forEach(p => (p.amenities || []).forEach(a => s.add(a)));
     return Array.from(s).sort();
   }, [projects]);
+
+  const financeByProject = useMemo(() => {
+    const map = new Map<string, CompareFinanceSummary>();
+    for (const p of projects) {
+      map.set(p.id, financeRowsFor(p, finance, nowDate));
+    }
+    return map;
+  }, [projects, finance, nowDate]);
 
   const pageHero = (
     <div className="sr-only md:not-sr-only border-b border-[var(--border)] bg-[var(--surface)]">
@@ -506,25 +538,6 @@ function CompareContent() {
         },
       },
       {
-        label: 'Est. EMI / month',
-        optional: true,
-        best: 'min',
-        key: startingEmi,
-        render: (p: Project) => {
-          const price = priceFrom(p);
-          const emi = startingEmi(p);
-          if (price === null || emi === null) return muted('Not listed');
-          return (
-            <div className="space-y-0.5">
-              <p className="text-sm font-bold">{formatINR(emi)}/mo</p>
-              <p className="text-xs text-[var(--text-muted)]">
-                on starting price, {Math.round(ltvForPrice(price) * 100)}% loan, 8.5%, 20 yrs
-              </p>
-            </div>
-          );
-        },
-      },
-      {
         label: 'Min. Down Payment',
         optional: true,
         best: 'min',
@@ -549,6 +562,117 @@ function CompareContent() {
           const vals = unitsOf(p).map(u => u.parking ?? 0).filter(v => v > 0);
           return vals.length ? <span className="text-sm font-bold">Up to {Math.max(...vals)} per unit</span> : muted('Not listed');
         },
+      },
+      {
+        label: 'Est. EMI / month',
+        optional: true,
+        best: 'min',
+        key: startingEmi,
+        render: (p: Project) => {
+          const price = priceFrom(p);
+          const emi = startingEmi(p);
+          if (price === null || emi === null) return muted('Not listed');
+          return (
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold">{formatINR(emi)}/mo</p>
+              <p className="text-xs text-[var(--text-muted)]">
+                on starting price, {Math.round(ltvForPrice(price) * 100)}% loan, 8.5%, 20 yrs
+              </p>
+            </div>
+          );
+        },
+      },
+    ]),
+
+    // ── Your finances (personal rows below Est. EMI / month) ──
+    ...section('Your finances', financeReady ? [
+      {
+        label: 'Loan you can get',
+        best: 'max' as const,
+        key: (p: Project) => financeByProject.get(p.id)?.eligibleLoan ?? null,
+        render: (p: Project) => {
+          const val = financeByProject.get(p.id)?.eligibleLoan;
+          return val != null ? <span className="text-sm font-bold">{formatINR(val)}</span> : muted('Not listed');
+        },
+      },
+      {
+        label: 'Monthly EMI (your inputs)',
+        best: 'min' as const,
+        key: (p: Project) => financeByProject.get(p.id)?.monthlyEmi ?? null,
+        render: (p: Project) => {
+          const val = financeByProject.get(p.id)?.monthlyEmi;
+          if (val == null) return muted('Not listed');
+          return (
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold">{formatINR(val)}/mo</p>
+              <p className="text-xs text-[var(--text-muted)]">{finance.ratePct}%, {finance.tenureYears} yrs</p>
+            </div>
+          );
+        },
+      },
+      {
+        label: 'Cash needed from you',
+        best: 'min' as const,
+        key: (p: Project) => financeByProject.get(p.id)?.cashNeeded ?? null,
+        render: (p: Project) => {
+          const val = financeByProject.get(p.id)?.cashNeeded;
+          return val != null ? <span className="text-sm font-bold">{formatINR(val)}</span> : muted('Not listed');
+        },
+      },
+      {
+        label: 'Fits your finances',
+        best: 'max' as const,
+        key: (p: Project) => financeByProject.get(p.id)?.verdictRank ?? null,
+        render: (p: Project) => {
+          const summary = financeByProject.get(p.id);
+          if (!summary?.verdict || !summary.verdictLabel) return muted('Not listed');
+          return (
+            <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-bold ${VERDICT_BADGE_TONE[summary.verdict]}`}>
+              {summary.verdictLabel}
+            </span>
+          );
+        },
+      },
+      {
+        label: 'Loan risk',
+        key: (p: Project) => financeByProject.get(p.id)?.riskLevel ?? null,
+        render: (p: Project) => {
+          const summary = financeByProject.get(p.id);
+          if (!summary) return muted('Unknown');
+          return (
+            <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-bold ${RISK_BADGE_TONE[summary.riskLevel]}`}>
+              {summary.riskLabel}
+            </span>
+          );
+        },
+      },
+    ] : [
+      {
+        label: 'Personal affordability',
+        render: () => muted('Add your income and age'),
+        fullRow: (
+          <div className="space-y-3 text-left">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                Add your income and age to compare what you can afford
+              </p>
+              <button
+                type="button"
+                onClick={() => setFinanceFormOpen((prev) => !prev)}
+                aria-expanded={financeFormOpen}
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/30 bg-[var(--primary-light)] px-3 py-1 text-xs font-bold text-[var(--primary-strong)] hover:bg-[var(--primary)] hover:text-white transition-colors"
+              >
+                {financeFormOpen ? 'Hide form' : 'Enter your finances'}
+                {financeFormOpen ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
+              </button>
+            </div>
+            {financeFormOpen && (
+              <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-white p-4">
+                <FinanceProfileForm finance={finance} onChange={updateFinance} />
+              </div>
+            )}
+          </div>
+        ),
       },
     ]),
 
@@ -945,20 +1069,39 @@ function CompareContent() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs font-semibold text-[var(--text-muted)]" role="status" aria-live="polite">
             {visibleRows.length} row{visibleRows.length !== 1 ? 's' : ''}{diffOnly ? ' that differ' : ''}
           </p>
-          <label className="flex cursor-pointer select-none items-center gap-2 text-xs font-bold text-[var(--text-secondary)]">
-            <input
-              type="checkbox"
-              checked={diffOnly}
-              onChange={e => setDiffOnly(e.target.checked)}
-              className="h-4 w-4"
-            />
-            Differences only
-          </label>
+          <div className="flex items-center gap-4">
+            {financeReady && !isGuest && (
+              <button
+                type="button"
+                onClick={() => setFinanceFormOpen((prev) => !prev)}
+                aria-expanded={financeFormOpen}
+                className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary-strong)] hover:underline"
+              >
+                {financeFormOpen ? 'Hide finance inputs' : 'Edit your finances'}
+                {financeFormOpen ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
+              </button>
+            )}
+            <label className="flex cursor-pointer select-none items-center gap-2 text-xs font-bold text-[var(--text-secondary)]">
+              <input
+                type="checkbox"
+                checked={diffOnly}
+                onChange={e => setDiffOnly(e.target.checked)}
+                className="h-4 w-4"
+              />
+              Differences only
+            </label>
+          </div>
         </div>
+
+        {financeReady && !isGuest && financeFormOpen && (
+          <div className="mb-4 rounded-[var(--radius)] border border-[var(--border)] bg-white p-4">
+            <FinanceProfileForm finance={finance} onChange={updateFinance} />
+          </div>
+        )}
 
         {diffOnly && visibleRows.length === 0 && (
           <p className="mb-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--text-secondary)]">
@@ -1040,9 +1183,13 @@ function CompareContent() {
                   <h3 id={`compare-row-${i}`} className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
                     {rowHeading(row, isDifferent)}
                   </h3>
-                  <ul className="mt-3 divide-y divide-[var(--border)]">
-                    {projects.map(p => renderMobileRowItem(row, p))}
-                  </ul>
+                  {row.fullRow ? (
+                    <div className="mt-3">{row.fullRow}</div>
+                  ) : (
+                    <ul className="mt-3 divide-y divide-[var(--border)]">
+                      {projects.map(p => renderMobileRowItem(row, p))}
+                    </ul>
+                  )}
                 </section>
               </Fragment>
             );
@@ -1072,9 +1219,13 @@ function CompareContent() {
                         <h3 id={`compare-locked-row-${i}`} className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
                           {rowHeading(row, isDifferent)}
                         </h3>
-                        <ul className="mt-3 divide-y divide-[var(--border)]">
-                          {projects.map(p => renderMobileRowItem(row, p))}
-                        </ul>
+                        {row.fullRow ? (
+                          <div className="mt-3">{row.fullRow}</div>
+                        ) : (
+                          <ul className="mt-3 divide-y divide-[var(--border)]">
+                            {projects.map(p => renderMobileRowItem(row, p))}
+                          </ul>
+                        )}
                       </section>
                     </Fragment>
                   );
@@ -1191,15 +1342,21 @@ function CompareContent() {
                               {rowHeading(row, isDifferent)}
                             </span>
                           </td>
-                          {projects.map(p => (
-                            <td
-                              key={p.id}
-                              className={`w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle ${isBest(row, p) ? 'bg-[var(--success-light)]' : ''
-                                }`}
-                            >
-                              {renderCell(row, p)}
+                          {row.fullRow ? (
+                            <td colSpan={projects.length} className="p-3 sm:p-4 border border-[var(--border)] align-middle">
+                              {row.fullRow}
                             </td>
-                          ))}
+                          ) : (
+                            projects.map(p => (
+                              <td
+                                key={p.id}
+                                className={`w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle ${isBest(row, p) ? 'bg-[var(--success-light)]' : ''
+                                  }`}
+                              >
+                                {renderCell(row, p)}
+                              </td>
+                            ))
+                          )}
                         </tr>
                       </Fragment>
                     );
@@ -1238,15 +1395,21 @@ function CompareContent() {
                                           {rowHeading(row, isDifferent)}
                                         </span>
                                       </td>
-                                      {projects.map(p => (
-                                        <td
-                                          key={p.id}
-                                          className={`w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle ${isBest(row, p) ? 'bg-[var(--success-light)]' : ''
-                                            }`}
-                                        >
-                                          {renderCell(row, p)}
+                                      {row.fullRow ? (
+                                        <td colSpan={projects.length} className="p-3 sm:p-4 border border-[var(--border)] align-middle">
+                                          {row.fullRow}
                                         </td>
-                                      ))}
+                                      ) : (
+                                        projects.map(p => (
+                                          <td
+                                            key={p.id}
+                                            className={`w-[200px] sm:w-[240px] min-w-[200px] sm:min-w-[240px] max-w-[200px] sm:max-w-[240px] p-2 sm:p-3 text-center border border-[var(--border)] align-middle ${isBest(row, p) ? 'bg-[var(--success-light)]' : ''
+                                              }`}
+                                          >
+                                            {renderCell(row, p)}
+                                          </td>
+                                        ))
+                                      )}
                                     </tr>
                                   </Fragment>
                                 );

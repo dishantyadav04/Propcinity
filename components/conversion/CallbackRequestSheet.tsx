@@ -5,14 +5,23 @@ import { Drawer } from "vaul";
 import { X, CalendarDays, CheckCircle2, Loader2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
+import { useFinanceProfile } from "@/hooks/useFinanceProfile";
+import { buildGeneralFinanceSnapshot, suggestLeadFinanceFields } from "@/lib/finance-snapshot-schema";
+import { trackFinanceSummaryShared } from "@/lib/posthog-events";
 import { sanitizePhoneInput, toIndianMobile } from "@/lib/phone";
 
 interface CallbackRequestSheetProps {
   isOpen: boolean;
   onClose: () => void;
+  triggerSource?: string;
 }
 
-export default function CallbackRequestSheet({ isOpen, onClose }: CallbackRequestSheetProps) {
+export default function CallbackRequestSheet({
+  isOpen,
+  onClose,
+  triggerSource = 'ai_chat_callback',
+}: CallbackRequestSheetProps) {
+  const { finance, ready: financeReady } = useFinanceProfile();
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [name, setName] = useState('');
@@ -23,6 +32,7 @@ export default function CallbackRequestSheet({ isOpen, onClose }: CallbackReques
   const [budgetReady, setBudgetReady] = useState<string>('no_still_planning');
   const [financeType, setFinanceType] = useState<string>('unsure');
   const [purpose, setPurpose] = useState<string>('self_use');
+  const [shareFinanceSummary, setShareFinanceSummary] = useState(false);
 
   useEffect(() => {
     if (!isOpen) setStep(1);
@@ -83,6 +93,14 @@ export default function CallbackRequestSheet({ isOpen, onClose }: CallbackReques
     setIsLoading(true);
 
     try {
+      const shouldShareFinance = Boolean(shareFinanceSummary && financeReady);
+      const financePayload = shouldShareFinance
+        ? {
+            financeConsent: true as const,
+            financeSnapshot: buildGeneralFinanceSnapshot(finance),
+          }
+        : {};
+
       const res = await fetch('/api/leads/callback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -94,7 +112,8 @@ export default function CallbackRequestSheet({ isOpen, onClose }: CallbackReques
           budgetReady,
           financeType,
           purpose,
-          triggerSource: 'ai_chat_callback',
+          triggerSource,
+          ...financePayload,
         }),
       });
 
@@ -104,6 +123,10 @@ export default function CallbackRequestSheet({ isOpen, onClose }: CallbackReques
         return;
       }
       if (!res.ok) throw new Error('Failed');
+      if (shouldShareFinance) {
+        trackFinanceSummaryShared({ source: triggerSource });
+      }
+      setShareFinanceSummary(false);
       setIsSuccess(true);
       toast.success('Callback requested!');
       setTimeout(() => { setIsSuccess(false); onClose(); }, 2000);
@@ -124,6 +147,17 @@ export default function CallbackRequestSheet({ isOpen, onClose }: CallbackReques
       toast.error('Please enter a valid 10-digit Indian mobile number');
       return;
     }
+    if (financeReady) {
+      const snap = buildGeneralFinanceSnapshot(finance);
+      const suggested = suggestLeadFinanceFields({
+        verdict: snap.verdict,
+        eligibleLoan: snap.eligibleLoan,
+        surplus: snap.verdict === 'short' ? -1 : 0,
+      });
+      if (budgetReady === 'no_still_planning') setBudgetReady(suggested.budgetReady);
+      if (financeType === 'unsure') setFinanceType(suggested.financeType);
+    }
+    setShareFinanceSummary(false);
     setStep(2);
   };
 
@@ -234,6 +268,20 @@ export default function CallbackRequestSheet({ isOpen, onClose }: CallbackReques
                       <option value="both">Both</option>
                     </select>
                   </div>
+
+                  {financeReady && (
+                    <label className="flex items-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]/60 p-3 text-xs text-[var(--text-secondary)]">
+                      <input
+                        type="checkbox"
+                        checked={shareFinanceSummary}
+                        onChange={(e) => setShareFinanceSummary(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border)] accent-[var(--primary)]"
+                      />
+                      <span>
+                        Share a summary of my finance plan (estimated loan, affordability band and credit band, not my exact income) with the Propcinity team so they can advise me better.
+                      </span>
+                    </label>
+                  )}
                 </div>
                 
                 <button type="submit" disabled={isLoading}

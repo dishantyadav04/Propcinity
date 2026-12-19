@@ -1,12 +1,18 @@
 'use client';
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Drawer } from "vaul";
 import { X, CalendarDays, CheckCircle2, Loader2, ArrowLeft } from "lucide-react";
 import { Project, UnitConfig } from "@/types/project";
 import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { useDashboardMembership } from "@/hooks/useDashboardMembership";
+import { useFinanceProfile } from "@/hooks/useFinanceProfile";
+import { planFunding } from "@/lib/finance-engine";
+import { buildFinanceSnapshot } from "@/lib/finance-snapshot";
+import { suggestLeadFinanceFields } from "@/lib/finance-snapshot-schema";
+import { lowestPricedUnit } from "@/lib/compare-finance";
+import { trackFinanceSummaryShared } from "@/lib/posthog-events";
 import { sanitizePhoneInput, toIndianMobile } from "@/lib/phone";
 
 interface LeadQualificationSheetProps {
@@ -18,6 +24,7 @@ interface LeadQualificationSheetProps {
 
 export default function LeadQualificationSheet({ isOpen, onClose, project, unitConfig }: LeadQualificationSheetProps) {
   const { dashboard, ready: dashboardReady } = useDashboardMembership();
+  const { finance, ready: financeReady } = useFinanceProfile();
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [name, setName] = useState('');
@@ -28,6 +35,19 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
   const [budgetReady, setBudgetReady] = useState<string>('no_still_planning');
   const [financeType, setFinanceType] = useState<string>('unsure');
   const [purpose, setPurpose] = useState<string>('self_use');
+  const [shareFinanceSummary, setShareFinanceSummary] = useState(false);
+
+  const targetUnit = unitConfig ?? lowestPricedUnit(project) ?? undefined;
+  const financePlan = useMemo(
+    () =>
+      financeReady && targetUnit
+        ? planFunding(project, targetUnit, finance, {
+            ratePct: finance.ratePct,
+            tenureYears: finance.tenureYears,
+          })
+        : null,
+    [financeReady, targetUnit, project, finance],
+  );
 
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -123,6 +143,14 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
       : storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
 
     try {
+      const shouldShareFinance = Boolean(shareFinanceSummary && financeReady && financePlan);
+      const financePayload = shouldShareFinance && financePlan
+        ? {
+            financeConsent: true as const,
+            financeSnapshot: buildFinanceSnapshot(financePlan, finance),
+          }
+        : {};
+
       const res = await fetch('/api/leads/qualify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -142,6 +170,7 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
           savedProjectIds:    savedIds,
           rejectedProjectIds: rejectedIds,
           curatedProjectIds:  curatedIds,
+          ...financePayload,
         }),
       });
       if (res.status === 409) {
@@ -150,6 +179,10 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
         return;
       }
       if (!res.ok) throw new Error('Failed');
+      if (shouldShareFinance) {
+        trackFinanceSummaryShared({ source: 'consultation_sheet' });
+      }
+      setShareFinanceSummary(false);
       setIsSuccess(true);
       toast.success('Consultation requested!');
       closeTimer.current = setTimeout(() => {
@@ -174,6 +207,12 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
       toast.error('Please enter a valid 10-digit Indian mobile number');
       return;
     }
+    if (financePlan) {
+      const suggested = suggestLeadFinanceFields(financePlan);
+      if (budgetReady === 'no_still_planning') setBudgetReady(suggested.budgetReady);
+      if (financeType === 'unsure') setFinanceType(suggested.financeType);
+    }
+    setShareFinanceSummary(false);
     setStep(2);
   };
 
@@ -284,6 +323,20 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
                       <option value="both">Both</option>
                     </select>
                   </div>
+
+                  {financeReady && financePlan && (
+                    <label className="flex items-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]/60 p-3 text-xs text-[var(--text-secondary)]">
+                      <input
+                        type="checkbox"
+                        checked={shareFinanceSummary}
+                        onChange={(e) => setShareFinanceSummary(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border)] accent-[var(--primary)]"
+                      />
+                      <span>
+                        Share a summary of my finance plan (estimated loan, affordability band and credit band, not my exact income) with the Propcinity team so they can advise me better.
+                      </span>
+                    </label>
+                  )}
                 </div>
                 
                 <button type="submit" disabled={isLoading}

@@ -16,6 +16,7 @@ export async function GET() {
 - [Homepage](${BASE_URL}/): Overview of the Propcinity model.
 - [Explore](${BASE_URL}/explore): AI-curated property shortlist and search.
 - [Compare](${BASE_URL}/compare): Side-by-side comparison of shortlisted properties.
+- [Loans](${BASE_URL}/loans): Home loan hub with [Affordability Calculator](${BASE_URL}/loans/affordability), [EMI Calculator](${BASE_URL}/loans/emi-calculator), [Bank Comparison](${BASE_URL}/loans/compare), and [Guides](${BASE_URL}/loans/guides).
 - [Blog](${BASE_URL}/blogs): Guides and neighborhood insights for Pune homebuyers.
 - [About](${BASE_URL}/about): How the channel-partner model works.
 - [FAQ](${BASE_URL}/faq): Common questions about pricing, Match %, and the buying process.
