@@ -63,9 +63,11 @@ export default function ReraDossierManager() {
   } | null>(null)
   const batchStopRef = useRef(false)
 
-  // Local interactive Chromium capture job
+  // Local interactive Chromium capture job + Chrome extension bridge
   const [captureJob, setCaptureJob] = useState<CaptureJobState | null>(null)
   const [startingCapture, setStartingCapture] = useState(false)
+  const [extensionVersion, setExtensionVersion] = useState<string | null>(null)
+  const [showExtensionGuide, setShowExtensionGuide] = useState(false)
 
   // JSON upload fallback
   const [uploading, setUploading] = useState(false)
@@ -114,6 +116,35 @@ export default function ReraDossierManager() {
       alive = false
     }
   }, [fetchStatus])
+
+  // Detect Propcinity MahaRERA Sync Chrome Extension & listen for synced dossiers
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin) return
+      const msg = event.data as
+        | { type?: string; version?: string; result?: ReraIngestResult; ok?: boolean; error?: string }
+        | null
+      if (!msg || typeof msg !== 'object') return
+
+      if (msg.type === 'PROPCINITY_RERA_EXT_READY') {
+        setExtensionVersion(msg.version ?? '1.0.0')
+        setShowExtensionGuide(false)
+      } else if (msg.type === 'PROPCINITY_RERA_SYNCED' && msg.result) {
+        const r = msg.result
+        toast.success(
+          `Synced ${r.reraId} via Chrome Extension (${r.changesCount} change${r.changesCount === 1 ? '' : 's'})`,
+        )
+        void reload()
+      } else if (msg.type === 'PROPCINITY_RERA_CAPTURE_OPENED' && !msg.ok) {
+        toast.error(msg.error ?? 'Extension could not open MahaRERA tab')
+      }
+    }
+
+    window.addEventListener('message', onMessage)
+    window.postMessage({ type: 'PROPCINITY_RERA_EXT_PING' }, window.location.origin)
+    return () => window.removeEventListener('message', onMessage)
+  }, [reload])
 
   // Poll active local capture job until done/error
   useEffect(() => {
@@ -238,14 +269,46 @@ export default function ReraDossierManager() {
     await reload()
   }
 
-  const startLocalCapture = async (reraId?: string, officialUrl?: string | null) => {
+  const startBrowserCapture = async (reraId?: string, officialUrl?: string | null) => {
+    const cleanId = reraId?.trim().toUpperCase() || ''
+
+    // 1. If the Chrome Extension is connected, use it (works on BOTH production and localhost!).
+    if (extensionVersion) {
+      window.postMessage(
+        {
+          type: 'PROPCINITY_RERA_OPEN_CAPTURE',
+          requestId: String(Date.now()),
+          reraId: cleanId,
+          officialUrl: officialUrl || '',
+        },
+        window.location.origin,
+      )
+      toast.info(
+        cleanId
+          ? `Opened MahaRERA for ${cleanId} — solve CAPTCHA, open View Details, then click "Walk Tabs & Sync to Propcinity".`
+          : 'Opened MahaRERA — solve CAPTCHA, open View Details, then click "Walk Tabs & Sync to Propcinity".',
+        { duration: 6000 },
+      )
+      return
+    }
+
+    // 2. On production without the extension installed, show the 1-minute Chrome extension install guide.
+    const host = typeof window !== 'undefined' ? window.location.hostname : ''
+    const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1'
+    if (!isLocal) {
+      setShowExtensionGuide(true)
+      toast.info('Install the Propcinity Chrome Extension (1 min) to capture full MahaRERA tabs on production.')
+      return
+    }
+
+    // 3. Localhost fallback: spawn local Playwright Chromium via /api/admin/rera/capture-local.
     setStartingCapture(true)
     try {
       const res = await adminFetch('/api/admin/rera/capture-local', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          reraId: reraId?.trim().toUpperCase() || undefined,
+          reraId: cleanId || undefined,
           officialUrl: officialUrl || undefined,
         }),
       })
@@ -412,11 +475,28 @@ export default function ReraDossierManager() {
       <div className="rounded-[var(--radius)] border border-[var(--border)] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-black text-[var(--text-primary)]">
-              Direct MahaRERA Fetch &amp; Sync to Database
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-black text-[var(--text-primary)]">
+                Direct MahaRERA Fetch &amp; Sync to Database
+              </h2>
+              {extensionVersion ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                  Chrome Extension Connected (v{extensionVersion})
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowExtensionGuide((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+                >
+                  <Globe className="h-3 w-3" aria-hidden="true" />
+                  Setup Chrome Extension (for Production)
+                </button>
+              )}
+            </div>
             <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Click <strong>Fetch Now</strong> to pull directly from MahaRERA (or your configured vendor API) and save straight to Supabase. For full CAPTCHA-gated MahaCRITI tabs on localhost, click <strong>Capture in Browser</strong> — solve the CAPTCHA once in Chromium and it auto-saves to Supabase.
+              Click <strong>Fetch Now</strong> to pull directly from MahaRERA (or a configured vendor API), or click <strong>Capture in Browser</strong> to open MahaRERA in Chrome, solve the CAPTCHA yourself, and sync all 9 tabs directly into Supabase.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -478,7 +558,7 @@ export default function ReraDossierManager() {
           </button>
           <button
             type="button"
-            onClick={() => startLocalCapture(manualReraId)}
+            onClick={() => void startBrowserCapture(manualReraId)}
             disabled={startingCapture || isCaptureActive}
             className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--primary)]/40 bg-[var(--primary-light)] px-3.5 py-2 text-xs font-bold text-[var(--primary-strong)] hover:bg-[var(--primary)] hover:text-white disabled:opacity-50"
           >
@@ -490,6 +570,35 @@ export default function ReraDossierManager() {
             Capture in Browser (Full Tabs)
           </button>
         </form>
+
+        {/* One-time Chrome Extension Setup Guide (for Production browser capture) */}
+        {showExtensionGuide && !extensionVersion && (
+          <div className="mt-4 rounded-[var(--radius-sm)] border border-sky-200 bg-sky-50/70 p-4 text-xs text-sky-950">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-black">
+                Install the Propcinity MahaRERA Sync Chrome Extension (One-Time Setup)
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowExtensionGuide(false)}
+                className="text-[11px] font-bold text-sky-800 hover:underline"
+              >
+                Hide
+              </button>
+            </div>
+            <ol className="mt-2 list-decimal space-y-1 pl-4 text-sky-900">
+              <li>
+                Open <code className="rounded bg-white px-1.5 py-0.5 font-mono">chrome://extensions</code> in Chrome and enable <strong>Developer mode</strong> (top right).
+              </li>
+              <li>
+                Click <strong>Load unpacked</strong> and select the folder <code className="rounded bg-white px-1.5 py-0.5 font-mono">extensions/propcinity-rera-capture</code> from this repo.
+              </li>
+              <li>
+                Refresh this <code className="rounded bg-white px-1.5 py-0.5 font-mono">/admin/rera</code> page — the green <strong>Chrome Extension Connected</strong> badge will appear, and clicking <strong>Capture in Browser</strong> will sync full 9-tab MahaRERA dossiers straight to production Supabase.
+              </li>
+            </ol>
+          </div>
+        )}
 
         {/* Live local browser capture status & logs */}
         {captureJob && (
@@ -749,10 +858,14 @@ export default function ReraDossierManager() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => startLocalCapture(row.reraId, row.officialUrl)}
+                            onClick={() => void startBrowserCapture(row.reraId, row.officialUrl)}
                             disabled={startingCapture || isCaptureActive}
                             aria-label={`Capture full MahaRERA tabs in browser for ${row.reraId}`}
-                            title="Opens Chromium locally so you can solve CAPTCHA and auto-save all 9 tabs to Supabase"
+                            title={
+                              extensionVersion
+                                ? 'Opens MahaRERA in Chrome — solve CAPTCHA and click Sync to save all 9 tabs to Supabase'
+                                : 'Opens MahaRERA browser capture (install Chrome extension for production, or runs local Chromium on localhost)'
+                            }
                             className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-white px-2 py-1 text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-50"
                           >
                             <Globe className="h-3 w-3" aria-hidden="true" />

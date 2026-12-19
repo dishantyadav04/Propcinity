@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Propcinity MahaRERA Sync",
+  "version": "1.0.0",
+  "description": "Human-in-the-loop MahaRERA dossier capture for Propcinity admins. Solve the CAPTCHA yourself in Chrome, then click Sync to update Propcinity directly.",
+  "permissions": ["tabs", "storage"],
+  "host_permissions": [
+    "https://*.maharashtra.gov.in/*",
+    "https://*.mahaonline.gov.in/*",
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Propcinity MahaRERA Sync",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.maharashtra.gov.in/*",
+        "https://*.mahaonline.gov.in/*"
+      ],
+      "js": ["page-interceptor.js"],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://*.maharashtra.gov.in/*",
+        "https://*.mahaonline.gov.in/*"
+      ],
+      "js": ["maharera-content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://*/admin/rera*",
+        "http://localhost/admin/rera*",
+        "http://127.0.0.1/admin/rera*"
+      ],
+      "js": ["admin-bridge.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}
