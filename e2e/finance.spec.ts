@@ -32,6 +32,8 @@ test('public /loans hub and calculators render and compute estimates', async ({ 
 
   await page.goto('/loans')
   await expect(page.getByRole('heading', { name: /Plan your home loan/i })).toBeVisible()
+  await expect(page.getByText('Demo Bank A')).toBeVisible()
+  await expect(page.getByText(/Home loan eligibility criteria/i)).toBeVisible()
   await expect(page.getByText(/Estimates only/i)).toBeVisible()
 
   await page.goto('/loans/affordability')
