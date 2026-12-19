@@ -120,6 +120,48 @@ describe('Housiey import normalizer', () => {
     expect(normalized.payload.floor_plan_images).toHaveLength(2)
     expect(normalized.payload.images).toHaveLength(2)
   })
+
+  it('harvests numeric BHK configs, object amenities from API JSON, and sliding-window textLines configs', () => {
+    const parsed = HousieyCaptureSchema.parse({
+      sourceUrl: 'https://housiey.com/projects/pune/wakad/emerald-park',
+      apiPayloads: {
+        project_details: {
+          project_name: 'Emerald Park',
+          configurations: [
+            {
+              bhk: 2,
+              carpet_area: 760,
+              min_price: '₹ 84 Lakhs',
+              floor_plan_image: 'https://cdn.housiey.com/emerald-2bhk.jpg',
+            },
+          ],
+          projectAmenities: [
+            { amenity_name: 'Gymnasium' },
+            { title: 'Jogging Track' },
+            { label: 'Kids Play Area' },
+          ],
+        },
+      },
+      dom: {
+        textLines: [
+          '3 BHK',
+          'Carpet Area',
+          '1,085 Sq. Ft.',
+          '₹ 1.18 Cr onwards',
+        ],
+      },
+    })
+
+    const normalized = normalizeHousieyCapture(parsed)
+    expect(normalized.payload.name).toBe('Emerald Park')
+    expect(normalized.payload.amenities).toEqual(['Gymnasium', 'Jogging Track', 'Kids Play Area'])
+    expect(normalized.payload.unitConfigs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: '2BHK', area: 760, price: 8_400_000 }),
+        expect.objectContaining({ type: '3BHK', area: 1085, price: 11_800_000, price_is_plus: true }),
+      ]),
+    )
+  })
 })
 
 describe('POST /api/admin/projects/import-housiey', () => {

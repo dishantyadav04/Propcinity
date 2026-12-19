@@ -105,12 +105,19 @@ function cleanStr(val: unknown): string {
 }
 
 export function normalizeBhkType(raw: unknown): string {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0 && raw <= 10) {
+    return `${raw}BHK`
+  }
   const s = cleanStr(raw)
   if (!s) return ''
   const bhk = s.match(/(\d+(?:\.\d+)?)\s*(?:bhk|rk)/i)
   if (bhk) {
     const suffix = /rk/i.test(bhk[0]) ? 'RK' : 'BHK'
     return `${bhk[1]}${suffix}`
+  }
+  if (/^\d+(?:\.\d+)?$/.test(s)) {
+    const n = Number(s)
+    if (n > 0 && n <= 10) return `${n}BHK`
   }
   const kind = s.match(/\b(studio|duplex|penthouse|villa|row\s*house|plot|shop|office)\b/i)
   if (kind) return kind[1].replace(/\s+/g, ' ')
@@ -338,14 +345,14 @@ function harvestStructuredJson(roots: unknown[]): JsonHarvest {
   let nodes = 0
 
   const walk = (node: unknown, depth: number) => {
-    if (!node || depth > 8 || nodes > 1500) return
+    if (!node || depth > 14 || nodes > 12000) return
     if (typeof node !== 'object') return
     if (visited.has(node)) return
     visited.add(node)
     nodes += 1
 
     if (Array.isArray(node)) {
-      for (const item of node.slice(0, 80)) walk(item, depth + 1)
+      for (const item of node.slice(0, 150)) walk(item, depth + 1)
       return
     }
 
@@ -389,66 +396,78 @@ function harvestStructuredJson(roots: unknown[]): JsonHarvest {
       if (typeof st === 'string' && st.trim()) out.constructionStatus = st.trim()
     }
 
-    // Harvest unit configuration objects
-    const hasBhk =
-      typeof obj.bhk === 'string' ||
-      typeof obj.bhk_type === 'string' ||
-      typeof obj.bhkType === 'string' ||
-      typeof obj.configuration === 'string' ||
-      typeof obj.unitType === 'string' ||
-      typeof obj.unit_type === 'string' ||
-      typeof obj.configType === 'string' ||
-      typeof obj.typology === 'string' ||
-      typeof obj.property_type === 'string'
-    const hasAreaOrPrice =
-      obj.carpetArea != null ||
-      obj.carpet_area != null ||
-      obj.min_carpet_area != null ||
-      obj.carpet != null ||
-      obj.area != null ||
-      obj.sqft != null ||
-      obj.price != null ||
-      obj.minPrice != null ||
-      obj.total_price != null ||
-      obj.base_price != null ||
-      obj.agreement_value != null
+    // Harvest unit configuration objects (supports both string & numeric BHK/bedroom fields)
+    const rawBhkCandidate =
+      obj.bhk ??
+      obj.bhk_type ??
+      obj.bhkType ??
+      obj.bedrooms ??
+      obj.bedroom ??
+      obj.configuration ??
+      obj.unitType ??
+      obj.unit_type ??
+      obj.configType ??
+      obj.typology ??
+      obj.property_type ??
+      (typeof obj.title === 'string' && /\b\d+(?:\.\d+)?\s*(?:bhk|rk)\b/i.test(obj.title)
+        ? obj.title
+        : undefined) ??
+      (typeof obj.name === 'string' && /\b\d+(?:\.\d+)?\s*(?:bhk|rk)\b/i.test(obj.name)
+        ? obj.name
+        : undefined) ??
+      (typeof obj.label === 'string' && /\b\d+(?:\.\d+)?\s*(?:bhk|rk)\b/i.test(obj.label)
+        ? obj.label
+        : undefined)
 
-    if (hasBhk && hasAreaOrPrice) {
+    const hasBhk =
+      (typeof rawBhkCandidate === 'string' && rawBhkCandidate.trim().length > 0) ||
+      (typeof rawBhkCandidate === 'number' && Number.isFinite(rawBhkCandidate) && rawBhkCandidate > 0 && rawBhkCandidate <= 10)
+
+    const rawAreaCandidate =
+      obj.carpetArea ??
+      obj.carpet_area ??
+      obj.min_carpet_area ??
+      obj.minCarpetArea ??
+      obj.max_carpet_area ??
+      obj.carpet ??
+      obj.area ??
+      obj.sqft ??
+      obj.sq_ft ??
+      obj.size ??
+      obj.saleable_area ??
+      obj.builtup_area
+
+    const rawPriceCandidate =
+      obj.price ??
+      obj.minPrice ??
+      obj.min_price ??
+      obj.startingPrice ??
+      obj.starting_price ??
+      obj.allInclusivePrice ??
+      obj.all_inclusive_price ??
+      obj.total_price ??
+      obj.base_price ??
+      obj.agreement_value ??
+      obj.cost
+
+    if (hasBhk && (rawAreaCandidate != null || rawPriceCandidate != null)) {
       const floorPlanRaw =
         obj.floorPlan ??
         obj.floor_plan ??
         obj.floorPlanImage ??
         obj.floor_plan_image ??
+        obj.floorPlanUrl ??
         obj.unitPlanImage ??
         obj.plan_image ??
+        obj.plan_url ??
         obj.layout_image ??
         obj.imageUrl ??
+        obj.image_url ??
         obj.image
       out.unitConfigs.push({
-        type: cleanStr(
-          obj.bhk ??
-            obj.bhk_type ??
-            obj.bhkType ??
-            obj.configuration ??
-            obj.unitType ??
-            obj.unit_type ??
-            obj.configType ??
-            obj.typology ??
-            obj.property_type,
-        ),
-        area: (obj.carpetArea ??
-          obj.carpet_area ??
-          obj.min_carpet_area ??
-          obj.carpet ??
-          obj.area ??
-          obj.sqft) as number | string | undefined,
-        price: (obj.price ??
-          obj.minPrice ??
-          obj.startingPrice ??
-          obj.allInclusivePrice ??
-          obj.total_price ??
-          obj.base_price ??
-          obj.agreement_value) as number | string | undefined,
+        type: normalizeBhkType(rawBhkCandidate),
+        area: rawAreaCandidate as number | string | undefined,
+        price: rawPriceCandidate as number | string | undefined,
         floorPlan: typeof floorPlanRaw === 'string' ? floorPlanRaw : undefined,
       })
     }
@@ -467,11 +486,17 @@ function harvestStructuredJson(roots: unknown[]): JsonHarvest {
         } else if (/image|photo|banner|gallery/i.test(k) && /^https?:\/\//i.test(v)) {
           out.galleryImages.push(v)
         }
-      } else if (Array.isArray(v) && /amenit/i.test(k)) {
+      } else if (Array.isArray(v) && /amenit|facilit|feature/i.test(k)) {
         for (const a of v) {
-          if (typeof a === 'string') out.amenities.push(a)
-          else if (a && typeof a === 'object' && typeof (a as { name?: unknown }).name === 'string') {
-            out.amenities.push((a as { name: string }).name)
+          if (typeof a === 'string') {
+            out.amenities.push(a)
+          } else if (a && typeof a === 'object') {
+            const ao = a as Record<string, unknown>
+            const label =
+              ao.name ?? ao.title ?? ao.label ?? ao.amenity_name ?? ao.amenityName ?? ao.facility_name
+            if (typeof label === 'string' && label.trim()) {
+              out.amenities.push(label.trim())
+            }
           }
         }
       } else if (v && typeof v === 'object') {
@@ -556,10 +581,38 @@ export function normalizeHousieyCapture(capture: HousieyCapture): HousieyNormali
     dom.constructionStatus || harvested.constructionStatus || '',
   )
 
-  // Unit configs (merge DOM + harvested JSON, deduplicate by type+area+price)
+  // Unit configs (merge DOM + harvested JSON + textLines sliding-window fallback, deduplicate by type+area+price)
   const unitSeen = new Set<string>()
   const unitConfigs: NormalizedUnitDraft[] = []
-  const rawUnits = [...dom.unitConfigs, ...harvested.unitConfigs]
+
+  // Sliding-window fallback over visible textLines catches configs regardless of DOM markup
+  const textWindowUnits: z.infer<typeof HousieyUnitInputSchema>[] = []
+  const bhkLineRe = /\b(\d+(?:\.\d+)?\s*(?:BHK|RK)|Studio|Duplex|Penthouse|Villa)\b/i
+  const areaLineRe =
+    /\b((?:\d{1,2},\d{3}|\d{3,5})(?:\.\d+)?)\s*(?:sq\.?\s*ft\.?|sqft|sft|sq\.?\s*m\.?|sqm)\b/i
+  const priceLineRe =
+    /(?:₹|Rs\.?)\s*\d+(?:\.\d+)?\s*(?:Cr|Crore|Crores|L|Lac|Lacs|Lakh|Lakhs)\b(?:\s*(?:\+|onwards|\*))?|\b\d+(?:\.\d+)?\s*(?:Cr|Crore|Crores|L|Lac|Lacs|Lakh|Lakhs)\b(?:\s*(?:\+|onwards|\*))?/i
+
+  let activeBhk = ''
+  for (let i = 0; i < dom.textLines.length; i += 1) {
+    const line = dom.textLines[i]
+    const bhkMatch = line.match(bhkLineRe)
+    if (bhkMatch && line.length <= 45) {
+      activeBhk = bhkMatch[1]
+    }
+    const areaMatch = line.match(areaLineRe)
+    if (areaMatch && activeBhk) {
+      const nearby = dom.textLines.slice(Math.max(0, i - 2), i + 4).join(' ')
+      const priceMatch = nearby.match(priceLineRe)
+      textWindowUnits.push({
+        type: activeBhk,
+        area: areaMatch[0],
+        price: priceMatch?.[0],
+      })
+    }
+  }
+
+  const rawUnits = [...dom.unitConfigs, ...harvested.unitConfigs, ...textWindowUnits]
 
   for (const u of rawUnits) {
     const type = normalizeBhkType(u.type)
@@ -588,13 +641,21 @@ export function normalizeHousieyCapture(capture: HousieyCapture): HousieyNormali
     })
   }
 
+  // If we have both a price=0 duplicate and a priced row for the same (type, area), drop the price=0 duplicate.
+  const pricedKeys = new Set(
+    unitConfigs.filter((u) => u.price > 0).map((u) => `${u.type.toLowerCase()}|${u.area}`),
+  )
+  const dedupedUnitConfigs = unitConfigs.filter(
+    (u) => u.price > 0 || !pricedKeys.has(`${u.type.toLowerCase()}|${u.area}`),
+  )
+
   // Media arrays (capped cleanly so R2 mirroring is fast)
   const masterPlanImages = dedupeUrls(
     [...dom.masterPlanImages, ...harvested.masterPlanImages],
     6,
   )
   const unitFloorPlanSet = new Set(
-    unitConfigs.map((u) => u.floor_plan).filter((u): u is string => Boolean(u)),
+    dedupedUnitConfigs.map((u) => u.floor_plan).filter((u): u is string => Boolean(u)),
   )
   const floorPlanImages = dedupeUrls(
     [...dom.floorPlanImages, ...harvested.floorPlanImages, ...unitFloorPlanSet],
@@ -674,7 +735,7 @@ export function normalizeHousieyCapture(capture: HousieyCapture): HousieyNormali
     videos,
     brochure_url: brochureUrl,
     is_published: false,
-    unitConfigs,
+    unitConfigs: dedupedUnitConfigs,
   }
 
   const parsed = projectSchema.parse(candidatePayload)
@@ -684,7 +745,7 @@ export function normalizeHousieyCapture(capture: HousieyCapture): HousieyNormali
       ...galleryImages,
       ...masterPlanImages,
       ...floorPlanImages,
-      ...unitConfigs.map((u) => u.floor_plan).filter((u): u is string => Boolean(u)),
+      ...dedupedUnitConfigs.map((u) => u.floor_plan).filter((u): u is string => Boolean(u)),
     ]),
   )
 
@@ -693,11 +754,11 @@ export function normalizeHousieyCapture(capture: HousieyCapture): HousieyNormali
     sourceUrl: capture.sourceUrl,
     imageUrls: allImageUrls,
     stats: {
-      unitConfigsCount: unitConfigs.length,
+      unitConfigsCount: dedupedUnitConfigs.length,
       galleryCount: galleryImages.length,
       masterPlansCount: masterPlanImages.length,
       floorPlansCount: floorPlanImages.length,
-      amenitiesCount: amenities.length,
+      amenitiesCount: amenities.length + internalAmenities.length + externalAmenities.length,
       reraCount: reraIds.length,
     },
   }
