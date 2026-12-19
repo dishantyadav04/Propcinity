@@ -13,7 +13,7 @@ const FinanceTab = dynamic(() => import("@/components/property/FinanceTab"), {
 });
 import RiskFlags from "@/components/property/RiskFlags";
 import { deriveRiskFlags } from "@/lib/finance-engine";
-import { resolveProjectTabHash, type ProjectTabId } from "@/lib/project-tabs";
+import { isFinanceSectionHash, resolveProjectTabHash, type ProjectTabId } from "@/lib/project-tabs";
 import InsightsPanel from "@/components/property/InsightsPanel";
 import AmenityGrid from "@/components/property/AmenityGrid";
 import LocationSection from "@/components/map/LocationSection";
@@ -21,7 +21,6 @@ import UnitConfigCard from "@/components/property/UnitConfigCard";
 import ConsultationCTA from "@/components/conversion/ConsultationCTA";
 import LeadQualificationSheet from "@/components/conversion/LeadQualificationSheet";
 import AskAIModal from "@/components/ai/AskAIModal";
-import CostOfOwnershipPanel from "@/components/property/CostOfOwnershipPanel";
 import BenchmarkBadge from "@/components/property/BenchmarkBadge";
 import type { PriceBenchmark } from "@/lib/price-benchmark";
 import PageLoader from "@/components/ui/PageLoader";
@@ -69,7 +68,6 @@ const ALL_TABS: ProjectTabDef[] = [
   { id: 'pros-cons', label: 'Pros & Cons', icon: Scale },
   { id: 'legal', label: 'Legal', icon: FileCheck2 },
   { id: 'rera', label: 'RERA', icon: QrCode },
-  { id: 'finance', label: 'Finance', icon: Landmark },
   { id: 'builder', label: 'Builder', icon: Building2 },
 ];
 
@@ -239,7 +237,6 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const [selectedUnit, setSelectedUnit] = useState<UnitConfig | undefined>();
   const [activeTab, setActiveTab] = useState<ProjectTabId>('overview');
   const [slideDirection, setSlideDirection] = useState(1);
-  const [expandedEMIRow, setExpandedEMIRow] = useState<string | null>(null);
   const [expandedFloorPlan, setExpandedFloorPlan] = useState<{ src: string; label: string } | null>(null);
   const [activePricingType, setActivePricingType] = useState('');
   const [savedToShortlist, setSavedToShortlist] = useState(false);
@@ -250,6 +247,13 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const [tabScrollState, setTabScrollState] = useState({ left: false, right: false });
   const tabsRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const financeSectionRef = useRef<HTMLElement>(null);
+
+  const scrollToFinanceSection = () => {
+    const el = financeSectionRef.current ?? document.getElementById('section-finance');
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const visibleTabs = useMemo(() => {
     const hasAmenities = Boolean(
@@ -309,7 +313,6 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     if (!project) return;
     setActiveTab('overview');
     setSlideDirection(1);
-    setExpandedEMIRow(null);
     setExpandedFloorPlan(null);
     setSelectedUnit(undefined);
     setIsQualificationOpen(false);
@@ -318,9 +321,14 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     window.scrollTo(0, 0);
   }, [project.id]);
 
-  // Sync deep-linked URL hashes (e.g. #location, #pricing, #bank-approvals -> #finance) to active tab
+  // Sync deep-linked URL hashes (e.g. #location, #pricing, #finance, #bank-approvals)
   useEffect(() => {
     const syncFromHash = () => {
+      if (isFinanceSectionHash(window.location.hash)) {
+        const el = financeSectionRef.current ?? document.getElementById('section-finance');
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       const raw = resolveProjectTabHash(window.location.hash);
       if (raw && visibleTabs.some((t) => t.id === raw)) {
         setActiveTab(raw);
@@ -761,7 +769,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
       </div>
 
       {/* ── Main content: horizontal single-section panel + sidebar ── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 lg:pb-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-8 lg:pb-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-10 items-start">
 
           {/* ── LEFT: Active horizontal section panel ──── */}
@@ -998,97 +1006,73 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                                     <tbody className="divide-y divide-[var(--border)]">
                                       {activeUnits.map(unit => {
                                         const downpayment = Math.round(unit.price * 0.15);
-                                        const isExpanded = expandedEMIRow === unit.id && !isGuest;
                                         return (
-                                          <React.Fragment key={unit.id}>
-                                            <tr className="hover:bg-[var(--surface-raised)]/50 transition-colors align-top">
-                                              {/* Carpet Area */}
-                                              <td className="px-4 py-3 font-bold text-[var(--text-primary)] whitespace-nowrap">
-                                                {unit.area} sqft
-                                              </td>
-                                              {/* All Inc. Price */}
-                                              <td className="px-4 py-3 font-bold text-[var(--primary)] whitespace-nowrap">
-                                                {formatINR(unit.price)}
-                                                {unit.priceIsPlus && <span className="text-[var(--text-muted)] font-normal"> +</span>}
-                                              </td>
-                                              {/* Min Downpayment + EMI button */}
-                                              <td className="px-4 py-3 whitespace-nowrap">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                  <span className="text-[var(--text-secondary)] font-medium">{formatINR(downpayment)}</span>
-                                                  <button
-                                                    type="button"
-                                                    onClick={() => setExpandedEMIRow(isExpanded ? null : unit.id)}
-                                                    className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black border transition-all uppercase tracking-wider ${isExpanded
-                                                      ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
-                                                      : 'bg-[var(--surface-raised)] text-[var(--primary)] border-[var(--primary)]/40 hover:bg-[var(--primary)] hover:text-white'
-                                                      }`}
-                                                  >
-                                                    Total cost <ChevronRight className={`w-2.5 h-2.5 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
-                                                  </button>
-                                                </div>
-                                              </td>
-                                              {/* Parking */}
-                                              <td className="px-4 py-3 text-[var(--text-secondary)] whitespace-nowrap">
-                                                {unit.parking != null ? (
-                                                  <span className="flex items-center gap-1.5 text-sm font-medium">
-                                                    <Car className="h-4 w-4" aria-hidden="true" /> {unit.parking}
-                                                  </span>
-                                                ) : (
-                                                  <span className="text-[var(--text-muted)] text-xs">—</span>
-                                                )}
-                                              </td>
-                                              {/* Unit Plan thumbnail */}
-                                              <td className="px-4 py-3">
-                                                {unit.floorPlan ? (
-                                                  <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                      setExpandedFloorPlan({ src: unit.floorPlan!, label: `${unit.type} · ${unit.area} sqft` });
-                                                    }}
-                                                    className="w-14 h-14 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg
-                                                      overflow-hidden group relative hover:border-[var(--primary)] transition-colors"
-                                                  >
-                                                    <Image
-                                                      src={unit.floorPlan}
-                                                      alt="unit plan"
-                                                      fill
-                                                      sizes="56px"
-                                                      className="object-contain p-1"
-                                                    />
-                                                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors
-                                                      flex items-center justify-center">
-                                                      <ZoomIn className="w-3 h-3 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-                                                    </div>
-                                                  </button>
-                                                ) : (
-                                                  <span className="text-[var(--text-muted)] text-xs">—</span>
-                                                )}
-                                              </td>
-                                            </tr>
-                                            {/* Total cost of ownership */}
-                                            {isExpanded && (
-                                              <tr>
-                                                <td colSpan={5} className="px-4 pb-4 bg-[var(--surface-raised)]/40">
-                                                  <div className="mt-1 space-y-2">
-                                                    <CostOfOwnershipPanel project={project} unit={unit} />
-                                                    <div className="flex justify-end">
-                                                      <button
-                                                        type="button"
-                                                        onClick={() => handleTabClick('finance')}
-                                                        className="text-xs font-bold text-[var(--primary)] hover:underline"
-                                                      >
-                                                        Open full finance plan
-                                                      </button>
-                                                    </div>
+                                          <tr key={unit.id} className="hover:bg-[var(--surface-raised)]/50 transition-colors align-top">
+                                            {/* Carpet Area */}
+                                            <td className="px-4 py-3 font-bold text-[var(--text-primary)] whitespace-nowrap">
+                                              {unit.area} sqft
+                                            </td>
+                                            {/* All Inc. Price */}
+                                            <td className="px-4 py-3 font-bold text-[var(--primary)] whitespace-nowrap">
+                                              {formatINR(unit.price)}
+                                              {unit.priceIsPlus && <span className="text-[var(--text-muted)] font-normal"> +</span>}
+                                            </td>
+                                            {/* Min Downpayment */}
+                                            <td className="px-4 py-3 whitespace-nowrap">
+                                              <span className="text-[var(--text-secondary)] font-medium">{formatINR(downpayment)}</span>
+                                            </td>
+                                            {/* Parking */}
+                                            <td className="px-4 py-3 text-[var(--text-secondary)] whitespace-nowrap">
+                                              {unit.parking != null ? (
+                                                <span className="flex items-center gap-1.5 text-sm font-medium">
+                                                  <Car className="h-4 w-4" aria-hidden="true" /> {unit.parking}
+                                                </span>
+                                              ) : (
+                                                <span className="text-[var(--text-muted)] text-xs">—</span>
+                                              )}
+                                            </td>
+                                            {/* Unit Plan thumbnail */}
+                                            <td className="px-4 py-3">
+                                              {unit.floorPlan ? (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setExpandedFloorPlan({ src: unit.floorPlan!, label: `${unit.type} · ${unit.area} sqft` });
+                                                  }}
+                                                  className="w-14 h-14 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg
+                                                    overflow-hidden group relative hover:border-[var(--primary)] transition-colors"
+                                                >
+                                                  <Image
+                                                    src={unit.floorPlan}
+                                                    alt="unit plan"
+                                                    fill
+                                                    sizes="56px"
+                                                    className="object-contain p-1"
+                                                  />
+                                                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors
+                                                    flex items-center justify-center">
+                                                    <ZoomIn className="w-3 h-3 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                                                   </div>
-                                                </td>
-                                              </tr>
-                                            )}
-                                          </React.Fragment>
+                                                </button>
+                                              ) : (
+                                                <span className="text-[var(--text-muted)] text-xs">—</span>
+                                              )}
+                                            </td>
+                                          </tr>
                                         );
                                       })}
                                     </tbody>
                                   </table>
+                                </div>
+                                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+                                  <span>Select any configuration in the Finance section below to check EMI, total cost, and bank offers.</span>
+                                  <button
+                                    type="button"
+                                    onClick={scrollToFinanceSection}
+                                    className="font-bold text-[var(--primary)] hover:underline"
+                                  >
+                                    Go to Finance section
+                                  </button>
                                 </div>
                               </div>
                             );
@@ -1273,7 +1257,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                                   </h3>
                                   <button
                                     type="button"
-                                    onClick={() => handleTabClick('finance')}
+                                    onClick={scrollToFinanceSection}
                                     className="text-xs font-bold text-[var(--primary)] hover:underline"
                                   >
                                     Open Finance plan
@@ -1283,22 +1267,6 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                               </div>
                             );
                           })()}
-                        </GuestGate>
-                      </div>
-                    );
-
-                  case 'finance':
-                    return (
-                      <div id="section-finance">
-                        <h2
-                          className="text-lg font-black text-[var(--text-primary)] mb-5"
-                          style={{ fontFamily: 'var(--font-display)' }}
-                        >
-                          Finance
-                        </h2>
-                        {/* Mirror the Pricing tab's gating: pricing is gated for guests, so finance is too. */}
-                        <GuestGate isGuest={isGuest} label="Sign up to see your personal finance plan" blur={true}>
-                          <FinanceTab project={project} />
                         </GuestGate>
                       </div>
                     );
@@ -1571,6 +1539,50 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
 
         </div>
       </div>
+
+      {/* ── Standalone Home Loan & Finance Section (below Project Details) ── */}
+      <section
+        id="section-finance"
+        ref={financeSectionRef}
+        aria-labelledby="project-finance-heading"
+        className="max-w-6xl mx-auto px-4 sm:px-6 pb-24 lg:pb-12 scroll-mt-24"
+      >
+        <div className="bg-white border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-sm)] overflow-hidden">
+          <div className="border-b border-[var(--border)] bg-[var(--surface-raised)]/50 px-5 py-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-light)] text-[var(--primary-strong)]">
+                  <Landmark className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2
+                    id="project-finance-heading"
+                    className="text-lg font-black text-[var(--text-primary)]"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    Home Loan &amp; Finance
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Select any configuration of {project.name} to check EMI, total cost, eligibility &amp; top bank offers
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/loans"
+                className="text-xs font-bold text-[var(--primary)] hover:underline"
+              >
+                Compare all banks on Loans hub
+              </Link>
+            </div>
+          </div>
+
+          <div className="p-5 sm:p-6">
+            <GuestGate isGuest={isGuest} label="Sign up to see your personal finance plan" blur={true}>
+              <FinanceTab project={project} />
+            </GuestGate>
+          </div>
+        </div>
+      </section>
 
       {/* ── Mobile sticky bottom CTA (collapsible) ──────── */}
       {/* Both layers stay mounted and only animate transform + opacity (GPU-composited).

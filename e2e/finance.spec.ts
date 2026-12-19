@@ -97,15 +97,16 @@ test('project page Finance tab renders guest gate or interactive finance plan an
 
   await page.goto(`/projects/${sample.slug}#bank-approvals`)
 
-  const financeTab = page.getByRole('tab', { name: /Finance/i })
-  await expect(financeTab).toBeVisible()
-  await expect(financeTab).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('heading', { name: /Home Loan & Finance/i })).toBeVisible()
 
   const guestGate = page.getByText('Sign up to see your personal finance plan')
   if (await guestGate.isVisible()) {
     await expect(guestGate).toBeVisible()
     return
   }
+
+  await expect(page.getByRole('tab', { name: /Cost & EMI/i })).toBeVisible()
+  await page.getByRole('tab', { name: /Eligibility & Plan/i }).click()
 
   await page.getByLabel(/Your monthly income/i).fill('250000')
   await page.getByLabel(/Your age/i).fill('32')
@@ -114,9 +115,10 @@ test('project page Finance tab renders guest gate or interactive finance plan an
   await expect(page.getByText(/Loan you can get/i)).toBeVisible()
   await expect(page.getByText(/Estimates only/i)).toBeVisible()
 
+  await page.getByRole('tab', { name: /Top Loan Options/i }).click()
   if (sample.reraStatus === 'expired' || sample.reraStatus === 'not_registered') {
     await expect(page.getByText(/Bank offers are hidden because of the blockers above/i)).toBeVisible()
   } else {
-    await expect(page.getByText(/Top loan options for this home/i)).toBeVisible()
+    await expect(page.getByText(/Top loan options for/i)).toBeVisible()
   }
 })
