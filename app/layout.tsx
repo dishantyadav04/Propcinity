@@ -14,45 +14,63 @@ import PostHogPageView from '@/components/analytics/PostHogPageView'
 import { canonicalUrl } from '@/lib/seo'
 
 // Fonts are self-hosted (variable woff2) so `next build` never calls Google
-// Fonts. Google intermittently answers css2 with extensionless /l/font?kit=…
-// URLs that Turbopack's font replacer cannot parse, which failed CI builds at
-// random (vercel/next.js#99114). Each family is split into a latin and a
-// latin-ext face; globals.css stacks them so ₹ and friends use the real glyphs.
-const syneLatin = localFont({
-  src: './fonts/syne-latin.woff2',
-  weight: '700 800',
+// Fonts (see vercel/next.js#99114). Each family is split into latin and
+// latin-ext faces; globals.css stacks them so ₹ (U+20B9) renders in the real face.
+const bricolageLatin = localFont({
+  src: './fonts/bricolage-grotesque-latin.woff2',
+  weight: '500 800',
   style: 'normal',
-  variable: '--font-syne-latin',
+  variable: '--font-bricolage-latin',
   display: 'swap',
   preload: true,
   adjustFontFallback: false,
 })
 
-const syneLatinExt = localFont({
-  src: './fonts/syne-latin-ext.woff2',
-  weight: '700 800',
+const bricolageLatinExt = localFont({
+  src: './fonts/bricolage-grotesque-latin-ext.woff2',
+  weight: '500 800',
   style: 'normal',
-  variable: '--font-syne-latin-ext',
+  variable: '--font-bricolage-latin-ext',
   display: 'swap',
   preload: false,
   adjustFontFallback: false,
 })
 
-const jakartaLatin = localFont({
-  src: './fonts/plus-jakarta-sans-latin.woff2',
-  weight: '400 800',
+const hankenLatin = localFont({
+  src: './fonts/hanken-grotesk-latin.woff2',
+  weight: '400 700',
   style: 'normal',
-  variable: '--font-jakarta-latin',
+  variable: '--font-hanken-latin',
   display: 'swap',
   preload: true,
   adjustFontFallback: false,
 })
 
-const jakartaLatinExt = localFont({
-  src: './fonts/plus-jakarta-sans-latin-ext.woff2',
-  weight: '400 800',
+const hankenLatinExt = localFont({
+  src: './fonts/hanken-grotesk-latin-ext.woff2',
+  weight: '400 700',
   style: 'normal',
-  variable: '--font-jakarta-latin-ext',
+  variable: '--font-hanken-latin-ext',
+  display: 'swap',
+  preload: false,
+  adjustFontFallback: false,
+})
+
+const jetbrainsLatin = localFont({
+  src: './fonts/jetbrains-mono-latin.woff2',
+  weight: '400 600',
+  style: 'normal',
+  variable: '--font-jetbrains-latin',
+  display: 'swap',
+  preload: false,
+  adjustFontFallback: false,
+})
+
+const jetbrainsLatinExt = localFont({
+  src: './fonts/jetbrains-mono-latin-ext.woff2',
+  weight: '400 600',
+  style: 'normal',
+  variable: '--font-jetbrains-latin-ext',
   display: 'swap',
   preload: false,
   adjustFontFallback: false,
@@ -133,7 +151,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${syneLatin.variable} ${syneLatinExt.variable} ${jakartaLatin.variable} ${jakartaLatinExt.variable}`}
+      className={`${bricolageLatin.variable} ${bricolageLatinExt.variable} ${hankenLatin.variable} ${hankenLatinExt.variable} ${jetbrainsLatin.variable} ${jetbrainsLatinExt.variable}`}
       suppressHydrationWarning
       data-scroll-behavior="smooth"
     >

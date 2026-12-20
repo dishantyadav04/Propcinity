@@ -76,7 +76,7 @@ export default function BankCompareClient() {
   return (
     <div className="space-y-6">
       {/* Loan & profile controls */}
-      <section className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-white p-5">
+      <section className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <label className="space-y-1 text-xs">
             <span className="font-semibold text-[var(--text-primary)]">Loan amount (INR)</span>
@@ -84,15 +84,15 @@ export default function BankCompareClient() {
               inputMode="numeric"
               value={loanAmount ? String(loanAmount) : ''}
               onChange={(e) => setLoanAmount(Math.min(200_000_000, Number(e.target.value.replace(/\D/g, '')) || 0))}
-              className="w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--text-primary)]"
+              className="w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 font-mono text-sm text-[var(--text-primary)] focus-visible:border-[var(--primary-strong)] focus-visible:bg-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25"
             />
-            <span className="block text-[11px] text-[var(--text-muted)]">{formatINR(loanAmount)}</span>
+            <span className="block font-mono text-[11px] text-[var(--text-muted)]">{formatINR(loanAmount)}</span>
           </label>
 
           <label className="space-y-1 text-xs">
             <span className="flex justify-between font-semibold text-[var(--text-primary)]">
               <span>Tenure</span>
-              <span>{finance.tenureYears} yrs</span>
+              <span className="font-mono text-[var(--primary-strong)]">{finance.tenureYears} yrs</span>
             </span>
             <input
               type="range"
@@ -101,14 +101,14 @@ export default function BankCompareClient() {
               step={1}
               value={finance.tenureYears}
               onChange={(e) => update({ tenureYears: Number(e.target.value) })}
-              className="mt-2 w-full accent-[var(--primary)]"
+              className="mt-2 w-full accent-[var(--primary-strong)]"
             />
           </label>
 
           <label className="space-y-1 text-xs">
             <span className="flex justify-between font-semibold text-[var(--text-primary)]">
               <span>Holding period</span>
-              <span>{holdingYears} yrs</span>
+              <span className="font-mono text-[var(--primary-strong)]">{holdingYears} yrs</span>
             </span>
             <input
               type="range"
@@ -117,7 +117,7 @@ export default function BankCompareClient() {
               step={1}
               value={holdingYears}
               onChange={(e) => setHoldingYears(Number(e.target.value))}
-              className="mt-2 w-full accent-[var(--primary)]"
+              className="mt-2 w-full accent-[var(--primary-strong)]"
             />
             <span className="block text-[11px] text-[var(--text-muted)]">
               Used to compare total interest + fees over {holdingYears} yrs
@@ -130,7 +130,7 @@ export default function BankCompareClient() {
             type="button"
             onClick={() => setShowProfileForm((prev) => !prev)}
             aria-expanded={showProfileForm}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--primary)] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary-strong)] hover:underline"
           >
             {showProfileForm
               ? 'Hide personal finance profile'
@@ -145,7 +145,7 @@ export default function BankCompareClient() {
           </button>
 
           {showProfileForm && (
-            <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)]/40 p-4">
+            <div className="mt-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-4">
               <FinanceProfileForm finance={finance} onChange={update} />
             </div>
           )}
@@ -153,16 +153,16 @@ export default function BankCompareClient() {
       </section>
 
       {/* Bank comparison table */}
-      <section aria-live="polite" className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+      <section aria-live="polite" className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+          <h2 className="text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
             Bank comparison
           </h2>
           {rateMeta.oldestDate && (
             <p className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
               <span>Indicative rates as of {rateMeta.oldestDate}</span>
               {rateMeta.isStale && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                <span className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--warning)]/30 bg-[var(--warning-light)] px-2 py-0.5 text-[11px] font-semibold text-[var(--warning)]">
                   <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                   Older than 45 days
                 </span>
@@ -173,27 +173,27 @@ export default function BankCompareClient() {
 
         {loading ? (
           <div className="flex items-center justify-center py-10 text-[var(--text-muted)]">
-            <Loader2 className="h-6 w-6 animate-spin" />
+            <Loader2 className="h-6 w-6 animate-spin motion-reduce:animate-none" aria-hidden="true" />
           </div>
         ) : failed ? (
-          <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <p className="rounded-[var(--radius-sm)] border border-[var(--danger)]/30 bg-[var(--danger-light)] p-4 text-sm text-[var(--danger)]">
             Bank rates could not be loaded right now. Please try again shortly.
           </p>
         ) : sortedQuotes.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface-raised)] p-5 text-sm text-[var(--text-secondary)]">
+          <p className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border-strong)] bg-[var(--background)] p-5 text-sm text-[var(--text-secondary)]">
             No bank offers match your current inputs yet. Adjust your credit band, tenure, or check back after bank rates are published.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[44rem] text-left text-sm">
-              <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wider text-[var(--text-muted)]">
+              <thead className="border-b border-[var(--border)] text-xs font-semibold text-[var(--text-muted)]">
                 <tr>
                   <th className="py-2.5 pr-4">Bank</th>
                   <th className="py-2.5 pr-4">
                     <button
                       type="button"
                       onClick={() => toggleSort('ratePct')}
-                      className="inline-flex items-center gap-1 font-bold hover:text-[var(--text-primary)]"
+                      className="inline-flex items-center gap-1 font-semibold hover:text-[var(--text-primary)]"
                     >
                       Rate
                       <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
@@ -203,7 +203,7 @@ export default function BankCompareClient() {
                     <button
                       type="button"
                       onClick={() => toggleSort('emi')}
-                      className="inline-flex items-center gap-1 font-bold hover:text-[var(--text-primary)]"
+                      className="inline-flex items-center gap-1 font-semibold hover:text-[var(--text-primary)]"
                     >
                       Monthly EMI
                       <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
@@ -213,7 +213,7 @@ export default function BankCompareClient() {
                     <button
                       type="button"
                       onClick={() => toggleSort('processingFee')}
-                      className="inline-flex items-center gap-1 font-bold hover:text-[var(--text-primary)]"
+                      className="inline-flex items-center gap-1 font-semibold hover:text-[var(--text-primary)]"
                     >
                       Fees (incl. GST)
                       <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
@@ -223,7 +223,7 @@ export default function BankCompareClient() {
                     <button
                       type="button"
                       onClick={() => toggleSort('totalCostOverHolding')}
-                      className="inline-flex items-center gap-1 font-bold hover:text-[var(--text-primary)]"
+                      className="inline-flex items-center gap-1 font-semibold hover:text-[var(--text-primary)]"
                     >
                       Cost over {holdingYears} yrs
                       <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
@@ -237,32 +237,32 @@ export default function BankCompareClient() {
                 {sortedQuotes.map((q) => (
                   <tr key={q.productId} className="align-top">
                     <td className="py-3 pr-4 font-bold text-[var(--text-primary)]">{q.bankName}</td>
-                    <td className="py-3 pr-4 font-bold text-[var(--primary)]">{q.ratePct}%</td>
-                    <td className="py-3 pr-4 font-semibold text-[var(--text-primary)]">{formatINR(q.emi)}</td>
-                    <td className="py-3 pr-4 text-[var(--text-secondary)]">{formatINR(q.processingFee)}</td>
-                    <td className="py-3 pr-4 font-bold text-[var(--text-primary)]">{formatINR(q.totalCostOverHolding)}</td>
+                    <td className="py-3 pr-4 font-mono font-semibold text-[var(--primary-strong)]">{q.ratePct}%</td>
+                    <td className="py-3 pr-4 font-mono font-semibold text-[var(--text-primary)]">{formatINR(q.emi)}</td>
+                    <td className="py-3 pr-4 font-mono text-[var(--text-secondary)]">{formatINR(q.processingFee)}</td>
+                    <td className="py-3 pr-4 font-mono font-semibold text-[var(--text-primary)]">{formatINR(q.totalCostOverHolding)}</td>
                     <td className="py-3 pr-4">
                       {!ready ? (
                         <span className="text-xs text-[var(--text-muted)]">Add income</span>
                       ) : q.withinIncome ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-xs font-bold text-green-800">
+                        <span className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--success)]/30 bg-[var(--success-light)] px-2 py-0.5 text-xs font-semibold text-[var(--success)]">
                           <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                           Within income
                         </span>
                       ) : (
-                        <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">
+                        <span className="inline-flex rounded-[var(--radius-xs)] border border-[var(--warning)]/30 bg-[var(--warning-light)] px-2 py-0.5 text-xs font-semibold text-[var(--warning)]">
                           Above income limit
                         </span>
                       )}
                     </td>
                     <td className="py-3 text-xs text-[var(--text-muted)]">
-                      <div>{q.rateAsOf}</div>
+                      <div className="font-mono">{q.rateAsOf}</div>
                       {q.sourceUrl && (
                         <a
                           href={q.sourceUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-0.5 inline-flex items-center gap-0.5 font-semibold text-[var(--primary)] hover:underline"
+                          className="mt-0.5 inline-flex items-center gap-0.5 font-semibold text-[var(--primary-strong)] hover:underline"
                         >
                           Source
                           <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -283,7 +283,7 @@ export default function BankCompareClient() {
         )}
 
         {rateMeta.isStale && (
-          <p className="text-xs text-amber-800">
+          <p className="text-xs text-[var(--warning)]">
             Some listed bank rates are older than 45 days. Confirm current rates and processing fees directly with the bank.
           </p>
         )}

@@ -76,7 +76,7 @@ export default function WhyThisFitsYou({ project, matchedUnit, variant, mismatch
   }
 
   return (
-    <div className="bg-[var(--primary-glow)] border border-[var(--primary)]/20 rounded-[var(--radius)] p-5 space-y-4">
+    <div className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] p-5 space-y-4">
       {!hideTitle && (
         <h3 className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
           Why This Fits You
@@ -103,8 +103,8 @@ export default function WhyThisFitsYou({ project, matchedUnit, variant, mismatch
               transition={{ delay: i * 0.1 }}
               className="flex items-center gap-3"
             >
-              <div className={cn("p-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)]", colorClass)}>
-                <Icon className="w-4 h-4" />
+              <div className={cn("p-1.5 rounded-[var(--radius-xs)] bg-[var(--background)] border border-[var(--border)]", colorClass)}>
+                <Icon className="w-4 h-4" aria-hidden="true" />
               </div>
               <span className="text-sm text-[var(--text-secondary)]">{reason.text}</span>
             </motion.div>

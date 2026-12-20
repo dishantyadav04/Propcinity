@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from "react";
-import { ArrowLeft, Target } from "lucide-react";
+import { ArrowLeft, Target, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import SectionContainer from "@/components/layout/SectionContainer";
 import { UserIntent } from "@/types/user";
@@ -27,8 +27,8 @@ export default function PreferencesPage() {
 
   if (isGuest) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-[var(--text-muted)]" aria-hidden="true" />
       </div>
     );
   }
@@ -42,78 +42,98 @@ export default function PreferencesPage() {
   const displayValue = (val: any) => {
     if (!val) return 'Not set';
     if (typeof val === 'object' && 'min' in val) {
-      return `₹${(val.min/100000).toFixed(0)}L – ₹${(val.max/100000).toFixed(0)}L`;
+      return `₹${(val.min / 100000).toFixed(0)}L – ₹${(val.max / 100000).toFixed(0)}L`;
     }
     if (Array.isArray(val)) return val.join(', ') || 'Not set';
     return String(val).replace(/_/g, ' ');
   };
 
   const prefRows = intent ? [
-    { label: 'Location', value: intent.location },
-    { label: 'Work Location', value: intent.workLocation },
-    { label: 'Budget Range', value: intent.budget },
-    { label: 'Purpose', value: intent.purpose },
-    { label: 'Property Types', value: intent.propertyType },
-    { label: 'Timeline', value: intent.timeline },
+    { label: 'Location', value: intent.location, mono: false },
+    { label: 'Work Location', value: intent.workLocation, mono: false },
+    { label: 'Budget Range', value: intent.budget, mono: true },
+    { label: 'Purpose', value: intent.purpose, mono: false },
+    { label: 'Property Types', value: intent.propertyType, mono: false },
+    { label: 'Timeline', value: intent.timeline, mono: false },
   ] : [];
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
-      <SectionContainer className="max-w-3xl">
+      <SectionContainer className="max-w-3xl py-6 space-y-6">
         {/* Back button */}
         <button
+          type="button"
           onClick={() => router.back()}
-          className="inline-flex items-center gap-2 text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors -ml-1 mt-4"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Back
         </button>
 
-        <h1 className="font-black text-[var(--text-primary)] text-lg mt-3 mb-6"
-          style={{ fontFamily: 'var(--font-display)' }}>Preferences</h1>
+        <div className="space-y-1">
+          <h1
+            className="text-2xl font-bold text-[var(--text-primary)]"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Preferences
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Criteria used to calculate your Match % across projects.
+          </p>
+        </div>
 
         {intent ? (
           <div className="space-y-4">
-            <div className="bg-white border border-[var(--border)] rounded-[var(--radius)]
-              shadow-[var(--shadow-sm)] overflow-hidden">
-              {prefRows.map((row, i) => (
-                <div key={row.label}
-                  className="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] last:border-0
-                    flex items-center justify-between gap-4">
-                  <p className="text-sm text-[var(--text-muted)] font-semibold">{row.label}</p>
-                  <p className="text-sm font-bold text-[var(--text-primary)] capitalize text-right">
+            <dl className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] overflow-hidden divide-y divide-[var(--border)]">
+              {prefRows.map((row) => (
+                <div
+                  key={row.label}
+                  className="px-5 py-4 flex items-center justify-between gap-4"
+                >
+                  <dt className="text-sm text-[var(--text-secondary)] font-medium">{row.label}</dt>
+                  <dd className={`text-sm font-semibold text-[var(--text-primary)] capitalize text-right ${row.mono ? 'font-mono' : ''}`}>
                     {displayValue(row.value)}
-                  </p>
+                  </dd>
                 </div>
               ))}
-            </div>
+            </dl>
 
-            <div className="flex gap-3">
-              <button onClick={() => router.push('/onboarding?step=1')}
-                className="flex-1 py-3 bg-[var(--primary)] text-white text-sm font-bold
-                  rounded-[var(--radius)] shadow-[var(--shadow-primary)] hover:opacity-90 transition-opacity">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                type="button"
+                onClick={() => router.push('/onboarding?step=1')}
+                className="flex-1 py-3 bg-[var(--primary-strong)] text-white text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[#AD2E00] transition-colors duration-150"
+              >
                 Retake Quiz
               </button>
-              <button onClick={handleReset}
-                className="px-4 py-3 bg-[var(--danger-light)] text-[var(--danger)]
-                  text-sm font-bold rounded-[var(--radius)] hover:opacity-80 transition-opacity">
+              <button
+                type="button"
+                onClick={handleReset}
+                className="px-5 py-3 bg-[var(--surface)] border border-[var(--danger)]/35 text-[var(--danger)] text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[var(--danger-light)] transition-colors duration-150"
+              >
                 Reset
               </button>
             </div>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center py-24 space-y-5 text-center">
-            <div className="flex h-20 w-20 items-center justify-center rounded-[var(--radius)] bg-[var(--primary-light)]">
-              <Target className="h-12 w-12 text-[var(--primary)]" aria-hidden="true" />
+          <div className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] px-6 py-14 flex flex-col items-center justify-center text-center space-y-4">
+            <Target className="h-7 w-7 text-[var(--primary-strong)]" aria-hidden="true" />
+            <div className="space-y-1.5">
+              <h2
+                className="text-xl font-bold text-[var(--text-primary)]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                No preferences yet
+              </h2>
+              <p className="text-sm text-[var(--text-secondary)] max-w-xs mx-auto">
+                Take the 60-second quiz to get personalised recommendations.
+              </p>
             </div>
-            <h2 className="text-2xl font-black text-[var(--text-primary)]"
-              style={{ fontFamily: 'var(--font-display)' }}>No preferences yet</h2>
-            <p className="text-[var(--text-secondary)] max-w-xs">
-              Take the 60-second quiz to get personalised recommendations.
-            </p>
-            <button onClick={() => router.push('/onboarding')}
-              className="px-8 py-3 bg-[var(--primary)] text-white font-bold rounded-[var(--radius)]
-                shadow-[var(--shadow-primary)] hover:opacity-90 transition-opacity">
+            <button
+              type="button"
+              onClick={() => router.push('/onboarding')}
+              className="px-6 py-3 bg-[var(--primary-strong)] text-white text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[#AD2E00] transition-colors duration-150"
+            >
               Take the Quiz
             </button>
           </div>

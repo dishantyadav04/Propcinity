@@ -31,7 +31,7 @@ export function IntentBadge({ intent, score }: { intent: LeadIntent | null; scor
     <span className="inline-flex items-center gap-1.5">
       <StatusBadge kind="intent" value={intent} />
       {typeof score === 'number' && (
-        <span className="text-xs font-black tabular-nums text-[var(--text-muted)]">{score}</span>
+        <span className="font-mono text-xs font-bold tabular-nums text-[var(--text-muted)]">{score}</span>
       )}
     </span>
   )
@@ -55,7 +55,7 @@ export function AdvisorAvatar({ name, className }: { name: string | null | undef
     .join('')
   return (
     <span
-      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--primary-light)] text-xs font-black text-[var(--primary-strong)] ${className ?? ''}`}
+      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] font-mono text-xs font-bold text-[var(--text-primary)] ${className ?? ''}`}
       aria-hidden="true"
     >
       {initials || 'NA'}
@@ -80,7 +80,7 @@ const ACTIVITY_ICONS: Record<LeadActivityType, LucideIcon> = {
 export function ActivityIcon({ type }: { type: LeadActivityType }) {
   const Icon = ACTIVITY_ICONS[type] ?? ClipboardList
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--surface-raised)] text-[var(--text-muted)]">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]">
       <Icon className="h-4 w-4" aria-hidden="true" />
     </span>
   )

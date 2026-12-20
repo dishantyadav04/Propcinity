@@ -22,6 +22,10 @@ export default function CloudSync() {
     }
     const onVisible = () => { if (document.visibilityState === 'visible') run() }
 
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      return
+    }
+
     run()
     window.addEventListener('focus', run)
     window.addEventListener('online', run)

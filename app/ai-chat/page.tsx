@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import SectionContainer from "@/components/layout/SectionContainer";
-import { Send, Bot, User, Sparkles, Loader2, MessageSquare, Lock, X, RotateCcw, Building2, MapPin, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Send, Bot, User, MessageSquareText, Compass, Loader2, MessageSquare, Lock, X, RotateCcw, Building2, MapPin, ShieldCheck, TriangleAlert } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { storage } from "@/lib/storage";
@@ -36,7 +36,7 @@ const PRESET_QUESTIONS = [
   { icon: MapPin, text: "Which areas in Pune have best value for 2BHK under 80L?" },
   { icon: Building2, text: "Which builders have the best delivery track record in Pune?" },
   { icon: ShieldCheck, text: "What should I check before booking an under-construction property?" },
-  { icon: Sparkles, text: "Compare Hinjewadi vs Kharadi for long-term appreciation" },
+  { icon: Compass, text: "Compare Hinjewadi vs Kharadi for long-term appreciation" },
 ];
 
 function parseBold(text: string) {
@@ -70,12 +70,12 @@ function getInitialChatData(welcomeMsg: Message): AIChatCacheData {
 function GuestLockScreen({ isOnboardingPending }: { isOnboardingPending?: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center flex-1 px-6 py-12 text-center gap-5 my-auto">
-      <div className="w-16 h-16 rounded-2xl bg-[var(--primary-light)] border border-[var(--primary)]/20 flex items-center justify-center shadow-sm">
-        <Lock className="w-7 h-7 text-[var(--primary)]" />
+      <div className="w-14 h-14 rounded-[var(--radius)] bg-[var(--surface)] border border-[var(--border-strong)] flex items-center justify-center shadow-[var(--shadow-sm)]">
+        <Lock className="w-6 h-6 text-[var(--primary-strong)]" aria-hidden="true" />
       </div>
       <div className="space-y-2 max-w-sm">
         <h2
-          className="text-2xl font-black text-[var(--text-primary)]"
+          className="text-2xl font-bold text-[var(--text-primary)]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           {isOnboardingPending ? 'Complete your profile first' : 'AI Advisor is for members'}
@@ -83,14 +83,14 @@ function GuestLockScreen({ isOnboardingPending }: { isOnboardingPending?: boolea
         <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
           {isOnboardingPending
             ? 'Finish your quick onboarding so we can personalize your AI property advice based on your budget, location, and preferences.'
-            : 'Create a free account to unlock your daily AI consultations — personalized Pune real estate advice backed by RERA data, zero brokerage.'}
+            : 'Create a free account to unlock daily AI consultations with personalized Pune real estate advice backed by RERA data and zero brokerage.'}
         </p>
       </div>
       <div className="flex flex-col sm:flex-row gap-3 w-full max-w-xs pt-2">
         {isOnboardingPending ? (
           <Link
             href="/onboarding"
-            className="flex-1 py-3 bg-[var(--primary)] text-white text-sm font-bold rounded-xl hover:opacity-90 transition-opacity shadow-[var(--shadow-primary)] text-center"
+            className="flex-1 py-3 bg-[var(--primary-strong)] text-white text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[#AE2E00] transition-colors duration-150 shadow-[var(--shadow-primary)] text-center"
           >
             Complete Onboarding
           </Link>
@@ -98,13 +98,13 @@ function GuestLockScreen({ isOnboardingPending }: { isOnboardingPending?: boolea
           <>
             <Link
               href="/auth/signup"
-              className="flex-1 py-3 bg-[var(--primary)] text-white text-sm font-bold rounded-xl hover:opacity-90 transition-opacity shadow-[var(--shadow-primary)] text-center"
+              className="flex-1 py-3 bg-[var(--primary-strong)] text-white text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[#AE2E00] transition-colors duration-150 shadow-[var(--shadow-primary)] text-center"
             >
-              Get Started — Free
+              Get Started Free
             </Link>
             <Link
               href="/auth/signin"
-              className="flex-1 py-3 bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-secondary)] text-sm font-bold rounded-xl hover:border-[var(--primary)] transition-colors text-center"
+              className="flex-1 py-3 bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text-primary)] text-sm font-semibold rounded-[var(--radius-sm)] hover:border-[var(--text-primary)] transition-colors duration-150 text-center"
             >
               Sign In
             </Link>
@@ -122,7 +122,7 @@ export default function AIChatPage() {
   const WELCOME_MESSAGE: Message = {
     role: 'assistant',
     content:
-      "Hi! I'm your Propcinity Advisor. I have verified RERA data on top residential projects across Pune. Ask me anything — which areas suit your budget, builder track records, or what to inspect before booking.",
+      "Hi! I'm your Propcinity Advisor. I have verified RERA data on top residential projects across Pune. Ask me anything: which areas suit your budget, builder track records, or what to inspect before booking.",
   };
 
   const initialDataRef = useRef<AIChatCacheData | null>(null);
@@ -368,23 +368,23 @@ export default function AIChatPage() {
     <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden bg-[var(--background)]">
       {isChecking ? (
         <div className="flex items-center justify-center flex-1">
-          <Loader2 className="w-6 h-6 animate-spin text-[var(--text-muted)]" />
+          <Loader2 className="w-6 h-6 animate-spin motion-reduce:animate-none text-[var(--text-muted)]" aria-hidden="true" />
         </div>
       ) : isGuest ? (
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
-          <div className="flex-shrink-0 bg-white border-b border-[var(--border)] py-5">
+          <div className="flex-shrink-0 bg-[var(--surface)] border-b border-[var(--border)] py-5">
             <SectionContainer wide>
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-[var(--primary)] text-xs font-bold uppercase tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5" />
+                <div className="flex items-center gap-1.5 text-[var(--primary-strong)] text-xs font-semibold">
+                  <MessageSquareText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>AI Advisor</span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-black text-[var(--text-primary)]"
+                <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]"
                   style={{ fontFamily: 'var(--font-display)' }}>
                   Ask Propcinity&apos;s AI about Pune properties
                 </h1>
                 <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
-                  Get honest, data-backed answers using RERA records — zero sales pitch.
+                  Get honest, data-backed answers using RERA records with zero sales pitch.
                 </p>
               </div>
             </SectionContainer>
@@ -394,38 +394,41 @@ export default function AIChatPage() {
       ) : (
         <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden">
           {/* Sub-Header Bar (Fixed at top of chat container) */}
-          <div className="flex-shrink-0 bg-white border-b border-[var(--border)] px-2 py-1 sm:px-4 z-10">
+          <div className="flex-shrink-0 bg-[var(--surface)] border-b border-[var(--border)] px-3 py-2 sm:px-4 z-10">
             <SectionContainer wide className="p-0">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--primary)] flex-shrink-0" />
-                  <span className="text-[11px] sm:text-xs font-bold text-[var(--text-primary)] truncate" style={{ fontFamily: 'var(--font-display)' }}>
+                <div className="flex items-center gap-2 min-w-0">
+                  <MessageSquareText className="w-4 h-4 text-[var(--primary-strong)] flex-shrink-0" aria-hidden="true" />
+                  <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate" style={{ fontFamily: 'var(--font-display)' }}>
                     Propcinity AI Advisor
                   </span>
-                  <span className="text-xs text-[var(--text-muted)] hidden sm:inline">• RERA Verified</span>
+                  <span className="text-xs text-[var(--text-muted)] hidden sm:inline">RERA verified</span>
                 </div>
 
-                <div className="flex items-center gap-1 flex-shrink-0">
+                <div className="flex items-center gap-1.5 flex-shrink-0">
                   {hasStartedChat && (
                     <button
+                      type="button"
                       onClick={() => setShowClearConfirm(true)}
                       aria-label="Clear chat history"
-                      className="inline-flex items-center px-1.5 py-0.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--primary)] rounded transition-colors"
+                      className="inline-flex items-center px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--primary-strong)] rounded-[var(--radius-xs)] border border-transparent hover:border-[var(--border)] transition-colors duration-150"
                       title="Clear chat history"
                     >
-                      <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   )}
 
                   <div
-                    className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold ${
-                      remaining <= 1 ? 'bg-red-50 text-red-600' : 'bg-[var(--surface-raised)] text-[var(--text-secondary)]'
+                    className={`flex items-center gap-1 px-2 py-1 rounded-[var(--radius-xs)] border text-xs font-semibold ${
+                      remaining <= 1
+                        ? 'border-[var(--danger)]/30 bg-[var(--danger-light)] text-[var(--danger)]'
+                        : 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]'
                     }`}
                     role="status"
                     aria-live="polite"
                   >
-                    <MessageSquare className="w-2.5 h-2.5" />
-                    <span>{isLimitReached ? 'Limit reached' : `${remaining} left`}</span>
+                    <MessageSquare className="w-3 h-3" aria-hidden="true" />
+                    <span className="font-mono">{isLimitReached ? 'Limit reached' : `${remaining} left`}</span>
                   </div>
                 </div>
               </div>
@@ -436,7 +439,7 @@ export default function AIChatPage() {
           <div
             ref={scrollRef}
             onScroll={handleScroll}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[var(--background)] px-4 py-3 sm:px-6 flex flex-col"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-[var(--background)] px-4 py-4 sm:px-6 flex flex-col"
           >
             <SectionContainer wide className="p-0 max-w-4xl mx-auto space-y-3.5 w-full">
               {messages.map((m, i) => (
@@ -449,27 +452,27 @@ export default function AIChatPage() {
                 >
                   <div className={`max-w-[88%] sm:max-w-[78%] flex gap-2.5 ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
                     <div
-                      className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex-shrink-0 flex items-center justify-center text-xs shadow-xs ${
+                      className={`w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-xs)] flex-shrink-0 flex items-center justify-center text-xs border ${
                         m.role === 'user'
-                          ? 'bg-[var(--primary)] text-white'
-                          : 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-amber-400 border border-slate-700/40'
+                          ? 'bg-[var(--primary-strong)] border-[var(--primary-strong)] text-white'
+                          : 'bg-[var(--surface-dark)] border-[var(--surface-dark)] text-[var(--text-inverse)]'
                       }`}
                     >
-                      {m.role === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                      {m.role === 'user' ? <User className="w-4 h-4" aria-hidden="true" /> : <Bot className="w-4 h-4" aria-hidden="true" />}
                     </div>
 
                     <div
-                      className={`px-3 py-2 text-sm leading-snug ${
+                      className={`px-3.5 py-2.5 text-sm leading-relaxed ${
                         m.role === 'user'
-                          ? 'bg-[var(--primary)] text-white shadow-sm rounded-2xl rounded-tr-sm font-medium'
+                          ? 'bg-[var(--primary-strong)] text-white rounded-[var(--radius)] rounded-tr-[var(--radius-xs)] font-medium'
                           : m.error
-                            ? 'bg-[var(--danger-light)] border border-[var(--danger)]/40 text-[var(--text-primary)] shadow-xs rounded-2xl rounded-tl-sm'
-                            : 'bg-white border border-[var(--border)] text-[var(--text-primary)] shadow-xs rounded-2xl rounded-tl-sm'
+                            ? 'bg-[var(--danger-light)] border border-[var(--danger)]/35 text-[var(--text-primary)] rounded-[var(--radius)] rounded-tl-[var(--radius-xs)]'
+                            : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] shadow-[var(--shadow-sm)] rounded-[var(--radius)] rounded-tl-[var(--radius-xs)]'
                       }`}
                     >
                       {m.role === 'assistant' && m.error ? (
                         <div>
-                          <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--danger)]">
+                          <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--danger)]">
                             <TriangleAlert className="w-3.5 h-3.5" aria-hidden="true" />
                             Couldn&apos;t get an answer
                           </p>
@@ -478,7 +481,7 @@ export default function AIChatPage() {
                             type="button"
                             onClick={() => retryQuestion(i)}
                             disabled={isLoading || isLimitReached}
-                            className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-white px-3 py-1 text-xs font-bold text-[var(--danger)] border border-[var(--danger)]/40 hover:bg-[var(--danger-light)] disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--danger)] border border-[var(--danger)]/40 hover:bg-[var(--danger-light)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150"
                           >
                             <RotateCcw className="w-3 h-3" aria-hidden="true" />
                             Retry
@@ -496,7 +499,7 @@ export default function AIChatPage() {
               {isSyncing && !isLoading && messages.length <= 1 && (
                 <div className="flex justify-center py-2">
                   <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                     <span>Syncing your chat...</span>
                   </div>
                 </div>
@@ -506,16 +509,12 @@ export default function AIChatPage() {
               {isLoading && (
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex justify-start">
                   <div className="flex gap-2.5 max-w-[88%] sm:max-w-[78%]">
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex-shrink-0 flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-amber-400 border border-slate-700/40">
-                      <Bot className="w-4 h-4" />
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-xs)] flex-shrink-0 flex items-center justify-center bg-[var(--surface-dark)] text-[var(--text-inverse)] border border-[var(--surface-dark)]">
+                      <Bot className="w-4 h-4" aria-hidden="true" />
                     </div>
-                    <div className="px-4 py-3.5 rounded-2xl rounded-tl-sm bg-white border border-[var(--border)] shadow-xs flex items-center gap-2">
-                      <div className="flex items-center gap-1">
-                        <span className="w-2 h-2 rounded-full bg-[var(--primary)] animate-pulse" />
-                        <span className="w-2 h-2 rounded-full bg-[var(--primary)] animate-pulse [animation-delay:150ms]" />
-                        <span className="w-2 h-2 rounded-full bg-[var(--primary)] animate-pulse [animation-delay:300ms]" />
-                      </div>
-                      <span className="text-xs text-[var(--text-muted)] font-semibold ml-1">Analyzing Pune property data...</span>
+                    <div className="px-4 py-3 rounded-[var(--radius)] rounded-tl-[var(--radius-xs)] bg-[var(--surface)] border border-[var(--border)] shadow-[var(--shadow-sm)] flex items-center gap-2.5">
+                      <Loader2 className="w-3.5 h-3.5 text-[var(--primary-strong)] animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                      <span className="text-xs text-[var(--text-secondary)] font-medium">Analyzing Pune property data...</span>
                     </div>
                   </div>
                 </motion.div>
@@ -524,14 +523,15 @@ export default function AIChatPage() {
               {/* Limit reached banner */}
               {isLimitReached && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-center px-2 py-2">
-                  <div className="w-full max-w-sm bg-orange-50/80 border border-orange-200 rounded-xl p-3 text-center shadow-xs">
-                    <p className="text-xs font-bold text-orange-900">Daily limit reached</p>
-                    <p className="text-[11px] text-orange-700 mt-0.5">
-                      You&apos;ve used today&apos;s {MAX_MESSAGES} AI questions. Limit resets tomorrow!
+                  <div className="w-full max-w-sm bg-[var(--warning-light)] border border-[var(--warning)]/30 rounded-[var(--radius)] p-4 text-center">
+                    <p className="text-xs font-bold text-[var(--text-primary)]">Daily limit reached</p>
+                    <p className="text-xs text-[var(--text-secondary)] mt-1">
+                      You&apos;ve used today&apos;s {MAX_MESSAGES} AI questions. Your limit resets tomorrow.
                     </p>
                     <button
+                      type="button"
                       onClick={() => setShowCallbackSheet(true)}
-                      className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--primary)] text-white text-[11px] font-bold rounded-lg shadow-sm hover:opacity-90 transition-opacity"
+                      className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--primary-strong)] text-white text-xs font-semibold rounded-[var(--radius-xs)] hover:bg-[#AE2E00] transition-colors duration-150"
                     >
                       Talk to a Pune Expert
                     </button>
@@ -541,21 +541,20 @@ export default function AIChatPage() {
 
               {/* Quick Prompt Cards — visible when chat is fresh */}
               {!hasStartedChat && messages.length <= 1 && !isLimitReached && (
-                <div className="pt-1">
-                  <div className="text-xs font-bold text-[var(--text-muted)] mb-2 flex items-center gap-1.5 uppercase tracking-wider">
-                    <Sparkles className="w-3 h-3 text-[var(--primary)]" />
-                    <span>Suggested Questions</span>
+                <div className="pt-2">
+                  <div className="text-xs font-semibold text-[var(--text-muted)] mb-2.5 flex items-center gap-1.5">
+                    <Compass className="w-3.5 h-3.5 text-[var(--primary-strong)]" aria-hidden="true" />
+                    <span>Suggested questions</span>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {PRESET_QUESTIONS.map((p, i) => (
                       <button
                         key={i}
+                        type="button"
                         onClick={() => sendQuestion(p.text)}
-                        className="flex items-start gap-2.5 p-3 text-left bg-white border border-[var(--border)] hover:border-[var(--primary)] hover:shadow-sm rounded-xl transition-all group"
+                        className="flex items-start gap-2.5 p-3.5 text-left bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-sm)] rounded-[var(--radius-sm)] transition-colors duration-150 group"
                       >
-                        <div className="p-1.5 rounded-lg bg-[var(--surface-raised)] group-hover:bg-[var(--primary-light)] text-[var(--text-secondary)] group-hover:text-[var(--primary)] transition-colors flex-shrink-0 mt-0.5">
-                          <p.icon className="w-3.5 h-3.5" />
-                        </div>
+                        <p.icon className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--primary-strong)] transition-colors duration-150 flex-shrink-0 mt-0.5" aria-hidden="true" />
                         <span className="text-xs font-semibold text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] leading-snug">
                           {p.text}
                         </span>
@@ -568,7 +567,7 @@ export default function AIChatPage() {
           </div>
 
           {/* Fixed Composer Bar at bottom of chat viewport */}
-          <div className="flex-shrink-0 bg-white/95 backdrop-blur-md border-t border-[var(--border)] px-4 py-3 sm:px-6">
+          <div className="flex-shrink-0 bg-[var(--surface)] border-t border-[var(--border)] px-4 py-3 sm:px-6">
             <SectionContainer wide className="p-0 max-w-4xl mx-auto">
               <div className="flex gap-2.5 items-end">
                 <textarea
@@ -583,20 +582,21 @@ export default function AIChatPage() {
                   }}
                   disabled={isLoading || isLimitReached}
                   placeholder={
-                    isLimitReached ? "Daily limit reached. Come back tomorrow!" : "Ask anything about Pune real estate..."
+                    isLimitReached ? "Daily limit reached. Come back tomorrow." : "Ask anything about Pune real estate..."
                   }
                   rows={1}
                   aria-label="Ask Propcinity AI a question"
-                  className="flex-1 min-w-0 resize-none overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-4 py-3 text-base sm:text-sm bg-[var(--surface-raised)] border border-[var(--border-strong)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] focus:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  className="flex-1 min-w-0 resize-none overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-4 py-3 text-base sm:text-sm bg-[var(--background)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25 focus-visible:border-[var(--primary-strong)] focus:bg-[var(--surface)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150"
                   style={{ maxHeight: '120px' }}
                 />
                 <button
+                  type="button"
                   onClick={handleSend}
                   disabled={!input.trim() || isLoading || isLimitReached}
                   aria-label="Send question"
-                  className="flex-shrink-0 w-11 h-11 bg-[var(--primary)] text-white rounded-xl flex items-center justify-center shadow-[var(--shadow-primary)] hover:opacity-95 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 transition-all"
+                  className="flex-shrink-0 w-11 h-11 bg-[var(--primary-strong)] text-white rounded-[var(--radius-sm)] flex items-center justify-center hover:bg-[#AE2E00] disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150"
                 >
-                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}
                 </button>
               </div>
               <p className="mt-2 text-[11px] leading-snug text-[var(--text-muted)]">
@@ -615,7 +615,7 @@ export default function AIChatPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4"
             onClick={() => setShowClearConfirm(false)}
           >
             <motion.div
@@ -623,17 +623,22 @@ export default function AIChatPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="clear-chat-title"
-              initial={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-lg border border-[var(--border)]"
+              exit={{ scale: 0.96, opacity: 0 }}
+              className="bg-[var(--surface)] rounded-[var(--radius)] p-6 max-w-sm w-full shadow-[var(--shadow-lg)] border border-[var(--border-strong)]"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-3">
                 <h3 id="clear-chat-title" className="text-base font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
                   Start a new chat?
                 </h3>
-                <button onClick={() => setShowClearConfirm(false)} aria-label="Close dialog" className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-lg transition-colors">
+                <button
+                  type="button"
+                  onClick={() => setShowClearConfirm(false)}
+                  aria-label="Close dialog"
+                  className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-[var(--radius-xs)] transition-colors duration-150"
+                >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
@@ -642,14 +647,16 @@ export default function AIChatPage() {
               </p>
               <div className="flex gap-3 justify-end">
                 <button
+                  type="button"
                   onClick={() => setShowClearConfirm(false)}
-                  className="px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                  className="px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
                 >
                   Cancel
                 </button>
                 <button
+                  type="button"
                   onClick={handleClearChat}
-                  className="px-4 py-2 text-sm font-bold bg-[var(--primary)] text-white rounded-xl hover:opacity-90 transition-opacity shadow-xs"
+                  className="px-4 py-2 text-sm font-semibold bg-[var(--primary-strong)] text-white rounded-[var(--radius-xs)] hover:bg-[#AE2E00] transition-colors duration-150"
                 >
                   Clear history
                 </button>

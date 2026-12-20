@@ -86,24 +86,28 @@ export default function Modal({
   // Any ancestor transform/filter would also offset a fixed dialog.
   return createPortal(
     <div
-      className="animate-fade-in fixed inset-0 z-[110] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+      className="animate-fade-in motion-reduce:animate-none fixed inset-0 z-[110] flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="presentation"
-      onClick={onClose}
     >
+      <button
+        type="button"
+        aria-label="Close dialog"
+        onClick={onClose}
+        className="fixed inset-0 bg-black/45"
+      />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
         className={cn(
-          'max-h-[90dvh] w-full overflow-y-auto rounded-t-[var(--radius)] bg-[var(--surface)] shadow-[var(--shadow-lg)] sm:max-w-lg sm:rounded-[var(--radius)]',
+          'relative z-10 max-h-[90dvh] w-full overflow-y-auto rounded-t-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)] sm:max-w-lg sm:rounded-[var(--radius)]',
           className,
         )}
-        onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-4 py-4 sm:px-6">
           <div className="min-w-0">
-            <h2 id="modal-title" className="text-lg font-black text-[var(--text-primary)]">{title}</h2>
+            <h2 id="modal-title" className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>{title}</h2>
             {description && <div className="mt-0.5 text-sm text-[var(--text-muted)]">{description}</div>}
           </div>
           <button
@@ -111,7 +115,7 @@ export default function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
+            className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

@@ -97,22 +97,22 @@ export default function ConsultationDialog({
         </div>
 
         {mode === 'reschedule' ? (
-          <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+          <label className="block text-xs font-semibold text-[var(--text-secondary)]">
             New date and time
             <input
               type="datetime-local"
               value={siteVisitAt}
               onChange={(event) => setSiteVisitAt(event.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
             />
           </label>
         ) : (
-          <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+          <label className="block text-xs font-semibold text-[var(--text-secondary)]">
             Cancellation reason
             <select
               value={reason}
               onChange={(event) => setReason(event.target.value as ConsultationCancelReason)}
-              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
             >
               {CONSULTATION_CANCEL_REASONS.map((value) => (
                 <option key={value} value={value}>{CONSULTATION_CANCEL_LABELS[value]}</option>

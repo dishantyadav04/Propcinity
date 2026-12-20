@@ -6,12 +6,15 @@ import { useEffect, useState } from 'react'
 import { useCookieConsent } from '@/components/consent/CookieConsentProvider'
 import { getConsent } from '@/lib/cookie-consent'
 
+let warnedMissingPostHogKey = false
+
 function initPostHog() {
   if (typeof window === 'undefined') return null
 
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY
   if (!key) {
-    if (process.env.NODE_ENV === 'development') {
+    if (process.env.NODE_ENV === 'development' && !warnedMissingPostHogKey) {
+      warnedMissingPostHogKey = true
       console.warn(
         '[PostHog] NEXT_PUBLIC_POSTHOG_KEY is not set — analytics is disabled. ' +
         'Add it to .env.local to enable PostHog in development.'

@@ -148,8 +148,8 @@ function BoardColumn({
       }`}
     >
       <header className="flex items-center justify-between gap-2 px-1.5 py-2">
-        <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text-secondary)]">{label}</h2>
-        <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-xs font-black tabular-nums text-[var(--text-muted)]">
+        <h2 className="text-xs font-semibold text-[var(--text-secondary)]">{label}</h2>
+        <span className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
           {leads.length}
         </span>
       </header>
@@ -214,7 +214,7 @@ const BoardCardContent = memo(function BoardCardContent({ lead }: { lead: AdminL
         )}
       </div>
       <div>
-        <p className="font-black text-[var(--text-primary)]">{lead.name}</p>
+        <p className="font-bold text-[var(--text-primary)]">{lead.name}</p>
         <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-[var(--text-muted)]">
           <Building2 className="h-3 w-3 shrink-0" aria-hidden="true" />
           {lead.projects?.name ?? 'Project not chosen'}

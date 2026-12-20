@@ -99,8 +99,8 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">
-        Configurations & Pricing
+      <h3 className="text-sm font-bold text-[var(--text-primary)]">
+        Configurations &amp; pricing
       </h3>
 
       <div className="space-y-4">
@@ -116,58 +116,61 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
           const floorPlanError = errors?.[`unitConfigs.${idx}.floor_plan`]
 
           return (
-          <div key={unit.id} className="p-4 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl space-y-4">
+          <div key={unit.id} className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)]/60 p-4">
 
             {/* Config name + delete */}
             <div className="space-y-1">
-              <div className="flex justify-between items-start gap-3">
+              <div className="flex items-start justify-between gap-3">
                 <input
                   type="text"
+                  aria-label={`Configuration ${idx + 1} type`}
                   value={unit.type}
                   onChange={(e) => updateUnit(unit.id, { type: e.target.value })}
                   placeholder="e.g. 2 BHK Premium, 2 BHK Classic"
-                  className={`flex-1 bg-[var(--surface)] border rounded-lg px-3 py-1.5 text-sm font-bold text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${typeError ? 'border-red-500' : 'border-[var(--border)]'}`}
+                  className={`flex-1 rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-1.5 text-sm font-bold text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none ${typeError ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
                 />
                 <button
                   type="button"
+                  aria-label={`Remove configuration ${idx + 1}`}
                   onClick={() => removeUnit(unit.id)}
-                  className="text-[var(--danger)] p-1 hover:bg-[var(--danger-light)] rounded-lg transition-colors"
+                  className="rounded-[var(--radius-xs)] p-1 text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger-light)]"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-              {typeError && <p data-field-error={`unitConfigs.${idx}.type`} className="text-xs text-red-500 font-semibold">{typeError.join(', ')}</p>}
+              {typeError && <p data-field-error={`unitConfigs.${idx}.type`} className="text-xs font-semibold text-[var(--danger)]">{typeError.join(', ')}</p>}
             </div>
 
             {/* Floor Plan Image Upload */}
             <div className="space-y-2">
-              <label className="text-xs text-[var(--text-muted)] uppercase font-bold flex items-center gap-1.5">
-                <ImageIcon className="w-3 h-3" /> Floor Plan Image
-              </label>
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+                <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /> Floor plan image
+              </span>
               {uploadingId === unit.id ? (
-                <div className="w-full h-40 rounded-lg border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center">
-                  <Loader2 className="w-6 h-6 animate-spin text-[var(--primary)]" />
+                <div className="flex h-40 w-full items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)]">
+                  <Loader2 className="h-6 w-6 animate-spin motion-reduce:animate-none text-[var(--primary-strong)]" />
                 </div>
               ) : unit.floorPlan ? (
-                <div className="relative w-full h-40 rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--surface)]">
+                <div className="relative h-40 w-full overflow-hidden rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)]">
                   <img
                     src={unit.floorPlan}
                     alt="Floor plan"
-                    className="w-full h-full object-contain p-2"
+                    className="h-full w-full object-contain p-2"
                   />
                   <button
                     type="button"
+                    aria-label="Remove floor plan"
                     onClick={() => removeFloorPlan(unit.id)}
-                    className="absolute top-2 right-2 w-6 h-6 bg-[var(--danger)] text-white rounded-full flex items-center justify-center hover:opacity-80 transition-opacity"
+                    className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--danger)] text-white transition-opacity hover:opacity-80"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="h-3 w-3" />
                   </button>
                 </div>
               ) : (
-                <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-[var(--border)] rounded-lg cursor-pointer hover:border-[var(--primary)] hover:bg-[var(--primary)]/5 transition-all">
-                  <ImageIcon className="w-8 h-8 text-[var(--text-muted)] mb-2" />
-                  <span className="text-xs text-[var(--text-muted)] font-semibold">Upload Floor Plan</span>
-                  <span className="text-xs text-[var(--text-muted)] mt-0.5">PNG, JPG up to 5MB</span>
+                <label className="flex h-32 w-full cursor-pointer flex-col items-center justify-center rounded-[var(--radius-xs)] border-2 border-dashed border-[var(--border)] bg-[var(--surface)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:bg-[var(--primary-light)]/30">
+                  <ImageIcon className="mb-2 h-7 w-7 text-[var(--text-muted)]" />
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">Upload floor plan</span>
+                  <span className="mt-0.5 text-xs text-[var(--text-muted)]">PNG, JPG up to 5MB</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -179,18 +182,19 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
             </div>
 
             {/* Pricing & Details Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-2">
               {/* Price field with + toggle */}
               <div className="space-y-1">
-                <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Price (₹)</label>
-                <div className={`flex items-center gap-1 bg-[var(--surface)] border rounded-lg overflow-hidden ${priceError ? 'border-red-500' : 'border-[var(--border)]'}`}>
-                  <div className="flex items-center gap-1.5 px-2 py-1.5 flex-1">
-                    <IndianRupee className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                <label htmlFor={`unit-price-${unit.id}`} className="text-xs font-semibold text-[var(--text-secondary)]">Price (₹)</label>
+                <div className={`flex items-center gap-1 overflow-hidden rounded-[var(--radius-xs)] border bg-[var(--surface)] ${priceError ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}>
+                  <div className="flex flex-1 items-center gap-1.5 px-2 py-1.5">
+                    <IndianRupee className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                     <input
+                      id={`unit-price-${unit.id}`}
                       type="text"
                       inputMode="numeric"
                       value={priceInputs[unit.id] ?? (unit.price ? formatIndianCurrency(unit.price) : '')}
-                      onFocus={(e) => {
+                      onFocus={() => {
                         setPriceInputs(prev => ({ ...prev, [unit.id]: String(unit.price ?? '') }));
                       }}
                       onChange={(e) => {
@@ -208,31 +212,32 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
                           return next;
                         });
                       }}
-                      className="w-full bg-transparent border-none text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                      className="w-full border-none bg-transparent font-mono text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]"
                       placeholder="8500000"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => updateUnit(unit.id, { priceIsPlus: !unit.priceIsPlus })}
-                    className={`px-2 py-1.5 text-xs font-bold border-l border-[var(--border)] transition-colors ${
+                    className={`border-l border-[var(--border)] px-2 py-1.5 font-mono text-xs font-bold transition-colors duration-150 ${
                       unit.priceIsPlus
-                        ? 'bg-[var(--primary)] text-white'
-                        : 'bg-[var(--surface-raised)] text-[var(--text-muted)] hover:bg-[var(--primary)]/10'
+                        ? 'bg-[var(--primary-strong)] text-white'
+                        : 'bg-[var(--surface-raised)] text-[var(--text-muted)] hover:bg-[var(--primary-light)]'
                     }`}
                     title="Append + to price"
                   >
                     +
                   </button>
                 </div>
-                {priceError && <p data-field-error={`unitConfigs.${idx}.price`} className="text-xs text-red-500 font-semibold">{priceError.join(', ')}</p>}
+                {priceError && <p data-field-error={`unitConfigs.${idx}.price`} className="text-xs font-semibold text-[var(--danger)]">{priceError.join(', ')}</p>}
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Area (sq.ft)</label>
-                <div className={`flex items-center gap-2 bg-[var(--surface)] border rounded-lg px-2 py-1.5 ${areaError ? 'border-red-500' : 'border-[var(--border)]'}`}>
-                  <Maximize className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                <label htmlFor={`unit-area-${unit.id}`} className="text-xs font-semibold text-[var(--text-secondary)]">Area (sq.ft)</label>
+                <div className={`flex items-center gap-2 rounded-[var(--radius-xs)] border bg-[var(--surface)] px-2 py-1.5 ${areaError ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}>
+                  <Maximize className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                   <input
+                    id={`unit-area-${unit.id}`}
                     type="text"
                     inputMode="decimal"
                     value={areaInputs[unit.id] ?? (unit.area || unit.area === 0 ? String(unit.area) : '')}
@@ -253,49 +258,54 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
                         return next;
                       });
                     }}
-                    className="w-full bg-transparent border-none text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                    className="w-full border-none bg-transparent font-mono text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]"
                   />
                 </div>
-                {areaError && <p data-field-error={`unitConfigs.${idx}.area`} className="text-xs text-red-500 font-semibold">{areaError.join(', ')}</p>}
+                {areaError && <p data-field-error={`unitConfigs.${idx}.area`} className="text-xs font-semibold text-[var(--danger)]">{areaError.join(', ')}</p>}
               </div>
 
               {/* Price / sq.ft — auto-calculated, read-only */}
               <div className="space-y-1">
-                <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Price / sq.ft (₹)</label>
-                <div className="flex items-center gap-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-2 py-1.5 opacity-80">
-                  <IndianRupee className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                <label htmlFor={`unit-ppsf-${unit.id}`} className="text-xs font-semibold text-[var(--text-secondary)]">Price / sq.ft (₹)</label>
+                <div className="flex items-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] px-2 py-1.5 opacity-80">
+                  <IndianRupee className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                   <input
+                    id={`unit-ppsf-${unit.id}`}
                     type="text"
                     value={displayPricePerSqft}
                     disabled
-                    className="w-full bg-transparent border-none text-xs text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] cursor-default"
+                    className="w-full cursor-default border-none bg-transparent font-mono text-xs text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]"
                   />
                 </div>
               </div>
 
               {/* Min Downpayment (formerly maintenance_per_month) */}
               <div className="space-y-1">
-                <label className="text-xs text-[var(--text-muted)] uppercase font-bold flex items-center gap-1">
-                  <Zap className="w-3 h-3" /> Min Downpayment (₹)
+                <label htmlFor={`unit-downpayment-${unit.id}`} className="flex items-center gap-1 text-xs font-semibold text-[var(--text-secondary)]">
+                  <Zap className="h-3 w-3" aria-hidden="true" /> Min downpayment (₹)
                 </label>
                 <input
+                  id={`unit-downpayment-${unit.id}`}
+                  aria-label={`Configuration ${idx + 1} minimum downpayment`}
                   type="text"
                   inputMode="numeric"
                   value={unit.minDownpayment ?? ''}
                   onChange={(e) => updateUnit(unit.id, { minDownpayment: parseIntInput(e.target.value) })}
-                  className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-1.5 text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${minDownpaymentError ? 'border-red-500' : 'border-[var(--border)]'}`}
+                  className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none ${minDownpaymentError ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
                   placeholder="0"
                 />
-                {minDownpaymentError && <p data-field-error={`unitConfigs.${idx}.min_downpayment`} className="text-xs text-red-500 font-semibold">{minDownpaymentError.join(', ')}</p>}
+                {minDownpaymentError && <p data-field-error={`unitConfigs.${idx}.min_downpayment`} className="text-xs font-semibold text-[var(--danger)]">{minDownpaymentError.join(', ')}</p>}
               </div>
             </div>
 
             {/* Parking */}
             <div className="space-y-1">
-              <label className="text-xs text-[var(--text-muted)] uppercase font-bold">
-                Parking Spots
+              <label htmlFor={`unit-parking-${unit.id}`} className="text-xs font-semibold text-[var(--text-secondary)]">
+                Parking spots
               </label>
               <input
+                id={`unit-parking-${unit.id}`}
+                aria-label={`Configuration ${idx + 1} parking spots`}
                 type="text"
                 inputMode="numeric"
                 value={unit.parking ?? ''}
@@ -303,27 +313,29 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
                   parking: parseIntInput(e.target.value)
                 })}
                 placeholder="0"
-                className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${parkingError ? 'border-red-500' : 'border-[var(--border)]'}`}
+                className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-1.5 font-mono text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none ${parkingError ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
               />
-              {parkingError && <p data-field-error={`unitConfigs.${idx}.parking`} className="text-xs text-red-500 font-semibold">{parkingError.join(', ')}</p>}
+              {parkingError && <p data-field-error={`unitConfigs.${idx}.parking`} className="text-xs font-semibold text-[var(--danger)]">{parkingError.join(', ')}</p>}
             </div>
 
             {/* Floor Plan URL field */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                Floor Plan Image URL
+              <label htmlFor={`unit-floorplan-url-${unit.id}`} className="text-xs font-semibold text-[var(--text-secondary)]">
+                Floor plan image URL
               </label>
               <input
+                id={`unit-floorplan-url-${unit.id}`}
+                aria-label={`Configuration ${idx + 1} floor plan image URL`}
                 type="url"
                 value={unit.floorPlan || ''}
                 onChange={e => updateUnit(unit.id, { floorPlan: e.target.value })}
                 placeholder="https://... (paste image URL or upload via admin)"
-                className={`w-full px-3 py-2.5 bg-[var(--surface-raised)] border rounded-[var(--radius-xs)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${floorPlanError ? 'border-red-500' : 'border-[var(--border)]'}`}
+                className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none ${floorPlanError ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
               />
-              {floorPlanError && <p data-field-error={`unitConfigs.${idx}.floor_plan`} className="text-xs text-red-500 font-semibold">{floorPlanError.join(', ')}</p>}
+              {floorPlanError && <p data-field-error={`unitConfigs.${idx}.floor_plan`} className="text-xs font-semibold text-[var(--danger)]">{floorPlanError.join(', ')}</p>}
             </div>
 
-            <p className="flex items-start gap-1.5 text-xs text-[var(--text-muted)] italic">
+            <p className="flex items-start gap-1.5 text-xs italic text-[var(--text-muted)]">
               <Lightbulb className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
               <span>For multiple 2 BHK variants with different areas, add separate configurations (e.g. &quot;2 BHK Classic 950sqft&quot;, &quot;2 BHK Premium 1100sqft&quot;).</span>
             </p>
@@ -331,8 +343,8 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
         )})}
 
         {units.length === 0 && (
-          <div className="text-center py-8 text-[var(--text-muted)] text-sm border-2 border-dashed border-[var(--border)] rounded-xl">
-            No configurations yet. Click "Add Configuration" below to get started.
+          <div className="rounded-[var(--radius)] border-2 border-dashed border-[var(--border)] py-8 text-center text-sm text-[var(--text-muted)]">
+            No configurations yet. Click &quot;Add configuration&quot; below to get started.
           </div>
         )}
       </div>
@@ -341,9 +353,9 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
       <button
         type="button"
         onClick={addUnit}
-        className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-dashed border-[var(--border)] text-[var(--text-muted)] rounded-xl text-sm font-semibold hover:border-[var(--primary)] hover:text-[var(--primary)] hover:bg-[var(--primary)]/5 transition-all"
+        className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border-2 border-dashed border-[var(--border)] px-4 py-2.5 text-sm font-semibold text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:bg-[var(--primary-light)]/30 hover:text-[var(--primary-strong)]"
       >
-        <Plus className="w-4 h-4" /> Add Configuration
+        <Plus className="h-4 w-4" aria-hidden="true" /> Add configuration
       </button>
     </div>
   );

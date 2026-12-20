@@ -72,13 +72,28 @@ function readCollapsed(): boolean {
   }
 }
 
+function PropcinityAdminMark({ className = 'h-6 w-6' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M8.5 17V7H13.5C15.4 7 16.75 8.15 16.75 9.95C16.75 11.75 15.4 12.9 13.5 12.9H8.5"
+        stroke="var(--primary)"
+        strokeWidth="2.2"
+        strokeLinecap="square"
+      />
+      <rect x="14.5" y="14.5" width="3" height="3" fill="var(--primary)" />
+    </svg>
+  )
+}
+
 function Badge({ count, label }: { count: number; label: string }) {
   if (count <= 0) return null
   const display = count > 99 ? '99+' : String(count)
   return (
     <span
       aria-label={`${count} ${label}`}
-      className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--primary)] px-1.5 py-0.5 text-xs font-black leading-none text-white"
+      className="ml-auto inline-flex min-w-5 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-white"
     >
       {display}
     </span>
@@ -105,28 +120,26 @@ function SidebarContent({
   return (
     <>
       {showHeader && (
-        <div className={cn('flex items-center border-b border-white/5 py-5', collapsed ? 'justify-center px-2' : 'justify-between px-6')}>
-          <Link href="/admin" className="flex items-center gap-3" onClick={onNavClick} aria-label="Propcinity admin home">
-            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--primary)] text-sm font-black text-white">
-              P
-            </div>
+        <div className={cn('flex h-14 items-center border-b border-white/10', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
+          <Link href="/admin" className="flex items-center gap-2.5 text-white" onClick={onNavClick} aria-label="Propcinity admin home">
+            <PropcinityAdminMark className="h-6 w-6 shrink-0" />
             {!collapsed && (
-              <div>
-                <span className="text-sm font-black tracking-tight text-white" style={{ fontFamily: 'var(--font-display)' }}>
-                  Prop<span className="text-[var(--primary)]">cinity</span>
+              <div className="leading-tight">
+                <span className="block text-sm font-bold tracking-tight text-white" style={{ fontFamily: 'var(--font-display)' }}>
+                  Propcinity
                 </span>
-                <p className="text-xs font-bold uppercase tracking-widest text-white/30">Admin</p>
+                <span className="block text-[11px] font-medium text-white/50">Operations</span>
               </div>
             )}
           </Link>
         </div>
       )}
 
-      <nav className={cn('flex-1 overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')} aria-label="Admin navigation">
+      <nav className={cn('flex-1 overflow-y-auto py-3', collapsed ? 'px-2' : 'px-2.5')} aria-label="Admin navigation">
         {ADMIN_NAV_GROUPS.map((group, groupIndex) => (
-          <div key={group.label ?? 'root'} className={groupIndex > 0 ? 'mt-5' : ''}>
+          <div key={group.label ?? 'root'} className={groupIndex > 0 ? 'mt-4 pt-3 border-t border-white/[0.07]' : ''}>
             {group.label && !collapsed && (
-              <p className="mb-1 px-3 text-xs font-black uppercase tracking-widest text-white/30">
+              <p className="mb-1.5 px-2.5 text-xs font-semibold text-white/45">
                 {group.label}
               </p>
             )}
@@ -146,25 +159,33 @@ function SidebarContent({
                     title={collapsed ? item.label : undefined}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'relative flex items-center rounded-lg text-sm font-semibold transition-all',
-                      collapsed ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-2.5',
+                      'relative flex items-center rounded-[var(--radius-xs)] text-sm font-medium transition-colors duration-150',
+                      collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-2.5 py-2',
                       active
-                        ? 'bg-[var(--primary-light)] text-[var(--text-primary)]'
-                        : 'text-white/50 hover:bg-white/5 hover:text-white/90',
+                        ? 'bg-white/[0.11] font-semibold text-white'
+                        : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
                     )}
                   >
                     {active && (
-                      <span className="absolute inset-y-1.5 left-0 w-1 rounded-full bg-[var(--primary)]" aria-hidden="true" />
+                      <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-[var(--primary)]" aria-hidden="true" />
                     )}
-                    <item.icon className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                    <item.icon
+                      className={cn('h-4 w-4 shrink-0', active ? 'text-[var(--primary)]' : 'text-white/55')}
+                      aria-hidden="true"
+                    />
                     {!collapsed && (
                       <>
-                        <span>{item.label}</span>
+                        <span className="truncate">{item.label}</span>
                         {badge && <Badge count={badge.count} label={badge.label} />}
                       </>
                     )}
                     {collapsed && badge && badge.count > 0 && (
-                      <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[var(--primary)]" aria-hidden="true" />
+                      <span
+                        aria-label={`${badge.count} ${badge.label}`}
+                        className="absolute right-0.5 top-0.5 inline-flex min-w-4 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-1 font-mono text-[10px] font-bold leading-4 text-white"
+                      >
+                        {badge.count > 99 ? '99+' : badge.count}
+                      </span>
                     )}
                   </Link>
                 )
@@ -174,18 +195,18 @@ function SidebarContent({
         ))}
       </nav>
 
-      <div className={cn('space-y-0.5 border-t border-white/5 py-4', collapsed ? 'px-2' : 'px-3')}>
+      <div className={cn('space-y-0.5 border-t border-white/10 py-3', collapsed ? 'px-2' : 'px-2.5')}>
         <Link
           href="/"
           target="_blank"
           onClick={onNavClick}
           title={collapsed ? 'View live site' : undefined}
           className={cn(
-            'flex items-center rounded-lg text-sm font-semibold text-white/40 transition-all hover:bg-white/5 hover:text-white/70',
-            collapsed ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-2.5',
+            'flex items-center rounded-[var(--radius-xs)] text-sm font-medium text-white/55 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white',
+            collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-2.5 py-2',
           )}
         >
-          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
           {!collapsed && 'View live site'}
         </Link>
         {onToggleCollapse && (
@@ -194,11 +215,11 @@ function SidebarContent({
             onClick={onToggleCollapse}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className={cn(
-              'flex w-full items-center rounded-lg text-sm font-semibold text-white/40 transition-all hover:bg-white/5 hover:text-white/70',
-              collapsed ? 'justify-center px-2 py-3' : 'gap-3 px-3 py-2.5',
+              'flex w-full items-center rounded-[var(--radius-xs)] text-sm font-medium text-white/55 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white',
+              collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-2.5 py-2',
             )}
           >
-            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            {collapsed ? <PanelLeftOpen className="h-4 w-4 shrink-0" /> : <PanelLeftClose className="h-4 w-4 shrink-0" />}
             {!collapsed && 'Collapse'}
           </button>
         )}
@@ -236,33 +257,43 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
     <>
       <aside
         className={cn(
-          'sticky top-0 z-0 hidden h-dvh flex-col bg-[var(--surface-dark)] transition-[width] duration-200 md:flex',
-          collapsed ? 'w-16' : 'w-60',
+          'sticky top-0 z-0 hidden h-dvh shrink-0 flex-col border-r border-white/10 bg-[var(--surface-dark)] md:flex',
+          collapsed ? 'w-16' : 'w-56',
         )}
       >
         <SidebarContent collapsed={collapsed} onToggleCollapse={toggleCollapsed} />
       </aside>
 
-      {open && <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={onClose} />}
+      {open && (
+        <button
+          type="button"
+          aria-label="Close navigation"
+          onClick={onClose}
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+        />
+      )}
       <aside
         className={cn(
           'fixed inset-y-0 left-0 z-50 flex h-dvh w-60 flex-col bg-[var(--surface-dark)] transition-transform duration-200 md:hidden',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="flex items-center justify-between border-b border-white/5 px-6 py-5">
-          <Link href="/admin" className="flex items-center gap-3" onClick={onClose}>
-            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--primary)] text-sm font-black text-white">
-              P
-            </div>
-            <div>
-              <span className="text-sm font-black tracking-tight text-white" style={{ fontFamily: 'var(--font-display)' }}>
-                Prop<span className="text-[var(--primary)]">cinity</span>
+        <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
+          <Link href="/admin" className="flex items-center gap-2.5 text-white" onClick={onClose}>
+            <PropcinityAdminMark className="h-6 w-6 shrink-0" />
+            <div className="leading-tight">
+              <span className="block text-sm font-bold tracking-tight text-white" style={{ fontFamily: 'var(--font-display)' }}>
+                Propcinity
               </span>
-              <p className="text-xs font-bold uppercase tracking-widest text-white/30">Admin</p>
+              <span className="block text-[11px] font-medium text-white/50">Operations</span>
             </div>
           </Link>
-          <button onClick={onClose} aria-label="Close navigation" className="p-1.5 text-white/40 hover:text-white/80">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation"
+            className="rounded-[var(--radius-xs)] p-1.5 text-white/55 transition-colors duration-150 hover:bg-white/10 hover:text-white"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>

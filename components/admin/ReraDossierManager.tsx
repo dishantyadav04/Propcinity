@@ -285,8 +285,8 @@ export default function ReraDossierManager() {
       )
       toast.info(
         cleanId
-          ? `Opened MahaRERA for ${cleanId} — solve CAPTCHA, open View Details, then click "Walk Tabs & Sync to Propcinity".`
-          : 'Opened MahaRERA — solve CAPTCHA, open View Details, then click "Walk Tabs & Sync to Propcinity".',
+          ? `Opened MahaRERA for ${cleanId}. Solve CAPTCHA, open View Details, then click "Walk Tabs & Sync to Propcinity".`
+          : 'Opened MahaRERA. Solve CAPTCHA, open View Details, then click "Walk Tabs & Sync to Propcinity".',
         { duration: 6000 },
       )
       return
@@ -323,7 +323,7 @@ export default function ReraDossierManager() {
         return
       }
       setCaptureJob(body)
-      toast.info('Chromium opened — complete the CAPTCHA in the browser window to auto-save to Supabase.')
+      toast.info('Chromium opened. Complete the CAPTCHA in the browser window to auto-save to Supabase.')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to start browser capture')
     } finally {
@@ -441,46 +441,46 @@ export default function ReraDossierManager() {
     <div className="space-y-6">
       {/* Summary KPI cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-[var(--radius)] border border-[var(--border)] bg-white p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Tracked RERA IDs</p>
-          <p className="mt-1 text-2xl font-black text-[var(--text-primary)]">
-            {data?.summary.totalTracked ?? '—'}
+        <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-xs font-semibold text-[var(--text-secondary)]">Tracked RERA IDs</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
+            {data?.summary.totalTracked ?? '-'}
           </p>
           <p className="mt-0.5 text-xs text-[var(--text-muted)]">Across projects &amp; uploads</p>
         </div>
-        <div className="rounded-[var(--radius)] border border-emerald-200 bg-emerald-50/60 p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Fresh (&le; 7 days)</p>
-          <p className="mt-1 text-2xl font-black text-emerald-900">
-            {data?.summary.freshCount ?? '—'}
+        <div className="rounded-[var(--radius)] border border-[var(--border)] border-l-[3px] border-l-[var(--success)] bg-[var(--surface)] p-4">
+          <p className="text-xs font-semibold text-[var(--success)]">Fresh (&le; 7 days)</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
+            {data?.summary.freshCount ?? '-'}
           </p>
-          <p className="mt-0.5 text-xs text-emerald-700">Up-to-date this week</p>
+          <p className="mt-0.5 text-xs text-[var(--text-muted)]">Up-to-date this week</p>
         </div>
-        <div className="rounded-[var(--radius)] border border-amber-200 bg-amber-50/60 p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-amber-800">Due for Refresh</p>
-          <p className="mt-1 text-2xl font-black text-amber-900">
-            {data?.summary.dueCount ?? '—'}
+        <div className="rounded-[var(--radius)] border border-[var(--border)] border-l-[3px] border-l-[var(--warning)] bg-[var(--surface)] p-4">
+          <p className="text-xs font-semibold text-[var(--warning)]">Due for refresh</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
+            {data?.summary.dueCount ?? '-'}
           </p>
-          <p className="mt-0.5 text-xs text-amber-800">Last synced &gt; 7 days ago</p>
+          <p className="mt-0.5 text-xs text-[var(--text-muted)]">Last synced &gt; 7 days ago</p>
         </div>
-        <div className="rounded-[var(--radius)] border border-rose-200 bg-rose-50/60 p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-rose-700">Missing Dossier</p>
-          <p className="mt-1 text-2xl font-black text-rose-900">
-            {data?.summary.missingCount ?? '—'}
+        <div className="rounded-[var(--radius)] border border-[var(--border)] border-l-[3px] border-l-[var(--danger)] bg-[var(--surface)] p-4">
+          <p className="text-xs font-semibold text-[var(--danger)]">Missing dossier</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
+            {data?.summary.missingCount ?? '-'}
           </p>
-          <p className="mt-0.5 text-xs text-rose-700">Not captured yet</p>
+          <p className="mt-0.5 text-xs text-[var(--text-muted)]">Not captured yet</p>
         </div>
       </div>
 
       {/* Direct Fetch & Browser Capture Bar */}
-      <div className="rounded-[var(--radius)] border border-[var(--border)] bg-white p-5">
+      <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-black text-[var(--text-primary)]">
+              <h2 className="text-sm font-bold text-[var(--text-primary)]">
                 Direct MahaRERA Fetch &amp; Sync to Database
               </h2>
               {extensionVersion ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                <span className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--success-light)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--success)]">
                   <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                   Chrome Extension Connected (v{extensionVersion})
                 </span>
@@ -488,7 +488,7 @@ export default function ReraDossierManager() {
                 <button
                   type="button"
                   onClick={() => setShowExtensionGuide((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
                 >
                   <Globe className="h-3 w-3" aria-hidden="true" />
                   Setup Chrome Extension (for Production)
@@ -506,7 +506,7 @@ export default function ReraDossierManager() {
                 onClick={() => {
                   batchStopRef.current = true
                 }}
-                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700"
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--danger)] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:opacity-90"
               >
                 <Square className="h-3.5 w-3.5" aria-hidden="true" />
                 Stop ({batchStatus.current}/{batchStatus.total}: {batchStatus.currentId})
@@ -516,10 +516,10 @@ export default function ReraDossierManager() {
                 type="button"
                 onClick={handleFetchAllDue}
                 disabled={dueCount === 0 || loading}
-                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--primary)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-50"
               >
                 <CloudDownload className="h-4 w-4" aria-hidden="true" />
-                Fetch All Due ({dueCount})
+                Fetch all due ({dueCount})
               </button>
             )}
           </div>
@@ -542,59 +542,59 @@ export default function ReraDossierManager() {
             onChange={(e) => setManualReraId(e.target.value)}
             placeholder="Enter MahaRERA ID (e.g. P52100018788)"
             aria-label="MahaRERA ID to fetch"
-            className="min-w-[220px] flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:outline-none sm:max-w-xs"
+            className="min-w-[220px] flex-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none sm:max-w-xs"
           />
           <button
             type="submit"
             disabled={!manualReraId.trim() || Boolean(fetchingIds[manualReraId.trim().toUpperCase()])}
-            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-50"
           >
             {fetchingIds[manualReraId.trim().toUpperCase()] ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <CloudDownload className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            Fetch Now
+            Fetch now
           </button>
           <button
             type="button"
             onClick={() => void startBrowserCapture(manualReraId)}
             disabled={startingCapture || isCaptureActive}
-            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--primary)]/40 bg-[var(--primary-light)] px-3.5 py-2 text-xs font-bold text-[var(--primary-strong)] hover:bg-[var(--primary)] hover:text-white disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/40 bg-[var(--primary-light)] px-3.5 py-2 text-xs font-semibold text-[var(--primary-strong)] transition-colors duration-150 hover:bg-[var(--primary-strong)] hover:text-white disabled:opacity-50"
           >
             {startingCapture ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <Globe className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            Capture in Browser (Full Tabs)
+            Capture in browser (Full tabs)
           </button>
         </form>
 
         {/* One-time Chrome Extension Setup Guide (for Production browser capture) */}
         {showExtensionGuide && !extensionVersion && (
-          <div className="mt-4 rounded-[var(--radius-sm)] border border-sky-200 bg-sky-50/70 p-4 text-xs text-sky-950">
+          <div className="mt-4 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface-raised)] p-4 text-xs text-[var(--text-primary)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-black">
+              <p className="font-bold">
                 Install the Propcinity MahaRERA Sync Chrome Extension (One-Time Setup)
               </p>
               <button
                 type="button"
                 onClick={() => setShowExtensionGuide(false)}
-                className="text-[11px] font-bold text-sky-800 hover:underline"
+                className="text-[11px] font-semibold text-[var(--primary-strong)] hover:underline"
               >
                 Hide
               </button>
             </div>
-            <ol className="mt-2 list-decimal space-y-1 pl-4 text-sky-900">
+            <ol className="mt-2 list-decimal space-y-1 pl-4 text-[var(--text-secondary)]">
               <li>
-                Open <code className="rounded bg-white px-1.5 py-0.5 font-mono">chrome://extensions</code> in Chrome and enable <strong>Developer mode</strong> (top right).
+                Open <code className="rounded bg-[var(--surface)] px-1.5 py-0.5 font-mono">chrome://extensions</code> in Chrome and enable <strong>Developer mode</strong> (top right).
               </li>
               <li>
-                Click <strong>Load unpacked</strong> and select the folder <code className="rounded bg-white px-1.5 py-0.5 font-mono">extensions/propcinity-rera-capture</code> from this repo.
+                Click <strong>Load unpacked</strong> and select the folder <code className="rounded bg-[var(--surface)] px-1.5 py-0.5 font-mono">extensions/propcinity-rera-capture</code> from this repo.
               </li>
               <li>
-                Refresh this <code className="rounded bg-white px-1.5 py-0.5 font-mono">/admin/rera</code> page — the green <strong>Chrome Extension Connected</strong> badge will appear, and clicking <strong>Capture in Browser</strong> will sync full 9-tab MahaRERA dossiers straight to production Supabase.
+                Refresh this <code className="rounded bg-[var(--surface)] px-1.5 py-0.5 font-mono">/admin/rera</code> page. The green <strong>Chrome Extension Connected</strong> badge will appear, and clicking <strong>Capture in browser</strong> will sync full 9-tab MahaRERA dossiers straight to production Supabase.
               </li>
             </ol>
           </div>
@@ -606,15 +606,15 @@ export default function ReraDossierManager() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs">
                 {isCaptureActive ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[var(--primary)]" aria-hidden="true" />
+                  <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none text-[var(--primary-strong)]" aria-hidden="true" />
                 ) : captureJob.status === 'done' ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                  <CheckCircle2 className="h-4 w-4 text-[var(--success)]" aria-hidden="true" />
                 ) : (
-                  <AlertTriangle className="h-4 w-4 text-rose-600" aria-hidden="true" />
+                  <AlertTriangle className="h-4 w-4 text-[var(--danger)]" aria-hidden="true" />
                 )}
-                <span className="font-black text-[var(--text-primary)]">
-                  Browser Capture {captureJob.reraId ? `(${captureJob.reraId})` : ''}:{' '}
-                  <span className="uppercase">{captureJob.status}</span>
+                <span className="font-bold text-[var(--text-primary)]">
+                  Browser capture {captureJob.reraId ? `(${captureJob.reraId})` : ''}:{' '}
+                  <span className="font-mono">{captureJob.status}</span>
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -622,15 +622,15 @@ export default function ReraDossierManager() {
                   <button
                     type="button"
                     onClick={cancelLocalCapture}
-                    className="rounded border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+                    className="rounded border border-[var(--danger)]/30 bg-[var(--danger-light)] px-2.5 py-1 text-[11px] font-semibold text-[var(--danger)] hover:opacity-90"
                   >
-                    Cancel Capture
+                    Cancel capture
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setCaptureJob(null)}
-                    className="rounded border border-[var(--border)] bg-white px-2.5 py-1 text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    className="rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
                     Dismiss
                   </button>
@@ -638,10 +638,10 @@ export default function ReraDossierManager() {
               </div>
             </div>
             {captureJob.error && (
-              <p className="mt-2 text-xs font-semibold text-rose-700">{captureJob.error}</p>
+              <p className="mt-2 text-xs font-semibold text-[var(--danger)]">{captureJob.error}</p>
             )}
             {captureJob.logs.length > 0 && (
-              <pre className="mt-2 max-h-40 overflow-y-auto rounded border border-[var(--border)] bg-white p-2.5 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]">
+              <pre className="mt-2 max-h-40 overflow-y-auto rounded border border-[var(--border)] bg-[var(--surface)] p-2.5 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]">
                 {captureJob.logs.slice(-15).join('\n')}
               </pre>
             )}
@@ -650,7 +650,7 @@ export default function ReraDossierManager() {
       </div>
 
       {/* Filters + Table */}
-      <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-white">
+      <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
           <div className="flex items-center gap-1.5">
             {(
@@ -664,9 +664,9 @@ export default function ReraDossierManager() {
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`rounded-[var(--radius-xs)] px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${
                   filter === tab.id
-                    ? 'bg-[var(--primary)] text-white'
+                    ? 'bg-[var(--surface-dark)] text-white'
                     : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -686,7 +686,8 @@ export default function ReraDossierManager() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search RERA ID or project..."
-                className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:outline-none"
+                aria-label="Search RERA ID or project"
+                className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
               />
             </div>
             <button
@@ -694,15 +695,15 @@ export default function ReraDossierManager() {
               onClick={reload}
               disabled={loading}
               aria-label="Refresh RERA table"
-              className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-2.5 py-1.5 text-xs font-bold text-[var(--text-secondary)] hover:bg-[var(--surface-raised)]"
+              className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-raised)]"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {error && (
-          <div className="border-b border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">
+          <div className="border-b border-[var(--danger)]/30 bg-[var(--danger-light)] px-4 py-3 text-xs font-semibold text-[var(--danger)]">
             {error}
           </div>
         )}
@@ -717,12 +718,12 @@ export default function ReraDossierManager() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--surface-raised)] text-[11px] font-black uppercase tracking-wider text-[var(--text-muted)]">
+                <tr className="border-b border-[var(--border)] bg-[var(--surface-raised)] text-xs font-semibold text-[var(--text-secondary)]">
                   <th className="px-4 py-3">RERA ID</th>
-                  <th className="px-4 py-3">Linked Project(s)</th>
-                  <th className="px-4 py-3">Status &amp; Completion</th>
+                  <th className="px-4 py-3">Linked projects</th>
+                  <th className="px-4 py-3">Status &amp; completion</th>
                   <th className="px-4 py-3">Metrics</th>
-                  <th className="px-4 py-3">Weekly Sync</th>
+                  <th className="px-4 py-3">Weekly sync</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -730,9 +731,9 @@ export default function ReraDossierManager() {
                 {filteredRows.map((row) => {
                   const isFetching = Boolean(fetchingIds[row.reraId])
                   return (
-                    <tr key={row.reraId} className="hover:bg-[var(--surface-raised)]/40">
+                    <tr key={row.reraId} className="transition-colors duration-150 hover:bg-[var(--surface-raised)]/40">
                       <td className="px-4 py-3 align-top">
-                        <p className="font-mono text-xs font-black text-[var(--text-primary)]">{row.reraId}</p>
+                        <p className="font-mono text-xs font-bold text-[var(--text-primary)]">{row.reraId}</p>
                         {row.projectName && (
                           <p className="mt-0.5 max-w-[200px] truncate text-[11px] text-[var(--text-muted)]">
                             {row.projectName}
@@ -743,7 +744,7 @@ export default function ReraDossierManager() {
                             href={row.officialUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--primary)] hover:underline"
+                            className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--primary-strong)] hover:underline"
                           >
                             MahaRERA <ExternalLink className="h-3 w-3" aria-hidden="true" />
                           </a>
@@ -757,12 +758,12 @@ export default function ReraDossierManager() {
                                 <Link
                                   href={`/projects/${p.slug}#rera`}
                                   target="_blank"
-                                  className="font-semibold text-[var(--text-primary)] hover:text-[var(--primary)] hover:underline"
+                                  className="font-semibold text-[var(--text-primary)] hover:text-[var(--primary-strong)] hover:underline"
                                 >
                                   {p.name}
                                 </Link>
                                 {!p.isPublished && (
-                                  <span className="rounded bg-[var(--surface-raised)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-muted)]">
+                                  <span className="rounded bg-[var(--surface-raised)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
                                     Draft
                                   </span>
                                 )}
@@ -776,15 +777,15 @@ export default function ReraDossierManager() {
                       <td className="px-4 py-3 align-top">
                         {row.hasDossier ? (
                           <div>
-                            <span className="inline-flex rounded-full bg-[var(--surface-raised)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-primary)]">
+                            <span className="inline-flex rounded-[var(--radius-xs)] bg-[var(--surface-raised)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">
                               {row.status ?? 'Active'}
                             </span>
-                            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                            <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
                               Target: {formatReraDate(row.revisedCompletionDate)}
                             </p>
                           </div>
                         ) : (
-                          <span className="text-[var(--text-muted)]">—</span>
+                          <span className="text-[var(--text-muted)]">-</span>
                         )}
                       </td>
                       <td className="px-4 py-3 align-top">
@@ -792,18 +793,18 @@ export default function ReraDossierManager() {
                           <div className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
                             <p>
                               Units:{' '}
-                              <strong className="text-[var(--text-primary)]">
+                              <strong className="font-mono text-[var(--text-primary)]">
                                 {row.soldUnits ?? 0} / {row.totalUnits ?? 0}
                               </strong>{' '}
                               sold
                             </p>
                             {row.constructionPct !== null && (
                               <p>
-                                Progress: <strong className="text-[var(--text-primary)]">{row.constructionPct}%</strong>
+                                Progress: <strong className="font-mono text-[var(--text-primary)]">{row.constructionPct}%</strong>
                               </p>
                             )}
                             {(row.complaintsCount > 0 || row.litigationsCount > 0) && (
-                              <p className="inline-flex items-center gap-1 font-semibold text-amber-800">
+                              <p className="inline-flex items-center gap-1 font-semibold text-[var(--warning)]">
                                 <ShieldAlert className="h-3 w-3" aria-hidden="true" />
                                 {row.complaintsCount} complaints · {row.litigationsCount} litigations
                               </p>
@@ -815,12 +816,12 @@ export default function ReraDossierManager() {
                       </td>
                       <td className="px-4 py-3 align-top">
                         {!row.hasDossier ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800">
+                          <span className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--danger-light)] px-2 py-0.5 text-[11px] font-semibold text-[var(--danger)]">
                             Missing
                           </span>
                         ) : row.isDueForRefresh ? (
                           <div>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                            <span className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--warning-light)] px-2 py-0.5 text-[11px] font-semibold text-[var(--warning)]">
                               <Clock className="h-3 w-3" aria-hidden="true" />
                               Due ({row.daysSinceSync}d ago)
                             </span>
@@ -830,7 +831,7 @@ export default function ReraDossierManager() {
                           </div>
                         ) : (
                           <div>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                            <span className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--success-light)] px-2 py-0.5 text-[11px] font-semibold text-[var(--success)]">
                               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                               Fresh ({row.daysSinceSync ?? 0}d ago)
                             </span>
@@ -847,10 +848,10 @@ export default function ReraDossierManager() {
                             onClick={() => void fetchOneReraId(row.reraId)}
                             disabled={isFetching || Boolean(batchStatus?.running)}
                             aria-label={`Fetch RERA data for ${row.reraId}`}
-                            className="inline-flex items-center gap-1 rounded border border-[var(--primary)]/30 bg-[var(--primary-light)] px-2 py-1 text-[11px] font-bold text-[var(--primary-strong)] hover:bg-[var(--primary)] hover:text-white disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/30 bg-[var(--primary-light)] px-2 py-1 text-[11px] font-semibold text-[var(--primary-strong)] transition-colors duration-150 hover:bg-[var(--primary-strong)] hover:text-white disabled:opacity-50"
                           >
                             {isFetching ? (
-                              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                              <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                             ) : (
                               <CloudDownload className="h-3 w-3" aria-hidden="true" />
                             )}
@@ -863,10 +864,10 @@ export default function ReraDossierManager() {
                             aria-label={`Capture full MahaRERA tabs in browser for ${row.reraId}`}
                             title={
                               extensionVersion
-                                ? 'Opens MahaRERA in Chrome — solve CAPTCHA and click Sync to save all 9 tabs to Supabase'
+                                ? 'Opens MahaRERA in Chrome. Solve CAPTCHA and click Sync to save all 9 tabs to Supabase'
                                 : 'Opens MahaRERA browser capture (install Chrome extension for production, or runs local Chromium on localhost)'
                             }
-                            className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-white px-2 py-1 text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[11px] font-semibold text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:opacity-50"
                           >
                             <Globe className="h-3 w-3" aria-hidden="true" />
                             Browser
@@ -877,7 +878,7 @@ export default function ReraDossierManager() {
                               onClick={() => handleDelete(row.reraId)}
                               disabled={deletingId === row.reraId}
                               aria-label={`Delete RERA dossier ${row.reraId}`}
-                              className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-2 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--border)] px-2 py-1 text-[11px] font-semibold text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger-light)] disabled:opacity-50"
                             >
                               <Trash2 className="h-3 w-3" aria-hidden="true" />
                             </button>
@@ -895,17 +896,17 @@ export default function ReraDossierManager() {
 
       {/* Upload JSON & Weekly CLI Fallback */}
       <div className="grid gap-4 lg:grid-cols-5">
-        <div className="rounded-[var(--radius)] border border-[var(--border)] bg-white p-5 lg:col-span-3">
+        <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-3">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-sm font-black text-[var(--text-primary)]">
-                Upload MahaRERA Capture JSON
+              <h2 className="text-sm font-bold text-[var(--text-primary)]">
+                Upload MahaRERA capture JSON
               </h2>
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Have saved capture JSON files (for example from a remote or offline capture)? Upload one or more files here to sync into Supabase and compute weekly diffs.
               </p>
             </div>
-            <FileJson className="h-5 w-5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+            <FileJson className="h-5 w-5 shrink-0 text-[var(--primary-strong)]" aria-hidden="true" />
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -920,12 +921,12 @@ export default function ReraDossierManager() {
             />
             <label
               htmlFor="rera-json-upload"
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)] ${
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] ${
                 uploading ? 'pointer-events-none opacity-60' : ''
               }`}
             >
               <Upload className="h-4 w-4" aria-hidden="true" />
-              {uploading ? 'Ingesting JSON files...' : 'Select Capture JSON File(s)'}
+              {uploading ? 'Ingesting JSON files...' : 'Select capture JSON file(s)'}
             </label>
           </div>
 
@@ -934,12 +935,12 @@ export default function ReraDossierManager() {
               {uploadLog.map((entry, idx) => (
                 <div key={`${entry.file}-${idx}`} className="flex items-start gap-2">
                   {entry.ok ? (
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--success)]" aria-hidden="true" />
                   ) : (
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" aria-hidden="true" />
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--danger)]" aria-hidden="true" />
                   )}
                   <span className="font-mono font-semibold text-[var(--text-primary)]">{entry.file}:</span>
-                  <span className={entry.ok ? 'text-[var(--text-secondary)]' : 'text-rose-700'}>
+                  <span className={entry.ok ? 'text-[var(--text-secondary)]' : 'text-[var(--danger)]'}>
                     {entry.message}
                   </span>
                 </div>
@@ -950,14 +951,14 @@ export default function ReraDossierManager() {
 
         <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)] p-5 lg:col-span-2">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-black text-[var(--text-primary)]">Weekly CLI Push</h2>
+            <h2 className="text-sm font-bold text-[var(--text-primary)]">Weekly CLI push</h2>
             <button
               type="button"
               onClick={() => {
                 navigator.clipboard?.writeText(cliSnippet)
                 toast.success('Copied CLI capture command')
               }}
-              className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-white px-2 py-1 text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--primary)]"
+              className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-semibold text-[var(--text-secondary)] transition-colors duration-150 hover:text-[var(--primary-strong)]"
             >
               <Copy className="h-3 w-3" aria-hidden="true" />
               Copy
@@ -966,7 +967,7 @@ export default function ReraDossierManager() {
           <p className="mt-1 text-xs text-[var(--text-muted)]">
             Or run from your terminal with <code className="font-mono text-[var(--text-primary)]">RERA_INGEST_TOKEN</code> set in <code className="font-mono text-[var(--text-primary)]">.env.local</code>:
           </p>
-          <pre className="mt-3 overflow-x-auto rounded-[var(--radius-xs)] border border-[var(--border)] bg-white p-2.5 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]">
+          <pre className="mt-3 overflow-x-auto rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-2.5 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]">
             {cliSnippet}
           </pre>
         </div>

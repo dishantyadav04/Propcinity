@@ -97,42 +97,44 @@ function CityRow({
 
   return (
     <div
-      className={`border rounded-xl overflow-hidden transition-all ${
+      className={`overflow-hidden rounded-[var(--radius-sm)] border transition-colors duration-150 ${
         city.is_active ? 'border-[var(--border)]' : 'border-dashed border-[var(--border)] opacity-60'
       }`}
     >
-      <div className="flex items-center gap-3 px-4 py-3 bg-[var(--surface-raised)] group">
+      <div className="group flex items-center gap-3 bg-[var(--surface-raised)] px-4 py-3">
         <button
           type="button"
           onClick={onToggle}
-          className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+          aria-label={isExpanded ? `Collapse ${city.name}` : `Expand ${city.name}`}
+          className="text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)]"
         >
-          {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
 
         {editing ? (
           <input
             autoFocus
+            aria-label="City name"
             value={editName}
             onChange={(e) => setEditName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') saveRename();
               if (e.key === 'Escape') { setEditing(false); setEditName(city.name); }
             }}
-            className="flex-1 bg-[var(--surface)] border border-[var(--primary)] rounded-lg px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            className="flex-1 rounded-[var(--radius-xs)] border border-[var(--primary-strong)] bg-[var(--surface)] px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]"
           />
         ) : (
-          <span className="flex-1 font-semibold text-sm text-[var(--text-primary)]">
+          <span className="flex-1 text-sm font-semibold text-[var(--text-primary)]">
             {city.name}
             {city.state && (
-              <span className="ml-2 text-xs text-[var(--text-muted)] font-normal">{city.state}</span>
+              <span className="ml-2 text-xs font-normal text-[var(--text-muted)]">{city.state}</span>
             )}
           </span>
         )}
 
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
           {busy ? (
-            <Loader2 className="w-4 h-4 animate-spin text-[var(--text-muted)]" />
+            <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none text-[var(--text-muted)]" />
           ) : editing ? (
             <button
               type="button"
@@ -254,40 +256,42 @@ function LocalityList({ cityId }: { cityId: string }) {
   };
 
   return (
-    <div className="p-4 bg-[var(--surface)] border-t border-[var(--border)] space-y-3">
+    <div className="space-y-3 border-t border-[var(--border)] bg-[var(--surface)] p-4">
       {loading ? (
         <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading localities…
+          <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" /> Loading localities...
         </div>
       ) : localities.length === 0 ? (
-        <p className="text-xs text-[var(--text-muted)] italic">No localities yet. Add one below.</p>
+        <p className="text-xs italic text-[var(--text-muted)]">No localities yet. Add one below.</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {localities.map((loc) => (
             <span
               key={loc.id}
-              className={`flex items-center gap-1.5 px-2.5 py-1 border rounded-full text-xs font-medium transition-all ${
+              className={`flex items-center gap-1.5 rounded-[var(--radius-xs)] border px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
                 loc.is_active
-                  ? 'bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-secondary)]'
-                  : 'bg-[var(--surface-raised)] border-dashed border-[var(--border)] text-[var(--text-muted)] line-through'
+                  ? 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]'
+                  : 'border-dashed border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-muted)] line-through'
               }`}
             >
               {loc.name}
               <button
                 type="button"
                 onClick={() => toggleLocality(loc)}
-                className="hover:text-[var(--warning)] transition-colors"
+                className="transition-colors duration-150 hover:text-[var(--warning)]"
                 title={loc.is_active ? 'Deactivate' : 'Activate'}
+                aria-label={loc.is_active ? `Deactivate ${loc.name}` : `Activate ${loc.name}`}
               >
-                {loc.is_active ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                {loc.is_active ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
               </button>
               <button
                 type="button"
                 onClick={() => deleteLocality(loc)}
-                className="hover:text-red-500 transition-colors"
+                className="transition-colors duration-150 hover:text-[var(--danger)]"
                 title="Delete locality"
+                aria-label={`Delete ${loc.name}`}
               >
-                <X className="w-3 h-3" />
+                <X className="h-3 w-3" />
               </button>
             </span>
           ))}
@@ -295,22 +299,24 @@ function LocalityList({ cityId }: { cityId: string }) {
       )}
 
       {/* Add locality input */}
-      <div className="flex gap-2 items-center pt-1">
+      <div className="flex items-center gap-2 pt-1">
         <input
           type="text"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addLocality(); } }}
-          placeholder="Add locality name…"
-          className="flex-1 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+          placeholder="Add locality name..."
+          aria-label="New locality name"
+          className="flex-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
         />
         <button
           type="button"
           onClick={addLocality}
           disabled={!newName.trim() || adding}
-          className="px-3 py-2 bg-[var(--primary)] text-white rounded-lg hover:opacity-90 disabled:opacity-40 transition-all"
+          aria-label="Add locality"
+          className="rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-3 py-2 text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-40"
         >
-          {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+          {adding ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Plus className="h-4 w-4" />}
         </button>
       </div>
     </div>
@@ -389,10 +395,10 @@ export default function LocationLibraryManager() {
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-[var(--text-muted)]">
-          <Loader2 className="w-4 h-4 animate-spin" /> Loading cities…
+          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> Loading cities...
         </div>
       ) : displayedCities.length === 0 ? (
-        <p className="text-sm text-[var(--text-muted)] italic">No cities yet. Add one below.</p>
+        <p className="text-sm italic text-[var(--text-muted)]">No cities yet. Add one below.</p>
       ) : (
         <div className="space-y-2">
           {displayedCities.map((city) => (
@@ -414,38 +420,40 @@ export default function LocationLibraryManager() {
       )}
 
       {/* Add city form */}
-      <div className="border border-dashed border-[var(--border)] rounded-xl p-4 space-y-3">
-        <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest">Add New City</p>
-        <div className="flex flex-wrap gap-2 items-end">
-          <div className="flex-1 min-w-[140px] space-y-1">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">City Name *</label>
+      <div className="space-y-3 rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-[var(--surface)] p-4">
+        <p className="text-xs font-semibold text-[var(--text-secondary)]">Add new city</p>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-[140px] flex-1 space-y-1">
+            <label htmlFor="new-city-name" className="text-xs font-semibold text-[var(--text-secondary)]">City name *</label>
             <input
+              id="new-city-name"
               type="text"
               value={newCityName}
               onChange={(e) => setNewCityName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCity(); } }}
               placeholder="e.g. Mumbai"
-              className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+              className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
             />
           </div>
-          <div className="flex-1 min-w-[120px] space-y-1">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">State</label>
+          <div className="min-w-[120px] flex-1 space-y-1">
+            <label htmlFor="new-city-state" className="text-xs font-semibold text-[var(--text-secondary)]">State</label>
             <input
+              id="new-city-state"
               type="text"
               value={newCityState}
               onChange={(e) => setNewCityState(e.target.value)}
               placeholder="e.g. Maharashtra"
-              className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+              className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
             />
           </div>
           <button
             type="button"
             onClick={addCity}
             disabled={!newCityName.trim() || adding}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-white rounded-lg text-sm font-bold hover:opacity-90 disabled:opacity-40 transition-all self-end"
+            className="flex items-center gap-2 self-end rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-40"
           >
-            {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-            Add City
+            {adding ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Plus className="h-4 w-4" />}
+            Add city
           </button>
         </div>
       </div>

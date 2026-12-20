@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Drawer } from "vaul";
-import { Sparkles, X, ArrowRight, Loader2, Building2 } from "lucide-react";
+import { MessageSquareText, X, Send, Loader2, Building2 } from "lucide-react";
 import QuickQuestions from "./QuickQuestions";
 import AIResponse from "./AIResponse";
 import { Project } from "@/types/project";
@@ -79,27 +79,32 @@ export default function AskAIModal({ isOpen, onClose, project, compareProject, c
     <Drawer.Root open={isOpen} onOpenChange={onClose} noBodyStyles preventScrollRestoration>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 bg-black/60 z-50" />
-        <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 mt-24 flex flex-col rounded-t-[20px] bg-[var(--surface)] border-t border-[var(--border)] max-h-[96vh] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
-          <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--border)]" />
+        <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 mt-24 flex flex-col rounded-t-[var(--radius-xl)] bg-[var(--surface)] border-t border-[var(--border)] max-h-[96vh] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]">
+          <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--border-strong)]" />
           
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-[var(--primary)]">
-                  <Sparkles className="w-5 h-5" />
+          <div className="flex-1 overflow-y-auto p-6 space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2 text-[var(--text-primary)]">
+                  <MessageSquareText className="w-5 h-5 text-[var(--primary-strong)]" aria-hidden="true" />
                   <h2 className="text-xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>AI Decision Assistant</h2>
                 </div>
-                <p className="text-xs text-[var(--text-muted)]">Powered by real project data · No hallucinations</p>
+                <p className="text-xs text-[var(--text-muted)]">Grounded in verified project records</p>
               </div>
-              <button onClick={onClose} className="p-2 bg-[var(--surface-raised)] rounded-full">
-                <X className="w-4 h-4 text-[var(--text-muted)]" />
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close AI assistant"
+                className="p-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
             {/* Context Pill */}
-            <div className="flex items-center gap-3 bg-[var(--surface-raised)] p-3 rounded-xl border border-[var(--border)]">
+            <div className="flex items-center gap-3 bg-[var(--background)] p-3 rounded-[var(--radius-sm)] border border-[var(--border)]">
               {project.images?.[0] ? (
-                <div className="relative w-10 h-10 rounded-lg overflow-hidden flex-shrink-0">
+                <div className="relative w-10 h-10 rounded-[var(--radius-xs)] overflow-hidden flex-shrink-0 border border-[var(--border)]">
                   <Image
                     src={project.images[0]}
                     alt={project.name}
@@ -109,13 +114,13 @@ export default function AskAIModal({ isOpen, onClose, project, compareProject, c
                   />
                 </div>
               ) : (
-                <div className="w-10 h-10 rounded-lg bg-[var(--surface-raised)] flex items-center justify-center">
-                  <Building2 className="w-5 h-5 text-[var(--text-muted)]" />
+                <div className="w-10 h-10 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] border border-[var(--border)] flex items-center justify-center flex-shrink-0">
+                  <Building2 className="w-5 h-5 text-[var(--text-muted)]" aria-hidden="true" />
                 </div>
               )}
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-[var(--text-primary)] truncate">{project.name}</p>
-                <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider">{project.builderName}</p>
+                <p className="text-xs text-[var(--text-muted)] truncate">{project.builderName}</p>
               </div>
 
             </div>
@@ -123,22 +128,30 @@ export default function AskAIModal({ isOpen, onClose, project, compareProject, c
             <div className="space-y-4">
               <QuickQuestions onSelect={(q) => { setQuestion(q); handleSubmit(q); }} hasCompare={compareList.length > 0} />
               
-              <div className="relative">
-                <input 
-                  type="text"
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSubmit(question)}
-                  placeholder="Ask anything about this project..."
-                  className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl pl-4 pr-12 py-4 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] transition-all"
-                />
-                <button 
-                  onClick={() => handleSubmit(question)}
-                  disabled={!question.trim() || isLoading}
-                  className="absolute right-2 top-2 p-2 bg-[var(--primary)] text-white rounded-lg disabled:opacity-50 transition-all"
-                >
-                  {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-                </button>
+              <div className="space-y-1.5">
+                <label htmlFor="ask-ai-project-question" className="block text-xs font-semibold text-[var(--text-primary)]">
+                  Ask about this project
+                </label>
+                <div className="relative">
+                  <input 
+                    id="ask-ai-project-question"
+                    type="text"
+                    value={question}
+                    onChange={(e) => setQuestion(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleSubmit(question)}
+                    placeholder="Ask about pricing, RERA status, or possession..."
+                    className="w-full bg-[var(--background)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] pl-4 pr-12 py-3.5 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25 focus-visible:border-[var(--primary-strong)] transition-colors duration-150"
+                  />
+                  <button 
+                    type="button"
+                    onClick={() => handleSubmit(question)}
+                    disabled={!question.trim() || isLoading}
+                    aria-label="Send question"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-[var(--primary-strong)] text-white rounded-[var(--radius-xs)] hover:bg-[#AE2E00] disabled:opacity-50 transition-colors duration-150"
+                  >
+                    {isLoading ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}
+                  </button>
+                </div>
               </div>
             </div>
 

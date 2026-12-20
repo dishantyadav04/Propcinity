@@ -269,7 +269,7 @@ export default function GallerySlider({
               <div
                 key={i}
                 className={cn(
-                  "h-1 rounded-full transition-all duration-300",
+                  "h-1 rounded-full transition-colors duration-200",
                   index === i
                     ? "bg-white w-6"
                     : "bg-white/40 w-1.5"
@@ -334,22 +334,21 @@ export default function GallerySlider({
             type="button"
             onClick={() => setPreviewOpen(true)}
             className={cn(
-              "bg-black/65 p-1.5 rounded-lg text-white",
+              "bg-black/65 p-1.5 rounded-[var(--radius-xs)] text-white",
               "hover:bg-black/80",
               "active:scale-95",
-              "transition-all duration-150",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-2 focus-visible:ring-white/80"
+              "transition-colors duration-150",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             )}
             aria-label="Open full preview"
           >
-            <Maximize2 className="w-3.5 h-3.5" />
+            <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
 
           <div
             className={cn(
-              "bg-black/65 px-2.5 py-1 rounded-lg",
-              "text-xs font-bold text-white",
-              "uppercase tracking-wider"
+              "bg-black/65 px-2.5 py-1 rounded-[var(--radius-xs)]",
+              "font-mono text-xs font-semibold text-white"
             )}
             aria-label={`Image ${index + 1} of ${images.length}`}
           >
@@ -374,7 +373,6 @@ export default function GallerySlider({
           aria-label="Property image preview"
           className={cn(
             "fixed inset-0 z-[200]",
-            "bg-black/95",
             "flex items-center justify-center"
           )}
           style={{
@@ -386,30 +384,34 @@ export default function GallerySlider({
             overscrollBehavior: "contain",
             touchAction: "none",
           }}
-          onClick={() => setPreviewOpen(false)}
         >
+          {/* Backdrop dismiss button */}
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(false)}
+            aria-label="Close preview backdrop"
+            className="fixed inset-0 z-0 cursor-default bg-black/95"
+          />
+
           {/* =====================================================
               CLOSE BUTTON
           ====================================================== */}
           <button
             type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              setPreviewOpen(false);
-            }}
+            onClick={() => setPreviewOpen(false)}
             className={cn(
               "absolute top-4 right-4",
-              "p-2.5 rounded-full",
+              "p-2.5 rounded-[var(--radius-xs)]",
               "bg-white/10 text-white",
               "hover:bg-white/20",
               "active:scale-95",
-              "transition-all duration-150",
+              "transition-colors duration-150",
               "z-20",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-2 focus-visible:ring-white/80"
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             )}
             aria-label="Close preview"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
 
           {/* =====================================================
@@ -418,9 +420,8 @@ export default function GallerySlider({
           <div
             className={cn(
               "absolute top-4 left-4",
-              "bg-black/65 px-3 py-1.5 rounded-lg",
-              "text-xs font-bold text-white",
-              "uppercase tracking-wider",
+              "bg-black/65 px-3 py-1.5 rounded-[var(--radius-xs)]",
+              "font-mono text-xs font-semibold text-white",
               "z-20"
             )}
           >
@@ -437,14 +438,11 @@ export default function GallerySlider({
               "max-w-5xl max-h-[90vh]",
               "m-auto px-4",
               "flex items-center justify-center",
-              "z-10"
+              "z-10 pointer-events-none"
             )}
-            onClick={(event) => {
-              event.stopPropagation();
-            }}
           >
             <div
-              className="relative w-full h-full"
+              className="relative w-full h-full pointer-events-auto"
               style={{
                 transform: "translateZ(0)",
                 WebkitTransform: "translateZ(0)",
@@ -469,44 +467,38 @@ export default function GallerySlider({
             <>
               <button
                 type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  goToPrevious();
-                }}
+                onClick={goToPrevious}
                 className={cn(
                   "absolute left-3 top-1/2 -translate-y-1/2",
-                  "p-2.5 rounded-full",
+                  "p-2.5 rounded-[var(--radius-xs)]",
                   "bg-white/10 text-white",
                   "hover:bg-white/20",
                   "active:scale-95",
-                  "transition-all duration-150",
+                  "transition-colors duration-150",
                   "z-20",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-2 focus-visible:ring-white/80"
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                 )}
                 aria-label="Previous image"
               >
-                <ChevronLeft className="w-6 h-6" />
+                <ChevronLeft className="w-6 h-6" aria-hidden="true" />
               </button>
 
               <button
                 type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  goToNext();
-                }}
+                onClick={goToNext}
                 className={cn(
                   "absolute right-3 top-1/2 -translate-y-1/2",
-                  "p-2.5 rounded-full",
+                  "p-2.5 rounded-[var(--radius-xs)]",
                   "bg-white/10 text-white",
                   "hover:bg-white/20",
                   "active:scale-95",
-                  "transition-all duration-150",
+                  "transition-colors duration-150",
                   "z-20",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-2 focus-visible:ring-white/80"
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                 )}
                 aria-label="Next image"
               >
-                <ChevronRight className="w-6 h-6" />
+                <ChevronRight className="w-6 h-6" aria-hidden="true" />
               </button>
             </>
           )}

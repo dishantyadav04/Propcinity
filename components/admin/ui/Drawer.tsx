@@ -79,10 +79,11 @@ export default function Drawer({
     // Portal to <body>: no parent transform/overflow/rounding can clip or
     // offset the panel. The backdrop and panel both cover the full viewport.
     <div className="fixed inset-0 z-[100]" role="presentation">
-      <div
-        className="animate-fade-in absolute inset-0 bg-black/50"
+      <button
+        type="button"
+        aria-label="Close panel"
+        className="animate-fade-in motion-reduce:animate-none fixed inset-0 bg-black/50"
         onClick={onClose}
-        aria-hidden="true"
       />
       <div
         ref={panelRef}
@@ -90,13 +91,13 @@ export default function Drawer({
         aria-modal="true"
         aria-labelledby="drawer-title"
         className={cn(
-          'animate-drawer-in absolute inset-y-0 right-0 flex h-dvh w-full flex-col bg-[var(--surface)] shadow-[var(--shadow-lg)] md:max-w-xl',
+          'animate-drawer-in motion-reduce:animate-none absolute inset-y-0 right-0 flex h-dvh w-full flex-col border-l border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)] md:max-w-xl',
           className,
         )}
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border)] px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
           <div className="min-w-0">
-            <h2 id="drawer-title" className="text-lg font-black text-[var(--text-primary)]">{title}</h2>
+            <h2 id="drawer-title" className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>{title}</h2>
             {description && <div className="mt-0.5 text-sm text-[var(--text-muted)]">{description}</div>}
           </div>
           <button
@@ -104,7 +105,7 @@ export default function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Close panel"
-            className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
+            className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

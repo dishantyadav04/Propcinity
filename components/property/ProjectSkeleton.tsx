@@ -1,32 +1,31 @@
 'use client';
 
 import Skeleton from "@/components/ui/Skeleton";
-import { Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export default function ProjectSkeleton() {
   return (
     <div className="min-h-screen bg-[var(--background)]">
       {/* Top Banner / Analysis Status Indicator */}
-      <div className="bg-[var(--primary-light)]/60 border-b border-[var(--primary)]/20 py-2.5 px-4">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 text-xs font-semibold text-[var(--primary)]">
+      <div className="bg-[var(--surface)] border-b border-[var(--border)] py-2.5 px-4">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 text-xs font-semibold text-[var(--text-secondary)]">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 animate-spin text-[var(--primary)] shrink-0" />
-            <span className="truncate">Analyzing Project Data, RERA Verification & AI Match Scoring...</span>
+            <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none text-[var(--primary-strong)] shrink-0" aria-hidden="true" />
+            <span className="truncate">Loading project records, RERA verification &amp; match scoring...</span>
           </div>
-          <div className="hidden sm:flex items-center gap-2 shrink-0">
-            <span className="inline-block w-2 h-2 rounded-full bg-[var(--primary)] animate-ping" />
-            <span className="text-[11px] font-mono uppercase tracking-wider">Fetching Live Data</span>
-          </div>
+          <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)] shrink-0">
+            Fetching live data
+          </span>
         </div>
       </div>
 
       {/* Mobile Top Header Bar Skeleton */}
       <div className="lg:hidden px-4 py-3 flex justify-between items-center border-b border-[var(--border)] bg-[var(--surface)] sticky top-16 z-40">
-        <div className="w-8 h-8 rounded-full bg-[var(--surface-raised)] shimmer" />
+        <div className="w-8 h-8 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] shimmer" />
         <Skeleton className="h-5 w-40" />
         <div className="flex gap-2">
-          <div className="w-8 h-8 rounded-full bg-[var(--surface-raised)] shimmer" />
-          <div className="w-8 h-8 rounded-full bg-[var(--surface-raised)] shimmer" />
+          <div className="w-8 h-8 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] shimmer" />
+          <div className="w-8 h-8 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] shimmer" />
         </div>
       </div>
 
@@ -41,21 +40,21 @@ export default function ProjectSkeleton() {
         </div>
 
         {/* Hero Gallery Box Skeleton */}
-        <div className="relative rounded-[var(--radius-lg)] overflow-hidden bg-[var(--surface-raised)] border border-[var(--border)] h-[240px] sm:h-[340px] md:h-[420px] shadow-[var(--shadow-sm)]">
+        <div className="relative rounded-[var(--radius)] overflow-hidden bg-[var(--surface-raised)] border border-[var(--border)] h-[240px] sm:h-[340px] md:h-[420px] shadow-[var(--shadow-sm)]">
           <Skeleton className="w-full h-full" />
           
           {/* Badge overlays inside gallery box */}
           <div className="absolute top-4 left-4 flex gap-2">
-            <Skeleton className="h-7 w-28 rounded-full" />
-            <Skeleton className="h-7 w-32 rounded-full" />
+            <Skeleton className="h-7 w-28 rounded-[var(--radius-xs)]" />
+            <Skeleton className="h-7 w-32 rounded-[var(--radius-xs)]" />
           </div>
 
           <div className="absolute bottom-4 left-4 right-4 flex justify-between items-end">
             <div className="space-y-2">
-              <Skeleton className="h-8 w-48 sm:w-72 bg-white/40 backdrop-blur-md rounded-lg" />
-              <Skeleton className="h-4 w-36 sm:w-56 bg-white/30 backdrop-blur-md rounded-md" />
+              <Skeleton className="h-8 w-48 sm:w-72 rounded-[var(--radius-xs)]" />
+              <Skeleton className="h-4 w-36 sm:w-56 rounded-[var(--radius-xs)]" />
             </div>
-            <Skeleton className="h-9 w-28 rounded-full bg-white/40 backdrop-blur-md hidden sm:block" />
+            <Skeleton className="h-9 w-28 rounded-[var(--radius-xs)] hidden sm:block" />
           </div>
         </div>
 

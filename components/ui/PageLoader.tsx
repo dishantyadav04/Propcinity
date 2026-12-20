@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
 
 const subscribe = () => () => {};
 
@@ -12,28 +11,24 @@ export default function PageLoader() {
 
   if (!mounted) return null;
 
-  // Portal to <body> so a `space-y-*` parent cannot push the fixed overlay
-  // down (and so no ancestor transform can offset it).
   return createPortal(
-    <div className="fixed inset-0 z-[100] bg-[var(--background)] flex items-center justify-center">
-       <div className="absolute inset-0 bg-gradient-to-b from-[var(--primary)]/5 to-transparent blur-3xl" />
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5 }}
-        className="relative flex flex-col items-center gap-4"
-      >
-        <div className="w-16 h-16 bg-gradient-to-br from-[var(--primary)] to-[var(--primary-light)] rounded-[24px] flex items-center justify-center text-white shadow-2xl shadow-[var(--primary-glow)]">
-          <span className="font-black text-4xl">P</span>
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--background)]"
+    >
+      <div className="flex flex-col items-center gap-3.5">
+        <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-6 w-6 text-[var(--text-primary)]">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="currentColor" strokeWidth="2" />
+            <path d="M8.5 17V7H13.5C15.4 7 16.75 8.15 16.75 9.95C16.75 11.75 15.4 12.9 13.5 12.9H8.5" stroke="var(--primary)" strokeWidth="2.2" strokeLinecap="square" />
+            <rect x="14.5" y="14.5" width="3" height="3" fill="var(--primary)" />
+          </svg>
         </div>
-        <motion.div
-          animate={{ opacity: [0.4, 1, 0.4] }}
-          transition={{ duration: 2, repeat: Infinity }}
-          className="text-xs font-black uppercase tracking-[0.4em] text-[var(--primary)]"
-        >
-          Analyzing Data
-        </motion.div>
-      </motion.div>
+        <p className="text-xs font-medium text-[var(--text-secondary)]">
+          Loading Propcinity
+        </p>
+      </div>
     </div>,
     document.body,
   );

@@ -38,8 +38,8 @@ export default function ProjectFormSectionNav({ sections }: { sections: FormSect
 
   return (
     <div className="sticky top-14 md:top-0 z-20 -mx-4 sm:-mx-6 lg:-mx-8 mb-6 bg-[var(--surface)] border-b border-[var(--border)] shadow-sm">
-      <div className="flex items-center gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8 py-2.5 scrollbar-hide">
-        <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mr-2 flex-shrink-0">
+      <div className="scrollbar-hide flex items-center gap-1 overflow-x-auto px-4 py-2.5 sm:px-6 lg:px-8">
+        <span className="mr-2 flex-shrink-0 font-mono text-xs font-semibold text-[var(--text-muted)]">
           {activeIndex >= 0 ? activeIndex + 1 : 1}/{sections.length}
         </span>
         {sections.map(section => (
@@ -47,10 +47,10 @@ export default function ProjectFormSectionNav({ sections }: { sections: FormSect
             key={section.id}
             type="button"
             onClick={() => scrollToSection(section.id)}
-            className={`flex-shrink-0 whitespace-nowrap text-xs font-semibold px-3 py-1.5 rounded-full transition-colors ${
+            className={`flex-shrink-0 whitespace-nowrap rounded-[var(--radius-xs)] px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${
               activeId === section.id
-                ? 'bg-[var(--primary)] text-white'
-                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-raised)]'
+                ? 'bg-[var(--surface-dark)] text-white'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]'
             }`}
           >
             {section.label}

@@ -18,10 +18,11 @@ interface BlogFormProps {
   blogId?: string;
 }
 
-function ImageUploadField({ value, onChange, label, placeholder = 'https://...', onUpload }: {
+function ImageUploadField({ value, onChange, label, id, placeholder = 'https://...', onUpload }: {
   value: string
   onChange: (url: string) => void
   label: string
+  id: string
   placeholder?: string
   onUpload: (file: File) => Promise<string | null>
 }) {
@@ -39,39 +40,48 @@ function ImageUploadField({ value, onChange, label, placeholder = 'https://...',
 
   return (
     <div>
-      <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">{label}</label>
 
       {value ? (
-        <div className="relative w-full rounded-[var(--radius-xs)] overflow-hidden border border-[var(--border)] bg-[var(--surface-raised)]">
-          <img src={value} alt="preview" className="block w-full h-auto max-h-64 object-contain mx-auto" />
-          <button onClick={() => onChange('')} aria-label="Remove image" className="absolute top-2 right-2 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center">
+        <div className="relative w-full overflow-hidden rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)]">
+          <img src={value} alt="preview" className="mx-auto block h-auto max-h-64 w-full object-contain" />
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            aria-label="Remove image"
+            className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white"
+          >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       ) : (
-        <div
-          onClick={() => inputRef.current?.click()}
-          onDragOver={e => e.preventDefault()}
-          onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) upload(f) }}
-          className="w-full h-32 border-2 border-dashed border-[var(--border)] rounded-[var(--radius-xs)] flex flex-col items-center justify-center cursor-pointer hover:border-[var(--primary)] transition-colors"
-        >
-          {uploading ? <span className="text-xs text-[var(--text-muted)]">Uploading...</span> : (
-            <>
-              <Upload className="w-5 h-5 text-[var(--text-muted)] mb-1" />
-              <span className="text-xs text-[var(--text-muted)]">Click or drag to upload</span>
-            </>
-          )}
+        <>
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            onDragOver={e => e.preventDefault()}
+            onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) upload(f) }}
+            className="flex h-32 w-full cursor-pointer flex-col items-center justify-center rounded-[var(--radius-xs)] border-2 border-dashed border-[var(--border)] bg-[var(--surface)] transition-colors duration-150 hover:border-[var(--primary-strong)]"
+          >
+            {uploading ? <span className="text-xs text-[var(--text-muted)]">Uploading...</span> : (
+              <>
+                <Upload className="mb-1 h-5 w-5 text-[var(--text-muted)]" />
+                <span className="text-xs text-[var(--text-muted)]">Click or drag to upload</span>
+              </>
+            )}
+          </button>
           <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) upload(f) }} />
-        </div>
+        </>
       )}
 
-      {error && <p className="text-xs text-[var(--danger)] mt-1">{error}</p>}
+      {error && <p className="mt-1 text-xs text-[var(--danger)]">{error}</p>}
 
       <input
+        id={id}
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className="mt-2 w-full px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-muted)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+        className="mt-2 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
       />
     </div>
   )
@@ -94,26 +104,29 @@ function AvatarUploadField({ value, onChange, name, onUpload }: {
 
   return (
     <div>
-      <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Author Avatar</label>
+      <label htmlFor="blog-author-avatar" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">Author avatar</label>
       <div className="flex items-center gap-3">
-        <div
+        <button
+          type="button"
           onClick={() => inputRef.current?.click()}
-          className="w-12 h-12 rounded-full border-2 border-dashed border-[var(--border)] overflow-hidden flex items-center justify-center cursor-pointer hover:border-[var(--primary)] bg-[var(--surface-raised)] transition-colors flex-shrink-0"
+          aria-label="Upload author avatar"
+          className="flex h-12 w-12 flex-shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[var(--radius-xs)] border-2 border-dashed border-[var(--border)] bg-[var(--surface-raised)] transition-colors duration-150 hover:border-[var(--primary-strong)]"
         >
           {uploading ? <span className="text-xs text-[var(--text-muted)]">...</span>
-            : value ? <img src={value} alt={name} className="w-full h-full object-cover" />
-            : <span className="text-xs font-bold text-[var(--text-muted)]">{initials || '+'}</span>
+            : value ? <img src={value} alt={name} className="h-full w-full object-cover" />
+            : <span className="font-mono text-xs font-bold text-[var(--text-muted)]">{initials || '+'}</span>
           }
-          <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) upload(f) }} />
-        </div>
+        </button>
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) upload(f) }} />
         <div className="flex-1">
           <input
+            id="blog-author-avatar"
             value={value}
             onChange={e => onChange(e.target.value)}
             placeholder="https://... or upload"
-            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+            className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           />
-          {value && <button onClick={() => onChange('')} className="text-xs text-[var(--danger)] mt-1">Remove</button>}
+          {value && <button type="button" onClick={() => onChange('')} className="mt-1 text-xs font-semibold text-[var(--danger)]">Remove</button>}
         </div>
       </div>
     </div>
@@ -310,7 +323,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
 
   if (isLoading) {
     return (
-      <div className="h-96 bg-[var(--surface-raised)] rounded-2xl border border-[var(--border)] animate-pulse" />
+      <div className="shimmer h-96 rounded-[var(--radius)] border border-[var(--border)]" />
     );
   }
 
@@ -327,93 +340,100 @@ export default function BlogForm({ blogId }: BlogFormProps) {
     <div className="space-y-6">
       {/* Title */}
       <div>
-        <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+        <label htmlFor="blog-title" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
           Title <span className="text-[var(--danger)]">*</span>
         </label>
         <input
+          id="blog-title"
           value={title}
           onChange={e => setTitle(e.target.value)}
           placeholder="Enter blog title..."
-          className="w-full px-4 py-3 text-lg font-bold bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+          className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-lg font-bold text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           style={{ fontFamily: 'var(--font-display)' }}
         />
       </div>
 
       {/* Slug */}
       <div>
-        <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+        <label htmlFor="blog-slug" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
           Slug
         </label>
         <div className="flex items-center gap-2">
           <input
+            id="blog-slug"
             value={slug}
             onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
             placeholder="blog-post-slug"
-            className="flex-1 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] font-mono"
+            className="flex-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-mono text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           />
           {slugChecking && <span className="text-xs text-[var(--text-muted)]">Checking...</span>}
-          {slugAvailable === false && <span className="text-xs text-[var(--danger)] font-bold">Unavailable</span>}
-          {slugAvailable === true && <span className="text-xs text-[var(--success)] font-bold">Available</span>}
+          {slugAvailable === false && <span className="text-xs font-bold text-[var(--danger)]">Unavailable</span>}
+          {slugAvailable === true && <span className="text-xs font-bold text-[var(--success)]">Available</span>}
         </div>
       </div>
 
       {/* Excerpt */}
       <div>
-        <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+        <label htmlFor="blog-excerpt" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
           Excerpt
-          <span className="font-normal normal-case tracking-normal ml-2 text-xs">
+          <span className="ml-2 font-mono text-xs font-normal text-[var(--text-muted)]">
             ({excerpt.length}/300)
           </span>
         </label>
         <textarea
+          id="blog-excerpt"
           value={excerpt}
           onChange={e => setExcerpt(e.target.value.slice(0, 300))}
           rows={2}
           placeholder="Brief summary of the post..."
-          className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] resize-none"
+          className="w-full resize-none rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
         />
       </div>
 
       {/* Cover image */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <ImageUploadField
+            id="blog-cover-image"
             value={coverImage}
             onChange={setCoverImage}
-            label="Cover Image (1200×630 recommended)"
+            label="Cover image (1200x630 recommended)"
             onUpload={handleImageUpload}
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
-            Cover Alt Text
+          <label htmlFor="blog-cover-alt" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
+            Cover alt text
           </label>
           <input
+            id="blog-cover-alt"
             value={coverImageAlt}
             onChange={e => setCoverImageAlt(e.target.value)}
             placeholder="Describe the cover image"
-            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+            className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           />
         </div>
       </div>
 
       {/* Category & author */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
-          <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Category</label>
+          <label htmlFor="blog-category" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">Category</label>
           <input
+            id="blog-category"
             value={category}
             onChange={e => setCategory(e.target.value)}
             placeholder="e.g. Home Buying"
-            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+            className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Author Name</label>
+          <label htmlFor="blog-author-name" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">Author name</label>
           <input
+            id="blog-author-name"
             value={authorName}
             onChange={e => setAuthorName(e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+            className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           />
         </div>
         <div>
@@ -428,22 +448,23 @@ export default function BlogForm({ blogId }: BlogFormProps) {
 
       {/* Tags */}
       <div>
-        <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Tags</label>
-        <div className="flex items-center gap-2 mb-2">
+        <label htmlFor="blog-tag-input" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">Tags</label>
+        <div className="mb-2 flex items-center gap-2">
           <input
+            id="blog-tag-input"
             value={tagInput}
             onChange={e => setTagInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
             placeholder="Add a tag and press Enter"
-            className="flex-1 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+            className="flex-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           />
-          <button onClick={addTag} className="px-3 py-2 bg-[var(--primary)] text-white text-xs font-bold rounded-[var(--radius-xs)] hover:opacity-90">Add</button>
+          <button type="button" onClick={addTag} className="rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-3 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00]">Add</button>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {tags.map(t => (
-            <span key={t} className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--primary-light)] text-[var(--primary)] text-[11px] font-bold rounded-full">
+            <span key={t} className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--primary-light)] px-2 py-0.5 text-[11px] font-semibold text-[var(--primary-strong)]">
               {t}
-              <button onClick={() => removeTag(t)} className="hover:text-[var(--danger)]">&times;</button>
+              <button type="button" aria-label={`Remove tag ${t}`} onClick={() => removeTag(t)} className="hover:text-[var(--danger)]">&times;</button>
             </span>
           ))}
         </div>
@@ -451,11 +472,12 @@ export default function BlogForm({ blogId }: BlogFormProps) {
 
       {/* Status */}
       <div className="flex items-center gap-4">
-        <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Status</label>
+        <label htmlFor="blog-status" className="text-xs font-semibold text-[var(--text-secondary)]">Status</label>
         <select
+          id="blog-status"
           value={status}
           onChange={e => setStatus(e.target.value as any)}
-          className="px-3 py-1.5 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+          className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
         >
           <option value="draft">Draft</option>
           <option value="published">Published</option>
@@ -464,9 +486,10 @@ export default function BlogForm({ blogId }: BlogFormProps) {
         {status === 'scheduled' && (
           <input
             type="datetime-local"
+            aria-label="Scheduled publish time"
             value={scheduledAt ? scheduledAt.slice(0, 16) : ''}
             onChange={e => setScheduledAt(e.target.value ? new Date(e.target.value).toISOString() : '')}
-            className="px-3 py-1.5 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)]"
+            className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
           />
         )}
       </div>
@@ -480,35 +503,36 @@ export default function BlogForm({ blogId }: BlogFormProps) {
       />
 
       {/* SEO Panel */}
-      <div className="border border-[var(--border)] rounded-[var(--radius)] overflow-hidden">
+      <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
         <button
+          type="button"
           onClick={() => setShowSeoPanel(!showSeoPanel)}
-          className="w-full flex items-center justify-between px-4 py-3 bg-[var(--surface-raised)] hover:bg-[var(--surface)] transition-colors"
+          className="flex w-full items-center justify-between bg-[var(--surface-raised)]/60 px-4 py-3 transition-colors duration-150 hover:bg-[var(--surface-raised)]"
         >
           <span className="text-sm font-bold text-[var(--text-primary)]">
-            {showSeoPanel ? <Eye className="w-4 h-4 inline mr-2" /> : <EyeOff className="w-4 h-4 inline mr-2" />}
-            SEO Settings
+            {showSeoPanel ? <Eye className="mr-2 inline h-4 w-4" /> : <EyeOff className="mr-2 inline h-4 w-4" />}
+            SEO settings
           </span>
           {showSeoPanel
             ? <ChevronUp className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
             : <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />}
         </button>
         {showSeoPanel && (
-          <div className="p-4 space-y-4 border-t border-[var(--border)]">
+          <div className="space-y-4 border-t border-[var(--border)] p-4">
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
-                Meta Title <span className="font-normal normal-case tracking-normal">({metaTitle.length}/70)</span>
+              <label htmlFor="blog-meta-title" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
+                Meta title <span className="font-mono font-normal text-[var(--text-muted)]">({metaTitle.length}/70)</span>
               </label>
-              <input value={metaTitle} onChange={e => setMetaTitle(e.target.value.slice(0, 70))} placeholder={title || 'Page title'}
-                className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
+              <input id="blog-meta-title" value={metaTitle} onChange={e => setMetaTitle(e.target.value.slice(0, 70))} placeholder={title || 'Page title'}
+                className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none" />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
-                Meta Description <span className="font-normal normal-case tracking-normal">({metaDescription.length}/180)</span>
+              <label htmlFor="blog-meta-desc" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
+                Meta description <span className="font-mono font-normal text-[var(--text-muted)]">({metaDescription.length}/180)</span>
               </label>
-              <textarea value={metaDescription} onChange={e => setMetaDescription(e.target.value.slice(0, 180))} rows={2}
+              <textarea id="blog-meta-desc" value={metaDescription} onChange={e => setMetaDescription(e.target.value.slice(0, 180))} rows={2}
                 placeholder={excerpt || 'Brief page description for search results'}
-                className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] resize-none" />
+                className="w-full resize-none rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none" />
             </div>
             <SeoPreview
               title={metaTitle || title}
@@ -516,42 +540,43 @@ export default function BlogForm({ blogId }: BlogFormProps) {
               url={`${process.env.NEXT_PUBLIC_APP_URL || 'https://propcinity.in'}/blogs/${slug || 'your-post'}`}
             />
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Canonical URL</label>
-              <input value={canonicalUrl} onChange={e => setCanonicalUrl(e.target.value)} placeholder="https://propcinity.in/blogs/..."
-                className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
+              <label htmlFor="blog-canonical-url" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">Canonical URL</label>
+              <input id="blog-canonical-url" value={canonicalUrl} onChange={e => setCanonicalUrl(e.target.value)} placeholder="https://propcinity.in/blogs/..."
+                className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none" />
             </div>
             <div>
               <ImageUploadField
+                id="blog-og-image"
                 value={ogImage}
                 onChange={setOgImage}
-                label="OG Image"
+                label="OG image"
                 placeholder={coverImage || 'https://...'}
                 onUpload={handleImageUpload}
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Keywords</label>
-              <div className="flex items-center gap-2 mb-2">
-                <input value={keywordInput} onChange={e => setKeywordInput(e.target.value)}
+              <label htmlFor="blog-keyword-input" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">Keywords</label>
+              <div className="mb-2 flex items-center gap-2">
+                <input id="blog-keyword-input" value={keywordInput} onChange={e => setKeywordInput(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addKeyword(); } }}
                   placeholder="Add keyword"
-                  className="flex-1 px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
-                <button onClick={addKeyword} className="px-3 py-2 bg-[var(--primary)] text-white text-xs font-bold rounded-[var(--radius-xs)]">Add</button>
+                  className="flex-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none" />
+                <button type="button" onClick={addKeyword} className="rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-3 py-2 text-xs font-semibold text-white">Add</button>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {keywords.map(k => (
-                  <span key={k} className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--surface-raised)] text-[var(--text-secondary)] text-[11px] font-bold rounded-full">
+                  <span key={k} className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
                     {k}
-                    <button onClick={() => removeKeyword(k)} className="hover:text-[var(--danger)]">&times;</button>
+                    <button type="button" aria-label={`Remove keyword ${k}`} onClick={() => removeKeyword(k)} className="hover:text-[var(--danger)]">&times;</button>
                   </span>
                 ))}
               </div>
             </div>
 
             {/* SEO checklist */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {seoScore.map(item => (
-                <div key={item.label} className={`p-2 rounded-[var(--radius-xs)] text-xs font-bold ${item.check ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
+                <div key={item.label} className={`rounded-[var(--radius-xs)] p-2 text-xs font-semibold ${item.check ? 'bg-[var(--success-light)] text-[var(--success)]' : 'bg-[var(--warning-light)] text-[var(--warning)]'}`}>
                   <span className="inline-flex items-center gap-1">
                     {item.check
                       ? <Check className="h-3 w-3" aria-hidden="true" />
@@ -566,63 +591,68 @@ export default function BlogForm({ blogId }: BlogFormProps) {
       </div>
 
       {/* FAQ Panel */}
-      <div className="border border-[var(--border)] rounded-[var(--radius)] overflow-hidden">
+      <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
         <button
+          type="button"
           onClick={() => setShowFaqPanel(!showFaqPanel)}
-          className="w-full flex items-center justify-between px-4 py-3 bg-[var(--surface-raised)] hover:bg-[var(--surface)] transition-colors"
+          className="flex w-full items-center justify-between bg-[var(--surface-raised)]/60 px-4 py-3 transition-colors duration-150 hover:bg-[var(--surface-raised)]"
         >
           <span className="text-sm font-bold text-[var(--text-primary)]">
-            FAQ Schema ({faqItems.length} items)
+            FAQ schema (<span className="font-mono">{faqItems.length}</span> items)
           </span>
           {showFaqPanel
             ? <ChevronUp className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
             : <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />}
         </button>
         {showFaqPanel && (
-          <div className="p-4 space-y-3 border-t border-[var(--border)]">
+          <div className="space-y-3 border-t border-[var(--border)] p-4">
             {faqItems.map((item, i) => (
-              <div key={i} className="flex gap-2 items-start p-3 bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)]">
+              <div key={i} className="flex items-start gap-2 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-3">
                 <div className="flex-1 space-y-2">
                   <input
+                    aria-label={`FAQ ${i + 1} question`}
                     value={item.question}
                     onChange={e => updateFaqItem(i, 'question', e.target.value)}
                     placeholder="Question"
-                    className="w-full px-3 py-1.5 text-xs bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] font-bold"
+                    className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
                   />
                   <textarea
+                    aria-label={`FAQ ${i + 1} answer`}
                     value={item.answer}
                     onChange={e => updateFaqItem(i, 'answer', e.target.value)}
                     placeholder="Answer"
                     rows={2}
-                    className="w-full px-3 py-1.5 text-xs bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] resize-none"
+                    className="w-full resize-none rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
                   />
                 </div>
-                <button onClick={() => removeFaqItem(i)} className="p-1 text-[var(--text-muted)] hover:text-[var(--danger)] flex-shrink-0 mt-1">
-                  <Trash2 className="w-3.5 h-3.5" />
+                <button type="button" aria-label={`Remove FAQ ${i + 1}`} onClick={() => removeFaqItem(i)} className="mt-1 flex-shrink-0 p-1 text-[var(--text-muted)] hover:text-[var(--danger)]">
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
             ))}
-            <button onClick={addFaqItem} className="flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:opacity-80">
-              <Plus className="w-3.5 h-3.5" /> Add FAQ
+            <button type="button" onClick={addFaqItem} className="flex items-center gap-1 text-xs font-semibold text-[var(--primary-strong)] hover:underline">
+              <Plus className="h-3.5 w-3.5" /> Add FAQ
             </button>
           </div>
         )}
       </div>
 
       {/* Submit */}
-      <div className="flex items-center justify-between pt-4 border-t border-[var(--border)]">
+      <div className="flex items-center justify-between border-t border-[var(--border)] pt-4">
         <button
+          type="button"
           onClick={() => router.back()}
-          className="px-4 py-2 text-sm font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+          className="px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] transition-colors duration-150 hover:text-[var(--text-primary)]"
         >
           Cancel
         </button>
         <button
+          type="button"
           onClick={handleSubmit}
           disabled={isSubmitting || !title || !slug || !contentHtml || contentHtml === '<p></p>'}
-          className="px-6 py-2.5 bg-[var(--primary)] text-white text-sm font-bold rounded-[var(--radius)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
+          className="rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-6 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {isSubmitting ? 'Saving...' : isEditing ? 'Update Post' : 'Create Post'}
+          {isSubmitting ? 'Saving...' : isEditing ? 'Update post' : 'Create post'}
         </button>
       </div>
     </div>

@@ -38,7 +38,7 @@ export default function PageHeader({
               <li key={`${crumb.label}-${index}`} className="flex items-center gap-1">
                 {index > 0 && <ChevronRight className="h-3 w-3" aria-hidden="true" />}
                 {crumb.href ? (
-                  <Link href={crumb.href} className="hover:text-[var(--primary)]">
+                  <Link href={crumb.href} className="transition-colors duration-150 hover:text-[var(--primary-strong)]">
                     {crumb.label}
                   </Link>
                 ) : (
@@ -49,16 +49,16 @@ export default function PageHeader({
           </ol>
         </nav>
       )}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1
-            className="text-2xl font-black text-[var(--text-primary)]"
+            className="text-2xl font-bold text-[var(--text-primary)]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
             {title}
           </h1>
           {description && (
-            <p className="mt-0.5 text-sm text-[var(--text-muted)]">{description}</p>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">{description}</p>
           )}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

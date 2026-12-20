@@ -3,7 +3,7 @@
 import { useState, useEffect, useId, useRef, useCallback } from "react";
 import Image from "next/image";
 import { Project } from "@/types/project";
-import { X, Scale, ArrowRight, Trash2, ChevronUp, ChevronDown } from "lucide-react";
+import { X, Scale, Trash2, ChevronUp, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { formatINR } from "@/lib/finance-calculations";
 import { usePathname } from "next/navigation";
@@ -124,8 +124,8 @@ export default function CompareBar() {
               aria-controls={panelId}
               aria-label={`Expand compare bar, ${statusMessage}`}
               className={`${layerBase} ${showPill ? layerShown : layerHidden}
-                flex w-full items-center justify-center gap-2 rounded-full border border-white/10
-                bg-[var(--surface-dark)] px-5 py-2.5 text-sm font-black text-white shadow-2xl`}
+                flex w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-white/10
+                bg-[var(--surface-dark)] px-5 py-2.5 text-sm font-bold text-white shadow-[var(--shadow-lg)]`}
             >
               <Scale className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
               {compareItems.length} project{compareItems.length !== 1 ? 's' : ''} in compare
@@ -136,14 +136,14 @@ export default function CompareBar() {
             <div
               id={panelId}
               className={`${layerBase} ${showPanel ? layerShown : layerHidden}
-                overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-white shadow-2xl`}
+                overflow-hidden rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)]`}
             >
               {/* Header row */}
               <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2">
                 <div className="flex items-center gap-2">
-                  <Scale className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
-                  <span className="text-xs font-black text-[var(--text-primary)]">
-                    Compare ({compareItems.length}/{MAX_COMPARE})
+                  <Scale className="h-4 w-4 text-[var(--primary-strong)]" aria-hidden="true" />
+                  <span className="text-xs font-bold text-[var(--text-primary)]">
+                    Compare <span className="font-mono">({compareItems.length}/{MAX_COMPARE})</span>
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -152,8 +152,8 @@ export default function CompareBar() {
                     type="button"
                     aria-label="Clear all projects from compare"
                     title="Clear all"
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-strong)]
-                      bg-[var(--surface)] text-[var(--text-secondary)] transition-colors
+                    className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)]
+                      bg-[var(--surface)] text-[var(--text-secondary)] transition-colors duration-150
                       hover:border-[var(--danger)] hover:bg-[var(--danger-light)] hover:text-[var(--danger)]
                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
                   >
@@ -166,8 +166,8 @@ export default function CompareBar() {
                     aria-expanded={isExpanded}
                     aria-controls={panelId}
                     title="Collapse"
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-strong)]
-                      bg-[var(--surface)] text-[var(--text-secondary)] transition-colors
+                    className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)]
+                      bg-[var(--surface)] text-[var(--text-secondary)] transition-colors duration-150
                       hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]
                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]"
                   >
@@ -187,9 +187,9 @@ export default function CompareBar() {
                         <div
                           key={item.id}
                           className="relative flex flex-shrink-0 items-center gap-2 rounded-[var(--radius-xs)]
-                            border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-1.5 pr-7"
+                            border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 pr-7"
                         >
-                          <div className="relative h-7 w-7 flex-shrink-0 overflow-hidden rounded bg-[var(--border)]">
+                          <div className="relative h-7 w-7 flex-shrink-0 overflow-hidden rounded-[var(--radius-xs)] bg-[var(--surface-raised)]">
                             {item.images?.[0] && (
                               <Image
                                 src={item.images[0]}
@@ -202,13 +202,14 @@ export default function CompareBar() {
                           </div>
                           <div className="min-w-0">
                             <p className="max-w-[90px] truncate text-xs font-bold text-[var(--text-primary)]">{item.name}</p>
-                            <p className="text-xs font-black text-[var(--primary-strong)]">{formatINR(minPrice)}</p>
+                            <p className="font-mono text-xs font-semibold text-[var(--primary-strong)]">{formatINR(minPrice)}</p>
                           </div>
                           <button
+                            type="button"
                             onClick={() => removeItem(item.id)}
                             aria-label={`Remove ${item.name} from compare`}
                             className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center
-                              rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-light)] hover:text-[var(--danger)]"
+                              rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--danger-light)] hover:text-[var(--danger)]"
                           >
                             <X className="h-3 w-3" aria-hidden="true" />
                           </button>
@@ -221,8 +222,8 @@ export default function CompareBar() {
                       <Link
                         href="/explore"
                         className="flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--radius-xs)]
-                          border border-dashed border-[var(--border-strong)] px-3 py-2 text-xs font-bold
-                          text-[var(--text-muted)] transition-colors hover:border-[var(--primary-strong)]
+                          border border-dashed border-[var(--border-strong)] px-3 py-2 text-xs font-semibold
+                          text-[var(--text-muted)] transition-colors duration-150 hover:border-[var(--primary-strong)]
                           hover:text-[var(--primary-strong)]"
                       >
                         + Add
@@ -235,15 +236,14 @@ export default function CompareBar() {
                   href="/compare"
                   aria-disabled={compareItems.length < 2}
                   tabIndex={compareItems.length < 2 ? -1 : undefined}
-                  className={`flex w-full flex-shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)]
-                    px-4 py-3 text-sm font-black transition-colors sm:w-auto sm:py-2.5 ${
+                  className={`flex w-full flex-shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-xs)]
+                    px-4 py-2.5 text-sm font-semibold transition-colors duration-150 sm:w-auto ${
                     compareItems.length >= 2
-                      ? 'bg-[var(--primary-strong)] text-white shadow-[var(--shadow-primary)] hover:opacity-90'
+                      ? 'bg-[var(--primary-strong)] text-white shadow-[var(--shadow-primary)] hover:bg-[#AE2E00]'
                       : 'pointer-events-none bg-[var(--surface-raised)] text-[var(--text-muted)]'
                   }`}
                 >
                   <span>Compare</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
 

@@ -1,11 +1,12 @@
+import { Loader2 } from "lucide-react";
 import Skeleton from "@/components/ui/Skeleton";
 
 export default function AIResponseSkeleton() {
   return (
-    <div className="space-y-4 p-4 bg-[var(--surface-raised)] rounded-[var(--radius)] border border-[var(--border)]">
+    <div className="space-y-4 p-4 bg-[var(--background)] rounded-[var(--radius)] border border-[var(--border)]">
       <div className="flex items-center gap-2">
-        <div className="w-2 h-2 bg-[var(--primary)] rounded-full animate-pulse" />
-        <span className="text-xs text-[var(--text-muted)] italic">Analyzing project data...</span>
+        <Loader2 className="w-3.5 h-3.5 text-[var(--primary-strong)] animate-spin motion-reduce:animate-none" aria-hidden="true" />
+        <span className="text-xs font-medium text-[var(--text-muted)]">Analyzing project data...</span>
       </div>
       <div className="space-y-2">
         <Skeleton className="h-4 w-full" />

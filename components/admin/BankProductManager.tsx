@@ -375,7 +375,7 @@ export default function BankProductManager() {
         <button
           type="button"
           onClick={openCreateBank}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-bold text-white transition-opacity hover:opacity-95"
+          className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add bank
@@ -383,13 +383,13 @@ export default function BankProductManager() {
       </div>
 
       {/* Link to project approvals hint */}
-      <div className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 text-xs text-[var(--text-secondary)]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+      <div className="flex items-start gap-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)] p-4 text-xs text-[var(--text-secondary)]">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary-strong)]" aria-hidden="true" />
         <div className="space-y-1">
           <p className="font-bold text-[var(--text-primary)]">Link to project approvals</p>
           <p>
-            Project bank approvals stay stored as <code className="rounded bg-[var(--surface)] px-1 py-0.5">{'{ bankName, logoUrl }'}</code> on each project.
-            The finance engine matches them automatically by bank name or aliases — add common short names in the aliases field below so approvals link cleanly.
+            Project bank approvals stay stored as <code className="rounded bg-[var(--surface)] px-1 py-0.5 font-mono">{'{ bankName, logoUrl }'}</code> on each project.
+            The finance engine matches them automatically by bank name or aliases. Add common short names in the aliases field below so approvals link cleanly.
             Rates older than {STALE_AFTER_DAYS} days are flagged as stale.
           </p>
         </div>
@@ -399,10 +399,10 @@ export default function BankProductManager() {
       {bankForm && (
         <form
           onSubmit={handleSaveBank}
-          className="space-y-4 rounded-xl border border-[var(--primary)]/40 bg-[var(--surface)] p-5 shadow-sm"
+          className="space-y-4 rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)]"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black uppercase tracking-wider text-[var(--text-primary)]">
+            <h2 className="text-sm font-bold text-[var(--text-primary)]">
               {bankForm.id ? 'Edit bank' : 'Add bank'}
             </h2>
             <button
@@ -473,9 +473,9 @@ export default function BankProductManager() {
             <button
               type="submit"
               disabled={savingBank}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-50"
             >
-              {savingBank ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+              {savingBank ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" /> : <Check className="h-3.5 w-3.5" />}
               {bankForm.id ? 'Save bank' : 'Create bank'}
             </button>
           </div>
@@ -486,12 +486,12 @@ export default function BankProductManager() {
       {productForm && (
         <form
           onSubmit={handleSaveProduct}
-          className="space-y-4 rounded-xl border border-[var(--primary)]/40 bg-[var(--surface)] p-5 shadow-sm"
+          className="space-y-4 rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)]"
         >
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-black uppercase tracking-wider text-[var(--text-primary)]">
-                {productForm.id ? 'Edit home-loan rates' : 'Add home-loan rates'} — {productForm.bank_name}
+              <h2 className="text-sm font-bold text-[var(--text-primary)]">
+                {productForm.id ? 'Edit home-loan rates' : 'Add home-loan rates'}: {productForm.bank_name}
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
                 Enter verified bank rates only and record the date they were checked.
@@ -686,9 +686,9 @@ export default function BankProductManager() {
             <button
               type="submit"
               disabled={savingProduct}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-50"
             >
-              {savingProduct ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+              {savingProduct ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" /> : <Check className="h-3.5 w-3.5" />}
               Save rates
             </button>
           </div>
@@ -698,10 +698,10 @@ export default function BankProductManager() {
       {/* Banks & Home-Loan Products table */}
       {loading ? (
         <div className="flex items-center justify-center py-12 text-[var(--text-muted)]">
-          <Loader2 className="h-6 w-6 animate-spin" />
+          <Loader2 className="h-6 w-6 animate-spin motion-reduce:animate-none" />
         </div>
       ) : filteredBanks.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center">
+        <div className="rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center">
           <Landmark className="mx-auto h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
           <p className="mt-3 text-sm font-bold text-[var(--text-primary)]">
             {banks.length === 0 ? 'No banks added yet' : 'No banks match your search'}
@@ -711,9 +711,9 @@ export default function BankProductManager() {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+        <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
           <table className="w-full min-w-[48rem] text-left text-sm">
-            <thead className="border-b border-[var(--border)] bg-[var(--surface-raised)] text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <thead className="border-b border-[var(--border)] bg-[var(--surface-raised)] text-xs font-semibold text-[var(--text-secondary)]">
               <tr>
                 <th className="px-4 py-3">Bank</th>
                 <th className="px-4 py-3">Home-loan rates (%)</th>
@@ -846,7 +846,7 @@ export default function BankProductManager() {
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
                         {busy ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-[var(--text-muted)]" />
+                          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none text-[var(--text-muted)]" />
                         ) : (
                           <>
                             <button

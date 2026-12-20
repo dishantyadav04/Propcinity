@@ -54,38 +54,50 @@ function LoginForm() {
       return
     }
 
-    setError(data.error || 'Something went wrong. Try again.')
+    setError(data.error || 'Unable to verify credentials. Check your input and try again.')
     setLoading(false)
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] flex items-center justify-center px-6">
-      <div className="w-full max-w-sm space-y-8">
-        {/* Logo */}
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 bg-[var(--primary)] rounded-2xl flex items-center
-            justify-center text-white font-black text-3xl mx-auto shadow-[var(--shadow-primary)]">
-            P
+    <div className="min-h-screen architectural-grid bg-[var(--background)] flex items-center justify-center px-6 py-12">
+      <div className="w-full max-w-sm rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-7 shadow-[var(--shadow-md)] space-y-6">
+        {/* Brand */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2.5 text-[var(--text-primary)]">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-7 w-7 shrink-0">
+              <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="currentColor" strokeWidth="2" />
+              <path
+                d="M8.5 17V7H13.5C15.4 7 16.75 8.15 16.75 9.95C16.75 11.75 15.4 12.9 13.5 12.9H8.5"
+                stroke="var(--primary)"
+                strokeWidth="2.2"
+                strokeLinecap="square"
+              />
+              <rect x="14.5" y="14.5" width="3" height="3" fill="var(--primary)" />
+            </svg>
+            <span className="text-base font-bold tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
+              Propcinity
+            </span>
           </div>
-          <h1
-            className="text-2xl font-black text-[var(--text-primary)]"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            Prop<span className="text-[var(--primary)]">cinity</span> Admin
-          </h1>
-          <p className="text-sm text-[var(--text-muted)]">
-            {step === 'password'
-              ? 'Enter your admin password to continue'
-              : 'Enter the 6-digit code from your authenticator app'}
-          </p>
+          <div>
+            <h1
+              className="text-2xl font-bold text-[var(--text-primary)]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Admin console
+            </h1>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              {step === 'password'
+                ? 'Enter your admin password to continue.'
+                : 'Enter the 6-digit code from your authenticator app.'}
+            </p>
+          </div>
         </div>
 
         {/* Step indicator (only shown when TOTP step reached) */}
         {step === 'totp' && (
-          <div className="flex items-center gap-3 px-4 py-3 rounded-[var(--radius)]
-            bg-[var(--surface-raised)] border border-[var(--border)]">
-            <ShieldCheck className="w-4 h-4 text-[var(--primary)] shrink-0" />
-            <p className="text-xs text-[var(--text-secondary)]">
+          <div className="flex items-center gap-2.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] px-3.5 py-2.5">
+            <ShieldCheck className="h-4 w-4 text-[var(--primary-strong)] shrink-0" aria-hidden="true" />
+            <p className="text-xs font-medium text-[var(--text-secondary)]">
               Password accepted. Two-factor verification required.
             </p>
           </div>
@@ -93,64 +105,66 @@ function LoginForm() {
 
         <form onSubmit={handleSubmit} className="space-y-4" suppressHydrationWarning>
           {step === 'password' ? (
-            <input
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="Admin password"
-              autoFocus
-              suppressHydrationWarning
-              className="w-full px-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
-                rounded-[var(--radius)] text-[var(--text-primary)]
-                placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]
-                transition-colors"
-            />
+            <div className="space-y-1.5">
+              <label htmlFor="admin-password" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                Admin password
+              </label>
+              <input
+                id="admin-password"
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="Enter password"
+                autoFocus
+                suppressHydrationWarning
+                className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[var(--primary-strong)] focus-visible:outline-none"
+              />
+            </div>
           ) : (
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9 ]*"
-              maxLength={7}
-              value={totpCode}
-              onChange={e => setTotpCode(e.target.value.replace(/[^0-9 ]/g, ''))}
-              placeholder="000 000"
-              autoFocus
-              suppressHydrationWarning
-              className="w-full px-4 py-3 bg-[var(--surface-raised)] border border-[var(--border)]
-                rounded-[var(--radius)] text-[var(--text-primary)] text-center text-2xl
-                tracking-[0.3em] font-mono
-                placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]
-                transition-colors"
-            />
+            <div className="space-y-1.5">
+              <label htmlFor="admin-totp" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                Authenticator code
+              </label>
+              <input
+                id="admin-totp"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9 ]*"
+                maxLength={7}
+                value={totpCode}
+                onChange={e => setTotpCode(e.target.value.replace(/[^0-9 ]/g, ''))}
+                placeholder="000 000"
+                autoFocus
+                suppressHydrationWarning
+                className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-center font-mono text-2xl tracking-[0.3em] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[var(--primary-strong)] focus-visible:outline-none"
+              />
+            </div>
           )}
 
           {error && (
-            <p className="text-sm text-[var(--danger)] font-medium">{error}</p>
+            <p role="alert" className="text-sm font-medium text-[var(--danger)]">{error}</p>
           )}
 
           <button
             type="submit"
-            disabled={step === 'password' ? !password || loading : totpCode.replace(/\s/g,'').length !== 6 || loading}
-            className="w-full py-3 bg-[var(--primary)] text-white font-black
-              rounded-[var(--radius)] disabled:opacity-50 transition-opacity
-              hover:opacity-90 flex items-center justify-center gap-2"
+            disabled={step === 'password' ? !password || loading : totpCode.replace(/\s/g, '').length !== 6 || loading}
+            className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-50"
           >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+            {loading && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {loading
               ? 'Verifying...'
               : step === 'password'
               ? 'Continue'
-              : 'Verify & Enter'}
+              : 'Verify and sign in'}
           </button>
 
           {step === 'totp' && (
             <button
               type="button"
               onClick={() => { setStep('password'); setTotpCode(''); setError('') }}
-              className="w-full text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)]
-                transition-colors text-center"
+              className="w-full text-center text-xs font-medium text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)]"
             >
-              ← Back to password
+              Back to password
             </button>
           )}
         </form>

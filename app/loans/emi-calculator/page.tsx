@@ -15,12 +15,12 @@ export const metadata: Metadata = {
 export default function EmiCalculatorPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
-      <header className="space-y-2">
-        <p className="text-xs font-black uppercase tracking-widest text-[var(--primary)]">
-          EMI Calculator
+      <header className="space-y-2 border-b border-[var(--border)] pb-6">
+        <p className="text-xs font-semibold text-[var(--primary-strong)]">
+          EMI calculator
         </p>
         <h1
-          className="text-2xl font-black tracking-tight text-[var(--text-primary)] sm:text-3xl"
+          className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           Home loan EMI, amortisation &amp; prepayment

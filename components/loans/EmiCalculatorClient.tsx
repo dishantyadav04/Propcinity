@@ -35,21 +35,21 @@ export default function EmiCalculatorClient() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-white p-5 lg:col-span-6">
-          <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+        <section className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-6">
+          <h2 className="border-b border-[var(--border)] pb-3 text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
             Loan parameters
           </h2>
 
           <label className="block space-y-1.5 text-xs">
             <span className="flex justify-between font-semibold text-[var(--text-primary)]">
               <span>Loan amount (INR)</span>
-              <span className="font-black text-[var(--primary)]">{formatINR(loanAmount)}</span>
+              <span className="font-mono font-semibold text-[var(--primary-strong)]">{formatINR(loanAmount)}</span>
             </span>
             <input
               inputMode="numeric"
               value={loanAmount ? String(loanAmount) : ''}
               onChange={(e) => setLoanAmount(Math.min(200_000_000, Number(e.target.value.replace(/\D/g, '')) || 0))}
-              className="w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--text-primary)]"
+              className="w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 font-mono text-sm text-[var(--text-primary)] focus-visible:border-[var(--primary-strong)] focus-visible:bg-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25"
             />
             <input
               type="range"
@@ -59,14 +59,14 @@ export default function EmiCalculatorClient() {
               value={Math.min(50_000_000, Math.max(500_000, loanAmount))}
               onChange={(e) => setLoanAmount(Number(e.target.value))}
               aria-label="Loan amount slider"
-              className="w-full accent-[var(--primary)]"
+              className="w-full accent-[var(--primary-strong)]"
             />
           </label>
 
           <label className="block space-y-1.5 text-xs">
             <span className="flex justify-between font-semibold text-[var(--text-primary)]">
               <span>Interest rate (% p.a.)</span>
-              <span className="font-black text-[var(--primary)]">{finance.ratePct}%</span>
+              <span className="font-mono font-semibold text-[var(--primary-strong)]">{finance.ratePct}%</span>
             </span>
             <input
               type="range"
@@ -75,14 +75,14 @@ export default function EmiCalculatorClient() {
               step={0.1}
               value={finance.ratePct}
               onChange={(e) => update({ ratePct: Number(e.target.value) })}
-              className="w-full accent-[var(--primary)]"
+              className="w-full accent-[var(--primary-strong)]"
             />
           </label>
 
           <label className="block space-y-1.5 text-xs">
             <span className="flex justify-between font-semibold text-[var(--text-primary)]">
               <span>Tenure</span>
-              <span className="font-black text-[var(--primary)]">{finance.tenureYears} yrs</span>
+              <span className="font-mono font-semibold text-[var(--primary-strong)]">{finance.tenureYears} yrs</span>
             </span>
             <input
               type="range"
@@ -91,18 +91,18 @@ export default function EmiCalculatorClient() {
               step={1}
               value={finance.tenureYears}
               onChange={(e) => update({ tenureYears: Number(e.target.value) })}
-              className="w-full accent-[var(--primary)]"
+              className="w-full accent-[var(--primary-strong)]"
             />
           </label>
 
           <div className="space-y-3 border-t border-[var(--border)] pt-4">
-            <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+            <h3 className="text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
               Prepayment simulator
             </h3>
             <label className="block space-y-1 text-xs">
               <span className="flex justify-between font-medium text-[var(--text-secondary)]">
                 <span>Extra monthly prepayment</span>
-                <span className="font-bold text-[var(--text-primary)]">{formatINR(extraMonthly)}/mo</span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">{formatINR(extraMonthly)}/mo</span>
               </span>
               <input
                 type="range"
@@ -111,13 +111,13 @@ export default function EmiCalculatorClient() {
                 step={1_000}
                 value={extraMonthly}
                 onChange={(e) => setExtraMonthly(Number(e.target.value))}
-                className="w-full accent-[var(--primary)]"
+                className="w-full accent-[var(--primary-strong)]"
               />
             </label>
             <label className="block space-y-1 text-xs">
               <span className="flex justify-between font-medium text-[var(--text-secondary)]">
                 <span>One-time lump sum now</span>
-                <span className="font-bold text-[var(--text-primary)]">{formatINR(lumpSum)}</span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">{formatINR(lumpSum)}</span>
               </span>
               <input
                 type="range"
@@ -126,7 +126,7 @@ export default function EmiCalculatorClient() {
                 step={50_000}
                 value={lumpSum}
                 onChange={(e) => setLumpSum(Number(e.target.value))}
-                className="w-full accent-[var(--primary)]"
+                className="w-full accent-[var(--primary-strong)]"
               />
             </label>
           </div>
@@ -134,46 +134,43 @@ export default function EmiCalculatorClient() {
 
         <section
           aria-live="polite"
-          className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-white p-5 lg:col-span-6"
+          className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-6"
         >
-          <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+          <h2 className="border-b border-[var(--border)] pb-3 text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
             Repayment summary
           </h2>
 
-          <div className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-light)]/35 p-5 text-center">
-            <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+          <div className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--background)] p-5 text-center">
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">
               Estimated monthly EMI
             </p>
-            <p
-              className="mt-1 text-3xl font-black text-[var(--primary-strong)]"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
+            <p className="mt-1 font-mono text-3xl font-semibold text-[var(--primary-strong)]">
               {formatINR(summary.emi)}/mo
             </p>
           </div>
 
           <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-            <div className="rounded-lg bg-[var(--surface-raised)] p-3">
+            <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3">
               <dt className="text-xs text-[var(--text-muted)]">Principal</dt>
-              <dd className="font-bold text-[var(--text-primary)]">{formatINR(loanAmount)}</dd>
+              <dd className="mt-0.5 font-mono font-semibold text-[var(--text-primary)]">{formatINR(loanAmount)}</dd>
             </div>
-            <div className="rounded-lg bg-[var(--surface-raised)] p-3">
+            <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3">
               <dt className="text-xs text-[var(--text-muted)]">Total interest</dt>
-              <dd className="font-bold text-[var(--text-primary)]">{formatINR(summary.totalInterest)}</dd>
+              <dd className="mt-0.5 font-mono font-semibold text-[var(--text-primary)]">{formatINR(summary.totalInterest)}</dd>
             </div>
-            <div className="rounded-lg bg-[var(--surface-raised)] p-3">
+            <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3">
               <dt className="text-xs text-[var(--text-muted)]">Total payable</dt>
-              <dd className="font-bold text-[var(--text-primary)]">{formatINR(summary.totalPayable)}</dd>
+              <dd className="mt-0.5 font-mono font-semibold text-[var(--text-primary)]">{formatINR(summary.totalPayable)}</dd>
             </div>
           </dl>
 
           {prepayment && (
-            <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900">
-              <p className="font-bold">With your prepayment plan:</p>
-              <p className="mt-1 text-xs">
-                You finish {Math.floor(prepayment.monthsSaved / 12)} yrs {prepayment.monthsSaved % 12} months earlier
-                (new tenure: {Math.floor(prepayment.newTenureMonths / 12)} yrs {prepayment.newTenureMonths % 12} mos)
-                and save about <strong>{formatINR(prepayment.interestSaved)}</strong> in interest.
+            <div className="rounded-[var(--radius-sm)] border border-[var(--success)]/30 bg-[var(--success-light)] p-4 text-sm text-[var(--text-primary)]">
+              <p className="font-bold text-[var(--success)]">With your prepayment plan:</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                You finish <span className="font-mono font-semibold text-[var(--text-primary)]">{Math.floor(prepayment.monthsSaved / 12)} yrs {prepayment.monthsSaved % 12} months</span> earlier
+                (new tenure: <span className="font-mono font-semibold text-[var(--text-primary)]">{Math.floor(prepayment.newTenureMonths / 12)} yrs {prepayment.newTenureMonths % 12} mos</span>)
+                and save about <strong className="font-mono font-semibold text-[var(--success)]">{formatINR(prepayment.interestSaved)}</strong> in interest.
               </p>
             </div>
           )}
@@ -182,13 +179,13 @@ export default function EmiCalculatorClient() {
 
       {/* Yearly amortisation table */}
       {schedule.length > 0 && (
-        <section className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-white p-5">
-          <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+        <section className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+          <h2 className="border-b border-[var(--border)] pb-3 text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
             Yearly amortisation schedule
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[36rem] text-left text-sm">
-              <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wider text-[var(--text-muted)]">
+              <thead className="border-b border-[var(--border)] text-xs font-semibold text-[var(--text-muted)]">
                 <tr>
                   <th className="py-2 pr-4">Year</th>
                   <th className="py-2 pr-4">Opening balance</th>
@@ -200,11 +197,11 @@ export default function EmiCalculatorClient() {
               <tbody className="divide-y divide-[var(--border)]">
                 {schedule.map((row) => (
                   <tr key={row.year}>
-                    <td className="py-2 pr-4 font-bold text-[var(--text-primary)]">Year {row.year}</td>
-                    <td className="py-2 pr-4 text-[var(--text-secondary)]">{formatINR(row.openingBalance)}</td>
-                    <td className="py-2 pr-4 font-semibold text-green-700">{formatINR(row.principalPaid)}</td>
-                    <td className="py-2 pr-4 text-[var(--text-secondary)]">{formatINR(row.interestPaid)}</td>
-                    <td className="py-2 font-semibold text-[var(--text-primary)]">{formatINR(row.closingBalance)}</td>
+                    <td className="py-2.5 pr-4 font-semibold text-[var(--text-primary)]">Year {row.year}</td>
+                    <td className="py-2.5 pr-4 font-mono text-[var(--text-secondary)]">{formatINR(row.openingBalance)}</td>
+                    <td className="py-2.5 pr-4 font-mono font-semibold text-[var(--success)]">{formatINR(row.principalPaid)}</td>
+                    <td className="py-2.5 pr-4 font-mono text-[var(--text-secondary)]">{formatINR(row.interestPaid)}</td>
+                    <td className="py-2.5 font-mono font-semibold text-[var(--text-primary)]">{formatINR(row.closingBalance)}</td>
                   </tr>
                 ))}
               </tbody>

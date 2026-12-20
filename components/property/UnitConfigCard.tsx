@@ -3,7 +3,7 @@
 import { UnitConfig } from "@/types/project";
 import { Project } from "@/types/project";
 import { formatINR } from "@/lib/finance-calculations";
-import { Maximize, Compass, ZoomIn, X } from "lucide-react";
+import { Maximize, ZoomIn, X, Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 
@@ -46,7 +46,7 @@ export default function UnitConfigCard({ unit, project }: UnitConfigCardProps) {
           role="dialog"
           aria-modal="true"
           aria-label={`${unit.type} floor plan`}
-          className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[200] flex items-center justify-center p-4"
           style={{
             transform: 'translateZ(0)',
             WebkitTransform: 'translateZ(0)',
@@ -56,26 +56,31 @@ export default function UnitConfigCard({ unit, project }: UnitConfigCardProps) {
             overscrollBehavior: 'contain',
             touchAction: 'none',
           }}
-          onClick={() => setFloorPlanOpen(false)}
         >
+          <button
+            type="button"
+            onClick={() => setFloorPlanOpen(false)}
+            aria-label="Close floor plan backdrop"
+            className="fixed inset-0 z-0 cursor-default bg-black/90"
+          />
           <div
-            className="relative max-w-2xl w-full bg-white rounded-[var(--radius-lg)] overflow-hidden"
-            onClick={e => e.stopPropagation()}
+            className="relative z-10 max-w-2xl w-full bg-[var(--surface)] rounded-[var(--radius)] border border-[var(--border-strong)] overflow-hidden shadow-[var(--shadow-lg)]"
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
               <div>
-                <p className="font-black text-[var(--text-primary)]">{unit.type} Floor Plan</p>
-                <p className="text-xs text-[var(--text-muted)]">{unit.area} sq.ft · {unit.facing?.join(', ')}</p>
+                <p className="font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>{unit.type} Floor Plan</p>
+                <p className="text-xs text-[var(--text-muted)]"><span className="font-mono">{unit.area}</span> sq.ft · {unit.facing?.join(', ')}</p>
               </div>
               <button
+                type="button"
                 onClick={() => setFloorPlanOpen(false)}
-                className="p-2 hover:bg-[var(--surface-raised)] rounded-full transition-colors"
+                className="p-2 hover:bg-[var(--surface-raised)] rounded-[var(--radius-xs)] transition-colors duration-150"
                 aria-label="Close floor plan"
               >
-                <X className="w-5 h-5 text-[var(--text-secondary)]" />
+                <X className="w-5 h-5 text-[var(--text-secondary)]" aria-hidden="true" />
               </button>
             </div>
-            <div className="p-5 bg-[var(--surface-raised)]">
+            <div className="p-5 bg-[var(--background)]">
               <div className="relative w-full h-[min(70vh,500px)]">
                 <Image
                   src={unit.floorPlan}
@@ -91,37 +96,38 @@ export default function UnitConfigCard({ unit, project }: UnitConfigCardProps) {
         </div>
       )}
 
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-lg)]
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)]
         overflow-hidden flex flex-col shadow-[var(--shadow-sm)]">
 
         {/* Floor plan preview — shown if floorPlan URL exists */}
         {unit.floorPlan ? (
-          <div className="relative h-40 bg-[var(--surface-raised)] overflow-hidden cursor-pointer group"
-            onClick={() => setFloorPlanOpen(true)}>
+          <button
+            type="button"
+            onClick={() => setFloorPlanOpen(true)}
+            className="relative block w-full h-40 bg-[var(--background)] border-b border-[var(--border)] overflow-hidden cursor-pointer group text-left"
+          >
             <Image
               src={unit.floorPlan}
               alt={`${unit.type} floor plan`}
               fill
               sizes="(max-width: 768px) 100vw, 33vw"
-              className="object-contain p-2 transition-transform duration-300 group-hover:scale-105"
+              className="object-contain p-2"
             />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-150
               flex items-center justify-center">
-              <div className="opacity-0 group-hover:opacity-100 transition-opacity
-                flex items-center gap-2 bg-white/90 text-[var(--text-primary)]
-                px-3 py-1.5 rounded-full text-xs font-bold shadow">
-                <ZoomIn className="w-3.5 h-3.5" />
+              <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150
+                flex items-center gap-1.5 bg-[var(--surface-dark)] text-white
+                px-3 py-1.5 rounded-[var(--radius-xs)] text-xs font-semibold">
+                <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
                 View Floor Plan
-              </div>
+              </span>
             </div>
-          </div>
+          </button>
         ) : (
-          <div className="h-32 bg-[var(--surface-raised)] flex flex-col items-center justify-center
+          <div className="h-32 bg-[var(--background)] border-b border-[var(--border)] flex flex-col items-center justify-center
             text-[var(--text-muted)] gap-2">
-            <div className="w-10 h-10 bg-[var(--border)] rounded-lg flex items-center justify-center">
-              <Maximize className="w-5 h-5" />
-            </div>
-            <p className="text-xs font-bold uppercase tracking-wider">Floor Plan TBA</p>
+            <Maximize className="w-5 h-5" aria-hidden="true" />
+            <p className="text-xs font-semibold">Floor plan TBA</p>
           </div>
         )}
 
@@ -130,29 +136,27 @@ export default function UnitConfigCard({ unit, project }: UnitConfigCardProps) {
           {/* Header: type + price */}
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h4 className="text-base font-black text-[var(--text-primary)]">{unit.type}</h4>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">{unit.area} sq.ft carpet area</p>
+              <h4 className="text-base font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>{unit.type}</h4>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5"><span className="font-mono">{unit.area}</span> sq.ft carpet area</p>
             </div>
             <div className="text-right flex-shrink-0">
-              <p className="text-base font-black text-[var(--primary)]">{formatINR(unit.price)}</p>
+              <p className="font-mono text-base font-semibold text-[var(--primary-strong)]">{formatINR(unit.price)}</p>
               {unit.priceIsPlus && (
                 <p className="text-xs text-[var(--text-muted)]">+</p>
               )}
-              <p className="text-xs text-[var(--text-muted)] font-bold">
+              <p className="font-mono text-xs text-[var(--text-muted)]">
                 ~{formatINR(unit.pricePerSqFt)}{unit.priceIsPlus ? '+' : ''}/sqft
               </p>
             </div>
           </div>
 
           {/* Stats row */}
-          <div className="grid grid-cols-1 gap-3">
+          <div className="grid grid-cols-1 gap-3 border-t border-[var(--border)] pt-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 bg-[var(--surface-raised)] rounded-lg flex items-center justify-center">
-                <Maximize className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-              </div>
+              <Maximize className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs text-[var(--text-muted)] uppercase font-bold tracking-wider">Area</p>
-                <p className="text-xs font-bold text-[var(--text-primary)]">{unit.area} sqft</p>
+                <p className="text-xs text-[var(--text-muted)] font-medium">Carpet area</p>
+                <p className="font-mono text-xs font-semibold text-[var(--text-primary)]">{unit.area} sqft</p>
               </div>
             </div>
           </div>
@@ -162,8 +166,8 @@ export default function UnitConfigCard({ unit, project }: UnitConfigCardProps) {
             <div className="flex flex-wrap gap-1.5">
               {unit.facing.map(f => (
                 <span key={f}
-                  className="px-2 py-0.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                    rounded-full text-xs font-semibold text-[var(--text-secondary)]">
+                  className="px-2 py-0.5 bg-[var(--background)] border border-[var(--border)]
+                    rounded-[var(--radius-xs)] text-xs font-medium text-[var(--text-secondary)]">
                   {f} facing
                 </span>
               ))}
@@ -172,11 +176,11 @@ export default function UnitConfigCard({ unit, project }: UnitConfigCardProps) {
 
           {/* Highlights */}
           {unit.highlights && unit.highlights.length > 0 && (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               {unit.highlights.slice(0, 3).map(h => (
                 <p key={h} className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5">
-                  <span className="w-1 h-1 rounded-full bg-[var(--primary)] flex-shrink-0" />
-                  {h}
+                  <Check className="w-3.5 h-3.5 text-[var(--success)] flex-shrink-0" aria-hidden="true" />
+                  <span>{h}</span>
                 </p>
               ))}
             </div>

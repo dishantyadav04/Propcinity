@@ -1,0 +1,1409 @@
+{
+  "version": 1,
+  "targets": [
+    "app/page.tsx",
+    "app/layout.tsx",
+    "app/globals.css",
+    "app/dashboard/page.tsx",
+    "app/compare/page.tsx",
+    "app/explore/page.tsx",
+    "app/loans/page.tsx",
+    "components/layout",
+    "components/ui",
+    "components/home",
+    "components/property/ProjectCard.tsx",
+    "components/property/ExploreClient.tsx",
+    "components/property/ProjectDetailClient.tsx",
+    "components/property/PropertyFitBadge.tsx",
+    "components/loans/LoansHubClient.tsx",
+    "components/loans/LoansSubnav.tsx"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "app/page.tsx",
+      "file": "app/page.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/auth/signup",
+      "line": 156,
+      "file": "app/page.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/explore",
+      "line": 162,
+      "file": "app/page.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/auth/signup",
+      "line": 266,
+      "file": "app/page.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/auth/signup",
+      "line": 364,
+      "file": "app/page.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "skyGrad",
+      "line": 25,
+      "file": "app/page.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "buildingGrad",
+      "line": 29,
+      "file": "app/page.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "fadeBottom",
+      "line": 90,
+      "file": "app/page.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "fadeLeft",
+      "line": 100,
+      "file": "app/page.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "app/layout.tsx",
+      "file": "app/layout.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "app/globals.css",
+      "file": "app/globals.css",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "app/dashboard/page.tsx",
+      "file": "app/dashboard/page.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/explore",
+      "line": 297,
+      "file": "app/dashboard/page.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/explore",
+      "line": 355,
+      "file": "app/dashboard/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick restoreRemovedMatches",
+      "line": 274,
+      "file": "app/dashboard/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleRemove",
+      "line": 339,
+      "file": "app/dashboard/page.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "app/compare/page.tsx",
+      "file": "app/compare/page.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/explore",
+      "line": 349,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/explore",
+      "line": 1039,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/explore",
+      "line": 1064,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/onboarding",
+      "line": 971,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick keepDespiteMissingConfig",
+      "line": 388,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick removeProjectFromCompare",
+      "line": 392,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setFinanceFormOpen",
+      "line": 661,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange updateFinance",
+      "line": 671,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toast",
+      "line": 970,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick removeProject",
+      "line": 992,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick const",
+      "line": 1051,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setFinanceFormOpen",
+      "line": 1080,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setDiffOnly",
+      "line": 1092,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange updateFinance",
+      "line": 1102,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick scrollByAmount",
+      "line": 1249,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick scrollByAmount",
+      "line": 1260,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onScroll updateScrollButtons",
+      "line": 1272,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseDown handleMouseDown",
+      "line": 1273,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseMove handleMouseMove",
+      "line": 1274,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseUp handleMouseUpOrLeave",
+      "line": 1275,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseLeave handleMouseUpOrLeave",
+      "line": 1276,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClose setAiOpen",
+      "line": 1433,
+      "file": "app/compare/page.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "app/explore/page.tsx",
+      "file": "app/explore/page.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "app/loans/page.tsx",
+      "file": "app/loans/page.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/layout/AppChrome.tsx",
+      "file": "components/layout/AppChrome.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/layout/BottomNav.tsx",
+      "file": "components/layout/BottomNav.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/layout/ClientLayoutExtras.tsx",
+      "file": "components/layout/ClientLayoutExtras.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/layout/CloudSync.tsx",
+      "file": "components/layout/CloudSync.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/layout/Footer.tsx",
+      "file": "components/layout/Footer.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/explore",
+      "line": 50,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/ai-chat",
+      "line": 51,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/compare",
+      "line": 52,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/loans",
+      "line": 53,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/blogs",
+      "line": 54,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/dashboard",
+      "line": 55,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/about",
+      "line": 63,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/faq",
+      "line": 64,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/contact",
+      "line": 65,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/privacy-policy",
+      "line": 73,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/terms-and-conditions",
+      "line": 74,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/cookies",
+      "line": 75,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openPreferences",
+      "line": 78,
+      "file": "components/layout/Footer.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "components/layout/SectionContainer.tsx",
+      "file": "components/layout/SectionContainer.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/layout/TopHeader.tsx",
+      "file": "components/layout/TopHeader.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/profile",
+      "line": 117,
+      "file": "components/layout/TopHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onSubmit handleSearch",
+      "line": 84,
+      "file": "components/layout/TopHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setSearchQuery",
+      "line": 91,
+      "file": "components/layout/TopHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown setSearchOpen",
+      "line": 92,
+      "file": "components/layout/TopHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setSearchOpen",
+      "line": 97,
+      "file": "components/layout/TopHeader.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setSearchOpen",
+      "line": 103,
+      "file": "components/layout/TopHeader.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "components/ui/Badge.tsx",
+      "file": "components/ui/Badge.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/ui/Button.tsx",
+      "file": "components/ui/Button.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/ui/FadeIn.tsx",
+      "file": "components/ui/FadeIn.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/ui/GuestGate.tsx",
+      "file": "components/ui/GuestGate.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/onboarding",
+      "line": 65,
+      "file": "components/ui/GuestGate.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "components/ui/PageLoader.tsx",
+      "file": "components/ui/PageLoader.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/ui/PageTransition.tsx",
+      "file": "components/ui/PageTransition.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/ui/Skeleton.tsx",
+      "file": "components/ui/Skeleton.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/home/HomeStats.tsx",
+      "file": "components/home/HomeStats.tsx",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "components/property/ProjectCard.tsx",
+      "file": "components/property/ProjectCard.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/onboarding",
+      "line": 184,
+      "file": "components/property/ProjectCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setOpen",
+      "line": 44,
+      "file": "components/property/ProjectCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onFocus setOpen",
+      "line": 45,
+      "file": "components/property/ProjectCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onBlur setOpen",
+      "line": 46,
+      "file": "components/property/ProjectCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseEnter setOpen",
+      "line": 47,
+      "file": "components/property/ProjectCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onMouseLeave setOpen",
+      "line": 48,
+      "file": "components/property/ProjectCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toast",
+      "line": 181,
+      "file": "components/property/ProjectCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick e.stopPropagation",
+      "line": 300,
+      "file": "components/property/ProjectCard.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleCompare",
+      "line": 324,
+      "file": "components/property/ProjectCard.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "components/property/ExploreClient.tsx",
+      "file": "components/property/ExploreClient.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/onboarding",
+      "line": 738,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/onboarding",
+      "line": 837,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/onboarding",
+      "line": 1061,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/onboarding",
+      "line": 1159,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick onRemove",
+      "line": 96,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowFilters",
+      "line": 539,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setCityFilter",
+      "line": 554,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setCityFilter",
+      "line": 561,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setTypeFilter",
+      "line": 575,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setStatusFilter",
+      "line": 595,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setBhkFilter",
+      "line": 615,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setBudgetFilter",
+      "line": 635,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick clearAllFilters",
+      "line": 650,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowFilters",
+      "line": 658,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowFilters",
+      "line": 703,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setSearchQuery",
+      "line": 716,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setSearchQuery",
+      "line": 725,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toast",
+      "line": 735,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleSortToggle",
+      "line": 768,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown event.preventDefault",
+      "line": 769,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown handleSortMenuKeyDown",
+      "line": 807,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toast",
+      "line": 834,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setViewMode",
+      "line": 874,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setViewMode",
+      "line": 883,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowAllProjects",
+      "line": 919,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowAllProjects",
+      "line": 932,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setCityFilter",
+      "line": 949,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onRemove setCityFilter",
+      "line": 970,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onRemove setTypeFilter",
+      "line": 973,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onRemove setBudgetFilter",
+      "line": 976,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onRemove setStatusFilter",
+      "line": 979,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onRemove setBhkFilter",
+      "line": 982,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick clearAllFilters",
+      "line": 986,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setSearchQuery",
+      "line": 1020,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setBudgetFilter",
+      "line": 1029,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onCompare addToCompare",
+      "line": 1047,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toast",
+      "line": 1058,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toast",
+      "line": 1155,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setVisibleCount",
+      "line": 1190,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowFilters",
+      "line": 1211,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick e.stopPropagation",
+      "line": 1221,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "choose-city-label",
+      "line": 944,
+      "file": "components/property/ExploreClient.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "components/property/ProjectDetailClient.tsx",
+      "file": "components/property/ProjectDetailClient.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/",
+      "line": 650,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/explore",
+      "line": 652,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/loans",
+      "line": 1499,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/onboarding",
+      "line": 490,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/onboarding",
+      "line": 510,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/onboarding",
+      "line": 1384,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setLightboxIndex",
+      "line": 109,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick e.stopPropagation",
+      "line": 116,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setLightboxIndex",
+      "line": 130,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setLightboxIndex",
+      "line": 138,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setLightboxIndex",
+      "line": 148,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setLightboxIndex",
+      "line": 178,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick router.back",
+      "line": 597,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick navigator.share",
+      "line": 605,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleAddToDashboard",
+      "line": 610,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleTabClick",
+      "line": 668,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleTabClick",
+      "line": 677,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleTabClick",
+      "line": 695,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick scrollTabBar",
+      "line": 721,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleTabClick",
+      "line": 751,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onKeyDown handleTabKeyDown",
+      "line": 752,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick scrollTabBar",
+      "line": 770,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setActivePricingType",
+      "line": 994,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setExpandedFloorPlan",
+      "line": 1050,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick scrollToFinanceSection",
+      "line": 1082,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleTabClick",
+      "line": 1314,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleTabClick",
+      "line": 1333,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick toast",
+      "line": 1381,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick navigator.share",
+      "line": 1437,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick handleAddToDashboard",
+      "line": 1444,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick scrollToReraSection",
+      "line": 1493,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick scrollToFinanceSection",
+      "line": 1545,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenFinance scrollToFinanceSection",
+      "line": 1555,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setIsMobileCtaExpanded",
+      "line": 1579,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setIsMobileCtaExpanded",
+      "line": 1590,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setExpandedFloorPlan",
+      "line": 1626,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick e.stopPropagation",
+      "line": 1630,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setExpandedFloorPlan",
+      "line": 1635,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClose setIsQualificationOpen",
+      "line": 1661,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClose setIsAIModalOpen",
+      "line": 1667,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "section-overview",
+      "line": 798,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "section-why-fits",
+      "line": 848,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "section-location",
+      "line": 883,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "section-amenities",
+      "line": 902,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "section-floor-plans",
+      "line": 917,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "section-pricing",
+      "line": 972,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "section-pros-cons",
+      "line": 1097,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "section-legal",
+      "line": 1159,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "section-builder",
+      "line": 1196,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "section-finance",
+      "line": 1465,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "project-finance-heading",
+      "line": 1479,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "section-rera",
+      "line": 1518,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "project-rera-heading",
+      "line": 1532,
+      "file": "components/property/ProjectDetailClient.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "components/property/PropertyFitBadge.tsx",
+      "file": "components/property/PropertyFitBadge.tsx",
+      "line": 1
+    },
+    {
+      "kind": "handler",
+      "value": "onClick closeAndFocus",
+      "line": 166,
+      "file": "components/property/PropertyFitBadge.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setOpen",
+      "line": 193,
+      "file": "components/property/PropertyFitBadge.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onOpenChange closeAndFocus",
+      "line": 223,
+      "file": "components/property/PropertyFitBadge.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick closeAndFocus",
+      "line": 240,
+      "file": "components/property/PropertyFitBadge.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "components/loans/LoansHubClient.tsx",
+      "file": "components/loans/LoansHubClient.tsx",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "#live-bank-offers",
+      "line": 461,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/loans/compare",
+      "line": 510,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/loans/compare",
+      "line": 674,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/loans/emi-calculator",
+      "line": 809,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/loans/affordability",
+      "line": 929,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/explore",
+      "line": 1123,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/loans/guides",
+      "line": 1189,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "link",
+      "value": "/loans/guides",
+      "line": 1224,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setLoanAmount",
+      "line": 337,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setLoanAmount",
+      "line": 348,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange update",
+      "line": 370,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange update",
+      "line": 382,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick update",
+      "line": 399,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick update",
+      "line": 421,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openCallback",
+      "line": 469,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setSortKey",
+      "line": 527,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick update",
+      "line": 545,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick openCallback",
+      "line": 668,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setShowAllOffers",
+      "line": 691,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setCalcTab",
+      "line": 736,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setCalcTab",
+      "line": 748,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange setLoanAmount",
+      "line": 774,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange update",
+      "line": 789,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange update",
+      "line": 804,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange update",
+      "line": 876,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange update",
+      "line": 886,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange update",
+      "line": 896,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onChange update",
+      "line": 906,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setReadyToMove",
+      "line": 915,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setReadyToMove",
+      "line": 922,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setEligibilityTab",
+      "line": 1007,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setEligibilityTab",
+      "line": 1019,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClick setOpenFaq",
+      "line": 1248,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "handler",
+      "value": "onClose setCallbackOpen",
+      "line": 1277,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "live-bank-offers",
+      "line": 486,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "offers-heading",
+      "line": 493,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "calc-workbench-heading",
+      "line": 719,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "eligibility-docs-heading",
+      "line": 990,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "tools-grid-heading",
+      "line": 1111,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "loans-guides-heading",
+      "line": 1183,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "id",
+      "value": "loans-faq-heading",
+      "line": 1235,
+      "file": "components/loans/LoansHubClient.tsx"
+    },
+    {
+      "kind": "file",
+      "value": "components/loans/LoansSubnav.tsx",
+      "file": "components/loans/LoansSubnav.tsx",
+      "line": 1
+    }
+  ]
+}

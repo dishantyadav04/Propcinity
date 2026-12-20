@@ -51,27 +51,29 @@ export default function ImageUpload({ onUpload, value = [], onRemove, label = 'U
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
         {value.map((url, index) => (
-          <div key={url} className="relative aspect-square rounded-lg overflow-hidden border border-[var(--border)] group">
-            <img src={url} alt={`${label} ${index + 1}`} className="w-full h-full object-cover" />
-            <button 
+          <div key={url} className="group relative aspect-square overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border)]">
+            <img src={url} alt={`${label} ${index + 1}`} className="h-full w-full object-cover" />
+            <button
+              type="button"
+              aria-label={`Remove ${label} ${index + 1}`}
               onClick={() => onRemove(url)}
-              className="absolute top-1 right-1 p-1 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+              className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100"
             >
-              <X className="w-3 h-3" />
+              <X className="h-3 w-3" />
             </button>
           </div>
         ))}
-        
-        <label className="aspect-square rounded-lg border-2 border-dashed border-[var(--border)] flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-[var(--primary)] hover:bg-[var(--primary)]/5 transition-all">
+
+        <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-[var(--radius-sm)] border-2 border-dashed border-[var(--border)] bg-[var(--surface)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:bg-[var(--primary-light)]/30">
           <input type="file" className="hidden" accept="image/*" onChange={handleUpload} disabled={isUploading} />
           {isUploading ? (
-            <Loader2 className="w-6 h-6 text-[var(--primary)] animate-spin" />
+            <Loader2 className="h-6 w-6 animate-spin motion-reduce:animate-none text-[var(--primary-strong)]" />
           ) : (
             <>
-              <Upload className="w-6 h-6 text-[var(--text-muted)]" />
-              <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Add Image</span>
+              <Upload className="h-5 w-5 text-[var(--text-muted)]" />
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">Add image</span>
             </>
           )}
         </label>

@@ -5,7 +5,7 @@ import PropertyFitBadge from "./PropertyFitBadge";
 import WhyThisFitsYou from "./WhyThisFitsYou";
 import ProjectImage from "./ProjectImage";
 import { formatINR } from "@/lib/finance-calculations";
-import { MapPin, ChevronRight, ShieldCheck, Plus, Check, Building2 } from "lucide-react";
+import { MapPin, ShieldCheck, Plus, Check, Building2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { addToCompare } from "@/lib/utils";
@@ -40,7 +40,7 @@ function ConfigTooltip() {
         aria-label="What does configuration mean?"
         aria-expanded={open}
         aria-controls={tooltipId}
-        className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--surface-raised)] text-xs font-bold text-[var(--text-muted)] transition-colors hover:bg-[var(--primary-light)] hover:text-[var(--primary-strong)]"
+        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
         onClick={(e) => { e.stopPropagation(); setOpen(v => !v); }}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
@@ -53,10 +53,9 @@ function ConfigTooltip() {
         <div
           id={tooltipId}
           role="tooltip"
-          className="absolute right-0 top-7 z-20 w-48 rounded-xl bg-[var(--text-primary)] px-3 py-2 text-xs leading-relaxed text-[var(--background)] shadow-lg"
+          className="absolute right-0 top-7 z-20 w-52 rounded-[var(--radius-sm)] bg-[var(--surface-dark)] px-3 py-2 text-xs leading-relaxed text-[var(--text-inverse)] shadow-[var(--shadow-lg)]"
         >
-          Unit types available in this project — each with different sizes and price ranges.
-          <div className="absolute -top-1 right-2 h-2 w-2 rotate-45 rounded-[1px] bg-[var(--text-primary)]" />
+          Unit layouts offered in this project, each with distinct carpet areas and pricing.
         </div>
       )}
     </div>
@@ -81,7 +80,7 @@ export default function ProjectCard({
 
   const shortLabel = (type: string) => {
     const match = type.match(/(\d+(?:\.\d+)?\s*BHK)/i);
-    return match ? match[1].replace(/\s+/, '') : type.split(' ')[0];
+    return match ? match[1].replace(/\s+/, ' ') : type.split(' ')[0];
   };
 
   const bhkValues = Array.from(new Set(
@@ -93,9 +92,9 @@ export default function ProjectCard({
   const bhkLabel = bhkValues.length
     ? bhkValues.length === 1
       ? `${bhkValues[0]} BHK`
-      : `${bhkValues[0]}–${bhkValues[bhkValues.length - 1]} BHK`
+      : `${bhkValues[0]}-${bhkValues[bhkValues.length - 1]} BHK`
     : unitTypes.length
-      ? unitTypes.slice(0, 2).map(shortLabel).join(' · ')
+      ? unitTypes.slice(0, 2).map(shortLabel).join(', ')
       : null;
 
   const areas = project.unitConfigs
@@ -104,7 +103,7 @@ export default function ProjectCard({
   const areaLabel = areas.length
     ? Math.min(...areas) === Math.max(...areas)
       ? `${Math.min(...areas).toLocaleString('en-IN')} sq ft`
-      : `${Math.min(...areas).toLocaleString('en-IN')}–${Math.max(...areas).toLocaleString('en-IN')} sq ft`
+      : `${Math.min(...areas).toLocaleString('en-IN')}-${Math.max(...areas).toLocaleString('en-IN')} sq ft`
     : null;
 
   const possessionFact =
@@ -168,11 +167,11 @@ export default function ProjectCard({
   };
 
   return (
-    <div
-      className="group bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)] shadow-[var(--shadow-sm)] card-hover overflow-hidden flex flex-col relative"
-      style={{ minHeight: '360px' }}
+    <article
+      className="group relative flex flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] card-hover"
+      style={{ minHeight: '372px' }}
     >
-      {/* Dashboard + / ✓ button */}
+      {/* Dashboard shortlist toggle */}
       {!hideCuratedButton && (
         <button
           type="button"
@@ -181,18 +180,18 @@ export default function ProjectCard({
           onClick={e => {
             if (isGuest) {
               toast('Sign up to save projects to your Dashboard', {
-                action: { label: 'Get Started — Free', onClick: () => router.push('/onboarding') }
+                action: { label: 'Get started free', onClick: () => router.push('/onboarding') }
               });
               return;
             }
             toggleCurated(e);
           }}
           title={isCurated ? 'Remove from Dashboard' : 'Add to Dashboard'}
-          className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full
-            shadow-sm transition-all duration-150 [@media(hover:hover)]:hover:scale-110 ${isCurated
-              ? 'bg-[var(--primary)] text-white'
-              : 'bg-black/40 text-white hover:bg-[var(--primary)]'
-            }`}
+          className={`absolute right-3 top-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border transition-colors duration-150 ${
+            isCurated
+              ? 'border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white'
+              : 'border-white/20 bg-[#161513]/75 text-white hover:bg-[var(--primary-strong)]'
+          }`}
         >
           {isCurated
             ? <Check className="h-4 w-4" aria-hidden="true" />
@@ -201,10 +200,10 @@ export default function ProjectCard({
         </button>
       )}
 
-      {/* Image section */}
+      {/* Photo header */}
       <Link href={`/projects/${project.slug}`} className="block">
         <div className="relative h-48 overflow-hidden bg-[var(--surface-raised)]">
-          <div className="relative w-full h-48 transition-transform duration-300 will-change-transform [@media(hover:hover)]:group-hover:scale-105">
+          <div className="relative h-48 w-full">
             <ProjectImage
               src={project.images?.[0] ?? ''}
               alt={project.name}
@@ -212,84 +211,81 @@ export default function ProjectCard({
               sizes="(max-width: 768px) 100vw, 400px"
             />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#161513]/80 via-[#161513]/20 to-transparent" />
 
-          {/* RERA registered badge — top-left overlay */}
+          {/* RERA registered label — top-left overlay */}
           {project.reraStatus === 'registered' && (
-            <div
-              className="group/rera absolute left-2.5 top-2.5 z-10 rounded-full focus-visible:ring-2 focus-visible:ring-white/80"
-              tabIndex={0}
-              role="img"
-              aria-label="RERA registered"
-            >
-              <div
-                className="flex h-6 w-6 cursor-default items-center justify-center rounded-full"
-                style={{ background: 'rgba(22,163,74,0.45)', border: '1px solid rgba(22,163,74,0.55)' }}
-              >
-                <ShieldCheck className="h-3.5 w-3.5 text-green-300" aria-hidden="true" />
-              </div>
-              {/* Tooltip */}
-              <div className="pointer-events-none absolute left-0 top-8 z-20 whitespace-nowrap rounded-lg bg-[var(--text-primary)] px-2 py-1 text-xs font-bold text-[var(--background)] opacity-0 shadow-lg transition-opacity duration-150 group-hover/rera:opacity-100 group-focus-visible/rera:opacity-100">
-                RERA registered
-                <div className="absolute -top-1 left-2 h-2 w-2 rotate-45 rounded-[1px] bg-[var(--text-primary)]" />
-              </div>
+            <div className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[#161513]/85 px-2.5 py-1 text-xs font-semibold text-white">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#4ADE80]" aria-hidden="true" />
+              <span>RERA registered</span>
             </div>
           )}
 
           {/* Project name + location at bottom */}
           <div className="absolute bottom-3 left-4 right-4">
-            <h3 className="text-lg font-bold text-white leading-tight"
-              style={{ fontFamily: 'var(--font-display)' }}>{project.name}</h3>
-            <div className="flex items-center gap-1 text-white/80 text-xs mt-0.5">
-              <MapPin className="w-3 h-3" />
-              <span>{project.location}, {project.city}</span>
-            </div>
+            <h3
+              className="text-lg font-bold leading-snug text-white"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              {project.name}
+            </h3>
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-white/85">
+              <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{project.location}, {project.city}</span>
+            </p>
           </div>
         </div>
       </Link>
 
       {/* Match + Builder row */}
-      {typeof matchScore === 'number' && matchScore >= 0 && (
-        <div className="flex items-center justify-between px-4 pt-3">
-          <PropertyFitBadge score={matchScore} breakdown={matchBreakdown} />
+      {(typeof matchScore === 'number' && matchScore >= 0) || project.builderName ? (
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--background)]/60 px-4 py-2.5">
+          {typeof matchScore === 'number' && matchScore >= 0 ? (
+            <PropertyFitBadge score={matchScore} breakdown={matchBreakdown} />
+          ) : (
+            <span className="text-xs font-medium text-[var(--text-muted)]">Project dossier</span>
+          )}
           {project.builderName && (
-            <div className="flex items-center gap-1.5">
-              <div className="w-4 h-4 rounded-full bg-[var(--surface-raised)] border border-[var(--border)] flex items-center justify-center shrink-0">
-                <Building2 className="w-2.5 h-2.5 text-[var(--text-muted)]" />
-              </div>
-              <span className="max-w-[110px] truncate text-xs font-medium text-[var(--text-muted)]">
+            <div className="flex min-w-0 items-center gap-1.5 text-[var(--text-secondary)]">
+              <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+              <span className="max-w-[130px] truncate text-xs font-medium">
                 {project.builderName}
               </span>
             </div>
           )}
         </div>
-      )}
+      ) : null}
 
-      {/* Body */}
-      <div className="px-4 pb-4 pt-3 flex flex-col flex-1 space-y-3">
+      {/* Spec Body */}
+      <div className="flex flex-1 flex-col space-y-3.5 px-4 pb-4 pt-3.5">
         {/* Price + Config row */}
-        <div className="flex items-end justify-between gap-2">
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
-              Starting from
+            <p className="mb-1 text-xs font-medium text-[var(--text-muted)]">
+              Starting price
             </p>
-            <p className="text-[26px] font-black text-[var(--text-primary)] tracking-tight leading-none whitespace-nowrap" style={{ fontFamily: 'var(--font-display)', letterSpacing: '-0.03em' }}>
-              {minPrice !== null ? formatINR(minPrice) : <span className="text-base font-semibold text-[var(--text-secondary)]">Price on request</span>}
+            <p
+              className="whitespace-nowrap text-[24px] font-bold leading-none tracking-tight text-[var(--text-primary)]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              {minPrice !== null ? formatINR(minPrice) : (
+                <span className="text-base font-semibold text-[var(--text-secondary)]">Price on request</span>
+              )}
             </p>
           </div>
 
-          <div className="text-right shrink-0">
-            <div className="flex items-center gap-1 justify-end mb-0.5">
-              <span className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
+          <div className="shrink-0 text-right">
+            <div className="mb-1 flex items-center justify-end gap-1.5">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
                 Configurations
               </span>
               <ConfigTooltip />
             </div>
-            <div className="flex items-center gap-1 justify-end flex-wrap">
+            <div className="flex flex-wrap items-center justify-end gap-1">
               {visibleTypes.map(type => (
                 <span
                   key={type}
-                  className="rounded-md border border-[var(--border)] bg-transparent px-2 py-0.5 text-xs font-bold tracking-wide text-[var(--text-secondary)]"
+                  className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--text-primary)]"
                 >
                   {shortLabel(type)}
                 </span>
@@ -298,7 +294,7 @@ export default function ProjectCard({
                 <Link
                   href={`/projects/${project.slug}`}
                   onClick={e => e.stopPropagation()}
-                  className="rounded-md border border-[var(--primary)]/30 px-2 py-0.5 text-xs font-bold text-[var(--primary-strong)] transition-colors hover:bg-[var(--primary-light)]"
+                  className="rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/30 bg-[var(--primary-light)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--primary-strong)] transition-colors hover:bg-[var(--primary-strong)] hover:text-white"
                 >
                   +{hiddenCount}
                 </Link>
@@ -307,40 +303,46 @@ export default function ProjectCard({
           </div>
         </div>
 
+        {/* Structured fact strip */}
         {facts.length > 0 && (
-          <p className="text-xs text-[var(--text-secondary)]">{facts.join(' · ')}</p>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-y border-[var(--border)] py-2 text-xs text-[var(--text-secondary)]">
+            {facts.map((fact, idx) => (
+              <span key={fact} className="inline-flex items-center gap-2.5">
+                {idx > 0 && <span aria-hidden="true" className="h-3 w-px bg-[var(--border-strong)]" />}
+                <span>{fact}</span>
+              </span>
+            ))}
+          </div>
         )}
 
-        {/* Divider */}
-        <div className="h-px bg-[var(--border)]" />
-
         {/* Why this fits */}
-        <WhyThisFitsYou project={project} matchedUnit={displayUnit} variant="card" mismatch={topMismatch} />
+        <div className="flex-1">
+          <WhyThisFitsYou project={project} matchedUnit={displayUnit} variant="card" mismatch={topMismatch} />
+        </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between pt-1 gap-2">
+        {/* Action footer */}
+        <div className="flex items-center justify-between gap-2 pt-1">
           <button
             type="button"
             onClick={handleCompare}
             aria-pressed={isComparing}
-            className={`flex min-h-8 cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition-all duration-150
-              ${isComparing
-                ? 'border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white'
-                : 'border-[var(--primary-strong)] bg-transparent text-[var(--primary-strong)] hover:bg-[var(--primary-light)]'
-              }`}
+            className={`inline-flex min-h-10 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border px-3.5 text-xs font-semibold transition-colors duration-150 ${
+              isComparing
+                ? 'border-[var(--primary-strong)] bg-[var(--primary-light)] text-[var(--primary-strong)]'
+                : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--text-primary)]'
+            }`}
           >
-            {isComparing ? 'Comparing' : 'Compare'}
+            {isComparing ? 'In comparison' : 'Compare'}
           </button>
 
           <Link
             href={`/projects/${project.slug}`}
-            className="flex min-h-8 items-center gap-1 rounded-full border border-[var(--primary-strong)] bg-[var(--primary-strong)] px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
+            className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--surface-dark)] px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[var(--primary-strong)]"
           >
             View details
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

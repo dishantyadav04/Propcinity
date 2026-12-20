@@ -311,9 +311,9 @@ export default function LeadDrawer({
       >
         {loading && !lead ? (
           <div className="space-y-3" aria-busy="true" aria-live="polite">
-            <div className="h-28 animate-pulse rounded-[var(--radius)] bg-[var(--surface-raised)]" />
-            <div className="h-40 animate-pulse rounded-[var(--radius)] bg-[var(--surface-raised)]" />
-            <div className="h-56 animate-pulse rounded-[var(--radius)] bg-[var(--surface-raised)]" />
+            <div className="shimmer h-28 rounded-[var(--radius)]" />
+            <div className="shimmer h-40 rounded-[var(--radius)]" />
+            <div className="shimmer h-56 rounded-[var(--radius)]" />
           </div>
         ) : error && !lead ? (
           <div className="space-y-3 py-10 text-center">
@@ -394,8 +394,8 @@ export default function LeadDrawer({
             {(lead.journey_stage === 'consultation_requested' || !!lead.site_visit_at || !!lead.cancelled_at) && (
               <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
-                    <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                  <h3 className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                    <CalendarClock className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
                     Consultation
                   </h3>
                   {lead.cancelled_at ? (
@@ -429,8 +429,8 @@ export default function LeadDrawer({
 
             <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
-                  <Target className="h-4 w-4" aria-hidden="true" />
+                <h3 className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                  <Target className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
                   Why this score
                 </h3>
                 {explanation && (
@@ -438,7 +438,7 @@ export default function LeadDrawer({
                     <Badge tone={explanation.label === 'hot' ? 'danger' : explanation.label === 'warm' ? 'warning' : 'primary'}>
                       {explanation.label}
                     </Badge>
-                    <span className="text-lg font-black tabular-nums text-[var(--text-primary)]">{explanation.score}</span>
+                    <span className="font-mono text-lg font-bold tabular-nums text-[var(--text-primary)]">{explanation.score}</span>
                   </span>
                 )}
               </div>
@@ -447,7 +447,7 @@ export default function LeadDrawer({
                   {explanation.reasons.map((reason) => (
                     <li key={`${reason.label}-${reason.points}`} className="flex items-start justify-between gap-3 text-sm">
                       <span className="text-[var(--text-secondary)]">{reason.label}</span>
-                      <span className="font-black tabular-nums text-[var(--success)]">+{reason.points}</span>
+                      <span className="font-mono font-bold tabular-nums text-[var(--success)]">+{reason.points}</span>
                     </li>
                   ))}
                 </ul>
@@ -458,7 +458,7 @@ export default function LeadDrawer({
               )}
               {lead.finance_snapshot && (
                 <p className="mt-3 border-t border-[var(--border)] pt-2 text-xs text-[var(--text-muted)]">
-                  Buyer shared an optional finance summary ({VERDICT_LABELS[lead.finance_snapshot.verdict]} · {lead.finance_snapshot.emiToIncomeBand} EMI ratio) — shown for advisor context only (does not alter automated score).
+                  Buyer shared an optional finance summary ({VERDICT_LABELS[lead.finance_snapshot.verdict]} · {lead.finance_snapshot.emiToIncomeBand} EMI ratio). Shown for advisor context only (does not alter automated score).
                 </p>
               )}
             </section>
@@ -466,8 +466,8 @@ export default function LeadDrawer({
             {lead.finance_snapshot && (
               <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
-                    <Landmark className="h-4 w-4" aria-hidden="true" />
+                  <h3 className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                    <Landmark className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
                     Finance summary
                   </h3>
                   <Badge
@@ -501,7 +501,7 @@ export default function LeadDrawer({
             )}
 
             <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-              <h3 className="text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">Buyer profile</h3>
+              <h3 className="text-xs font-semibold text-[var(--text-secondary)]">Buyer profile</h3>
               <dl className="mt-2 divide-y divide-[var(--border)]">
                 <DetailField
                   label="Budget"
@@ -537,8 +537,8 @@ export default function LeadDrawer({
 
             <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <h3 className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                  <MessageCircle className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
                   WhatsApp templates
                 </h3>
                 <select
@@ -568,8 +568,8 @@ export default function LeadDrawer({
 
             {detail.related.length > 0 && (
               <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-                <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
-                  <Building2 className="h-4 w-4" aria-hidden="true" />
+                <h3 className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                  <Building2 className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
                   Same phone number
                 </h3>
                 <ul className="mt-2 space-y-1">
@@ -591,11 +591,11 @@ export default function LeadDrawer({
 
             <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
-                  <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                <h3 className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                  <CalendarDays className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
                   Activity
                 </h3>
-                <span className="text-xs text-[var(--text-muted)]">{detail.activities.length} entries</span>
+                <span className="font-mono text-xs text-[var(--text-muted)]">{detail.activities.length} entries</span>
               </div>
               {detail.activities.length === 0 ? (
                 <p className="mt-3 text-sm text-[var(--text-muted)]">No activity yet. Log the first touch below.</p>
@@ -609,8 +609,8 @@ export default function LeadDrawer({
             </section>
 
             <section id="lead-quick-log" className="scroll-mt-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-              <h3 className="mb-3 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
-                <UserRound className="h-4 w-4" aria-hidden="true" />
+              <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                <UserRound className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
                 Log activity
               </h3>
               <QuickLog lead={lead} onLogged={() => { void refresh() }} />
@@ -671,7 +671,7 @@ function ActivityRow({
       <ActivityIcon type={activity.type} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <p className="text-xs font-black uppercase tracking-widest text-[var(--text-secondary)]">
+          <p className="text-xs font-semibold text-[var(--text-primary)]">
             {ACTIVITY_LABELS[activity.type]}
           </p>
           <span className="text-xs text-[var(--text-muted)]">{relativeTime(activity.created_at)}</span>

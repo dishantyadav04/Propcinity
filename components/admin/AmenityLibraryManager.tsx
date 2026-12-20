@@ -9,6 +9,8 @@ import {
   type AmenityIconKey,
 } from '@/lib/amenity-icons';
 
+const FALLBACK_ICON_KEY = resolveAmenityIcon('').key;
+
 interface AmenityLibraryManagerProps {
   selectedInternal: string[];
   selectedExternal: string[];
@@ -71,7 +73,7 @@ function TagInput({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest">{label}</p>
+      <p className="text-xs font-semibold text-[var(--text-secondary)]">{label}</p>
       <div className="flex flex-wrap gap-2">
         {items.map((item) => {
           const { key, name } = resolveAmenityIcon(item);
@@ -79,39 +81,39 @@ function TagInput({
           return (
             <span
               key={item}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--surface-raised)] border border-[var(--border)] rounded-full text-xs font-medium text-[var(--text-secondary)]"
+              className="flex items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]"
             >
-              <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+              <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--primary-strong)]" aria-hidden="true" />
               {name}
-              {key === 'sparkles' && (
+              {key === FALLBACK_ICON_KEY && (
                 <span className="text-xs font-semibold text-[var(--warning)]">Generic icon, pick one</span>
               )}
               <button
                 type="button"
                 onClick={() => remove(item)}
                 aria-label={`Remove ${name}`}
-                className="hover:text-[var(--danger)] ml-0.5"
+                className="ml-0.5 hover:text-[var(--danger)]"
               >
-                <X className="w-3 h-3" aria-hidden="true" />
+                <X className="h-3 w-3" aria-hidden="true" />
               </button>
             </span>
           );
         })}
       </div>
 
-      <div className="flex gap-2 items-start">
+      <div className="flex items-start gap-2">
         <div className="relative">
           <button
             type="button"
             onClick={() => setShowPicker((v) => !v)}
             aria-label={`Choose icon for ${label.toLowerCase()}`}
             aria-expanded={showPicker}
-            className="w-9 h-9 flex items-center justify-center bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--primary)] hover:border-[var(--primary)] transition-colors"
+            className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--primary-strong)] transition-colors duration-150 hover:border-[var(--primary-strong)]"
           >
             <PreviewIcon className="h-4 w-4" aria-hidden="true" />
           </button>
           {showPicker && (
-            <div className="absolute bottom-11 left-0 z-50 bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)] shadow-lg p-2 w-64 max-h-64 overflow-y-auto">
+            <div className="absolute bottom-11 left-0 z-50 max-h-64 w-64 overflow-y-auto rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-2 shadow-[var(--shadow-lg)]">
               <div className="flex flex-wrap gap-1">
                 {Object.entries(AMENITY_ICONS).map(([key, Icon]) => (
                   <button
@@ -123,8 +125,8 @@ function TagInput({
                       setSelectedKey(key as AmenityIconKey);
                       setShowPicker(false);
                     }}
-                    className={`w-8 h-8 flex items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] transition-colors ${
-                      previewKey === key ? 'bg-[var(--primary-glow)] ring-1 ring-[var(--primary)] text-[var(--primary)]' : ''
+                    className={`flex h-8 w-8 items-center justify-center rounded text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-raised)] ${
+                      previewKey === key ? 'bg-[var(--primary-light)] ring-1 ring-[var(--primary-strong)] text-[var(--primary-strong)]' : ''
                     }`}
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
@@ -144,10 +146,11 @@ function TagInput({
               if (e.key === 'Enter') { e.preventDefault(); add(); }
               if (e.key === 'Escape') setShowPicker(false);
             }}
-            placeholder={`Add ${label.toLowerCase()}…`}
-            className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+            placeholder={`Add ${label.toLowerCase()}...`}
+            aria-label={`Add ${label.toLowerCase()}`}
+            className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           />
-          {input.trim() && previewKey === 'sparkles' && (
+          {input.trim() && previewKey === FALLBACK_ICON_KEY && (
             <p className="flex items-center gap-1 text-xs font-semibold text-[var(--warning)]">
               <AlertCircle className="h-3 w-3" aria-hidden="true" />
               Generic icon, pick one
@@ -160,9 +163,9 @@ function TagInput({
           onClick={add}
           disabled={!input.trim()}
           aria-label={`Add ${label.toLowerCase()}`}
-          className="px-3 py-2 bg-[var(--primary)] text-white rounded-[var(--radius-xs)] hover:opacity-90 disabled:opacity-40"
+          className="rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-3 py-2 text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-40"
         >
-          <Plus className="w-4 h-4" aria-hidden="true" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     </div>

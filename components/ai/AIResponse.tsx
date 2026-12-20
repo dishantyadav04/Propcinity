@@ -33,7 +33,7 @@ export default function AIResponse({ answer, provider, project, isLoading }: AIR
         </p>
 
         <div className="pt-4 border-t border-[var(--border)] space-y-3">
-          <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Supporting Data</p>
+          <p className="text-xs font-semibold text-[var(--text-muted)]">Supporting data</p>
           <InsightsPanel 
             pros={project.pros} 
             cons={project.cons} 
@@ -45,12 +45,12 @@ export default function AIResponse({ answer, provider, project, isLoading }: AIR
           <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
             {usedProjectData && (
               <>
-                <ShieldCheck className="w-3 h-3 text-[var(--success)]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[var(--success)]" aria-hidden="true" />
                 <span>Based on verified project data</span>
               </>
             )}
           </div>
-          <span className="text-xs text-[var(--text-muted)] uppercase bg-[var(--surface)] px-1.5 py-0.5 rounded border border-[var(--border)]">
+          <span className="font-mono text-[11px] text-[var(--text-muted)] bg-[var(--surface)] px-2 py-0.5 rounded-[var(--radius-xs)] border border-[var(--border)]">
             {provider}
           </span>
         </div>

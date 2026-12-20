@@ -6,13 +6,13 @@ import Image from "next/image";
 import { Project, UnitConfig } from "@/types/project";
 const GallerySlider = dynamic(() => import("@/components/property/GallerySlider"), {
   ssr: false,
-  loading: () => <div className="aspect-[4/3] w-full bg-[var(--surface-raised)] animate-pulse rounded-[var(--radius)]" />,
+  loading: () => <div className="aspect-[4/3] w-full shimmer rounded-[var(--radius)]" />,
 });
 const FinanceTab = dynamic(() => import("@/components/property/FinanceTab"), {
-  loading: () => <div className="h-64 w-full bg-[var(--surface-raised)] animate-pulse rounded-[var(--radius)]" />,
+  loading: () => <div className="h-64 w-full shimmer rounded-[var(--radius)]" />,
 });
 const ReraSection = dynamic(() => import("@/components/property/ReraSection"), {
-  loading: () => <div className="h-64 w-full bg-[var(--surface-raised)] animate-pulse rounded-[var(--radius)]" />,
+  loading: () => <div className="h-64 w-full shimmer rounded-[var(--radius)]" />,
 });
 import { isFinanceSectionHash, isReraSectionHash, resolveProjectTabHash, type ProjectTabId } from "@/lib/project-tabs";
 import InsightsPanel from "@/components/property/InsightsPanel";
@@ -31,11 +31,11 @@ import GuestGate from "@/components/ui/GuestGate";
 import { formatINR } from "@/lib/finance-calculations";
 import { SHOW_BUILDER_SCORE } from "@/lib/feature-flags";
 import {
-  MapPin, Share2, Heart, ShieldCheck, Download, Sparkles, Star,
+  MapPin, Share2, Heart, ShieldCheck, Download, Target, Star,
   ChevronLeft, ChevronRight, CheckCircle2, XCircle, X, ZoomIn,
   Building2, Home, CalendarDays, Layers, ArrowLeft, Plus, Check, Lock,
   ChevronUp, ChevronDown, Car, TriangleAlert, LayoutGrid, Landmark,
-  Scale, FileCheck2, IndianRupee, QrCode, Compass
+  Scale, FileCheck2, IndianRupee, QrCode, Compass, MessageSquareText, PhoneCall
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -60,7 +60,7 @@ interface ProjectTabDef {
 
 const ALL_TABS: ProjectTabDef[] = [
   { id: 'overview', label: 'Overview', icon: LayoutGrid },
-  { id: 'why-fits', label: 'Why This Fits You', icon: Sparkles },
+  { id: 'why-fits', label: 'Why This Fits You', icon: Target },
   { id: 'location', label: 'Location', icon: MapPin },
   { id: 'amenities', label: 'Amenities', icon: Compass },
   { id: 'floor-plans', label: 'Floor Plans', icon: Layers },
@@ -116,7 +116,7 @@ function PlanImageGallery({
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)]">
-                <p className="font-black text-[var(--text-primary)] text-sm">
+                <p className="text-sm font-bold text-[var(--text-primary)]">
                   {labels?.[lightboxIndex] ?? label}
                   <span className="ml-2 text-[var(--text-muted)] font-normal text-xs">
                     {lightboxIndex + 1} / {images.length}
@@ -171,10 +171,11 @@ function PlanImageGallery({
 
       <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2">
         {images.map((img, idx) => (
-          <div
+          <button
+            type="button"
             key={idx}
-            className="flex-shrink-0 w-52 h-40 bg-[var(--surface-raised)] border border-[var(--border)]
-              rounded-[var(--radius-sm)] overflow-hidden cursor-pointer group relative"
+            aria-label={`Enlarge ${labels?.[idx] ?? `${label} ${idx + 1}`}`}
+            className="group relative h-40 w-52 flex-shrink-0 cursor-pointer overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] text-left"
             onClick={() => setLightboxIndex(idx)}
           >
             <Image
@@ -182,23 +183,19 @@ function PlanImageGallery({
               alt={labels?.[idx] ?? `${label} ${idx + 1}`}
               fill
               sizes="208px"
-              className="object-contain p-2 transition-transform duration-300 group-hover:scale-105"
+              className="object-contain p-2 transition-opacity duration-150 group-hover:opacity-90"
             />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors
-              flex items-center justify-center">
-              <div className="opacity-0 group-hover:opacity-100 transition-opacity
-                flex items-center gap-1.5 bg-white/90 text-[var(--text-primary)]
-                px-2.5 py-1 rounded-full text-xs font-bold shadow">
-                <ZoomIn className="w-3 h-3" /> Enlarge
+            <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/20">
+              <div className="flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-white/95 px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] opacity-0 shadow transition-opacity group-hover:opacity-100">
+                <ZoomIn className="h-3 w-3" aria-hidden="true" /> Enlarge
               </div>
             </div>
             {labels?.[idx] && (
-              <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs font-bold
-                px-2 py-1 truncate">
+              <div className="absolute bottom-0 left-0 right-0 truncate bg-[#161513]/75 px-2 py-1 text-xs font-semibold text-white">
                 {labels[idx]}
               </div>
             )}
-          </div>
+          </button>
         ))}
       </div>
     </>
@@ -656,7 +653,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
 
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)] tracking-tight mb-1"
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight mb-1"
               style={{ fontFamily: 'var(--font-display)' }}>
               {project.name}
             </h1>
@@ -684,7 +681,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
           </div>
 
           <div className="flex flex-wrap sm:flex-col sm:items-end justify-between gap-2 shrink-0">
-            <p className="text-xl sm:text-2xl font-black text-[var(--text-primary)]"
+            <p className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]"
               style={{ fontFamily: 'var(--font-display)' }}>
               {formatINR(minPrice)}
               {maxPrice > minPrice && ` - ${formatINR(maxPrice)}`}
@@ -713,18 +710,16 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
       {/* ── Sticky Horizontal Section Selector ─────────── */}
       {/* On mobile it stacks directly under the mobile top bar above (top-16 + its 56px
           height = top-[7.5rem]); on desktop that bar doesn't exist, so it sticks at top-16. */}
-      <div className="sticky top-[7.5rem] lg:top-16 z-30 bg-white/95 backdrop-blur-md border-y border-[var(--border)] shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 relative flex items-center">
+      <div className="sticky top-[7.5rem] z-30 border-y border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md lg:top-16">
+        <div className="relative mx-auto flex max-w-6xl items-center px-4 sm:px-6">
           {tabScrollState.left && (
             <button
               type="button"
               onClick={() => scrollTabBar(-220)}
               aria-label="Scroll sections left"
-              className="hidden sm:flex items-center justify-center w-8 h-8 rounded-full bg-white border border-[var(--border)]
-                shadow-sm text-[var(--text-secondary)] hover:text-[var(--primary)] hover:border-[var(--primary)]/40
-                mr-2 shrink-0 transition-colors"
+              className="mr-2 hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:flex"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
 
@@ -732,7 +727,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
             ref={tabsRef}
             role="tablist"
             aria-label="Project sections"
-            className="flex items-center gap-1.5 py-2.5 overflow-x-auto scrollbar-hide flex-1"
+            className="flex flex-1 items-center gap-1.5 overflow-x-auto scrollbar-hide py-2.5"
           >
             {visibleTabs.map((tab, idx) => {
               const Icon = tab.icon;
@@ -750,15 +745,14 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => handleTabClick(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`relative flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full
-                    text-xs font-bold tracking-wide transition-all whitespace-nowrap border ${isActive
-                      ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-sm'
-                      : 'bg-[var(--surface-raised)]/80 text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)] hover:bg-white'
-                    } ${isLocked && !isActive ? 'opacity-75' : ''}`}
+                  className={`relative inline-flex min-h-9 flex-shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${isActive
+                    ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                    : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                  } ${isLocked && !isActive ? 'opacity-75' : ''}`}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden={true} />
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
                   <span>{tab.label}</span>
-                  {isLocked && <Lock className="w-3 h-3 ml-0.5 shrink-0" aria-hidden="true" />}
+                  {isLocked && <Lock className="ml-0.5 h-3 w-3 shrink-0" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -769,11 +763,9 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
               type="button"
               onClick={() => scrollTabBar(220)}
               aria-label="Scroll sections right"
-              className="hidden sm:flex items-center justify-center w-8 h-8 rounded-full bg-white border border-[var(--border)]
-                shadow-sm text-[var(--text-secondary)] hover:text-[var(--primary)] hover:border-[var(--primary)]/40
-                ml-2 shrink-0 transition-colors"
+              className="ml-2 hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:flex"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -797,7 +789,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                     return (
                       <div id="section-overview">
                         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-                          <h2 className="text-lg font-black text-[var(--text-primary)]"
+                          <h2 className="text-lg font-bold text-[var(--text-primary)]"
                             style={{ fontFamily: 'var(--font-display)' }}>
                             {project.name} Overview
                           </h2>
@@ -828,13 +820,14 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                             { icon: CalendarDays, label: 'RERA Possession', value: project.reraPossessionDate ? new Date(project.reraPossessionDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'N/A' },
                             { icon: ShieldCheck, label: 'Litigation', value: project.litigation ? 'Yes' : 'No' },
                           ].map(item => (
-                            <div key={item.label}
-                              className="bg-[var(--surface-raised)] border border-[var(--border)]
-                                rounded-[var(--radius-sm)] p-3 space-y-1.5">
-                              <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                            <div
+                              key={item.label}
+                              className="space-y-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3"
+                            >
+                              <p className="text-xs font-medium text-[var(--text-muted)]">
                                 {item.label}
                               </p>
-                              <p className="text-sm font-bold text-[var(--text-primary)] leading-tight">
+                              <p className="text-sm font-semibold leading-tight text-[var(--text-primary)]">
                                 {item.value}
                               </p>
                             </div>
@@ -847,7 +840,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                     return (
                       <div id="section-why-fits">
                         <div className="flex items-center justify-between gap-3 mb-4">
-                          <h2 className="text-lg font-black text-[var(--text-primary)]"
+                          <h2 className="text-lg font-bold text-[var(--text-primary)]"
                             style={{ fontFamily: 'var(--font-display)' }}>
                             Why This Fits You
                           </h2>
@@ -881,7 +874,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   case 'location':
                     return (
                       <div id="section-location">
-                        <h2 className="text-lg font-black text-[var(--text-primary)] mb-4"
+                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-4"
                           style={{ fontFamily: 'var(--font-display)' }}>
                           {project.name} Location
                         </h2>
@@ -900,7 +893,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   case 'amenities':
                     return (
                       <div id="section-amenities">
-                        <h2 className="text-lg font-black text-[var(--text-primary)] mb-5"
+                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-5"
                           style={{ fontFamily: 'var(--font-display)' }}>
                           {project.name} Amenities
                         </h2>
@@ -915,7 +908,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   case 'floor-plans':
                     return (
                       <div id="section-floor-plans">
-                        <h2 className="text-lg font-black text-[var(--text-primary)] mb-5"
+                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-5"
                           style={{ fontFamily: 'var(--font-display)' }}>
                           Master & Floor Plans
                         </h2>
@@ -926,36 +919,32 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                         >
                           {/* Master Plan sub-section */}
                           <div className="mb-8">
-                            <h3 className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest mb-4">
-                              Master Plan
+                            <h3 className="mb-4 text-xs font-semibold text-[var(--text-secondary)]">
+                              Master plan
                             </h3>
                             {project.masterPlanImages && project.masterPlanImages.length > 0 ? (
                               <PlanImageGallery images={project.masterPlanImages} label="Master Plan" />
                             ) : (
-                              <div className="h-32 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius)] flex flex-col items-center justify-center text-[var(--text-muted)] gap-2">
-                                <div className="w-10 h-10 bg-[var(--border)] rounded-lg flex items-center justify-center">
-                                  <Layers className="w-5 h-5" />
-                                </div>
-                                <p className="text-xs font-bold uppercase tracking-wider">Master Plan TBA</p>
+                              <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--text-muted)]">
+                                <Layers className="h-5 w-5" aria-hidden="true" />
+                                <p className="text-xs font-semibold">Master plan to be announced</p>
                               </div>
                             )}
                           </div>
 
                           {/* Floor Plans sub-section — project-level images only */}
                           <div>
-                            <h3 className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest mb-4">
-                              Floor Plans
+                            <h3 className="mb-4 text-xs font-semibold text-[var(--text-secondary)]">
+                              Floor plans
                             </h3>
                             {(() => {
                               const projectFloorPlans = project.floorPlanImages || [];
 
                               if (!projectFloorPlans.length) {
                                 return (
-                                  <div className="h-32 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius)] flex flex-col items-center justify-center text-[var(--text-muted)] gap-2">
-                                    <div className="w-10 h-10 bg-[var(--border)] rounded-lg flex items-center justify-center">
-                                      <Home className="w-5 h-5" />
-                                    </div>
-                                    <p className="text-xs font-bold uppercase tracking-wider">Floor Plans TBA</p>
+                                  <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--text-muted)]">
+                                    <Home className="h-5 w-5" aria-hidden="true" />
+                                    <p className="text-xs font-semibold">Floor plans to be announced</p>
                                   </div>
                                 );
                               }
@@ -970,7 +959,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   case 'pricing':
                     return (
                       <div id="section-pricing">
-                        <h2 className="text-lg font-black text-[var(--text-primary)] mb-5"
+                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-5"
                           style={{ fontFamily: 'var(--font-display)' }}>
                           Pricing & Unit Plans
                         </h2>
@@ -991,11 +980,15 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                                 {typeGroups.length > 1 && (
                                   <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
                                     {typeGroups.map(([base]) => (
-                                      <button key={base} type="button" onClick={() => setActivePricingType(base)}
-                                        className={`flex-shrink-0 px-4 py-2 rounded-full text-xs font-bold border transition-all ${activePricingType === base
-                                          ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
-                                          : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--primary)]'
-                                          }`}>
+                                      <button
+                                        key={base}
+                                        type="button"
+                                        onClick={() => setActivePricingType(base)}
+                                        className={`min-h-9 flex-shrink-0 cursor-pointer rounded-[var(--radius-xs)] border px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors duration-150 ${activePricingType === base
+                                          ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                                          : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                                        }`}
+                                      >
                                         {base}
                                       </button>
                                     ))}
@@ -1008,7 +1001,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                                     <thead>
                                       <tr className="bg-[var(--surface-raised)] border-b border-[var(--border)]">
                                         {['Carpet Area', 'All Inc. Price', 'Min Downpayment', 'Parking', 'Unit Plan'].map(h => (
-                                          <th key={h} className="px-4 py-3 text-left font-black text-[var(--text-muted)] text-xs uppercase tracking-wider whitespace-nowrap">
+                                          <th key={h} className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-[var(--text-secondary)]">
                                             {h}
                                           </th>
                                         ))}
@@ -1096,7 +1089,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                     return (
                       <div id="section-pros-cons">
                         <h2
-                          className="text-lg font-black text-[var(--text-primary)] mb-5"
+                          className="text-lg font-bold text-[var(--text-primary)] mb-5"
                           style={{ fontFamily: 'var(--font-display)' }}
                         >
                           Pros & Cons
@@ -1114,7 +1107,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                                   <div className="w-6 h-6 rounded-full bg-[var(--success)] flex items-center justify-center flex-shrink-0">
                                     <CheckCircle2 className="w-3.5 h-3.5 text-white" />
                                   </div>
-                                  <h3 className="text-xs font-black text-[var(--success)] uppercase tracking-widest">
+                                  <h3 className="text-sm font-bold text-[var(--success)]">
                                     Pros
                                   </h3>
                                 </div>
@@ -1135,7 +1128,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                                   <div className="w-6 h-6 rounded-full bg-[var(--danger)] flex items-center justify-center flex-shrink-0">
                                     <XCircle className="w-3.5 h-3.5 text-white" />
                                   </div>
-                                  <h3 className="text-xs font-black text-[var(--danger)] uppercase tracking-widest">
+                                  <h3 className="text-sm font-bold text-[var(--danger)]">
                                     Cons
                                   </h3>
                                 </div>
@@ -1157,7 +1150,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   case 'legal':
                     return (
                       <div id="section-legal">
-                        <h2 className="text-lg font-black text-[var(--text-primary)] mb-5"
+                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-5"
                           style={{ fontFamily: 'var(--font-display)' }}>
                           Legal
                         </h2>
@@ -1175,7 +1168,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                               : <XCircle className="w-6 h-6 text-[var(--danger)] flex-shrink-0 mt-0.5" />
                             }
                             <div>
-                              <p className={`font-black text-base ${!project.litigation ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
+                              <p className={`font-bold text-base ${!project.litigation ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
                                 {!project.litigation
                                   ? 'No Litigation'
                                   : 'Litigation Exists'}
@@ -1194,7 +1187,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   case 'builder':
                     return (
                       <div id="section-builder">
-                        <h2 className="text-lg font-black text-[var(--text-primary)] mb-4"
+                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-4"
                           style={{ fontFamily: 'var(--font-display)' }}>
                           About {project.builderName}
                         </h2>
@@ -1216,7 +1209,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                                 />
                               )}
                               <div>
-                                <p className="font-black text-[var(--text-primary)] text-lg">{project.builderName}</p>
+                                <p className="font-bold text-[var(--text-primary)] text-lg">{project.builderName}</p>
                                 <div className="flex flex-wrap gap-3 mt-1">
                                   {project.builderYearsExperience != null && (
                                     <p className="text-xs text-[var(--text-muted)]">
@@ -1263,14 +1256,13 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
 
                             {project.builderTopProjects && project.builderTopProjects.length > 0 && (
                               <div>
-                                <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider mb-2">
-                                  Notable Projects
+                                <p className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">
+                                  Notable projects
                                 </p>
-                                <ul className="space-y-1">
+                                <ul className="list-disc space-y-1 pl-4">
                                   {project.builderTopProjects.slice(0, 5).map((p, i) => (
-                                    <li key={i} className="text-sm text-[var(--text-secondary)] flex items-center gap-1.5">
-                                      <span className="w-1 h-1 rounded-full bg-[var(--primary)] flex-shrink-0" />
-                                      {p.name} — {p.location}
+                                    <li key={i} className="text-sm text-[var(--text-secondary)]">
+                                      {p.name}, {p.location}
                                     </li>
                                   ))}
                                 </ul>
@@ -1323,7 +1315,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                       <span className="w-16" />
                     )}
 
-                    <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider shrink-0">
+                    <span className="shrink-0 font-mono text-xs font-semibold text-[var(--text-muted)]">
                       {activeIndex + 1} / {visibleTabs.length}
                     </span>
 
@@ -1352,13 +1344,15 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
             <div className="lg:sticky lg:top-32 space-y-4">
 
               {/* Price + CTA */}
-              <div className="p-5 bg-white border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow)]">
+              <div className="rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">
                 <div className="mb-4">
-                  <p className="text-xs text-[var(--text-muted)] uppercase font-bold tracking-widest mb-1">
-                    Starting From
+                  <p className="mb-1 text-xs font-medium text-[var(--text-muted)]">
+                    Starting price
                   </p>
-                  <p className="text-2xl font-black text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-display)' }}>
+                  <p
+                    className="text-2xl font-bold text-[var(--text-primary)]"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
                     {formatINR(minPrice)}
                   </p>
                   {maxPrice > minPrice && (
@@ -1366,11 +1360,10 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 p-3 bg-[var(--success-light)]
-                  rounded-[var(--radius-xs)] border border-[var(--success)]/20 mb-4">
-                  <ShieldCheck className="w-4 h-4 text-[var(--success)] flex-shrink-0" />
-                  <p className="text-xs font-bold text-[var(--success)]">
-                    Zero Brokerage · Buy Direct From Builder
+                <div className="mb-4 flex items-center gap-2 rounded-[var(--radius-xs)] border border-[var(--success)]/25 bg-[var(--success-light)] p-3">
+                  <ShieldCheck className="h-4 w-4 flex-shrink-0 text-[var(--success)]" aria-hidden="true" />
+                  <p className="text-xs font-semibold text-[var(--success)]">
+                    Zero brokerage, direct builder pricing
                   </p>
                 </div>
 
@@ -1378,6 +1371,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
 
                 {/* Ask AI button */}
                 <button
+                  type="button"
                   onClick={() => {
                     if (isGuest && GUEST_LIMITS.project.aiLocked) {
                       toast('Sign up to ask AI questions about this project', {
@@ -1387,20 +1381,18 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                     }
                     setIsAIModalOpen(true);
                   }}
-                  className="w-full flex items-center justify-center gap-2 mt-4 py-2.5
-                    border border-[var(--primary)]/40 rounded-[var(--radius-xs)] text-sm
-                    font-semibold text-[var(--primary)] hover:bg-[var(--primary-light)] transition-colors"
+                  className="mt-3 flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  Ask AI
-                  {isGuest && <Lock className="w-3.5 h-3.5 ml-1" />}
+                  <MessageSquareText className="h-4 w-4" aria-hidden="true" />
+                  Ask AI about this project
+                  {isGuest && <Lock className="ml-1 h-3.5 w-3.5" aria-hidden="true" />}
                 </button>
               </div>
 
               {/* Quick facts */}
-              <div className="p-4 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-sm)]">
-                <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider mb-3">
-                  Quick Facts
+              <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+                <p className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">
+                  Quick facts
                 </p>
                 <div className="space-y-2">
                   {[
@@ -1465,19 +1457,17 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
         id="section-finance"
         ref={financeSectionRef}
         aria-labelledby="project-finance-heading"
-        className="max-w-6xl mx-auto px-4 sm:px-6 pb-8 scroll-mt-24"
+        className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-8 sm:px-6"
       >
-        <div className="bg-white border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-sm)] overflow-hidden">
-          <div className="border-b border-[var(--border)] bg-[var(--surface-raised)]/50 px-5 py-4 sm:px-6">
+        <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
+          <div className="border-b border-[var(--border)] bg-[var(--background)] px-5 py-4 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-light)] text-[var(--primary-strong)]">
-                  <Landmark className="h-4 w-4" aria-hidden="true" />
-                </span>
+              <div className="flex items-start gap-2.5">
+                <Landmark className="mt-1 h-4 w-4 shrink-0 text-[var(--primary-strong)]" aria-hidden="true" />
                 <div>
                   <h2
                     id="project-finance-heading"
-                    className="text-lg font-black text-[var(--text-primary)]"
+                    className="text-lg font-bold text-[var(--text-primary)]"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     Home Loan &amp; Finance
@@ -1491,13 +1481,13 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                 <button
                   type="button"
                   onClick={scrollToReraSection}
-                  className="text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--primary)] hover:underline"
+                  className="cursor-pointer text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--primary-strong)] hover:underline"
                 >
                   Jump to RERA Dossier
                 </button>
                 <Link
                   href="/loans"
-                  className="text-xs font-bold text-[var(--primary)] hover:underline"
+                  className="text-xs font-semibold text-[var(--primary-strong)] hover:underline"
                 >
                   Compare all banks on Loans hub
                 </Link>
@@ -1518,19 +1508,17 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
         id="section-rera"
         ref={reraSectionRef}
         aria-labelledby="project-rera-heading"
-        className="max-w-6xl mx-auto px-4 sm:px-6 pb-24 lg:pb-12 scroll-mt-24"
+        className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-24 sm:px-6 lg:pb-12"
       >
-        <div className="bg-white border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-sm)] overflow-hidden">
-          <div className="border-b border-[var(--border)] bg-[var(--surface-raised)]/50 px-5 py-4 sm:px-6">
+        <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
+          <div className="border-b border-[var(--border)] bg-[var(--background)] px-5 py-4 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-light)] text-[var(--primary-strong)]">
-                  <QrCode className="h-4 w-4" aria-hidden="true" />
-                </span>
+              <div className="flex items-start gap-2.5">
+                <QrCode className="mt-1 h-4 w-4 shrink-0 text-[var(--primary-strong)]" aria-hidden="true" />
                 <div>
                   <h2
                     id="project-rera-heading"
-                    className="text-lg font-black text-[var(--text-primary)]"
+                    className="text-lg font-bold text-[var(--text-primary)]"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     RERA Registration &amp; Statutory Dossier
@@ -1543,7 +1531,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
               <button
                 type="button"
                 onClick={scrollToFinanceSection}
-                className="text-xs font-bold text-[var(--primary)] hover:underline"
+                className="cursor-pointer text-xs font-semibold text-[var(--primary-strong)] hover:underline"
               >
                 Back to Home Loan &amp; Finance
               </button>
@@ -1591,17 +1579,14 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
           aria-hidden={isMobileCtaExpanded}
           tabIndex={isMobileCtaExpanded ? -1 : 0}
           aria-label="Show contact options"
-          className={`fixed bottom-[calc(76px_+_env(safe-area-inset-bottom))] right-4 z-50 flex items-center gap-2
-            bg-[var(--primary)] text-white font-bold pl-4 pr-3 py-3 rounded-full
-            shadow-lg shadow-[var(--primary)]/30
-            transition-[transform,opacity,visibility] duration-200 ease-out will-change-[transform,opacity]
-            ${isMobileCtaExpanded
-              ? 'translate-y-3 opacity-0 invisible pointer-events-none'
-              : 'translate-y-0 opacity-100 visible'}`}
+          className={`fixed bottom-[calc(76px_+_env(safe-area-inset-bottom))] right-4 z-50 flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2.5 font-semibold text-white shadow-[var(--shadow-lg)] transition-[transform,opacity,visibility] duration-200 ease-out will-change-[transform,opacity] ${isMobileCtaExpanded
+            ? 'pointer-events-none invisible translate-y-3 opacity-0'
+            : 'visible translate-y-0 opacity-100'
+          }`}
         >
-          <Sparkles className="w-4 h-4" />
+          <PhoneCall className="h-4 w-4" aria-hidden="true" />
           <span className="text-sm">Contact</span>
-          <ChevronUp className="w-4 h-4" />
+          <ChevronUp className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -1613,7 +1598,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
           role="dialog"
           aria-modal="true"
           aria-label={`${expandedFloorPlan.label} unit plan`}
-          className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[200] flex items-center justify-center p-4"
           style={{
             transform: 'translateZ(0)',
             WebkitTransform: 'translateZ(0)',
@@ -1623,20 +1608,23 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
             overscrollBehavior: 'contain',
             touchAction: 'none',
           }}
-          onClick={() => setExpandedFloorPlan(null)}
         >
-          <div
-            className="relative max-w-2xl w-full bg-white rounded-[var(--radius-lg)] overflow-hidden"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)]">
-              <p className="font-black text-[var(--text-primary)] text-sm">{expandedFloorPlan.label}</p>
+          <button
+            type="button"
+            aria-label="Close unit plan overlay"
+            onClick={() => setExpandedFloorPlan(null)}
+            className="fixed inset-0 cursor-default bg-black/90"
+          />
+          <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-[var(--radius)] bg-[var(--surface)]">
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
+              <p className="text-sm font-bold text-[var(--text-primary)]">{expandedFloorPlan.label}</p>
               <button
+                type="button"
                 onClick={() => setExpandedFloorPlan(null)}
-                className="p-2 hover:bg-[var(--surface-raised)] rounded-full"
+                className="cursor-pointer rounded-[var(--radius-xs)] p-2 transition-colors hover:bg-[var(--surface-raised)]"
                 aria-label="Close unit plan"
               >
-                <X className="w-4 h-4 text-[var(--text-secondary)]" />
+                <X className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
               </button>
             </div>
             <div className="p-4 bg-[var(--surface-raised)]">

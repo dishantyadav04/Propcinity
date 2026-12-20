@@ -114,95 +114,98 @@ export default function AdminProjectsPage() {
   const totalPages = Math.ceil(total / limit);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>Projects</h1>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">Manage your property listings and data · {total} total</p>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Manage property listings and audit records (<span className="font-mono font-semibold text-[var(--text-primary)]">{total}</span> total)
+          </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <HousieyExtensionImport onImported={() => loadProjects(1, debouncedLocation)} />
           <ProjectCsvImport onImported={() => loadProjects(1, debouncedLocation)} />
           <Link
             href="/admin/projects/new"
-            className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius)] bg-[var(--primary)] px-5 text-sm font-bold leading-none text-white transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] sm:w-auto"
+            className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-4 text-sm font-semibold leading-none text-white transition-colors duration-150 hover:bg-[#AD2E00] sm:w-auto"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>New Project</span>
+            <span>New project</span>
           </Link>
         </div>
       </div>
 
       <div className="relative max-w-xs">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
         <input
           type="text"
           value={locationFilter}
           onChange={(e) => setLocationFilter(e.target.value)}
           placeholder="Filter by location..."
-          className="w-full pl-9 pr-3 py-2 bg-[var(--surface-raised)] border border-[var(--border)]
-            rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+          aria-label="Filter projects by location"
+          className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[var(--primary-strong)] focus-visible:outline-none"
         />
       </div>
 
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+      <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
+        <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-[var(--border)] bg-[var(--surface-raised)]">
-              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Project</th>
-              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Price Range</th>
-              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] text-center">Status</th>
-              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] text-right">Actions</th>
+              <th className="px-5 py-3 text-xs font-semibold text-[var(--text-secondary)]">Project</th>
+              <th className="px-5 py-3 text-xs font-semibold text-[var(--text-secondary)]">Price range</th>
+              <th className="px-5 py-3 text-center text-xs font-semibold text-[var(--text-secondary)]">Status</th>
+              <th className="px-5 py-3 text-right text-xs font-semibold text-[var(--text-secondary)]">Actions</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
-              <tr><td colSpan={4} className="px-6 py-12 text-center text-[var(--text-muted)]">Loading...</td></tr>
+              <tr><td colSpan={4} className="px-5 py-12 text-center text-sm text-[var(--text-muted)]">Loading projects...</td></tr>
             ) : projects.length === 0 ? (
-              <tr><td colSpan={4} className="px-6 py-12 text-center text-[var(--text-muted)]">No projects found.</td></tr>
+              <tr><td colSpan={4} className="px-5 py-12 text-center text-sm text-[var(--text-muted)]">No projects found.</td></tr>
             ) : projects.map((project) => {
               const configs = project.unitConfigs ?? [];
               const prices = configs.map((u: any) => Number(u.price)).filter(p => p > 0);
               const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
               const maxPrice = prices.length > 0 ? Math.max(...prices) : 0;
               return (
-                <tr key={project.id} className="border-b border-[var(--border)] hover:bg-[var(--surface-raised)]/50 transition-all">
-                  <td className="px-6 py-4">
+                <tr key={project.id} className="border-b border-[var(--border)] transition-colors duration-150 hover:bg-[var(--surface-raised)]/50">
+                  <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       {project.images?.[0] && (
-                        <img src={project.images[0]} alt={project.name} className="w-10 h-10 rounded-lg object-cover border border-[var(--border)]" />
+                        <img src={project.images[0]} alt={project.name} className="h-10 w-10 rounded-[var(--radius-xs)] border border-[var(--border)] object-cover" />
                       )}
                       <div>
                         <p className="text-sm font-bold text-[var(--text-primary)]">{project.name}</p>
-                        <p className="text-xs text-[var(--text-muted)] uppercase tracking-wider">{project.location}</p>
-                        <p className="text-xs text-[var(--text-muted)] capitalize mt-0.5">
-                          {project.constructionStatus?.replace(/_/g, ' ') ?? ''} · {project.constructionPercent ?? 0}%
+                        <p className="text-xs font-medium text-[var(--text-secondary)]">{project.location}</p>
+                        <p className="mt-0.5 text-xs capitalize text-[var(--text-muted)]">
+                          {project.constructionStatus?.replace(/_/g, ' ') ?? ''} (<span className="font-mono">{project.constructionPercent ?? 0}%</span>)
                         </p>
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4">
-                    <p className="text-sm font-medium text-[var(--text-secondary)]">
+                  <td className="px-5 py-3.5">
+                    <p className="font-mono text-sm font-medium text-[var(--text-secondary)]">
                       {prices.length === 0
-                        ? <span className="text-[var(--text-muted)]">No units</span>
+                        ? <span className="font-sans text-[var(--text-muted)]">No units</span>
                         : minPrice === maxPrice
                           ? formatINR(minPrice)
-                          : `${formatINR(minPrice)} – ${formatINR(maxPrice)}`
+                          : `${formatINR(minPrice)} - ${formatINR(maxPrice)}`
                       }
                     </p>
                   </td>
-                  <td className="px-6 py-4 text-center">
+                  <td className="px-5 py-3.5 text-center">
                     <button
+                      type="button"
                       onClick={() => handleTogglePublish(project.id, project.isPublished)}
                       disabled={togglingId === project.id}
-                      className={`text-xs font-bold px-3 py-1 rounded-full transition-all ${
+                      className={`rounded-[var(--radius-xs)] px-2.5 py-1 text-xs font-semibold transition-colors duration-150 ${
                         project.isPublished
-                          ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                          : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                          ? 'bg-[var(--success-light)] text-[var(--success)] hover:bg-[var(--success-light)]/80'
+                          : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:bg-[var(--border)]'
                       } disabled:opacity-50`}
                     >
                       {togglingId === project.id ? (
-                        '…'
+                        '...'
                       ) : project.isPublished ? (
                         <span className="inline-flex items-center gap-1.5">
                           <CircleDot className="h-3 w-3" aria-hidden="true" /> Live
@@ -214,19 +217,23 @@ export default function AdminProjectsPage() {
                       )}
                     </button>
                   </td>
-                  <td className="px-6 py-4">
-                    <div className="flex justify-end gap-2">
+                  <td className="px-5 py-3.5">
+                    <div className="flex justify-end gap-1">
                       <Link
                         href={`/admin/projects/${project.id}/preview`}
                         target="_blank"
                         aria-label={`Preview ${project.name}`}
                         title="Preview"
-                        className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
-                        <Eye className="w-4 h-4" />
+                        className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]">
+                        <Eye className="h-4 w-4" />
                       </Link>
                       {project.isPublished && (
-                        <Link href={`/projects/${project.slug}`} target="_blank" className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
-                          <ExternalLink className="w-4 h-4" />
+                        <Link
+                          href={`/projects/${project.slug}`}
+                          target="_blank"
+                          aria-label={`View live page for ${project.name}`}
+                          className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]">
+                          <ExternalLink className="h-4 w-4" />
                         </Link>
                       )}
                       <button
@@ -235,23 +242,28 @@ export default function AdminProjectsPage() {
                         disabled={cloningId === project.id}
                         aria-label={`Clone ${project.name}`}
                         title="Clone as draft"
-                        className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)] disabled:opacity-40">
-                        <Copy className="w-4 h-4" />
+                        className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)] disabled:opacity-40">
+                        <Copy className="h-4 w-4" />
                       </button>
                       <Link
                         href={`/admin/projects/${project.id}/analytics`}
                         aria-label={`Analytics for ${project.name}`}
                         title="Analytics"
-                        className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
-                        <BarChart3 className="w-4 h-4" />
+                        className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]">
+                        <BarChart3 className="h-4 w-4" />
                       </Link>
-                      <Link href={`/admin/projects/${project.id}/edit`} className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
-                        <Edit className="w-4 h-4" />
+                      <Link
+                        href={`/admin/projects/${project.id}/edit`}
+                        aria-label={`Edit ${project.name}`}
+                        className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]">
+                        <Edit className="h-4 w-4" />
                       </Link>
                       <button
+                        type="button"
                         onClick={() => handleDelete(project.id, project.name)}
-                        className="p-2 text-[var(--text-muted)] hover:text-[var(--danger)]">
-                        <Trash2 className="w-4 h-4" />
+                        aria-label={`Delete ${project.name}`}
+                        className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--danger-light)] hover:text-[var(--danger)]">
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </td>
@@ -265,19 +277,23 @@ export default function AdminProjectsPage() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-xs text-[var(--text-muted)]">
-            Showing {Math.min((page - 1) * limit + 1, total)}–{Math.min(page * limit, total)} of {total}
+          <p className="font-mono text-xs text-[var(--text-muted)]">
+            Showing {Math.min((page - 1) * limit + 1, total)}-{Math.min(page * limit, total)} of {total}
           </p>
           <div className="flex gap-2">
-            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-              className="px-3 py-1.5 text-xs font-bold border border-[var(--border)]
-                rounded-[var(--radius-xs)] disabled:opacity-40 hover:bg-[var(--surface-raised)] transition-colors">
-              ← Prev
+            <button
+              type="button"
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--surface-raised)] disabled:opacity-40">
+              Previous
             </button>
-            <button onClick={() => setPage(p => p + 1)} disabled={page >= totalPages}
-              className="px-3 py-1.5 text-xs font-bold border border-[var(--border)]
-                rounded-[var(--radius-xs)] disabled:opacity-40 hover:bg-[var(--surface-raised)] transition-colors">
-              Next →
+            <button
+              type="button"
+              onClick={() => setPage(p => p + 1)}
+              disabled={page >= totalPages}
+              className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--surface-raised)] disabled:opacity-40">
+              Next
             </button>
           </div>
         </div>

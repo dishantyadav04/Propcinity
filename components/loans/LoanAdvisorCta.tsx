@@ -21,7 +21,7 @@ export default function LoanAdvisorCta({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <h2
-              className="text-base font-black text-[var(--text-primary)] sm:text-lg"
+              className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               {heading}
@@ -31,7 +31,7 @@ export default function LoanAdvisorCta({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-5 py-3 text-sm font-bold text-white transition-opacity hover:opacity-95"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AE2E00]"
           >
             <PhoneCall className="h-4 w-4" aria-hidden="true" />
             Talk to a loan advisor

@@ -84,14 +84,14 @@ export default function MatchBreakdown({ breakdown }: { breakdown: WeightedMatch
             <div className="mt-2 flex items-center gap-2">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-raised)]">
                 <div
-                  className={cn('h-full rounded-full transition-all', barColor)}
-                  style={{ width: noPreference ? '0%' : `${Math.min(100, detail.score)}%` }}
+                  className={cn('h-full w-full origin-left rounded-full transition-transform duration-200', barColor)}
+                  style={{ transform: `scaleX(${noPreference ? 0 : Math.min(100, detail.score) / 100})` }}
                 />
               </div>
-              <span className="w-9 text-right text-xs font-bold text-[var(--text-primary)]">
-                {noPreference ? '—' : `${detail.score}%`}
+              <span className="w-9 text-right font-mono text-xs font-semibold text-[var(--text-primary)]">
+                {noPreference ? '-' : `${detail.score}%`}
               </span>
-              <span className="w-16 text-right text-xs text-[var(--text-muted)]">
+              <span className="w-18 text-right font-mono text-xs text-[var(--text-muted)]">
                 Weight {Math.round(detail.weight)}%
               </span>
             </div>

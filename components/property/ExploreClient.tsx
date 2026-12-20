@@ -18,8 +18,8 @@ import { compareBy, minUnitPrice, medianPricePerSqft, possessionTime } from '@/l
 import {
   Search, SlidersHorizontal, X, LayoutGrid, List,
   Building2, MapPin, Star, LayoutDashboard,
-  ChevronDown, TrendingUp, ShieldCheck, Check,
-  ArrowUpDown, Sparkles, Plus, Lock, ArrowUp, ArrowDown, Heart, Ruler, CalendarClock, type LucideIcon
+  ChevronDown, ShieldCheck, Check,
+  ArrowUpDown, Target, Plus, Lock, ArrowUp, ArrowDown, Heart, Ruler, CalendarClock, type LucideIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -38,7 +38,7 @@ import { INTENT_EVENT } from '@/lib/cloud-sync';
 
 const MapView = dynamic(() => import('@/components/map/MapView'), {
   ssr: false,
-  loading: () => <div className="h-full w-full bg-[var(--surface-raised)] animate-pulse" />,
+  loading: () => <div className="h-full w-full shimmer" />,
 });
 
 type SortOption =
@@ -55,7 +55,7 @@ const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
   { value: 'ppsf_asc', label: 'Price per sq ft: Low → High', icon: Ruler },
   { value: 'ppsf_desc', label: 'Price per sq ft: High → Low', icon: Ruler },
   { value: 'possession_asc', label: 'Possession: Earliest first', icon: CalendarClock },
-  { value: 'newest', label: 'Possession: Latest first', icon: Sparkles },
+  { value: 'newest', label: 'Possession: Latest first', icon: CalendarClock },
 ];
 
 const TYPE_LABELS: Record<string, string> = {
@@ -89,13 +89,13 @@ function useDebouncedValue<T>(value: T, delayMs: number) {
 
 function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--surface-raised)] py-1 pl-3 pr-1 text-xs font-bold text-[var(--text-secondary)]">
+    <span className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] py-1 pl-2.5 pr-1 text-xs font-semibold text-[var(--text-primary)]">
       {label}
       <button
         type="button"
         onClick={onRemove}
         aria-label={`Remove filter: ${label}`}
-        className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-[var(--border)]"
+        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
       >
         <X className="h-3 w-3" aria-hidden="true" />
       </button>
@@ -530,59 +530,76 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
 
   const filterPanel = (
     <div id={filterPanelId} className="flex min-h-0 flex-col">
-      <div className="flex items-center justify-between px-4 pb-2 pt-4 sm:px-6">
-        <h2 className="text-base font-black text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
-          Filters
+      <div className="flex items-center justify-between border-b border-[var(--border)] px-4 pb-3 pt-4 sm:px-6">
+        <h2 className="text-base font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+          Filter projects
         </h2>
         <button
           type="button"
           onClick={() => setShowFilters(false)}
           aria-label="Close filters"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-raised)]"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-6">
-        <div className="pb-2 flex flex-wrap gap-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+        <div className="space-y-4">
           {/* City */}
-          <div role="group" aria-label="Filter by city" className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
+          <div role="group" aria-label="Filter by city" className="flex flex-wrap items-center gap-2">
+            <span className="w-16 text-xs font-semibold text-[var(--text-muted)]">
               City
             </span>
-            <button onClick={() => setCityFilter('')}
+            <button
+              type="button"
+              onClick={() => setCityFilter('')}
               aria-pressed={!cityFilter}
-              className={`min-w-[56px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${!cityFilter
-                  ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                  : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                }`}>All</button>
+              className={`min-h-8 min-w-[56px] cursor-pointer rounded-[var(--radius-xs)] border px-3 py-1 text-center text-xs font-semibold transition-colors duration-150 ${!cityFilter
+                ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              All
+            </button>
             {cities.map(c => (
-              <button key={c.id} onClick={() => setCityFilter(c.name)}
+              <button
+                type="button"
+                key={c.id}
+                onClick={() => setCityFilter(c.name)}
                 aria-pressed={Boolean(cityFilter) && sameCity(cityFilter, c.name)}
-                className={`min-w-[68px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${cityFilter && sameCity(cityFilter, c.name)
-                    ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                    : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                  }`}>{c.name}</button>
+                className={`min-h-8 min-w-[68px] cursor-pointer rounded-[var(--radius-xs)] border px-3 py-1 text-center text-xs font-semibold transition-colors duration-150 ${cityFilter && sameCity(cityFilter, c.name)
+                  ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                  : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {c.name}
+              </button>
             ))}
           </div>
           {/* Type */}
-          <div role="group" aria-label="Filter by property type" className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
+          <div role="group" aria-label="Filter by property type" className="flex flex-wrap items-center gap-2">
+            <span className="w-16 text-xs font-semibold text-[var(--text-muted)]">
               Type
             </span>
             {['all', 'apartment', 'villa', 'plot'].map(t => (
-              <button key={t} onClick={() => setTypeFilter(t)}
+              <button
+                type="button"
+                key={t}
+                onClick={() => setTypeFilter(t)}
                 aria-pressed={typeFilter === t}
-                className={`min-w-[68px] text-center px-3 py-1 rounded-full text-xs font-bold capitalize transition-all border ${typeFilter === t
-                    ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                    : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                  }`}>{t === 'all' ? 'All Types' : t}</button>
+                className={`min-h-8 min-w-[68px] cursor-pointer rounded-[var(--radius-xs)] border px-3 py-1 text-center text-xs font-semibold capitalize transition-colors duration-150 ${typeFilter === t
+                  ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                  : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {t === 'all' ? 'All types' : t}
+              </button>
             ))}
           </div>
           {/* Status */}
-          <div role="group" aria-label="Filter by construction status" className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
+          <div role="group" aria-label="Filter by construction status" className="flex flex-wrap items-center gap-2">
+            <span className="w-16 text-xs font-semibold text-[var(--text-muted)]">
               Status
             </span>
             {[
@@ -592,17 +609,23 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               { id: 'under_construction', label: 'Under Construction' },
               { id: 'ready_to_move', label: 'Ready to Move' },
             ].map(s => (
-              <button key={s.id} onClick={() => setStatusFilter(s.id)}
+              <button
+                type="button"
+                key={s.id}
+                onClick={() => setStatusFilter(s.id)}
                 aria-pressed={statusFilter === s.id}
-                className={`min-w-[72px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${statusFilter === s.id
-                    ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                    : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                  }`}>{s.label}</button>
+                className={`min-h-8 min-w-[72px] cursor-pointer rounded-[var(--radius-xs)] border px-3 py-1 text-center text-xs font-semibold transition-colors duration-150 ${statusFilter === s.id
+                  ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                  : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {s.label}
+              </button>
             ))}
           </div>
           {/* BHK */}
-          <div role="group" aria-label="Filter by BHK configuration" className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
+          <div role="group" aria-label="Filter by BHK configuration" className="flex flex-wrap items-center gap-2">
+            <span className="w-16 text-xs font-semibold text-[var(--text-muted)]">
               BHK
             </span>
             {[
@@ -612,17 +635,23 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               { id: '3', label: '3 BHK' },
               { id: '4', label: '4 BHK+' },
             ].map(b => (
-              <button key={b.id} onClick={() => setBhkFilter(b.id)}
+              <button
+                type="button"
+                key={b.id}
+                onClick={() => setBhkFilter(b.id)}
                 aria-pressed={bhkFilter === b.id}
-                className={`min-w-[56px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${bhkFilter === b.id
-                    ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                    : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                  }`}>{b.label}</button>
+                className={`min-h-8 min-w-[56px] cursor-pointer rounded-[var(--radius-xs)] border px-3 py-1 text-center font-mono text-xs font-semibold transition-colors duration-150 ${bhkFilter === b.id
+                  ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                  : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {b.label}
+              </button>
             ))}
           </div>
           {/* Budget */}
-          <div role="group" aria-label="Filter by budget" className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
+          <div role="group" aria-label="Filter by budget" className="flex flex-wrap items-center gap-2">
+            <span className="w-16 text-xs font-semibold text-[var(--text-muted)]">
               Budget
             </span>
             {[
@@ -632,12 +661,18 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               { id: '1cr-2cr', label: '₹1Cr–2Cr' },
               { id: '2cr-plus', label: '₹2Cr+' },
             ].map(b => (
-              <button key={b.id} onClick={() => setBudgetFilter(b.id)}
+              <button
+                type="button"
+                key={b.id}
+                onClick={() => setBudgetFilter(b.id)}
                 aria-pressed={budgetFilter === b.id}
-                className={`min-w-[72px] text-center px-3 py-1 rounded-full text-xs font-bold transition-all border ${budgetFilter === b.id
-                    ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                    : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border-[var(--border)]'
-                  }`}>{b.label}</button>
+                className={`min-h-8 min-w-[72px] cursor-pointer rounded-[var(--radius-xs)] border px-3 py-1 text-center font-mono text-xs font-semibold transition-colors duration-150 ${budgetFilter === b.id
+                  ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                  : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {b.label}
+              </button>
             ))}
           </div>
         </div>
@@ -648,7 +683,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           <button
             type="button"
             onClick={clearAllFilters}
-            className="inline-flex min-h-10 items-center text-sm font-bold text-[var(--danger)] hover:underline"
+            className="inline-flex min-h-10 cursor-pointer items-center text-sm font-semibold text-[var(--danger)] hover:underline"
           >
             Clear all
           </button>
@@ -656,7 +691,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
         <button
           type="button"
           onClick={() => setShowFilters(false)}
-          className="ml-auto inline-flex min-h-10 items-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-5 text-sm font-bold text-white hover:opacity-90"
+          className="ml-auto inline-flex min-h-10 cursor-pointer items-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#AE2E00]"
         >
           Show {filtered.length} project{filtered.length !== 1 ? 's' : ''}
         </button>
@@ -668,19 +703,16 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     <div className="min-h-screen bg-[var(--background)] pb-40">
 
       {/* SEO + visual page header — visible to crawlers and on desktop */}
-      <div className="sr-only md:not-sr-only border-b border-[var(--border)] bg-[var(--surface)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-5">
+      <div className="sr-only border-b border-[var(--border)] bg-[var(--surface)] md:not-sr-only">
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
           <h1
-            className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight"
+            className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            AI-curated property picks{cityFilter ? ` in ${displayCity(cityFilter)}` : ''}
-            <span className="text-[var(--primary)]"> — not endless scrolling</span>
+            Explore projects{cityFilter ? ` in ${displayCity(cityFilter)}` : ''}
           </h1>
-          <p className="mt-2 text-sm sm:text-[15px] text-[var(--text-secondary)] max-w-3xl leading-relaxed">
-            Tell us your budget, location, and what matters to you. Propcinity&apos;s AI narrows
-            thousands of listings down to a curated shortlist — each with a Match % score, RERA
-            verification status, and an honest breakdown of pros and cons.
+          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
+            Filter verified projects by budget, locality, BHK, and possession window. Each listing pairs Match % scoring with MahaRERA status and honest pros and cons.
           </p>
         </div>
       </div>
@@ -754,8 +786,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               <span className="hidden sm:inline">Filter</span>
               {isGuest && <Lock className="w-3 h-3 text-[var(--text-muted)]" aria-hidden="true" />}
               {activeFilterCount > 0 && (
-                <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-[var(--primary-strong)]
-                  text-white text-xs font-black rounded-full flex items-center justify-center">
+                <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] font-mono text-xs font-semibold text-white">
                   {activeFilterCount}
                 </span>
               )}
@@ -784,11 +815,9 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                 aria-expanded={sortOpen}
                 aria-controls={sortOpen ? sortMenuId : undefined}
                 aria-label={`Sort by ${currentSort.label}`}
-                className={`flex min-h-10 items-center gap-2 pl-3 pr-2.5 py-2.5
-                  bg-[var(--surface-raised)] border rounded-[var(--radius-xs)]
-                  text-sm font-semibold transition-all whitespace-nowrap ${sortOpen
-                    ? 'border-[var(--primary)] text-[var(--text-primary)]'
-                    : 'border-[var(--border)] text-[var(--text-secondary)]'
+                className={`flex min-h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[var(--radius-xs)] border bg-[var(--surface)] pl-3 pr-2.5 py-2 text-sm font-semibold transition-colors duration-150 ${sortOpen
+                    ? 'border-[var(--primary-strong)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--text-primary)]'
                   }`}>
                 <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                 <span className="hidden sm:inline">{currentSort.label}</span>
@@ -814,19 +843,21 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                         bg-white border border-[var(--border)] rounded-[var(--radius)]
                         shadow-[var(--shadow-lg)] overflow-hidden"
                     >
-                      <div className="px-3 py-2 border-b border-[var(--border)]">
-                        <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
-                          Sort by
+                      <div className="border-b border-[var(--border)] px-3 py-2">
+                        <p className="text-xs font-semibold text-[var(--text-muted)]">
+                          Sort projects
                         </p>
                       </div>
-                      <div className="p-1.5 space-y-0.5">
+                      <div className="space-y-0.5 p-1.5">
                         {SORT_OPTIONS.map((opt, index) => {
                           // Guests only get Best Match; price, price-per-sq-ft and
                           // possession sorting require an account.
                           const locked = isGuest && opt.value !== 'relevance';
                           const OptionIcon = opt.icon;
                           return (
-                            <button key={opt.value}
+                            <button
+                              type="button"
+                              key={opt.value}
                               ref={(node) => { sortItemRefs.current[index] = node; }}
                               role="menuitemradio"
                               aria-checked={sortBy === opt.value}
@@ -842,11 +873,11 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                                 setSortOpen(false);
                                 sortButtonRef.current?.focus();
                               }}
-                              className={`w-full min-h-10 flex items-center gap-3 px-3 py-2.5
-                                rounded-[var(--radius-xs)] text-sm font-semibold transition-all text-left ${sortBy === opt.value
-                                  ? 'bg-[var(--primary-light)] text-[var(--primary-strong)]'
-                                  : 'text-[var(--text-secondary)] hover:bg-[var(--surface-raised)]'
-                                } ${locked ? 'opacity-50' : ''}`}>
+                              className={`flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-[var(--radius-xs)] px-3 py-2 text-left text-sm font-medium transition-colors duration-150 ${sortBy === opt.value
+                                ? 'bg-[var(--primary-light)] font-semibold text-[var(--primary-strong)]'
+                                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]'
+                              } ${locked ? 'opacity-50' : ''}`}
+                            >
                               <OptionIcon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                               <span className="flex-1">{opt.label}</span>
                               {locked && (
@@ -871,22 +902,26 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
             {!isGuest && (
               <div role="group" aria-label="View mode" className="hidden sm:flex items-center bg-[var(--surface-raised)]
                 rounded-[var(--radius-xs)] p-0.5">
-                <button onClick={() => setViewMode('grid')}
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
                   aria-label="Grid view"
                   aria-pressed={viewMode === 'grid'}
-                  className={`p-2 rounded transition-all ${viewMode === 'grid'
-                      ? 'bg-white shadow-sm text-[var(--text-primary)]'
-                      : 'text-[var(--text-muted)]'
-                    }`}>
+                  className={`cursor-pointer rounded-[var(--radius-xs)] p-2 transition-colors duration-150 ${viewMode === 'grid'
+                    ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}>
                   <LayoutGrid className="w-4 h-4" aria-hidden="true" />
                 </button>
-                <button onClick={() => setViewMode('list')}
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
                   aria-label="List view"
                   aria-pressed={viewMode === 'list'}
-                  className={`p-2 rounded transition-all ${viewMode === 'list'
-                      ? 'bg-white shadow-sm text-[var(--text-primary)]'
-                      : 'text-[var(--text-muted)]'
-                    }`}>
+                  className={`cursor-pointer rounded-[var(--radius-xs)] p-2 transition-colors duration-150 ${viewMode === 'list'
+                    ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}>
                   <List className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
@@ -911,13 +946,14 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
         {/* Preference banner */}
         {hasPreferences && !showAllProjects && (
           <div className="flex items-center gap-2 py-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[var(--primary)]" aria-hidden="true" />
+            <Target className="h-3.5 w-3.5 text-[var(--primary-strong)]" aria-hidden="true" />
             <p className="text-xs font-semibold text-[var(--primary-strong)]">
               Showing projects matching your preferences
             </p>
             <button
+              type="button"
               onClick={() => setShowAllProjects(true)}
-              className="ml-1 inline-flex min-h-6 items-center text-xs font-bold text-[var(--primary-strong)] underline"
+              className="ml-1 inline-flex min-h-6 cursor-pointer items-center text-xs font-semibold text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--primary-strong)]"
             >
               Show all
             </button>
@@ -946,8 +982,12 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               </p>
               <div role="group" aria-labelledby="choose-city-label" className="flex flex-wrap gap-1.5">
                 {cities.map(c => (
-                  <button key={c.id} type="button" onClick={() => setCityFilter(c.name)}
-                    className="min-h-7 rounded-full border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors">
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setCityFilter(c.name)}
+                    className="min-h-8 cursor-pointer rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+                  >
                     {c.name}
                   </button>
                 ))}
@@ -1053,8 +1093,9 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                 />
 
 
-                {/* Round + / ✓ button — top-right */}
+                {/* Shortlist toggle button — top-right */}
                 <button
+                  type="button"
                   onClick={e => {
                     if (isGuest) {
                       toast('Sign up to save projects to your Dashboard', {
@@ -1067,17 +1108,14 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from dashboard` : `Add ${project.name} to dashboard`}
                   aria-pressed={isOnDashboard(project.id)}
                   title={isOnDashboard(project.id) ? 'Remove from Dashboard' : 'Add to Dashboard'}
-                  className={`absolute top-3 right-3 z-10 w-7 h-7 rounded-full
-                    flex items-center justify-center
-                    transition-all duration-150 shadow-sm
-                    [@media(hover:hover)]:hover:scale-110 ${isOnDashboard(project.id)
-                      ? 'bg-[var(--primary-strong)] text-white'
-                      : 'bg-black/40 text-white hover:bg-[var(--primary-strong)]'
-                    }`}
+                  className={`absolute right-3 top-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border transition-colors duration-150 ${isOnDashboard(project.id)
+                    ? 'border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white'
+                    : 'border-white/20 bg-[#161513]/75 text-white hover:bg-[var(--primary-strong)]'
+                  }`}
                 >
                   {isOnDashboard(project.id)
-                    ? <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                    : <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    ? <Check className="h-4 w-4" aria-hidden="true" />
+                    : <Plus className="h-4 w-4" aria-hidden="true" />
                   }
                 </button>
               </div>
@@ -1129,14 +1167,20 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <span className="text-lg font-black text-[var(--primary-strong)]">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span
+                          className="text-lg font-bold text-[var(--text-primary)]"
+                          style={{ fontFamily: 'var(--font-display)' }}
+                        >
                           {formatINR(minPrice)}
                         </span>
                         {configs.slice(0, 3).map(c => (
-                          <span key={c} className="text-xs font-bold px-2 py-0.5
-                            bg-[var(--surface-raised)] border border-[var(--border)]
-                            rounded-full text-[var(--text-secondary)]">{c}</span>
+                          <span
+                            key={c}
+                            className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)]"
+                          >
+                            {c}
+                          </span>
                         ))}
                       </div>
                       <div className="flex items-center gap-3 text-xs text-[var(--text-muted)]">
@@ -1152,6 +1196,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   {/* Actions — outside Link */}
                   <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-2">
                     <button
+                      type="button"
                       onClick={e => {
                         e.preventDefault(); e.stopPropagation();
                         if (isGuest) {
@@ -1164,11 +1209,10 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       }}
                       aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from dashboard` : `Add ${project.name} to dashboard`}
                       aria-pressed={isOnDashboard(project.id)}
-                      className={`flex items-center gap-1.5 px-3 py-2 rounded-[var(--radius-xs)]
-                        font-bold text-xs transition-all border ${isOnDashboard(project.id)
-                          ? 'bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]'
-                          : 'bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--primary-strong)] hover:text-white hover:border-[var(--primary-strong)]'
-                        }`}
+                      className={`flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${isOnDashboard(project.id)
+                        ? 'border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white'
+                        : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]'
+                      }`}
                     >
                       {isOnDashboard(project.id)
                         ? <Check className="h-3.5 w-3.5" aria-hidden="true" />

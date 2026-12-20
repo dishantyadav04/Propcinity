@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, History, RefreshCcw, UserRound } from 'lucide-react'
+import { History, RefreshCcw, UserRound } from 'lucide-react'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import PageHeader from '@/components/admin/ui/PageHeader'
@@ -54,10 +54,10 @@ export default function AdminActivityPage() {
 function ActivitySkeleton() {
   return (
     <div className="space-y-5" aria-busy="true" aria-live="polite">
-      <div className="h-10 w-48 animate-pulse rounded-[var(--radius)] bg-[var(--surface-raised)]" />
+      <div className="shimmer h-10 w-48 rounded-[var(--radius)]" />
       <div className="space-y-2">
         {Array.from({ length: 6 }).map((_, index) => (
-          <div key={index} className="h-16 animate-pulse rounded-[var(--radius)] bg-[var(--surface-raised)]" />
+          <div key={index} className="shimmer h-16 rounded-[var(--radius)]" />
         ))}
       </div>
     </div>
@@ -71,16 +71,16 @@ function AuditDiffDetails({ meta }: { meta: Record<string, unknown> }) {
 
   return (
     <details className="mt-1.5">
-      <summary className="cursor-pointer text-xs font-bold text-[var(--primary)]">
+      <summary className="cursor-pointer text-xs font-semibold text-[var(--primary-strong)]">
         {fields.length} changed field{fields.length === 1 ? '' : 's'}
       </summary>
       <div className="mt-2 overflow-x-auto rounded-[var(--radius-xs)] border border-[var(--border)]">
         <table className="w-full text-left text-xs">
-          <thead className="bg-[var(--surface-raised)] text-[var(--text-muted)]">
+          <thead className="bg-[var(--surface-raised)] text-[var(--text-secondary)]">
             <tr>
-              <th className="px-2 py-1 font-black uppercase tracking-widest">Field</th>
-              <th className="px-2 py-1 font-black uppercase tracking-widest">Before</th>
-              <th className="px-2 py-1 font-black uppercase tracking-widest">After</th>
+              <th className="px-2 py-1.5 font-semibold">Field</th>
+              <th className="px-2 py-1.5 font-semibold">Before</th>
+              <th className="px-2 py-1.5 font-semibold">After</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]">
@@ -221,7 +221,7 @@ function ActivityContent() {
       render: (entry) => (
         <div className="flex flex-col items-start gap-1">
           <Badge tone={auditActionTone(entry.action)}>{auditActionVerb(entry.action)}</Badge>
-          <span className="text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+          <span className="text-xs font-medium text-[var(--text-muted)]">
             {auditEntityLabel(entry.entity_type)}
           </span>
         </div>
@@ -240,10 +240,9 @@ function ActivityContent() {
             {href ? (
               <Link
                 href={href}
-                className="mt-0.5 inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline"
+                className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary-strong)] hover:underline"
               >
                 Open lead
-                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
               </Link>
             ) : (
               <span className="mt-0.5 block truncate font-mono text-xs text-[var(--text-muted)]">
@@ -366,9 +365,8 @@ function ActivityContent() {
               </div>
               <AuditDiffDetails meta={entry.meta} />
               {href && (
-                <Link href={href} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--primary)] hover:underline">
+                <Link href={href} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[var(--primary-strong)] hover:underline">
                   Open lead
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               )}
             </div>

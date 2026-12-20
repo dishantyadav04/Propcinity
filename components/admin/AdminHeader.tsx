@@ -63,8 +63,9 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <button
+          type="button"
           onClick={onToggleSidebar}
-          className="rounded-lg p-2 text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)] md:hidden"
+          className="rounded-[var(--radius-xs)] p-2 text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)] md:hidden"
           aria-label="Open navigation"
         >
           <Menu className="h-5 w-5" />
@@ -78,13 +79,13 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
                 <li key={`${crumb.label}-${index}`} className="flex min-w-0 items-center gap-1">
                   {index > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--border-strong)]" aria-hidden="true" />}
                   {crumb.href ? (
-                    <Link href={crumb.href} className="whitespace-nowrap font-semibold text-[var(--text-muted)] hover:text-[var(--primary)]">
+                    <Link href={crumb.href} className="whitespace-nowrap font-medium text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--primary-strong)]">
                       {crumb.label}
                     </Link>
                   ) : (
                     <span
                       aria-current={isLast ? 'page' : undefined}
-                      className={`truncate font-bold ${isLast ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}
+                      className={`truncate font-semibold ${isLast ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}
                     >
                       {crumb.label}
                     </span>
@@ -103,12 +104,12 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event('admin:command'))}
-          className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border)] px-2.5 text-sm text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+          className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)]/50 px-2.5 text-sm text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
           aria-label="Search leads, projects and pages"
         >
-          <Search className="h-4 w-4" aria-hidden="true" />
+          <Search className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
           <span className="hidden lg:inline">Search</span>
-          <kbd className="hidden rounded border border-[var(--border)] px-1.5 py-0.5 text-xs font-bold lg:inline">Ctrl K</kbd>
+          <kbd className="hidden rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-muted)] lg:inline">Ctrl K</kbd>
         </button>
 
         <div ref={bellRef} className="relative">
@@ -118,48 +119,48 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
             aria-label={`Notifications${counts.leadsAttention + counts.unreadContact > 0 ? `, ${counts.leadsAttention + counts.unreadContact} pending` : ''}`}
             aria-expanded={bellOpen}
             aria-haspopup="true"
-            className="relative inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
+            className="relative inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
           >
-            <Bell className="h-5 w-5" aria-hidden="true" />
+            <Bell className="h-4.5 w-4.5" aria-hidden="true" />
             {counts.leadsAttention + counts.unreadContact > 0 && (
-              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-xs font-black text-white">
+              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--danger)] px-1 font-mono text-[10px] font-bold text-white">
                 {counts.leadsAttention + counts.unreadContact > 99 ? '99+' : counts.leadsAttention + counts.unreadContact}
               </span>
             )}
           </button>
 
           {bellOpen && (
-            <div className="fixed inset-x-3 top-[3.75rem] z-50 overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-72">
-              <p className="border-b border-[var(--border)] px-4 py-2.5 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+            <div className="fixed inset-x-3 top-[3.75rem] z-50 overflow-hidden rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-72">
+              <p className="border-b border-[var(--border)] bg-[var(--surface-raised)]/50 px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)]">
                 Needs attention
               </p>
               <button
                 type="button"
                 onClick={() => { setBellOpen(false); router.push('/admin/leads?view=custom&status=new') }}
-                className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm hover:bg-[var(--surface-raised)]"
+                className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm transition-colors duration-150 hover:bg-[var(--surface-raised)]"
               >
-                <span className="font-semibold text-[var(--text-primary)]">New leads</span>
-                <span className="rounded-full bg-[var(--danger-light)] px-2 py-0.5 text-xs font-black text-[var(--danger)]">
+                <span className="font-medium text-[var(--text-primary)]">New leads</span>
+                <span className="rounded-[var(--radius-xs)] bg-[var(--danger-light)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--danger)]">
                   {counts.leadsNew}
                 </span>
               </button>
               <button
                 type="button"
                 onClick={() => { setBellOpen(false); router.push('/admin/leads?view=overdue&followUp=overdue') }}
-                className="flex w-full items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3 text-left text-sm hover:bg-[var(--surface-raised)]"
+                className="flex w-full items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3 text-left text-sm transition-colors duration-150 hover:bg-[var(--surface-raised)]"
               >
-                <span className="font-semibold text-[var(--text-primary)]">Overdue follow-ups</span>
-                <span className="rounded-full bg-[var(--danger-light)] px-2 py-0.5 text-xs font-black text-[var(--danger)]">
+                <span className="font-medium text-[var(--text-primary)]">Overdue follow-ups</span>
+                <span className="rounded-[var(--radius-xs)] bg-[var(--danger-light)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--danger)]">
                   {counts.leadsOverdue}
                 </span>
               </button>
               <Link
                 href="/admin/contact"
                 onClick={() => setBellOpen(false)}
-                className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3 text-sm hover:bg-[var(--surface-raised)]"
+                className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3 text-sm transition-colors duration-150 hover:bg-[var(--surface-raised)]"
               >
-                <span className="font-semibold text-[var(--text-primary)]">Unread contact messages</span>
-                <span className="rounded-full bg-[var(--primary-light)] px-2 py-0.5 text-xs font-black text-[var(--primary-strong)]">
+                <span className="font-medium text-[var(--text-primary)]">Unread contact messages</span>
+                <span className="rounded-[var(--radius-xs)] bg-[var(--primary-light)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--primary-strong)]">
                   {counts.unreadContact}
                 </span>
               </Link>
@@ -174,14 +175,14 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
             aria-label="Account menu"
             aria-expanded={menuOpen}
             aria-haspopup="true"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full bg-[var(--primary-light)] text-[var(--primary-strong)] hover:opacity-80"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)]"
           >
             <UserRound className="h-4 w-4" aria-hidden="true" />
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 top-11 z-50 w-52 overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)]">
-              <div className="border-b border-[var(--border)] px-4 py-3">
+            <div className="absolute right-0 top-11 z-50 w-52 overflow-hidden rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)]">
+              <div className="border-b border-[var(--border)] bg-[var(--surface-raised)]/40 px-4 py-3">
                 <p className="text-sm font-bold text-[var(--text-primary)]">Admin</p>
                 <p className="text-xs text-[var(--text-muted)]">Shared admin session</p>
               </div>
@@ -189,7 +190,7 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
                 href="/"
                 target="_blank"
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-raised)]"
+                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 View live site
@@ -197,7 +198,7 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
               <button
                 type="button"
                 onClick={signOut}
-                className="flex w-full items-center gap-2 border-t border-[var(--border)] px-4 py-2.5 text-left text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger-light)]"
+                className="flex w-full items-center gap-2 border-t border-[var(--border)] px-4 py-2.5 text-left text-sm font-semibold text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger-light)]"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 Sign out

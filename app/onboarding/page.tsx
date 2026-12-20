@@ -35,7 +35,7 @@ export default async function OnboardingPage({
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] md:-mt-16">
+    <div className="min-h-screen bg-[var(--background)] architectural-grid md:-mt-16">
       <UserIntentForm />
     </div>
   );

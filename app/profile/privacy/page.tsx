@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, ShieldCheck, Eye, Bell, Trash2, LogOut } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Eye, Bell, Trash2, LogOut, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import SectionContainer from "@/components/layout/SectionContainer";
 import { toast } from "sonner";
@@ -47,8 +47,8 @@ export default function ProfilePrivacyPage() {
 
   if (isChecking || isGuest) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-[var(--text-muted)]" aria-hidden="true" />
       </div>
     );
   }
@@ -76,139 +76,165 @@ export default function ProfilePrivacyPage() {
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
-      <SectionContainer className="max-w-3xl space-y-6">
+      <SectionContainer className="max-w-3xl py-6 space-y-6">
         {/* Back button */}
         <button
+          type="button"
           onClick={() => router.back()}
-          className="inline-flex items-center gap-2 text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors -ml-1 mt-4"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Back
         </button>
 
-        <h1 className="font-black text-[var(--text-primary)] text-lg"
-          style={{ fontFamily: 'var(--font-display)' }}>Privacy & Security</h1>
+        <div className="space-y-1">
+          <h1
+            className="text-2xl font-bold text-[var(--text-primary)]"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Privacy &amp; Security
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Manage communication preferences, data usage, and account controls.
+          </p>
+        </div>
 
-        {/* Trust badge */}
-        <div className="flex items-center gap-3 p-4 bg-[var(--success-light)]
-          border border-[var(--success)]/20 rounded-[var(--radius)]">
-          <ShieldCheck className="w-6 h-6 text-[var(--success)] flex-shrink-0" />
+        {/* Trust notice */}
+        <div className="flex items-start gap-3 p-4 bg-[var(--success-light)] border border-[var(--success)]/25 rounded-[var(--radius)]">
+          <ShieldCheck className="w-5 h-5 text-[var(--success)] shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <p className="text-sm font-bold text-[var(--text-primary)]">Your data is protected</p>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">Your data is protected</p>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               We never sell your data or share it with builders without consent.
             </p>
           </div>
         </div>
 
         {/* Notifications */}
-        <div className="bg-white border border-[var(--border)] rounded-[var(--radius)]
-          shadow-[var(--shadow-sm)] overflow-hidden">
-          <div className="px-4 sm:px-5 py-3 border-b border-[var(--border)]">
-            <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-2">
-              <Bell className="w-3.5 h-3.5" /> Notifications
-            </p>
+        <section className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] overflow-hidden divide-y divide-[var(--border)]">
+          <div className="px-5 py-3.5 bg-[var(--surface-raised)]/50">
+            <h2 className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-2">
+              <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+              Notifications
+            </h2>
           </div>
           {[
             { key: 'email', label: 'Email updates', desc: 'Consultation confirmations and project alerts' },
             { key: 'sms', label: 'SMS notifications', desc: 'Advisor follow-ups and visit reminders' },
             { key: 'updates', label: 'Product updates', desc: 'New features and platform improvements' },
-          ].map(item => (
-            <div key={item.key}
-              className="px-4 sm:px-5 py-4 border-b border-[var(--border)] last:border-0
-                flex items-center justify-between gap-4">
-              <div className="flex-1">
-                <p className="text-sm font-bold text-[var(--text-primary)]">{item.label}</p>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">{item.desc}</p>
-              </div>
-              <button
-                onClick={async () => {
-                  const key = item.key as keyof typeof notifications;
-                  const newVal = !notifications[key];
-                  setNotifications(prev => ({ ...prev, [key]: newVal }));
-                  try {
-                    const { createClient } = await import('@/lib/supabase');
-                    const supabase = createClient();
-                    const { data: { user } } = await supabase.auth.getUser();
-                    if (user) {
-                      await supabase.from('user_profiles')
-                        .update({ [`notif_${key}`]: newVal })
-                        .eq('id', user.id);
+          ].map(item => {
+            const key = item.key as keyof typeof notifications;
+            const enabled = notifications[key];
+            return (
+              <div
+                key={item.key}
+                className="px-5 py-4 flex items-center justify-between gap-4"
+              >
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">{item.label}</p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">{item.desc}</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={enabled}
+                  aria-label={item.label}
+                  onClick={async () => {
+                    const newVal = !notifications[key];
+                    setNotifications(prev => ({ ...prev, [key]: newVal }));
+                    try {
+                      const { createClient } = await import('@/lib/supabase');
+                      const supabase = createClient();
+                      const { data: { user } } = await supabase.auth.getUser();
+                      if (user) {
+                        await supabase.from('user_profiles')
+                          .update({ [`notif_${key}`]: newVal })
+                          .eq('id', user.id);
+                      }
+                    } catch {
+                      setNotifications(prev => ({ ...prev, [key]: !newVal }));
+                      toast.error('Failed to save preference');
                     }
-                  } catch {
-                    setNotifications(prev => ({ ...prev, [key]: !newVal }));
-                    toast.error('Failed to save preference');
-                  }
-                }}
-                className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ${notifications[item.key as keyof typeof notifications] ? 'bg-[var(--primary)]' : 'bg-[var(--border-strong)]'
-                  }`}>
-                <span className={`
-                  absolute top-[3px] left-[3px]
-                  w-[18px] h-[18px]
-                  bg-white rounded-full shadow-sm
-                  transition-transform duration-200
-                  ${notifications[item.key as keyof typeof notifications] ? 'translate-x-6' : 'translate-x-0'}
-                `} />
-              </button>
-            </div>
-          ))}
-        </div>
+                  }}
+                  className={`relative w-11 h-6 rounded-[var(--radius-xs)] transition-colors duration-150 shrink-0 ${
+                    enabled ? 'bg-[var(--primary-strong)]' : 'bg-[var(--border-strong)]'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-[3px] left-[3px] w-[18px] h-[18px] bg-white rounded-[4px] shadow-sm transition-transform duration-150 ${
+                      enabled ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+            );
+          })}
+        </section>
 
         {/* Data actions */}
-        <div className="bg-white border border-[var(--border)] rounded-[var(--radius)]
-          shadow-[var(--shadow-sm)] overflow-hidden">
-          <div className="px-4 sm:px-5 py-3 border-b border-[var(--border)]">
-            <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-2">
-              <Eye className="w-3.5 h-3.5" /> Your Data
-            </p>
+        <section className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] overflow-hidden divide-y divide-[var(--border)]">
+          <div className="px-5 py-3.5 bg-[var(--surface-raised)]/50">
+            <h2 className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-2">
+              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+              Your data
+            </h2>
           </div>
-          <div className="px-4 sm:px-5 py-4 border-b border-[var(--border)]">
-            <p className="text-sm font-bold text-[var(--text-primary)] mb-1">What we collect</p>
-            <ul className="text-xs text-[var(--text-muted)] space-y-1 list-disc list-inside">
+
+          <div className="px-5 py-4 space-y-2">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">What we collect</p>
+            <ul className="text-xs text-[var(--text-secondary)] space-y-1.5 list-disc list-inside leading-relaxed">
               <li>Name, email, and phone number (from sign-up and property enquiries)</li>
-              <li>Property preferences, synced to your account now that you're signed in</li>
+              <li>Property preferences, synced to your account now that you&apos;re signed in</li>
               <li>Questions you ask our AI assistant (sent to OpenAI to generate answers)</li>
               <li>Usage and session analytics via PostHog, only with your consent</li>
               <li>Device and technical data for security and fraud prevention</li>
             </ul>
-            <Link
-              href="/privacy-policy"
-              className="text-xs font-bold text-[var(--primary)] hover:underline mt-2 inline-block"
-            >
-              Read the full Privacy Policy →
-            </Link>
+            <div className="pt-1">
+              <Link
+                href="/privacy-policy"
+                className="text-xs font-semibold text-[var(--primary-strong)] hover:underline inline-block"
+              >
+                Read the full Privacy Policy
+              </Link>
+            </div>
           </div>
-          <div className="px-4 sm:px-5 py-4 border-b border-[var(--border)]">
-            <p className="text-sm font-bold text-[var(--text-primary)] mb-1">What we never do</p>
-            <ul className="text-xs text-[var(--text-muted)] space-y-1 list-disc list-inside">
+
+          <div className="px-5 py-4 space-y-2">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">What we never do</p>
+            <ul className="text-xs text-[var(--text-secondary)] space-y-1.5 list-disc list-inside leading-relaxed">
               <li>Sell your data to third parties</li>
               <li>Share your details with builders without consent</li>
               <li>Store financial or payment information</li>
             </ul>
           </div>
-          <button onClick={handleSignOut}
-            className="w-full flex items-center gap-3 px-4 sm:px-5 py-4
-              hover:bg-[var(--surface-raised)] transition-colors text-left
-              border-b border-[var(--border)]">
-            <LogOut className="w-4 h-4 text-[var(--text-secondary)]" />
-            <div>
-              <p className="text-sm font-bold text-[var(--text-primary)]">Sign Out</p>
-              <p className="text-xs text-[var(--text-muted)]">Sign out of your account on this device</p>
-            </div>
-          </button>
-          <button onClick={handleDeleteAccount}
-            className="w-full flex items-center gap-3 px-4 sm:px-5 py-4
-              hover:bg-[var(--danger-light)] transition-colors text-left">
-            <Trash2 className="w-4 h-4 text-[var(--danger)]" />
-            <div>
-              <p className="text-sm font-bold text-[var(--danger)]">Delete Account</p>
-              <p className="text-xs text-[var(--text-muted)]">Permanently remove all your data from this device</p>
-            </div>
-          </button>
-        </div>
 
-        <p className="text-xs text-[var(--text-muted)] text-center">
-          Propcinity Privacy Policy · Last updated Jan 2025
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="w-full flex items-center gap-3.5 px-5 py-4 hover:bg-[var(--surface-raised)]/70 transition-colors duration-150 text-left"
+          >
+            <LogOut className="w-4 h-4 text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Sign Out</p>
+              <p className="text-xs text-[var(--text-secondary)]">Sign out of your account on this device</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDeleteAccount}
+            className="w-full flex items-center gap-3.5 px-5 py-4 hover:bg-[var(--danger-light)] transition-colors duration-150 text-left"
+          >
+            <Trash2 className="w-4 h-4 text-[var(--danger)] shrink-0" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-[var(--danger)]">Delete Account</p>
+              <p className="text-xs text-[var(--text-secondary)]">Permanently remove all your data from your account</p>
+            </div>
+          </button>
+        </section>
+
+        <p className="text-xs text-[var(--text-muted)] text-center pb-4">
+          Propcinity Privacy Policy, last updated January 2025
         </p>
       </SectionContainer>
     </div>

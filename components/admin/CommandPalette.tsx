@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  ArrowRight,
   Building2,
   HardHat,
   History,
@@ -194,17 +193,19 @@ export default function CommandPalette() {
   let flatIndex = -1
 
   return (
-    <div
-      className="fixed inset-0 z-[90] flex items-start justify-center bg-black/40 px-4 pt-[12vh]"
-      onClick={close}
-    >
+    <div className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[12vh]">
+      <button
+        type="button"
+        aria-label="Close command palette"
+        onClick={close}
+        className="fixed inset-0 bg-black/45"
+      />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="w-full max-w-xl overflow-hidden rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)]"
-        onClick={(event) => event.stopPropagation()}
+        className="relative z-10 w-full max-w-xl overflow-hidden rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)]"
       >
         <div className="flex items-center gap-2 border-b border-[var(--border)] px-4">
           <Search className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
@@ -217,9 +218,9 @@ export default function CommandPalette() {
             aria-label="Search commands and records"
             aria-controls="command-results"
             aria-activedescendant={items[activeIndex] ? `command-${items[activeIndex].id}` : undefined}
-            className="min-h-12 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            className="min-h-12 flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]"
           />
-          <kbd className="hidden rounded border border-[var(--border)] px-1.5 py-0.5 text-xs font-bold text-[var(--text-muted)] sm:inline">
+          <kbd className="hidden rounded border border-[var(--border)] bg-[var(--surface-raised)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-muted)] sm:inline">
             Esc
           </kbd>
         </div>
@@ -232,7 +233,7 @@ export default function CommandPalette() {
           ) : (
             Object.entries(grouped).map(([group, groupItems]) => (
               <div key={group} className="py-1">
-                <p className="px-4 py-1 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+                <p className="px-4 py-1 text-xs font-semibold text-[var(--text-muted)]">
                   {group}
                 </p>
                 {groupItems.map((item) => {
@@ -243,19 +244,19 @@ export default function CommandPalette() {
                   return (
                     <button
                       key={item.id}
+                      type="button"
                       id={`command-${item.id}`}
                       role="option"
                       aria-selected={active}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => selectItem(item)}
-                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm ${
+                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors duration-150 ${
                         active ? 'bg-[var(--primary-light)] text-[var(--primary-strong)]' : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate font-semibold">{item.label}</span>
-                      {item.hint && <span className="truncate text-xs text-[var(--text-muted)]">{item.hint}</span>}
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
+                      {item.hint && <span className="truncate font-mono text-xs text-[var(--text-muted)]">{item.hint}</span>}
                     </button>
                   )
                 })}
@@ -264,10 +265,10 @@ export default function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center gap-3 border-t border-[var(--border)] px-4 py-2 text-xs font-semibold text-[var(--text-muted)]">
+        <div className="flex items-center gap-3 border-t border-[var(--border)] bg-[var(--surface-raised)]/40 px-4 py-2 text-xs font-medium text-[var(--text-muted)]">
           <span>Arrow keys to move</span>
           <span>Enter to open</span>
-          <span className="ml-auto">Cmd/Ctrl + K</span>
+          <span className="ml-auto font-mono">Cmd/Ctrl + K</span>
         </div>
       </div>
     </div>

@@ -113,7 +113,7 @@ export default function AdminUserDetailPage() {
   if (error) {
     return (
       <div className="space-y-4">
-        <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--primary)]">
+        <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary-strong)] hover:underline">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to users
         </Link>
         <p className="text-sm font-semibold text-[var(--danger)]">{error}</p>
@@ -127,29 +127,29 @@ export default function AdminUserDetailPage() {
 
   return (
     <div className="max-w-5xl space-y-6">
-      <div>
-        <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--primary)]">
+      <div className="border-b border-[var(--border)] pb-4">
+        <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary-strong)] hover:underline">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to users
         </Link>
         <h1
-          className="mt-2 text-2xl font-black text-[var(--text-primary)]"
+          className="mt-2 text-2xl font-bold text-[var(--text-primary)]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           {user.display_name || 'Unnamed user'}
         </h1>
-        <p className="text-sm text-[var(--text-muted)]">
-          {user.onboarding_complete ? 'Onboarding complete' : 'Onboarding incomplete'} · joined {date(user.created_at)}
+        <p className="text-sm text-[var(--text-secondary)]">
+          {user.onboarding_complete ? 'Onboarding complete' : 'Onboarding incomplete'} · joined <span className="font-mono">{date(user.created_at)}</span>
         </p>
       </div>
 
       <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-[var(--radius)] border border-[var(--border)] bg-white p-4 space-y-2">
-          <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Contact</h2>
+        <div className="space-y-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+          <h2 className="text-xs font-semibold text-[var(--text-secondary)]">Contact</h2>
           <p className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
             <Mail className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
             {user.email || 'No email'}
           </p>
-          <p className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
+          <p className="flex items-center gap-2 font-mono text-sm text-[var(--text-primary)]">
             <Phone className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
             {user.phone || 'No phone'}
           </p>
@@ -159,19 +159,19 @@ export default function AdminUserDetailPage() {
           </p>
         </div>
 
-        <div className="rounded-[var(--radius)] border border-[var(--border)] bg-white p-4 space-y-2">
-          <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Engagement</h2>
+        <div className="space-y-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+          <h2 className="text-xs font-semibold text-[var(--text-secondary)]">Engagement</h2>
           <p className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
             <Target className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-            {leads.length} lead{leads.length === 1 ? '' : 's'}
+            <span className="font-mono font-semibold">{leads.length}</span> lead{leads.length === 1 ? '' : 's'}
           </p>
           <p className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
             <Heart className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-            {saved.length} saved project{saved.length === 1 ? '' : 's'}
+            <span className="font-mono font-semibold">{saved.length}</span> saved project{saved.length === 1 ? '' : 's'}
           </p>
           <p className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
             <MessageSquare className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-            {chats} AI chat message{chats === 1 ? '' : 's'}
+            <span className="font-mono font-semibold">{chats}</span> AI chat message{chats === 1 ? '' : 's'}
           </p>
           <p className="flex items-center gap-2 text-sm text-[var(--text-primary)]">
             <Wallet className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
@@ -180,19 +180,19 @@ export default function AdminUserDetailPage() {
         </div>
       </section>
 
-      <section className="rounded-[var(--radius)] border border-[var(--border)] bg-white p-4">
-        <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">Preferences</h2>
+      <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+        <h2 className="text-xs font-semibold text-[var(--text-secondary)]">Preferences</h2>
         {intent ? (
           <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            <div><dt className="text-[var(--text-muted)]">Purpose</dt><dd className="font-semibold capitalize">{intent.purpose || '—'}</dd></div>
-            <div><dt className="text-[var(--text-muted)]">Timeline</dt><dd className="font-semibold capitalize">{(intent.timeline || '—').replace(/_/g, ' ')}</dd></div>
-            <div><dt className="text-[var(--text-muted)]">Budget</dt><dd className="font-semibold">{budget(intent)}</dd></div>
-            <div><dt className="text-[var(--text-muted)]">City</dt><dd className="font-semibold">{intent.city || '—'}</dd></div>
-            <div><dt className="text-[var(--text-muted)]">Work location</dt><dd className="font-semibold">{intent.work_location || '—'}</dd></div>
-            <div><dt className="text-[var(--text-muted)]">BHK</dt><dd className="font-semibold">{(intent.bhk_types ?? []).join(', ') || '—'}</dd></div>
+            <div><dt className="text-xs text-[var(--text-muted)]">Purpose</dt><dd className="font-semibold capitalize">{intent.purpose || '-'}</dd></div>
+            <div><dt className="text-xs text-[var(--text-muted)]">Timeline</dt><dd className="font-semibold capitalize">{(intent.timeline || '-').replace(/_/g, ' ')}</dd></div>
+            <div><dt className="text-xs text-[var(--text-muted)]">Budget</dt><dd className="font-mono font-semibold">{budget(intent)}</dd></div>
+            <div><dt className="text-xs text-[var(--text-muted)]">City</dt><dd className="font-semibold">{intent.city || '-'}</dd></div>
+            <div><dt className="text-xs text-[var(--text-muted)]">Work location</dt><dd className="font-semibold">{intent.work_location || '-'}</dd></div>
+            <div><dt className="text-xs text-[var(--text-muted)]">BHK</dt><dd className="font-mono font-semibold">{(intent.bhk_types ?? []).join(', ') || '-'}</dd></div>
             <div className="sm:col-span-2 lg:col-span-3">
-              <dt className="text-[var(--text-muted)]">Last updated</dt>
-              <dd className="font-semibold">{date(intent.updated_at)}</dd>
+              <dt className="text-xs text-[var(--text-muted)]">Last updated</dt>
+              <dd className="font-mono font-semibold">{date(intent.updated_at)}</dd>
             </div>
           </dl>
         ) : (
@@ -202,8 +202,8 @@ export default function AdminUserDetailPage() {
         )}
       </section>
 
-      <section className="rounded-[var(--radius)] border border-[var(--border)] bg-white">
-        <h2 className="border-b border-[var(--border)] px-4 py-3 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">
+      <section className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
+        <h2 className="border-b border-[var(--border)] bg-[var(--surface-raised)]/40 px-4 py-3 text-xs font-semibold text-[var(--text-secondary)]">
           Leads
         </h2>
         {leads.length === 0 ? (
@@ -211,10 +211,10 @@ export default function AdminUserDetailPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[var(--surface-raised)]/60">
+              <thead className="bg-[var(--surface-raised)]">
                 <tr>
                   {['Project', 'Status', 'Created', 'Next follow-up', 'Contact'].map((heading) => (
-                    <th key={heading} className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    <th key={heading} className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)]">
                       {heading}
                     </th>
                   ))}
@@ -225,7 +225,7 @@ export default function AdminUserDetailPage() {
                   <tr key={lead.id}>
                     <td className="px-4 py-3">
                       {lead.project?.slug ? (
-                        <Link href={`/admin/leads?q=${encodeURIComponent(lead.name)}`} className="font-semibold text-[var(--text-primary)] hover:text-[var(--primary)]">
+                        <Link href={`/admin/leads?q=${encodeURIComponent(lead.name)}`} className="font-semibold text-[var(--text-primary)] hover:text-[var(--primary-strong)]">
                           {lead.project.name || 'Project'}
                         </Link>
                       ) : (
@@ -233,13 +233,13 @@ export default function AdminUserDetailPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-bold capitalize ${statusClass[lead.status ?? ''] ?? 'bg-gray-100 text-gray-600'}`}>
+                      <span className={`rounded-[var(--radius-xs)] px-2 py-0.5 text-xs font-semibold capitalize ${statusClass[lead.status ?? ''] ?? 'bg-[var(--surface-raised)] text-[var(--text-secondary)]'}`}>
                         {(lead.status || 'unknown').replace(/_/g, ' ')}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-[var(--text-secondary)]">{date(lead.created_at)}</td>
-                    <td className="px-4 py-3 text-[var(--text-secondary)]">{date(lead.next_follow_up_at)}</td>
-                    <td className="px-4 py-3 text-[var(--text-secondary)]">{lead.phone || lead.email || '—'}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-[var(--text-secondary)]">{date(lead.created_at)}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-[var(--text-secondary)]">{date(lead.next_follow_up_at)}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-[var(--text-secondary)]">{lead.phone || lead.email || '-'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -248,8 +248,8 @@ export default function AdminUserDetailPage() {
         )}
       </section>
 
-      <section className="rounded-[var(--radius)] border border-[var(--border)] bg-white">
-        <h2 className="border-b border-[var(--border)] px-4 py-3 text-xs font-black uppercase tracking-wider text-[var(--text-muted)]">
+      <section className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
+        <h2 className="border-b border-[var(--border)] bg-[var(--surface-raised)]/40 px-4 py-3 text-xs font-semibold text-[var(--text-secondary)]">
           Saved projects
         </h2>
         {saved.length === 0 ? (
@@ -264,10 +264,10 @@ export default function AdminUserDetailPage() {
                     {item.project?.name || 'Project removed'}
                   </p>
                   <p className="text-xs text-[var(--text-muted)]">
-                    {[item.project?.location, item.project?.city].filter(Boolean).join(', ') || '—'}
+                    {[item.project?.location, item.project?.city].filter(Boolean).join(', ') || '-'}
                   </p>
                 </div>
-                <span className="shrink-0 text-xs text-[var(--text-muted)]">{date(item.saved_at)}</span>
+                <span className="shrink-0 font-mono text-xs text-[var(--text-muted)]">{date(item.saved_at)}</span>
               </li>
             ))}
           </ul>

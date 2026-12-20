@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Share2, ExternalLink, Check } from 'lucide-react'
+import { Share2, Link2, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { copyText } from '@/lib/share'
 
@@ -22,7 +22,7 @@ export default function ShareButtons({ title, slug }: { title: string; slug: str
       toast('Link copied')
       setTimeout(() => setCopied(false), 2000)
     } else {
-      toast.error('Could not copy — please copy the link from the address bar')
+      toast.error('Could not copy the link. Please copy it from the address bar.')
     }
   }
 
@@ -32,7 +32,7 @@ export default function ShareButtons({ title, slug }: { title: string; slug: str
       try {
         await navigator.share({ title, url })
       } catch (err) {
-        // user closed the share sheet → do nothing
+        // user closed the share sheet -> do nothing
         if ((err as DOMException)?.name !== 'AbortError') await handleCopy()
       }
       return
@@ -41,15 +41,20 @@ export default function ShareButtons({ title, slug }: { title: string; slug: str
   }
 
   const btn =
-    'inline-flex items-center gap-1 px-3 py-1.5 border border-[var(--border)] rounded-full text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors'
+    'inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]'
 
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <button type="button" onClick={handleShare} className={btn}>
-        <Share2 className="w-3.5 h-3.5" /> Share
+        <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+        Share
       </button>
       <button type="button" onClick={handleCopy} className={btn}>
-        {copied ? <Check className="w-3.5 h-3.5" /> : <ExternalLink className="w-3.5 h-3.5" />}
+        {copied ? (
+          <Check className="h-3.5 w-3.5 text-[var(--success)]" aria-hidden="true" />
+        ) : (
+          <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+        )}
         {copied ? 'Copied' : 'Copy Link'}
       </button>
     </div>

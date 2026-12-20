@@ -114,7 +114,7 @@ export default function StatusDialog({
       }
     >
       <div className="space-y-4">
-        <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+        <label className="block text-xs font-semibold text-[var(--text-secondary)]">
           Status
           <select
             value={status}
@@ -122,7 +122,7 @@ export default function StatusDialog({
               setStatus(event.target.value as LeadStatus | '')
               setError('')
             }}
-            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           >
             <option value="">Choose a status</option>
             {LEAD_STATUS_OPTIONS.filter((option) => !excludedStatuses.includes(option.value)).map((option) => (
@@ -132,12 +132,12 @@ export default function StatusDialog({
         </label>
 
         {status && (status === 'closed_lost' || status === 'rejected') && (
-          <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+          <label className="block text-xs font-semibold text-[var(--text-secondary)]">
             Lost reason
             <select
               value={lostReason}
               onChange={(event) => setLostReason(event.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
             >
               <option value="">Choose a reason</option>
               {LOST_REASONS.map((reason) => (
@@ -148,7 +148,7 @@ export default function StatusDialog({
         )}
 
         {status === 'closed_won' && (
-          <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+          <label className="block text-xs font-semibold text-[var(--text-secondary)]">
             Final deal value (INR)
             <input
               type="number"
@@ -158,22 +158,22 @@ export default function StatusDialog({
               value={closedValue}
               onChange={(event) => setClosedValue(event.target.value)}
               placeholder="e.g. 8500000"
-              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 font-mono text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
             />
-            <span className="mt-1 block text-[0.65rem] font-semibold normal-case tracking-normal text-[var(--text-muted)]">
+            <span className="mt-1 block text-xs font-normal text-[var(--text-muted)]">
               The final agreed deal value.
             </span>
           </label>
         )}
 
         {status === 'site_visit_scheduled' && (
-          <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+          <label className="block text-xs font-semibold text-[var(--text-secondary)]">
             Site visit date and time
             <input
               type="datetime-local"
               value={siteVisitAt}
               onChange={(event) => setSiteVisitAt(event.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
             />
           </label>
         )}

@@ -1,34 +1,35 @@
 'use client'
 
+import { RefreshCw, WifiOff } from 'lucide-react'
+
 export default function OfflinePage() {
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-6 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-50">
-        <svg
-          className="h-8 w-8 text-[#FF4500]"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={1.5}
-          stroke="currentColor"
+    <div className="architectural-grid flex min-h-[75vh] items-center justify-center bg-[var(--background)] px-4 py-16">
+      <main className="w-full max-w-md rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-8 text-center shadow-[var(--shadow)] sm:p-10">
+        <div className="mx-auto flex items-center justify-center text-[var(--primary-strong)]">
+          <WifiOff className="h-9 w-9" aria-hidden="true" />
+        </div>
+        <p className="mt-4 font-mono text-xs font-semibold text-[var(--text-muted)]">
+          Connection unavailable
+        </p>
+        <h1
+          className="mt-1.5 text-2xl font-bold text-[var(--text-primary)]"
+          style={{ fontFamily: 'var(--font-display)' }}
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12 18.75h.008v.008H12v-.008z"
-          />
-        </svg>
-      </div>
-      <h1 className="font-display text-2xl font-bold text-gray-900">You're offline</h1>
-      <p className="max-w-sm text-gray-500">
-        Looks like you've lost your connection. Check it and try again — pages you've
-        already visited may still be available.
-      </p>
-      <button
-        onClick={() => window.location.reload()}
-        className="mt-2 rounded-full bg-[#FF4500] px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
-      >
-        Retry
-      </button>
+          You&apos;re offline
+        </h1>
+        <p className="mx-auto mt-2.5 max-w-sm text-sm leading-relaxed text-[var(--text-secondary)]">
+          Looks like you&apos;ve lost your connection. Check your network and try again. Pages you&apos;ve already visited may still be available.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-6 inline-flex items-center justify-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-6 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-primary)] transition-colors duration-150 hover:bg-[#AE2E00]"
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Retry
+        </button>
+      </main>
     </div>
   )
 }

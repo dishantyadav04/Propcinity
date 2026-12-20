@@ -9,9 +9,9 @@ type ButtonSize = 'sm' | 'md'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--primary-strong)] text-white shadow-[var(--shadow-sm)] hover:opacity-90',
+    'bg-[var(--primary-strong)] text-white shadow-[var(--shadow-sm)] hover:bg-[#AE2E00]',
   secondary:
-    'border border-[var(--border-strong)] bg-transparent text-[var(--text-primary)] hover:border-[var(--primary)]',
+    'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--text-primary)] hover:bg-[var(--surface-raised)]',
   ghost:
     'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]',
   danger:
@@ -19,7 +19,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 }
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-3 text-sm',
+  sm: 'min-h-9 px-3.5 text-sm',
   md: 'min-h-11 px-5 text-sm',
 }
 
@@ -30,8 +30,8 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 /**
- * The shared button treatment. Keep colours on the CSS tokens so the black +
- * orange brand and focus ring stay consistent across the app.
+ * Shared architectural button primitive. Uses named transitions and AA-verified
+ * semantic CSS tokens across all buyer and tool surfaces.
  */
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
@@ -53,8 +53,8 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--radius)] font-bold transition-all',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
+        'inline-flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-xs)] font-semibold transition-colors duration-150 active:translate-y-px',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-strong)]',
         'disabled:cursor-not-allowed disabled:opacity-50',
         VARIANTS[variant],
         SIZES[size],

@@ -87,20 +87,22 @@ function ConfirmDialog({ options, onClose }: { options: ConfirmOptions; onClose:
   }, [onClose])
 
   return (
-    <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4"
-      onClick={() => onClose(false)}
-    >
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label="Close confirmation"
+        onClick={() => onClose(false)}
+        className="fixed inset-0 bg-black/45"
+      />
       <div
         ref={dialogRef}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby={options.description ? 'confirm-description' : undefined}
-        className="w-full max-w-md rounded-[var(--radius)] bg-[var(--surface)] p-6 shadow-[var(--shadow-lg)]"
-        onClick={(event) => event.stopPropagation()}
+        className="relative z-10 w-full max-w-md rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-6 shadow-[var(--shadow-lg)]"
       >
-        <h2 id="confirm-title" className="text-lg font-black text-[var(--text-primary)]">
+        <h2 id="confirm-title" className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
           {options.title}
         </h2>
         {options.description && (
@@ -109,13 +111,13 @@ function ConfirmDialog({ options, onClose }: { options: ConfirmOptions; onClose:
           </div>
         )}
         {options.requireText && (
-          <label className="mt-4 block text-xs font-bold text-[var(--text-muted)]">
+          <label className="mt-4 block text-xs font-semibold text-[var(--text-secondary)]">
             Type &quot;{options.requireText}&quot; to confirm
             <input
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
               autoComplete="off"
-              className="mt-1.5 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="mt-1.5 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
             />
           </label>
         )}

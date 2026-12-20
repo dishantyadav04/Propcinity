@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowRight, Sparkles, Loader2, Plus, X, Check,
+  Loader2, Plus, X, Check,
   ChevronRight, MapPin, IndianRupee, Home, Clock, Building2, Star,
   Users, TrendingUp, Scale, House, LandPlot
 } from "lucide-react";
@@ -60,6 +60,21 @@ const IMPORTANCE_CRITERIA = [
 ]
 
 const TOTAL_STEPS = 8;
+
+function PropcinityMark({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M8.5 17V7H13.5C15.4 7 16.75 8.15 16.75 9.95C16.75 11.75 15.4 12.9 13.5 12.9H8.5"
+        stroke="var(--primary)"
+        strokeWidth="2.2"
+        strokeLinecap="square"
+      />
+      <rect x="14.5" y="14.5" width="3" height="3" fill="var(--primary)" />
+    </svg>
+  );
+}
 
 export default function UserIntentForm() {
   const router = useRouter();
@@ -320,625 +335,699 @@ export default function UserIntentForm() {
   const formatBudget = (val: number) => formatIndianPrice(val, 1);
 
   return (
-    <div className="min-h-screen bg-[var(--background)] flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <h1 className="sr-only">Tell us what you&apos;re looking for</h1>
-      <div className="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-[var(--border)] px-4 sm:px-6 py-3">
-        <div className="max-w-lg mx-auto">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-black text-[var(--text-muted)] uppercase tracking-widest">
-              Step {step} of {TOTAL_STEPS}
-            </span>
-            <span className="text-xs font-black text-[var(--primary)]">
+
+      {/* Sticky editorial progress bar */}
+      <div className="sticky top-0 z-10 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--border)] px-4 sm:px-6 py-3.5">
+        <div className="max-w-xl mx-auto space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <PropcinityMark className="h-5 w-5 text-[var(--text-primary)] shrink-0" />
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                Step <span className="font-mono text-[var(--text-primary)]">{step}</span> of{' '}
+                <span className="font-mono text-[var(--text-primary)]">{TOTAL_STEPS}</span>
+              </span>
+            </div>
+            <span className="font-mono text-xs font-semibold text-[var(--primary-strong)]">
               {Math.round((step / TOTAL_STEPS) * 100)}%
             </span>
           </div>
-          <div className="h-1.5 bg-[var(--surface-raised)] rounded-full overflow-hidden">
-            <motion.div
-              animate={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
-              transition={{ type: 'spring', stiffness: 100 }}
-              className="h-full bg-gradient-to-r from-[var(--primary)] to-orange-400 rounded-full"
+          <div className="h-1 bg-[var(--surface-raised)] overflow-hidden rounded-[2px]">
+            <div
+              style={{ transform: `scaleX(${step / TOTAL_STEPS})` }}
+              className="h-full w-full origin-left bg-[var(--primary)] transition-transform duration-300 ease-out"
             />
           </div>
         </div>
       </div>
 
-      <div className="flex-1 max-w-lg mx-auto w-full px-4 sm:px-6 py-8">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={step}
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -24 }}
-            transition={{ duration: 0.2 }}
-            className="space-y-6"
-          >
+      {/* Main framed editorial card */}
+      <div className="flex-1 max-w-xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-10">
+        <div className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] shadow-[var(--shadow-sm)] p-6 sm:p-8">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={step}
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.18 }}
+              className="space-y-6"
+            >
 
-            {/* ── STEP 1: Location ─────────── */}
-            {step === 1 && (
-              <div className="space-y-6">
-                <div>
-                  <h2 className="text-2xl font-black text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-display)' }}>
-                    Where are you looking?
-                  </h2>
-                  <p className="text-sm text-[var(--text-secondary)] mt-1">
-                    Select your city and preferred areas.
-                  </p>
-                  <p className="text-xs text-[var(--text-muted)] mt-1">
-                    We only show projects in the city you pick — Match % is never compared across cities.
-                  </p>
-                </div>
-                {/* City selector */}
-                <div className="space-y-3">
-                  <p id="city-label" className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">City</p>
-                  <div role="group" aria-labelledby="city-label" className="flex gap-2 flex-wrap">
-                    {citiesLoading ? (
-                      <span className="text-sm text-[var(--text-muted)]">Loading cities…</span>
-                    ) : cities.length === 0 ? (
-                      <span className="text-sm text-[var(--text-muted)]">No cities available yet</span>
-                    ) : (
-                      cities.map(c => (
-                        <button key={c.id}
-                          type="button"
-                          aria-pressed={form.city === c.name}
-                          onClick={() => {
-                            setSelectedCityId(c.id);
-                            set('city', c.name);
-                            set('subLocations', []);
-                            setShowMoreSubLocs(false);
-                          }}
-                          className={cn(
-                            "px-4 py-2 rounded-full text-sm font-bold border transition-all",
-                            form.city === c.name
-                              ? "bg-[var(--primary)] text-white border-[var(--primary)]"
-                              : "bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-secondary)]"
-                          )}>{c.name}</button>
-                      ))
-                    )}
+              {/* STEP 1: Location */}
+              {step === 1 && (
+                <div className="space-y-6">
+                  <div className="space-y-1.5">
+                    <h2
+                      className="text-2xl font-bold text-[var(--text-primary)]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      Where are you looking?
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)]">
+                      Select your city and preferred areas.
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      We only show projects in the city you pick. Match % is never compared across cities.
+                    </p>
                   </div>
-                </div>
-                {/* Sub-locations */}
-                <div className="space-y-3">
-                  <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
-                    {form.city ? `Areas in ${form.city}` : 'Preferred areas'}
-                    <span className="normal-case font-normal ml-1">(add one or more)</span>
-                  </p>
-                  {!form.city && (
-                    <p className="text-xs text-[var(--text-muted)]">Pick a city first to see its localities.</p>
-                  )}
-                  {/* Selected chips */}
-                  {form.subLocations.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {form.subLocations.map(loc => (
-                        <span key={loc}
-                          className="flex items-center gap-1 px-3 py-1
-                            bg-[var(--primary-light)] text-[var(--primary)] rounded-full text-xs font-bold">
-                          {loc}
+
+                  {/* City selector */}
+                  <div className="space-y-2.5">
+                    <p id="city-label" className="text-xs font-semibold text-[var(--text-secondary)]">
+                      City
+                    </p>
+                    <div role="group" aria-labelledby="city-label" className="flex gap-2 flex-wrap">
+                      {citiesLoading ? (
+                        <span className="text-sm text-[var(--text-muted)]">Loading cities...</span>
+                      ) : cities.length === 0 ? (
+                        <span className="text-sm text-[var(--text-muted)]">No cities available yet</span>
+                      ) : (
+                        cities.map(c => (
                           <button
+                            key={c.id}
                             type="button"
-                            onClick={() => set('subLocations', form.subLocations.filter(l => l !== loc))}
-                            aria-label={`Remove ${loc}`}
-                            className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-[var(--primary)]/15">
-                            <X className="w-3 h-3" aria-hidden="true" />
+                            aria-pressed={form.city === c.name}
+                            onClick={() => {
+                              setSelectedCityId(c.id);
+                              set('city', c.name);
+                              set('subLocations', []);
+                              setShowMoreSubLocs(false);
+                            }}
+                            className={cn(
+                              "px-4 py-2 rounded-[var(--radius-xs)] text-sm font-semibold border transition-colors duration-150",
+                              form.city === c.name
+                                ? "bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]"
+                                : "bg-[var(--background)] border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
+                            )}
+                          >
+                            {c.name}
                           </button>
-                        </span>
-                      ))}
+                        ))
+                      )}
                     </div>
-                  )}
-                  {/* Available area chips */}
-                  <div className="flex flex-wrap gap-1.5">
-                    {localitiesLoading ? (
-                      <span className="text-xs text-[var(--text-muted)]">Loading areas…</span>
-                    ) : (
-                      <>
-                        {localities
-                          .map(l => l.name)
-                          .filter(l => !form.subLocations.includes(l))
-                          .slice(0, showMoreSubLocs ? undefined : 8)
-                          .map(loc => (
-                            <button key={loc}
-                              onClick={() => {
-                                set('subLocations', [...form.subLocations, loc]);
-                              }}
-                              className="px-3 py-1 border border-[var(--border)] rounded-full
-                                text-xs font-medium text-[var(--text-secondary)]
-                                bg-[var(--surface-raised)] hover:border-[var(--primary)]
-                                hover:text-[var(--primary)] transition-colors">
-                              + {loc}
-                            </button>
-                          ))}
-                        {localities.map(l => l.name).filter(l => !form.subLocations.includes(l)).length > 8 && (
-                          <button
-                            onClick={() => setShowMoreSubLocs(!showMoreSubLocs)}
-                            className="px-3 py-1 border-2 border-dashed border-[var(--primary)]/40
-                              text-[var(--primary)] text-xs font-bold rounded-full
-                              hover:border-[var(--primary)] transition-colors">
-                            {showMoreSubLocs
-                              ? '− Less'
-                              : `+${localities.map(l => l.name).filter(l => !form.subLocations.includes(l)).length - 8} More`
-                            }
-                          </button>
-                        )}
-                      </>
+                  </div>
+
+                  {/* Sub-locations */}
+                  <div className="space-y-3 pt-4 border-t border-[var(--border)]">
+                    <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                      {form.city ? `Areas in ${form.city}` : 'Preferred areas'}{' '}
+                      <span className="font-normal text-[var(--text-muted)]">(add one or more)</span>
+                    </p>
+                    {!form.city && (
+                      <p className="text-xs text-[var(--text-muted)]">
+                        Pick a city first to see its localities.
+                      </p>
                     )}
-                  </div>
-                  {/* Manual input */}
-                  <div className="space-y-1">
-                    <label htmlFor="locality-input" className="text-xs font-semibold text-[var(--text-muted)]">
-                      Add a locality we didn&apos;t list
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        id="locality-input"
-                        value={subInput}
-                        onChange={e => setSubInput(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter' && subInput.trim()) { e.preventDefault(); set('subLocations', [...form.subLocations, subInput.trim()]); setSubInput(''); } }}
-                        placeholder="Type a locality and press Enter"
-                        className="flex-1 px-3 py-2 bg-[var(--surface-raised)] border border-[var(--border)]
-                          rounded-[var(--radius-xs)] text-sm text-[var(--text-primary)]
-                          placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => { if (subInput.trim()) { set('subLocations', [...form.subLocations, subInput.trim()]); setSubInput(''); } }}
-                        aria-label="Add locality"
-                        className="flex min-h-10 min-w-10 items-center justify-center px-3 py-2 bg-[var(--primary)] text-white rounded-[var(--radius-xs)]">
-                        <Plus className="w-4 h-4" aria-hidden="true" />
-                      </button>
+
+                    {/* Selected chips */}
+                    {form.subLocations.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {form.subLocations.map(loc => (
+                          <span
+                            key={loc}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--primary-light)] border border-[var(--primary)]/25 text-[var(--primary-strong)] rounded-[var(--radius-xs)] text-xs font-semibold"
+                          >
+                            {loc}
+                            <button
+                              type="button"
+                              onClick={() => set('subLocations', form.subLocations.filter(l => l !== loc))}
+                              aria-label={`Remove ${loc}`}
+                              className="flex h-5 w-5 items-center justify-center rounded-[var(--radius-xs)] hover:bg-[var(--primary)]/15 transition-colors duration-150"
+                            >
+                              <X className="w-3 h-3" aria-hidden="true" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Available area chips */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {localitiesLoading ? (
+                        <span className="text-xs text-[var(--text-muted)]">Loading areas...</span>
+                      ) : (
+                        <>
+                          {localities
+                            .map(l => l.name)
+                            .filter(l => !form.subLocations.includes(l))
+                            .slice(0, showMoreSubLocs ? undefined : 8)
+                            .map(loc => (
+                              <button
+                                key={loc}
+                                type="button"
+                                onClick={() => {
+                                  set('subLocations', [...form.subLocations, loc]);
+                                }}
+                                className="px-3 py-1.5 border border-[var(--border-strong)] rounded-[var(--radius-xs)] text-xs font-medium text-[var(--text-secondary)] bg-[var(--background)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] transition-colors duration-150"
+                              >
+                                + {loc}
+                              </button>
+                            ))}
+                          {localities.map(l => l.name).filter(l => !form.subLocations.includes(l)).length > 8 && (
+                            <button
+                              type="button"
+                              onClick={() => setShowMoreSubLocs(!showMoreSubLocs)}
+                              className="px-3 py-1.5 border border-dashed border-[var(--primary-strong)]/50 text-[var(--primary-strong)] text-xs font-semibold rounded-[var(--radius-xs)] hover:border-[var(--primary-strong)] transition-colors duration-150"
+                            >
+                              {showMoreSubLocs
+                                ? 'Show less'
+                                : `+${localities.map(l => l.name).filter(l => !form.subLocations.includes(l)).length - 8} more`
+                              }
+                            </button>
+                          )}
+                        </>
+                      )}
                     </div>
-                  </div>
-                </div>
-              </div>
-            )}
 
-            {/* ── STEP 2: Purpose ───────────────────────────── */}
-            {step === 2 && (
-              <div className="space-y-6">
-                <div>
-                  <h2 className="text-2xl font-black text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-display)' }}>
-                    What&apos;s the purpose?
-                  </h2>
-                  <p className="text-sm text-[var(--text-secondary)] mt-1">We&apos;ll tailor recommendations to your goal.</p>
-                  <p className="text-xs text-[var(--text-muted)] mt-1">
-                    Why we ask: investment buyers weigh rental yield and appreciation, while family buyers weigh amenities and locality.
-                  </p>
-                </div>
-                <div className="space-y-3">
-                  {[
-                    { id: 'self-use', label: 'Home for my family', sub: 'Focus on amenities & locality', icon: Users },
-                    { id: 'investment', label: 'Investment', sub: 'Focus on ROI & rental yield', icon: TrendingUp },
-                    { id: 'both', label: 'Both', sub: 'Balanced approach', icon: Scale }
-                  ].map(opt => {
-                    const OptionIcon = opt.icon;
-                    return (
-                      <button key={opt.id}
-                        type="button"
-                        aria-pressed={form.purpose === opt.id}
-                        onClick={() => { set('purpose', opt.id); next(); }}
-                        className={cn(
-                          "w-full flex items-center gap-4 p-4 rounded-[var(--radius)] border text-left transition-all",
-                          form.purpose === opt.id
-                            ? "bg-[var(--primary-light)] border-[var(--primary)]"
-                            : "bg-[var(--surface-raised)] border-[var(--border)] hover:border-[var(--primary)]/50"
-                        )}>
-                        <OptionIcon className="h-6 w-6 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                        <div className="flex-1">
-                          <p className="font-bold text-[var(--text-primary)]">{opt.label}</p>
-                          <p className="text-xs text-[var(--text-secondary)]">{opt.sub}</p>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* ── STEP 3: Property Type ─────────────────────── */}
-            {step === 3 && (
-              <div className="space-y-6">
-                <div>
-                  <h2 className="text-2xl font-black text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-display)' }}>
-                    What type of property?
-                  </h2>
-                  <p className="text-sm text-[var(--text-secondary)] mt-1">Select all that apply.</p>
-                  <p className="text-xs text-[var(--text-muted)] mt-1">
-                    Why we ask: plots and villas are scored differently from apartments, and this filters what you see.
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    { id: 'apartment', label: 'Apartment', icon: Building2 },
-                    { id: 'villa', label: 'Villa / Row House', icon: House },
-                    { id: 'plot', label: 'Plot', icon: LandPlot },
-                    { id: 'penthouse', label: 'Penthouse', icon: Building2 }
-                  ].map(opt => {
-                    const OptionIcon = opt.icon;
-                    return (
-                      <button key={opt.id}
-                        type="button"
-                        aria-pressed={form.propertyType.includes(opt.id)}
-                        onClick={() => toggleArr('propertyType', opt.id)}
-                        className={cn(
-                          "relative flex flex-col gap-2 rounded-[var(--radius)] border p-4 text-left transition-all",
-                          form.propertyType.includes(opt.id)
-                            ? "border-[var(--primary)] bg-[var(--primary-light)]"
-                            : "border-[var(--border)] bg-[var(--surface-raised)]"
-                        )}>
-                        <OptionIcon className="h-6 w-6 text-[var(--primary)]" aria-hidden="true" />
-                        <p className="text-sm font-bold text-[var(--text-primary)]">{opt.label}</p>
-                        {form.propertyType.includes(opt.id) && (
-                          <Check className="absolute right-4 top-4 h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* ── STEP 4: BHK or Plot Size ───────────────────── */}
-            {step === 4 && (
-              <div className="space-y-6">
-                {form.propertyType.some(t => ['apartment', 'villa', 'penthouse'].includes(t)) && (
-                  <div>
-                    <div>
-                      <h2 className="text-2xl font-black text-[var(--text-primary)]"
-                        style={{ fontFamily: 'var(--font-display)' }}>
-                        How many bedrooms?
-                      </h2>
-                      <p className="text-sm text-[var(--text-secondary)] mt-1">Select all configurations you&apos;d consider.</p>
-                      <p className="text-xs text-[var(--text-muted)] mt-1">
-                        Why we ask: BHK is 20% of your Match %, so a project without a matching size ranks lower.
-                      </p>
-                    </div>
-                    <div role="group" aria-label="Bedroom configurations" className="grid grid-cols-3 gap-3 mt-4">
-                      {BHK_OPTIONS_LIST.map(bhk => (
-                        <button key={bhk}
-                          type="button"
-                          aria-pressed={form.bhkType.includes(bhk)}
-                          onClick={() => toggleArr('bhkType', bhk)}
-                          className={cn(
-                            "py-3 rounded-[var(--radius)] border font-black text-base transition-all flex flex-col items-center justify-center gap-0.5",
-                            form.bhkType.includes(bhk)
-                              ? "bg-[var(--primary)] text-white border-[var(--primary)] shadow-[var(--shadow-primary)]"
-                              : "bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-primary)]"
-                          )}>
-                          {bhk}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {form.propertyType.includes('plot') && (
-                  <div>
-                    <div>
-                      <h2 className="text-2xl font-black text-[var(--text-primary)]"
-                        style={{ fontFamily: 'var(--font-display)' }}>
-                        What plot size?
-                      </h2>
-                      <p className="text-sm text-[var(--text-secondary)] mt-1">Select your preferred plot dimensions.</p>
-                      <p className="text-xs text-[var(--text-muted)] mt-1">
-                        Why we ask: plot size replaces BHK when we score a plot.
-                      </p>
-                    </div>
-                    <div role="group" aria-label="Plot sizes" className="grid grid-cols-2 gap-3 mt-4">
-                      {['Under 1000 sqft', '1000 - 2000 sqft', '2000 - 4000 sqft', '4000+ sqft'].map(size => (
-                        <button key={size}
-                          type="button"
-                          aria-pressed={form.bhkType.includes(size)}
-                          onClick={() => toggleArr('bhkType', size)}
-                          className={cn(
-                            "py-4 px-2 rounded-[var(--radius)] border font-black text-sm text-center transition-all",
-                            form.bhkType.includes(size)
-                              ? "bg-[var(--primary)] text-white border-[var(--primary)] shadow-[var(--shadow-primary)]"
-                              : "bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-primary)]"
-                          )}>
-                          {size}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* ── STEP 5: Budget ────────────────────────────── */}
-            {step === 5 && (
-              <div className="space-y-6">
-                <div>
-                  <h2 className="text-2xl font-black text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-display)' }}>
-                    What&apos;s your budget?
-                  </h2>
-                  <p className="text-sm text-[var(--text-secondary)] mt-1">
-                    Set your total property budget range.
-                  </p>
-                  <p className="text-xs text-[var(--text-muted)] mt-1">
-                    Why we ask: budget is 25% of your Match %. We never hide projects above it, we just rank them lower.
-                  </p>
-                </div>
-
-                {/* Quick range selector */}
-                <div className="space-y-2">
-                  <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
-                    Choose a range
-                  </p>
-                  <div role="group" aria-label="Budget ranges" className="grid grid-cols-2 gap-2">
-                    {BUDGET_OPTIONS_LIST.map(option => {
-                      const isActive = form.budgetMin === option.min && form.budgetMax === option.max
-                      return (
-                        <button key={option.label}
-                          type="button"
-                          aria-pressed={isActive}
-                          onClick={() => {
-                            set('budgetMin', option.min)
-                            set('budgetMax', option.max)
-                            set('isOpenMax', option.max === Infinity)
+                    {/* Manual input */}
+                    <div className="space-y-1.5 pt-2">
+                      <label htmlFor="locality-input" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                        Add a locality we didn&apos;t list
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          id="locality-input"
+                          value={subInput}
+                          onChange={e => setSubInput(e.target.value)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' && subInput.trim()) {
+                              e.preventDefault();
+                              set('subLocations', [...form.subLocations, subInput.trim()]);
+                              setSubInput('');
+                            }
                           }}
-                          className={cn(
-                            "py-3 px-4 rounded-[var(--radius)] border text-sm font-bold text-left transition-all",
-                            isActive
-                              ? "bg-[var(--primary)] text-white border-[var(--primary)] shadow-[var(--shadow-primary)]"
-                              : "bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--primary)]/50"
-                          )}>
-                          <span>{option.label}</span>
+                          placeholder="Type a locality and press Enter"
+                          className="flex-1 px-3.5 py-2.5 bg-[var(--background)]/70 border border-[var(--border-strong)] rounded-[var(--radius-sm)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:bg-[var(--surface)] focus:border-[var(--primary-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/20"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (subInput.trim()) {
+                              set('subLocations', [...form.subLocations, subInput.trim()]);
+                              setSubInput('');
+                            }
+                          }}
+                          aria-label="Add locality"
+                          className="flex min-h-10 min-w-10 items-center justify-center px-3.5 py-2 bg-[var(--surface-dark)] text-[var(--text-inverse)] rounded-[var(--radius-sm)] hover:bg-[var(--primary-strong)] transition-colors duration-150"
+                        >
+                          <Plus className="w-4 h-4" aria-hidden="true" />
                         </button>
-                      )
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 2: Purpose */}
+              {step === 2 && (
+                <div className="space-y-6">
+                  <div className="space-y-1.5">
+                    <h2
+                      className="text-2xl font-bold text-[var(--text-primary)]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      What&apos;s the purpose?
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)]">
+                      We&apos;ll tailor recommendations to your goal.
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Why we ask: investment buyers weigh rental yield and appreciation, while family buyers weigh amenities and locality.
+                    </p>
+                  </div>
+                  <div className="space-y-3">
+                    {[
+                      { id: 'self-use', label: 'Home for my family', sub: 'Focus on amenities and locality', icon: Users },
+                      { id: 'investment', label: 'Investment', sub: 'Focus on ROI and rental yield', icon: TrendingUp },
+                      { id: 'both', label: 'Both', sub: 'Balanced approach', icon: Scale }
+                    ].map(opt => {
+                      const OptionIcon = opt.icon;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={form.purpose === opt.id}
+                          onClick={() => { set('purpose', opt.id); next(); }}
+                          className={cn(
+                            "w-full flex items-center gap-4 p-4 rounded-[var(--radius-sm)] border text-left transition-colors duration-150",
+                            form.purpose === opt.id
+                              ? "bg-[var(--primary-light)] border-[var(--primary-strong)]"
+                              : "bg-[var(--background)]/60 border-[var(--border-strong)] hover:border-[var(--primary-strong)] hover:bg-[var(--surface)]"
+                          )}
+                        >
+                          <OptionIcon className="h-5 w-5 shrink-0 text-[var(--primary-strong)]" aria-hidden="true" />
+                          <div className="flex-1">
+                            <p className="font-semibold text-sm text-[var(--text-primary)]">{opt.label}</p>
+                            <p className="text-xs text-[var(--text-secondary)] mt-0.5">{opt.sub}</p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                        </button>
+                      );
                     })}
                   </div>
                 </div>
+              )}
 
-                {/* Manual input */}
-                <div className="space-y-3">
-                  <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
-                    Or enter manually
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-[var(--text-muted)]">Minimum (₹)</label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--text-muted)]">₹</span>
-                        <input
-                          type="number"
-                          value={form.budgetMin === 0 ? '' : Math.round(form.budgetMin / 100000)}
-                          onChange={e => {
-                            const lakhs = Number(e.target.value);
-                            if (!isNaN(lakhs)) set('budgetMin', lakhs * 100000);
-                          }}
-                          placeholder="e.g. 50"
-                          className="w-full pl-7 pr-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                            rounded-[var(--radius-xs)] text-sm text-[var(--text-primary)]
-                            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]">L</span>
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-[var(--text-muted)]">Maximum (₹)</label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--text-muted)]">₹</span>
-                        <input
-                          type="number"
-                          value={form.isOpenMax ? '' : form.budgetMax === 0 ? '' : Math.round(form.budgetMax / 100000)}
-                          onChange={e => {
-                            const lakhs = Number(e.target.value);
-                            if (!isNaN(lakhs)) {
-                              set('budgetMax', lakhs * 100000);
-                              set('isOpenMax', false);
-                            }
-                          }}
-                          placeholder={form.isOpenMax ? 'No limit' : 'e.g. 200'}
-                          disabled={form.isOpenMax}
-                          className="w-full pl-7 pr-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                            rounded-[var(--radius-xs)] text-sm text-[var(--text-primary)]
-                            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]
-                            disabled:opacity-50 disabled:cursor-not-allowed"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]">L</span>
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-
-                {/* Summary */}
-                {(form.budgetMin > 0 || form.budgetMax > 0) && (
-                  <div className="p-4 bg-[var(--primary-light)] border border-[var(--primary)]/20 rounded-[var(--radius)]">
-                    <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">Your Budget</p>
-                    <p className="text-lg font-bold text-[var(--primary)]">
-                      {form.budgetMin > 0 ? formatBudget(form.budgetMin) : '₹0'}
-                      {' '}&mdash;{' '}
-                      {form.isOpenMax ? `Above ₹10Cr` : form.budgetMax > 0 ? formatBudget(form.budgetMax) : '?'}
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* ── STEP 6: Timeline ────────────────────────── */}
-            {step === 6 && (
-              <div className="space-y-6">
-                <div>
-                  <h2
-                    className="text-2xl font-black text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    When do you plan to buy?
-                  </h2>
-                  <p className="text-sm text-[var(--text-secondary)] mt-1">
-                    Helps us find ready or near-ready projects.
-                  </p>
-                  <p className="text-xs text-[var(--text-muted)] mt-1">
-                    Why we ask: timeline is 10% of your Match %, so a 2029 possession won&apos;t outrank a 2027 one for a near-term move.
-                  </p>
-                </div>
-                <div role="group" aria-label="Purchase timeline" className="space-y-2">
-                  {TIMELINE_OPTIONS_LIST.map(opt => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={form.timeline === opt.id}
-                      onClick={() => set('timeline', opt.id)}
-                      className={cn(
-                        "w-full flex items-center gap-4 p-4 rounded-[var(--radius)] border text-left transition-all",
-                        form.timeline === opt.id
-                          ? "bg-[var(--primary-light)] border-[var(--primary)]"
-                          : "bg-[var(--surface-raised)] border-[var(--border)]"
-                      )}
+              {/* STEP 3: Property Type */}
+              {step === 3 && (
+                <div className="space-y-6">
+                  <div className="space-y-1.5">
+                    <h2
+                      className="text-2xl font-bold text-[var(--text-primary)]"
+                      style={{ fontFamily: 'var(--font-display)' }}
                     >
-                      <div className="flex-1">
-                        <p className="font-bold text-[var(--text-primary)]">{opt.label}</p>
-                      </div>
-                      {form.timeline === opt.id && (
-                        <div className="w-5 h-5 bg-[var(--primary)] rounded-full flex items-center justify-center flex-shrink-0">
-                          <Check className="w-3 h-3 text-white" />
-                        </div>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ── STEP 7: Optional preferences + consent + submit ────────── */}
-            {step === 7 && (
-              <div className="space-y-6">
-                <div>
-                  <h2
-                    className="text-2xl font-black text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    Almost there
-                  </h2>
-                  <p className="text-sm text-[var(--text-secondary)] mt-1">
-                    A few nice-to-haves, then we&apos;ll build your matches.
-                  </p>
-                </div>
-
-                {/* Optional preferences */}
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <p className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
-                      Any preferences?
+                      What type of property?
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)]">Select all that apply.</p>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Why we ask: plots and villas are scored differently from apartments, and this filters what you see.
                     </p>
-                    <span className="text-xs bg-[var(--surface-raised)] text-[var(--text-muted)]
-                      px-2 py-0.5 rounded-full font-bold">Optional</span>
                   </div>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    These are the only criteria we score as a bonus — skipping them doesn&apos;t lower your Match %.
-                  </p>
-                  <div role="group" aria-label="Optional preferences" className="flex flex-wrap gap-2">
-                    {OPTIONAL_PREFS.map(pref => (
-                      <button
-                        key={pref}
-                        type="button"
-                        aria-pressed={form.preferences.includes(pref)}
-                        onClick={() => toggleArr('preferences', pref)}
-                        className={cn(
-                          "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all",
-                          form.preferences.includes(pref)
-                            ? "bg-[var(--primary)] text-white border-[var(--primary)]"
-                            : "bg-[var(--surface-raised)] border-[var(--border)] text-[var(--text-secondary)]"
-                        )}
-                      >
-                        {pref}
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { id: 'apartment', label: 'Apartment', icon: Building2 },
+                      { id: 'villa', label: 'Villa / Row House', icon: House },
+                      { id: 'plot', label: 'Plot', icon: LandPlot },
+                      { id: 'penthouse', label: 'Penthouse', icon: Building2 }
+                    ].map(opt => {
+                      const OptionIcon = opt.icon;
+                      const selected = form.propertyType.includes(opt.id);
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => toggleArr('propertyType', opt.id)}
+                          className={cn(
+                            "relative flex flex-col gap-3 rounded-[var(--radius-sm)] border p-4 text-left transition-colors duration-150",
+                            selected
+                              ? "border-[var(--primary-strong)] bg-[var(--primary-light)]"
+                              : "border-[var(--border-strong)] bg-[var(--background)]/60 hover:border-[var(--primary-strong)] hover:bg-[var(--surface)]"
+                          )}
+                        >
+                          <OptionIcon className="h-5 w-5 text-[var(--primary-strong)]" aria-hidden="true" />
+                          <p className="text-sm font-semibold text-[var(--text-primary)]">{opt.label}</p>
+                          {selected && (
+                            <Check className="absolute right-3.5 top-3.5 h-4 w-4 text-[var(--primary-strong)]" aria-hidden="true" />
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
+              )}
 
-                {/* Privacy & Terms consent */}
-                <div className="pt-2">
-                  <label className="flex items-start gap-3 cursor-pointer group">
-                    <div className="relative mt-0.5 flex-shrink-0">
-                      <input
-                        type="checkbox"
-                        checked={consentGiven}
-                        onChange={e => setConsentGiven(e.target.checked)}
-                        className="sr-only"
-                      />
-                      <div
-                        className={cn(
-                          "w-5 h-5 rounded border-2 flex items-center justify-center transition-all",
-                          consentGiven
-                            ? "bg-[var(--primary)] border-[var(--primary)]"
-                            : "bg-white border-[var(--border-strong)] group-hover:border-[var(--primary)]"
-                        )}
-                      >
-                        {consentGiven && (
-                          <Check className="w-3 h-3 text-white" />
-                        )}
+              {/* STEP 4: BHK or Plot Size */}
+              {step === 4 && (
+                <div className="space-y-6">
+                  {form.propertyType.some(t => ['apartment', 'villa', 'penthouse'].includes(t)) && (
+                    <div>
+                      <div className="space-y-1.5">
+                        <h2
+                          className="text-2xl font-bold text-[var(--text-primary)]"
+                          style={{ fontFamily: 'var(--font-display)' }}
+                        >
+                          How many bedrooms?
+                        </h2>
+                        <p className="text-sm text-[var(--text-secondary)]">
+                          Select all configurations you&apos;d consider.
+                        </p>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          Why we ask: BHK is 20% of your Match %, so a project without a matching size ranks lower.
+                        </p>
+                      </div>
+                      <div role="group" aria-label="Bedroom configurations" className="grid grid-cols-3 gap-3 mt-4">
+                        {BHK_OPTIONS_LIST.map(bhk => (
+                          <button
+                            key={bhk}
+                            type="button"
+                            aria-pressed={form.bhkType.includes(bhk)}
+                            onClick={() => toggleArr('bhkType', bhk)}
+                            className={cn(
+                              "py-3 rounded-[var(--radius-sm)] border font-semibold text-sm transition-colors duration-150 flex flex-col items-center justify-center",
+                              form.bhkType.includes(bhk)
+                                ? "bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]"
+                                : "bg-[var(--background)]/60 border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
+                            )}
+                          >
+                            {bhk}
+                          </button>
+                        ))}
                       </div>
                     </div>
-                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                      I agree to Propcinity&apos;s{' '}
-                      <a
-                        href="/terms-and-conditions"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[var(--primary)] font-semibold underline underline-offset-2"
-                        onClick={e => e.stopPropagation()}
-                      >
-                        Terms &amp; Conditions
-                      </a>
-                      {' '}and{' '}
-                      <a
-                        href="/privacy-policy"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[var(--primary)] font-semibold underline underline-offset-2"
-                        onClick={e => e.stopPropagation()}
-                      >
-                        Privacy Policy
-                      </a>
-                      . I consent to Propcinity contacting me about my enquiry, and to sharing my name, phone and email
-                      with the builder of a project only after I explicitly enquire about it. I understand I can withdraw
-                      this consent at any time from my profile or by contacting Propcinity.
-                    </p>
-                  </label>
-                </div>
-              </div>
-            )}
+                  )}
 
-            {/* ── STEP 8: Importance Ratings ─────────── */}
-            {step === 8 && (
-              <div className="space-y-6">
-                <div>
-                  <h2 className="text-2xl font-black text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-display)' }}>
-                    What matters most to you?
-                  </h2>
-                  <div className="mt-1 flex items-center gap-2">
+                  {form.propertyType.includes('plot') && (
+                    <div>
+                      <div className="space-y-1.5">
+                        <h2
+                          className="text-2xl font-bold text-[var(--text-primary)]"
+                          style={{ fontFamily: 'var(--font-display)' }}
+                        >
+                          What plot size?
+                        </h2>
+                        <p className="text-sm text-[var(--text-secondary)]">
+                          Select your preferred plot dimensions.
+                        </p>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          Why we ask: plot size replaces BHK when we score a plot.
+                        </p>
+                      </div>
+                      <div role="group" aria-label="Plot sizes" className="grid grid-cols-2 gap-3 mt-4">
+                        {['Under 1000 sqft', '1000 - 2000 sqft', '2000 - 4000 sqft', '4000+ sqft'].map(size => (
+                          <button
+                            key={size}
+                            type="button"
+                            aria-pressed={form.bhkType.includes(size)}
+                            onClick={() => toggleArr('bhkType', size)}
+                            className={cn(
+                              "py-3.5 px-3 rounded-[var(--radius-sm)] border font-mono text-xs font-semibold text-center transition-colors duration-150",
+                              form.bhkType.includes(size)
+                                ? "bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]"
+                                : "bg-[var(--background)]/60 border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
+                            )}
+                          >
+                            {size}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* STEP 5: Budget */}
+              {step === 5 && (
+                <div className="space-y-6">
+                  <div className="space-y-1.5">
+                    <h2
+                      className="text-2xl font-bold text-[var(--text-primary)]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      What&apos;s your budget?
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)]">
+                      Set your total property budget range.
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Why we ask: budget is 25% of your Match %. We never hide projects above it, we just rank them lower.
+                    </p>
+                  </div>
+
+                  {/* Quick range selector */}
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                      Choose a range
+                    </p>
+                    <div role="group" aria-label="Budget ranges" className="grid grid-cols-2 gap-2.5">
+                      {BUDGET_OPTIONS_LIST.map(option => {
+                        const isActive = form.budgetMin === option.min && form.budgetMax === option.max
+                        return (
+                          <button
+                            key={option.label}
+                            type="button"
+                            aria-pressed={isActive}
+                            onClick={() => {
+                              set('budgetMin', option.min)
+                              set('budgetMax', option.max)
+                              set('isOpenMax', option.max === Infinity)
+                            }}
+                            className={cn(
+                              "py-3 px-3.5 rounded-[var(--radius-sm)] border font-mono text-xs font-semibold text-left transition-colors duration-150",
+                              isActive
+                                ? "bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]"
+                                : "bg-[var(--background)]/60 border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
+                            )}
+                          >
+                            <span>{option.label}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Manual input */}
+                  <div className="space-y-3 pt-4 border-t border-[var(--border)]">
+                    <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                      Or enter manually (in Lakhs)
+                    </p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label htmlFor="budget-min" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                          Minimum (₹)
+                        </label>
+                        <div className="relative">
+                          <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm font-medium text-[var(--text-muted)]">
+                            ₹
+                          </span>
+                          <input
+                            id="budget-min"
+                            type="number"
+                            inputMode="numeric"
+                            value={form.budgetMin === 0 ? '' : Math.round(form.budgetMin / 100000)}
+                            onChange={e => {
+                              const lakhs = Number(e.target.value);
+                              if (!isNaN(lakhs)) set('budgetMin', lakhs * 100000);
+                            }}
+                            placeholder="e.g. 50"
+                            className="w-full pl-7 pr-8 py-2.5 bg-[var(--background)]/70 border border-[var(--border-strong)] rounded-[var(--radius-sm)] font-mono text-sm text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:bg-[var(--surface)] focus:border-[var(--primary-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/20"
+                          />
+                          <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[var(--text-muted)]">
+                            L
+                          </span>
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label htmlFor="budget-max" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                          Maximum (₹)
+                        </label>
+                        <div className="relative">
+                          <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm font-medium text-[var(--text-muted)]">
+                            ₹
+                          </span>
+                          <input
+                            id="budget-max"
+                            type="number"
+                            inputMode="numeric"
+                            value={form.isOpenMax ? '' : form.budgetMax === 0 ? '' : Math.round(form.budgetMax / 100000)}
+                            onChange={e => {
+                              const lakhs = Number(e.target.value);
+                              if (!isNaN(lakhs)) {
+                                set('budgetMax', lakhs * 100000);
+                                set('isOpenMax', false);
+                              }
+                            }}
+                            placeholder={form.isOpenMax ? 'No limit' : 'e.g. 200'}
+                            disabled={form.isOpenMax}
+                            className="w-full pl-7 pr-8 py-2.5 bg-[var(--background)]/70 border border-[var(--border-strong)] rounded-[var(--radius-sm)] font-mono text-sm text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:bg-[var(--surface)] focus:border-[var(--primary-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                          />
+                          <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[var(--text-muted)]">
+                            L
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Summary */}
+                  {(form.budgetMin > 0 || form.budgetMax > 0) && (
+                    <div className="p-4 bg-[var(--surface-raised)] border-l-2 border-[var(--primary)] rounded-r-[var(--radius-xs)]">
+                      <p className="text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                        Selected budget range
+                      </p>
+                      <p className="font-mono text-base font-semibold text-[var(--text-primary)]">
+                        {form.budgetMin > 0 ? formatBudget(form.budgetMin) : '₹0'}{' '}
+                        to{' '}
+                        {form.isOpenMax ? 'Above ₹10Cr' : form.budgetMax > 0 ? formatBudget(form.budgetMax) : 'Flexible'}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* STEP 6: Timeline */}
+              {step === 6 && (
+                <div className="space-y-6">
+                  <div className="space-y-1.5">
+                    <h2
+                      className="text-2xl font-bold text-[var(--text-primary)]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      When do you plan to buy?
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)]">
+                      Helps us find ready or near-ready projects.
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Why we ask: timeline is 10% of your Match %, so a 2029 possession won&apos;t outrank a 2027 one for a near-term move.
+                    </p>
+                  </div>
+                  <div role="group" aria-label="Purchase timeline" className="space-y-2.5">
+                    {TIMELINE_OPTIONS_LIST.map(opt => {
+                      const selected = form.timeline === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => set('timeline', opt.id)}
+                          className={cn(
+                            "w-full flex items-center justify-between gap-4 p-4 rounded-[var(--radius-sm)] border text-left transition-colors duration-150",
+                            selected
+                              ? "bg-[var(--primary-light)] border-[var(--primary-strong)]"
+                              : "bg-[var(--background)]/60 border-[var(--border-strong)] hover:border-[var(--primary-strong)] hover:bg-[var(--surface)]"
+                          )}
+                        >
+                          <span className="font-semibold text-sm text-[var(--text-primary)]">{opt.label}</span>
+                          {selected && (
+                            <span className="flex h-5 w-5 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] text-white shrink-0">
+                              <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 7: Optional preferences + consent */}
+              {step === 7 && (
+                <div className="space-y-6">
+                  <div className="space-y-1.5">
+                    <h2
+                      className="text-2xl font-bold text-[var(--text-primary)]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      Almost there
+                    </h2>
+                    <p className="text-sm text-[var(--text-secondary)]">
+                      A few nice-to-haves, then we&apos;ll build your matches.
+                    </p>
+                  </div>
+
+                  {/* Optional preferences */}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                        Any preferences?
+                      </p>
+                      <span className="text-xs bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-secondary)] px-2 py-0.5 rounded-[var(--radius-xs)] font-medium">
+                        Optional
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      These are the only criteria we score as a bonus. Skipping them doesn&apos;t lower your Match %.
+                    </p>
+                    <div role="group" aria-label="Optional preferences" className="flex flex-wrap gap-2">
+                      {OPTIONAL_PREFS.map(pref => (
+                        <button
+                          key={pref}
+                          type="button"
+                          aria-pressed={form.preferences.includes(pref)}
+                          onClick={() => toggleArr('preferences', pref)}
+                          className={cn(
+                            "px-3 py-1.5 rounded-[var(--radius-xs)] text-xs font-semibold border transition-colors duration-150",
+                            form.preferences.includes(pref)
+                              ? "bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]"
+                              : "bg-[var(--background)] border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--primary-strong)] hover:text-[var(--text-primary)]"
+                          )}
+                        >
+                          {pref}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Privacy & Terms consent */}
+                  <div className="pt-4 border-t border-[var(--border)]">
+                    <label className="flex items-start gap-3 cursor-pointer group">
+                      <div className="relative mt-0.5 flex-shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={consentGiven}
+                          onChange={e => setConsentGiven(e.target.checked)}
+                          className="peer sr-only"
+                        />
+                        <div
+                          className={cn(
+                            "w-5 h-5 rounded-[4px] border-2 flex items-center justify-center transition-colors duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--primary-strong)] peer-focus-visible:ring-offset-2",
+                            consentGiven
+                              ? "bg-[var(--primary-strong)] border-[var(--primary-strong)]"
+                              : "bg-[var(--surface)] border-[var(--border-strong)] group-hover:border-[var(--primary-strong)]"
+                          )}
+                        >
+                          {consentGiven && (
+                            <Check className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+                          )}
+                        </div>
+                      </div>
+                      <span className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                        I agree to Propcinity&apos;s{' '}
+                        <a
+                          href="/terms-and-conditions"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[var(--primary-strong)] font-semibold underline underline-offset-2"
+                          onClick={e => e.stopPropagation()}
+                        >
+                          Terms &amp; Conditions
+                        </a>
+                        {' '}and{' '}
+                        <a
+                          href="/privacy-policy"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[var(--primary-strong)] font-semibold underline underline-offset-2"
+                          onClick={e => e.stopPropagation()}
+                        >
+                          Privacy Policy
+                        </a>
+                        . I consent to Propcinity contacting me about my enquiry, and to sharing my name, phone and email
+                        with the builder of a project only after I explicitly enquire about it. I understand I can withdraw
+                        this consent at any time from my profile or by contacting Propcinity.
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 8: Importance Ratings */}
+              {step === 8 && (
+                <div className="space-y-6">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <h2
+                        className="text-2xl font-bold text-[var(--text-primary)]"
+                        style={{ fontFamily: 'var(--font-display)' }}
+                      >
+                        What matters most to you?
+                      </h2>
+                      <span className="text-xs bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-secondary)] px-2 py-0.5 rounded-[var(--radius-xs)] font-medium">
+                        Optional
+                      </span>
+                    </div>
                     <p className="text-sm text-[var(--text-secondary)]">
                       Rate each criterion from 1 (not important) to 5 (must have).
                     </p>
-                    <span className="text-xs bg-[var(--surface-raised)] text-[var(--text-muted)]
-                      px-2 py-0.5 rounded-full font-bold">Optional</span>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      All seven default to 3, so you can skip this. Your ratings change the weights in your Match %, and never change the project facts we show.
+                    </p>
                   </div>
-                  <p className="text-xs text-[var(--text-muted)] mt-1">
-                    All seven default to 3, so you can skip this. Your ratings change the weights in your Match % —
-                    they never change the project facts we show.
-                  </p>
-                </div>
 
-                <div className="space-y-4">
-                  {IMPORTANCE_CRITERIA.map(({ key, label, icon: Icon, description }) => (
-                    <div key={key} className="bg-white border border-[var(--border)] rounded-xl p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-lg bg-[var(--primary-light)] flex items-center justify-center">
-                            <Icon className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
-                          </div>
-                          <div>
-                            <p className="text-sm font-bold text-[var(--text-primary)]">{label}</p>
-                            <p className="text-[11px] text-[var(--text-muted)]">{description}</p>
+                  <div className="divide-y divide-[var(--border)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] bg-[var(--background)]/40">
+                    {IMPORTANCE_CRITERIA.map(({ key, label, icon: Icon, description }) => (
+                      <div key={key} className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <Icon className="w-4 h-4 text-[var(--text-secondary)] shrink-0 mt-0.5" aria-hidden="true" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[var(--text-primary)]">{label}</p>
+                            <p className="text-xs text-[var(--text-muted)]">{description}</p>
                           </div>
                         </div>
-                        <div role="group" aria-label={`${label} importance`} className="flex items-center gap-1">
+                        <div role="group" aria-label={`${label} importance`} className="flex items-center gap-1 shrink-0">
                           {[1, 2, 3, 4, 5].map(val => (
                             <button
                               key={val}
@@ -950,10 +1039,10 @@ export default function UserIntentForm() {
                                 importanceRatings: { ...prev.importanceRatings, [key]: val }
                               }))}
                               className={cn(
-                                "w-9 h-9 rounded-lg text-xs font-bold transition-all",
+                                "w-9 h-9 rounded-[var(--radius-xs)] font-mono text-xs font-semibold border transition-colors duration-150",
                                 form.importanceRatings[key] >= val
-                                  ? "bg-[var(--primary)] text-white shadow-sm"
-                                  : "bg-[var(--surface-raised)] text-[var(--text-muted)] border border-[var(--border)]"
+                                  ? "bg-[var(--primary-strong)] text-white border-[var(--primary-strong)]"
+                                  : "bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border-strong)] hover:border-[var(--primary-strong)]"
                               )}
                             >
                               {val}
@@ -961,53 +1050,55 @@ export default function UserIntentForm() {
                           ))}
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
 
-                <div className="bg-[var(--primary-light)] border border-[var(--primary)]/20 rounded-xl p-4">
-                  <p className="text-xs text-[var(--primary)] font-bold">
-                    How it works: Match % weighs location, budget, value per sqft, BHK, timeline, property type and your
-                    optional preferences. Projects that score high on your top priorities rank first. A high Match % is not
-                    a quality or safety rating — always check RERA status and the actual unit details.
-                  </p>
+                  <div className="bg-[var(--surface-raised)] border-l-2 border-[var(--primary)] rounded-r-[var(--radius-xs)] p-4">
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      <span className="font-semibold text-[var(--text-primary)]">How it works:</span> Match % weighs location, budget, value per sqft, BHK, timeline, property type and your
+                      optional preferences. Projects that score high on your top priorities rank first. A high Match % is not
+                      a quality or safety rating; always check RERA status and the actual unit details.
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
+
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Navigation buttons */}
+          <div className="mt-8 pt-6 border-t border-[var(--border)] space-y-2.5">
+            {step === 8 ? (
+              <button
+                type="button"
+                onClick={handleFinish}
+                disabled={!canNext() || isLoading}
+                className="w-full flex items-center justify-center gap-2 py-3.5 bg-[var(--primary-strong)] text-white font-semibold rounded-[var(--radius-sm)] text-sm hover:bg-[#AD2E00] transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                {isLoading ? 'Building your matches...' : 'Build my matches'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={next}
+                disabled={!canNext()}
+                className="w-full flex items-center justify-center py-3.5 bg-[var(--primary-strong)] text-white font-semibold rounded-[var(--radius-sm)] text-sm hover:bg-[#AD2E00] transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Continue
+              </button>
             )}
 
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Navigation buttons */}
-        <div className="mt-8 space-y-3">
-          {step === 8 ? (
-            <button
-              onClick={handleFinish}
-              disabled={!canNext() || isLoading}
-              className="w-full flex items-center justify-center gap-2 py-4 bg-[var(--primary)] text-white font-black rounded-[var(--radius)] shadow-[var(--shadow-primary)] hover:scale-[1.02] active:scale-100 transition-all disabled:opacity-50 disabled:hover:scale-100"
-            >
-              {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
-              Generate AI Recommendations
-            </button>
-          ) : (
-            <button
-              onClick={next}
-              disabled={!canNext()}
-              className="w-full flex items-center justify-center gap-2 py-4 bg-[var(--primary)] text-white font-black rounded-[var(--radius)] shadow-[var(--shadow-primary)] hover:scale-[1.02] active:scale-100 transition-all disabled:opacity-50 disabled:hover:scale-100"
-            >
-              Next Step
-              <ArrowRight className="w-5 h-5" />
-            </button>
-          )}
-
-          {step > 1 && (
-            <button
-              onClick={prev}
-              className="w-full py-3 text-sm font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-            >
-              Go Back
-            </button>
-          )}
+            {step > 1 && (
+              <button
+                type="button"
+                onClick={prev}
+                className="w-full py-2.5 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
+              >
+                Go Back
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

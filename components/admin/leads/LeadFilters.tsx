@@ -112,15 +112,15 @@ export default function LeadFilters({
               type="button"
               aria-pressed={active}
               onClick={() => onPatch(viewPatch(view.id))}
-              className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${
+              className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius-xs)] border px-3 text-xs font-semibold transition-colors duration-150 ${
                 active
-                  ? 'border-[var(--primary)] bg-[var(--primary)] text-white'
+                  ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
                   : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
               }`}
             >
               {view.label}
               {typeof count === 'number' && (
-                <span className={`rounded-full px-1.5 py-0.5 text-xs font-black tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-[var(--surface-raised)] text-[var(--text-muted)]'}`}>
+                <span className={`rounded-[var(--radius-xs)] px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-[var(--surface-raised)] text-[var(--text-secondary)]'}`}>
                   {count > 999 ? '999+' : count}
                 </span>
               )}

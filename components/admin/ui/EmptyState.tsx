@@ -15,8 +15,8 @@ export default function EmptyState({
 }) {
   return (
     <div className={`flex flex-col items-center justify-center gap-3 px-6 py-16 text-center ${className ?? ''}`}>
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-raised)] text-[var(--text-muted)]">
-        <Icon className="h-6 w-6" aria-hidden="true" />
+      <div className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-muted)]">
+        <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
       <div>
         <p className="font-bold text-[var(--text-primary)]">{title}</p>

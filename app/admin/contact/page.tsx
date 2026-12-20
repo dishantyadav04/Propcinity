@@ -64,35 +64,37 @@ export default function AdminContactPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
         <div>
-          <h1 className="text-2xl font-black text-[var(--text-primary)]"
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]"
             style={{ fontFamily: 'var(--font-display)' }}>
-            Contact Messages
+            Contact messages
           </h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1">{total} total messages</p>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            <span className="font-mono font-semibold text-[var(--text-primary)]">{total}</span> total messages
+          </p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search by name or email..."
-            className="w-full pl-9 pr-4 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-lg
-              text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+            aria-label="Search contact messages by name or email"
+            className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] py-2 pl-9 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[var(--primary-strong)] focus-visible:outline-none"
           />
         </div>
         <select
           value={statusFilter}
           onChange={e => setStatusFilter(e.target.value)}
-          className="px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-lg
-            text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+          aria-label="Filter messages by status"
+          className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
         >
-          <option value="">All Status</option>
+          <option value="">All status</option>
           <option value="new">New</option>
           <option value="read">Read</option>
           <option value="replied">Replied</option>
@@ -103,49 +105,50 @@ export default function AdminContactPage() {
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map(i => (
-            <div key={i} className="h-24 bg-[var(--surface-raised)] rounded-xl animate-pulse" />
+            <div key={i} className="shimmer h-24 rounded-[var(--radius)]" />
           ))}
         </div>
       ) : messages.length === 0 ? (
-        <div className="text-center py-16">
-          <MessageSquare className="w-10 h-10 text-[var(--text-muted)] mx-auto mb-3" />
+        <div className="py-16 text-center">
+          <MessageSquare className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" aria-hidden="true" />
           <p className="text-sm font-semibold text-[var(--text-muted)]">No messages yet</p>
         </div>
       ) : (
         <div className="space-y-3">
           {messages.map(msg => (
             <div key={msg.id}
-              className="bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden">
+              className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
               <button
-                className="w-full text-left p-4 hover:bg-[var(--surface-raised)] transition-colors"
+                type="button"
+                className="w-full p-4 text-left transition-colors duration-150 hover:bg-[var(--surface-raised)]/60"
                 onClick={() => {
                   setExpanded(expanded === msg.id ? null : msg.id);
                   if (msg.status === 'new') updateStatus(msg.id, 'read');
                 }}
               >
                 <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-9 h-9 bg-[var(--primary-light)] rounded-full flex items-center justify-center flex-shrink-0">
-                      <Mail className="w-4 h-4 text-[var(--primary)]" />
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]">
+                      <Mail className="h-4 w-4" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-bold text-[var(--text-primary)]">{msg.name}</p>
                         {msg.subject && (
-                          <span className="text-xs text-[var(--text-muted)]">&mdash; {msg.subject}</span>
+                          <span className="text-xs font-medium text-[var(--text-secondary)]">({msg.subject})</span>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 mt-0.5 text-xs text-[var(--text-muted)]">
+                      <div className="mt-0.5 flex items-center gap-3 text-xs text-[var(--text-muted)]">
                         {msg.email && <span>{msg.email}</span>}
-                        {msg.phone && <span>{msg.phone}</span>}
+                        {msg.phone && <span className="font-mono">{msg.phone}</span>}
                       </div>
-                      <p className="text-sm text-[var(--text-secondary)] mt-1 truncate">{msg.message}</p>
+                      <p className="mt-1 truncate text-sm text-[var(--text-secondary)]">{msg.message}</p>
                     </div>
                   </div>
-                  <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                  <div className="flex flex-shrink-0 flex-col items-end gap-2">
                     <StatusBadge kind="contact" value={msg.status} />
-                    <div className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
-                      <Clock className="w-3 h-3" />
+                    <div className="flex items-center gap-1 font-mono text-xs text-[var(--text-muted)]">
+                      <Clock className="h-3 w-3" aria-hidden="true" />
                       {new Date(msg.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </div>
                   </div>
@@ -153,14 +156,15 @@ export default function AdminContactPage() {
               </button>
 
               {expanded === msg.id && (
-                <div className="px-4 pb-4 pt-0 space-y-3 border-t border-[var(--border)]">
-                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed pt-3 whitespace-pre-wrap">
+                <div className="space-y-3 border-t border-[var(--border)] px-4 pb-4 pt-0">
+                  <p className="whitespace-pre-wrap pt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
                     {msg.message}
                   </p>
-                  <div className="flex items-center gap-2 pt-1">
-                    <span className="text-xs font-bold text-[var(--text-muted)]">Mark as:</span>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="text-xs font-semibold text-[var(--text-muted)]">Mark as:</span>
                     {['new', 'read', 'replied'].map(s => (
                       <button
+                        type="button"
                         key={s}
                         onClick={() => updateStatus(msg.id, s)}
                         aria-pressed={msg.status === s}
@@ -171,42 +175,48 @@ export default function AdminContactPage() {
                     ))}
                     {msg.email && (
                       <button
+                        type="button"
                         onClick={() => {
                           setReplyOpen(replyOpen === msg.id ? null : msg.id);
                           setReplyBody(`Hello ${msg.name},\n\nThank you for contacting Propcinity.\n\n`);
                         }}
-                        className="ml-auto flex items-center gap-1.5 text-xs font-bold text-[var(--primary)] hover:underline"
+                        className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-[var(--primary-strong)] hover:underline"
                       >
-                        <Send className="w-3 h-3" /> Reply via Email
+                        <Send className="h-3 w-3" aria-hidden="true" /> Reply via email
                       </button>
                     )}
                   </div>
 
                   {replyOpen === msg.id && (
-                    <div className="space-y-3 pt-2 border-t border-[var(--border)]">
+                    <div className="space-y-3 border-t border-[var(--border)] pt-3">
+                      <label htmlFor={`reply-body-${msg.id}`} className="block text-xs font-semibold text-[var(--text-secondary)]">
+                        Email reply
+                      </label>
                       <textarea
+                        id={`reply-body-${msg.id}`}
+                        aria-label="Email reply"
                         value={replyBody}
                         onChange={e => setReplyBody(e.target.value)}
                         rows={5}
-                        className="w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--border)] rounded-lg
-                          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] resize-none"
+                        className="w-full resize-none rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
                         placeholder="Type your reply..."
                       />
-                      <div className="flex items-center gap-2 justify-end">
+                      <div className="flex items-center justify-end gap-2">
                         <button
+                          type="button"
                           onClick={() => { setReplyOpen(null); setReplyBody(''); }}
-                          className="px-3 py-1.5 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                          className="px-3 py-1.5 text-xs font-semibold text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)]"
                         >
                           Cancel
                         </button>
                         <button
+                          type="button"
                           onClick={() => sendReply(msg.id)}
                           disabled={!replyBody.trim() || replySending}
-                          className="flex items-center gap-1.5 px-4 py-1.5 bg-[var(--primary)] text-white
-                            text-xs font-bold rounded-lg hover:opacity-90 disabled:opacity-50"
+                          className="flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-1.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-50"
                         >
-                          <Send className="w-3 h-3" />
-                          {replySending ? 'Sending...' : 'Send Reply'}
+                          <Send className="h-3 w-3" aria-hidden="true" />
+                          {replySending ? 'Sending...' : 'Send reply'}
                         </button>
                       </div>
                     </div>

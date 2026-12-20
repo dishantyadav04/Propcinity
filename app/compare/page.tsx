@@ -60,7 +60,7 @@ function ProjectAvatar({ project, size }: { project: Project; size: number }) {
       {src ? (
         <Image src={src} alt="" fill sizes={`${size}px`} draggable={false} className="object-cover" />
       ) : (
-        <span className="flex h-full w-full items-center justify-center text-base font-black text-[var(--primary-strong)]">
+        <span className="flex h-full w-full items-center justify-center text-base font-bold text-[var(--primary-strong)]">
           {project.name.charAt(0)}
         </span>
       )}
@@ -306,24 +306,16 @@ function CompareContent() {
   }, [projects, finance, nowDate]);
 
   const pageHero = (
-    <div className="sr-only md:not-sr-only border-b border-[var(--border)] bg-[var(--surface)]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-5">
+    <div className="sr-only border-b border-[var(--border)] bg-[var(--surface)] md:not-sr-only">
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <h1
-          className="max-w-2xl text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight leading-[1.15]"
+          className="max-w-2xl text-2xl font-bold leading-[1.15] tracking-tight text-[var(--text-primary)] sm:text-3xl"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           Compare properties side by side
         </h1>
-        <p
-          className="mt-1.5 text-lg sm:text-xl font-semibold text-[var(--primary-strong)] tracking-tight"
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
-          Match %, price, and RERA status — in one view
-        </p>
-        <p className="mt-2.5 text-sm sm:text-[15px] text-[var(--text-secondary)] max-w-3xl leading-relaxed">
-          See how your shortlisted properties stack up on Match % score, pricing,
-          RERA verification, construction progress, amenities, and more — all in a
-          single, clean comparison table.
+        <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
+          Inspect shortlisted projects on Match % score, all-in pricing, home loan fit, MahaRERA verification, construction progress, and amenities in one structured ledger.
         </p>
       </div>
     </div>
@@ -331,25 +323,37 @@ function CompareContent() {
 
   if (isLoading) return (
     <div className="min-h-screen flex items-center justify-center">
-      <Loader2 className="w-8 h-8 animate-spin text-[var(--primary)]" />
+      <Loader2 className="h-8 w-8 animate-spin text-[var(--primary-strong)]" />
     </div>
   );
 
   if (projects.length === 0) return (
     <div className="min-h-screen bg-[var(--background)]">
       {pageHero}
-      <div className="flex flex-col items-center justify-center gap-5 p-6 py-20 text-center">
-        <div className="flex h-20 w-20 items-center justify-center rounded-[var(--radius)] bg-[var(--primary-light)]">
-          <Scale className="h-12 w-12 text-[var(--primary)]" aria-hidden="true" />
+      <div className="mx-auto max-w-md px-4 py-20">
+        <div className="flex flex-col items-center justify-center gap-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-6 py-14 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] text-[var(--text-primary)]">
+            <Scale className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="space-y-1.5">
+            <h2
+              className="text-xl font-bold text-[var(--text-primary)]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              No projects selected yet
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)]">
+              Add up to 5 projects from Explorer or any project page to compare them side by side.
+            </p>
+          </div>
+          <Link
+            href="/explore"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-6 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AE2E00]"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Browse Projects
+          </Link>
         </div>
-        <h2 className="text-2xl font-black text-[var(--text-primary)]">Nothing to compare</h2>
-        <p className="text-[var(--text-secondary)] max-w-sm">
-          Add projects to compare using the compare bar at the bottom of any page.
-        </p>
-        <Link href="/explore"
-          className="flex items-center gap-2 px-6 py-3 bg-[var(--primary-strong)] text-white font-bold rounded-[var(--radius)]">
-          <Plus className="w-4 h-4" /> Browse Projects
-        </Link>
       </div>
     </div>
   );
@@ -402,7 +406,7 @@ function CompareContent() {
       const budgetColor = budgetFit === 'over' ? 'text-amber-600' : 'text-[var(--success)]';
       return (
         <div className="space-y-0.5">
-          <p className="font-black text-[var(--primary-strong)] text-sm">{formatINR(unit.price)}</p>
+          <p className="font-bold text-[var(--primary-strong)] text-sm">{formatINR(unit.price)}</p>
           <p className="text-xs text-[var(--text-muted)]">{unit.area} sqft</p>
           <p className={`text-xs font-bold ${budgetColor}`}>{budgetLabel}</p>
         </div>
@@ -425,7 +429,7 @@ function CompareContent() {
         render: (p: Project) => {
           const percent = matchPercentFor(p);
           if (percent === null) return <span className="text-xs text-[var(--text-muted)]">Not enough data</span>;
-          return <span className="font-black text-[var(--primary-strong)]">{percent}%</span>;
+          return <span className="font-bold text-[var(--primary-strong)]">{percent}%</span>;
         },
       }] : []),
       ...bhkRows,
@@ -467,7 +471,7 @@ function CompareContent() {
           const price = priceFrom(p);
           return price === null
             ? <span className="text-xs text-[var(--text-muted)]">Not listed</span>
-            : <span className="font-black">{formatINR(price)}</span>;
+            : <span className="font-bold">{formatINR(price)}</span>;
         },
       }, {
         label: 'Config',
@@ -967,25 +971,29 @@ function CompareContent() {
     if (isGuest) {
       return (
         <button
+          type="button"
           onClick={() => toast('Sign up to view full project details', {
             action: { label: 'Get Started', onClick: () => router.push('/onboarding') }
           })}
-          className="inline-block text-xs font-black text-[var(--primary-strong)]"
+          className="inline-block cursor-pointer text-xs font-semibold text-[var(--primary-strong)] underline underline-offset-4 hover:text-[var(--text-primary)]"
         >
-          View Details →
+          View details
         </button>
       );
     }
     return (
-      <Link href={`/projects/${p.slug}`} className="inline-block text-xs font-black text-[var(--primary-strong)]">
-        View Details →
+      <Link
+        href={`/projects/${p.slug}`}
+        className="inline-block text-xs font-semibold text-[var(--primary-strong)] underline underline-offset-4 hover:text-[var(--text-primary)]"
+      >
+        View details
       </Link>
     );
   };
 
   // 'center' = text button under the project name (kept, currently unused).
-  // 'corner' = round icon pinned to the top-right of a mobile card.
-  // 'icon'   = round icon over the desktop header image.
+  // 'corner' = square icon pinned to the top-right of a mobile card.
+  // 'icon'   = square icon over the desktop header image.
   const removeButton = (p: Project, variant: 'center' | 'corner' | 'icon' = 'center') => (
     <button
       type="button"
@@ -993,14 +1001,14 @@ function CompareContent() {
       aria-label={`Remove ${p.name} from comparison`}
       className={
         variant === 'icon'
-          ? 'absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/40 text-white shadow-sm backdrop-blur-sm transition-all duration-150 opacity-60 hover:bg-[var(--danger)] hover:opacity-100 [@media(hover:hover)]:hover:scale-110'
+          ? 'absolute right-3 top-3 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-white/20 bg-[#161513]/75 text-white transition-colors duration-150 hover:border-[var(--danger)] hover:bg-[var(--danger)]'
           : variant === 'corner'
-            ? "relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-white text-[var(--text-secondary)] transition-colors before:absolute before:-inset-2 before:content-[''] hover:border-[var(--danger)] hover:bg-[var(--danger-light)] hover:text-[var(--danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
-            : 'mx-auto flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-bold text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-light)] hover:text-[var(--danger)]'
+            ? "relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors before:absolute before:-inset-2 before:content-[''] hover:border-[var(--danger)] hover:bg-[var(--danger-light)] hover:text-[var(--danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
+            : 'mx-auto flex min-h-8 cursor-pointer items-center gap-1 rounded-[var(--radius-xs)] px-2.5 text-xs font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-light)] hover:text-[var(--danger)]'
       }
       title={variant === 'center' ? undefined : 'Remove from comparison'}
     >
-      <X className={variant === 'center' ? 'h-3 w-3' : variant === 'corner' ? 'h-3.5 w-3.5' : 'h-3.5 w-3.5'} aria-hidden="true" />
+      <X className={variant === 'center' ? 'h-3 w-3' : 'h-3.5 w-3.5'} aria-hidden="true" />
       {variant === 'center' && <>Remove</>}
     </button>
   );
@@ -1023,7 +1031,7 @@ function CompareContent() {
     <span className="flex w-full items-center justify-between gap-2">
       <span className="min-w-0 break-words">{row.label}</span>
       {isDifferent && (
-        <span className="ml-auto shrink-0 rounded-full border border-[var(--primary)]/20 bg-white px-2 py-0.5 text-xs font-black normal-case tracking-normal text-[var(--primary-strong)]">
+        <span className="ml-auto shrink-0 rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/25 bg-[var(--surface)] px-2 py-0.5 text-xs font-semibold text-[var(--primary-strong)]">
           Differs
         </span>
       )}
@@ -1034,14 +1042,19 @@ function CompareContent() {
     <div className="min-h-screen bg-[var(--background)] pb-40">
       {pageHero}
       {/* Header */}
-      <div className="bg-white border-b border-[var(--border)] sticky top-16 z-30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
-          <Link href="/explore" aria-label="Back to Explore"
-            className="p-2 hover:bg-[var(--surface-raised)] rounded-[var(--radius-xs)] transition-colors">
-            <ArrowLeft className="w-5 h-5 text-[var(--text-secondary)]" />
+      <div className="sticky top-16 z-30 border-b border-[var(--border)] bg-[var(--surface)]">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
+          <Link
+            href="/explore"
+            aria-label="Back to Explore"
+            className="rounded-[var(--radius-xs)] p-2 transition-colors hover:bg-[var(--surface-raised)]"
+          >
+            <ArrowLeft className="h-5 w-5 text-[var(--text-secondary)]" aria-hidden="true" />
           </Link>
-          <h2 className="font-black text-[var(--text-primary)] text-lg flex-1"
-            style={{ fontFamily: 'var(--font-display)' }}>
+          <h2
+            className="flex-1 text-base font-bold text-[var(--text-primary)] sm:text-lg"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
             Comparing {projects.length} Project{projects.length !== 1 ? 's' : ''}
           </h2>
           <ShareComparisonButton projects={projects.map((p) => ({ id: p.id, name: p.name }))} />
@@ -1056,19 +1069,21 @@ function CompareContent() {
                 }
                 setAiOpen(true);
               }}
-              className="rounded-[var(--radius-xs)] bg-[var(--primary)] px-3 py-2 text-sm font-bold text-white"
+              className="min-h-9 cursor-pointer rounded-[var(--radius-xs)] bg-[var(--surface-dark)] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[var(--primary-strong)] sm:text-sm"
             >
               Ask AI which fits me
             </button>
           )}
-          <Link href="/explore"
-            className="text-xs font-bold text-[var(--primary-strong)] flex items-center gap-1">
-            <Plus className="w-3.5 h-3.5" /> Add More
+          <Link
+            href="/explore"
+            className="flex items-center gap-1 text-xs font-semibold text-[var(--primary-strong)] hover:underline"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add More
           </Link>
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs font-semibold text-[var(--text-muted)]" role="status" aria-live="polite">
             {visibleRows.length} row{visibleRows.length !== 1 ? 's' : ''}{diffOnly ? ' that differ' : ''}
@@ -1113,7 +1128,7 @@ function CompareContent() {
         <div className="md:hidden space-y-3">
           <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">Projects</h3>
+              <h3 className="text-xs font-semibold text-[var(--text-secondary)]">Projects</h3>
               <span className="text-xs font-bold text-[var(--text-muted)]">{projects.length} selected</span>
             </div>
             <ul className="mt-3 space-y-2.5">
@@ -1132,7 +1147,7 @@ function CompareContent() {
 
                     {/* row 1: name (left) + Remove (top-right corner) */}
                     <p
-                      className="col-start-2 row-start-1 line-clamp-2 min-w-0 pr-1 text-sm font-black leading-snug text-[var(--text-primary)]"
+                      className="col-start-2 row-start-1 line-clamp-2 min-w-0 pr-1 text-sm font-bold leading-snug text-[var(--text-primary)]"
                       style={{ fontFamily: 'var(--font-display)' }}
                     >
                       {p.name}
@@ -1150,12 +1165,12 @@ function CompareContent() {
                     {/* row 3: price (bottom-left) + match (bottom-right corner) */}
                     <div className="col-span-2 col-start-2 row-start-3 flex items-center justify-between gap-2">
                       {price !== null ? (
-                        <span className="whitespace-nowrap rounded-full bg-[var(--primary-light)] px-2 py-0.5 text-[11px] font-black text-[var(--primary-strong)]">
+                        <span className="whitespace-nowrap rounded-full bg-[var(--primary-light)] px-2 py-0.5 text-[11px] font-bold text-[var(--primary-strong)]">
                           From {formatINR(price)}
                         </span>
                       ) : <span />}
                       {percent !== null && (
-                        <span className="whitespace-nowrap rounded-full bg-[var(--success-light)] px-2 py-0.5 text-[11px] font-black text-[var(--success)]">
+                        <span className="whitespace-nowrap rounded-full bg-[var(--success-light)] px-2 py-0.5 text-[11px] font-bold text-[var(--success)]">
                           {percent}% match
                         </span>
                       )}
@@ -1171,7 +1186,7 @@ function CompareContent() {
             return (
               <Fragment key={`${row.label}-${i}`}>
                 {showSection(freeRows, i) && (
-                  <h2 className="px-1 pt-3 text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                  <h2 className="px-1 pt-3 text-xs font-bold text-[var(--text-primary)]">
                     {row.section}
                   </h2>
                 )}
@@ -1180,7 +1195,7 @@ function CompareContent() {
                   className={`rounded-[var(--radius)] border border-[var(--border)] p-4 ${isDifferent ? 'bg-[var(--primary-glow)]' : 'bg-[var(--surface)]'
                     }`}
                 >
-                  <h3 id={`compare-row-${i}`} className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+                  <h3 id={`compare-row-${i}`} className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
                     {rowHeading(row, isDifferent)}
                   </h3>
                   {row.fullRow ? (
@@ -1198,7 +1213,7 @@ function CompareContent() {
           {lockedRows.length > 0 && (
             <GuestGate
               isGuest={true}
-              label={`${lockedRows.length} more comparison rows — sign up to unlock`}
+              label={`${lockedRows.length} more comparison rows, sign up to unlock`}
               blur={true}
             >
               <div className="space-y-3">
@@ -1207,7 +1222,7 @@ function CompareContent() {
                   return (
                     <Fragment key={`${row.label}-${i}`}>
                       {showSection(lockedRows, i, freeRows[freeRows.length - 1]) && (
-                        <h2 className="px-1 pt-3 text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                        <h2 className="px-1 pt-3 text-xs font-bold text-[var(--text-primary)]">
                           {row.section}
                         </h2>
                       )}
@@ -1216,7 +1231,7 @@ function CompareContent() {
                         className={`rounded-[var(--radius)] border border-[var(--border)] p-4 ${isDifferent ? 'bg-[var(--primary-glow)]' : 'bg-[var(--surface)]'
                           }`}
                       >
-                        <h3 id={`compare-locked-row-${i}`} className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+                        <h3 id={`compare-locked-row-${i}`} className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
                           {rowHeading(row, isDifferent)}
                         </h3>
                         {row.fullRow ? (
@@ -1288,9 +1303,7 @@ function CompareContent() {
               >
                 <thead>
                   <tr>
-                    <th className="w-36 sm:w-48 min-w-[144px] sm:min-w-[192px] max-w-[144px] sm:max-w-[192px] p-2 sm:p-3 text-left text-xs font-black text-[var(--text-muted)]
-                      uppercase tracking-wider bg-[var(--surface-raised)] border border-[var(--border)]
-                      sticky left-0 z-10">
+                    <th className="sticky left-0 z-10 w-36 min-w-[144px] max-w-[144px] border border-[var(--border)] bg-[var(--surface-raised)] p-2.5 text-left text-xs font-semibold text-[var(--text-primary)] sm:w-48 sm:min-w-[192px] sm:max-w-[192px] sm:p-3">
                       Feature
                     </th>
                     {projects.map(p => (
@@ -1320,24 +1333,23 @@ function CompareContent() {
                 <tbody>
                   {freeRows.map((row, i) => {
                     const isDifferent = differs(row);
-                    const rowBg = isDifferent ? 'bg-[var(--primary-glow)]' : i % 2 === 0 ? 'bg-white' : 'bg-[#FAFAF8]';
+                    const rowBg = isDifferent ? 'bg-[var(--primary-glow)]' : i % 2 === 0 ? 'bg-[var(--surface)]' : 'bg-[var(--background)]';
                     return (
                       <Fragment key={`${row.label}-${i}`}>
                         {showSection(freeRows, i) && (
                           <tr className="bg-[var(--surface-raised)]">
-                            <td className="sticky left-0 z-10 border border-[var(--border)] bg-[var(--surface-raised)] p-2 sm:p-3 text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                            <td className="sticky left-0 z-10 border border-[var(--border)] bg-[var(--surface-raised)] p-2.5 text-xs font-bold text-[var(--text-primary)] sm:p-3">
                               {row.section}
                             </td>
                             {projects.map(p => (
-                              <td key={p.id} className="truncate border border-[var(--border)] p-2 text-center text-[11px] font-semibold text-[var(--text-muted)]">
+                              <td key={p.id} className="truncate border border-[var(--border)] p-2 text-center text-xs font-medium text-[var(--text-muted)]">
                                 {p.name}
                               </td>
                             ))}
                           </tr>
                         )}
                         <tr className={rowBg}>
-                          <td className={`p-2 sm:p-3 text-xs font-bold text-[var(--text-muted)] border border-[var(--border)]
-                            uppercase tracking-wider sticky left-0 z-10 ${rowBg}`}>
+                          <td className={`sticky left-0 z-10 border border-[var(--border)] p-2.5 text-xs font-semibold text-[var(--text-secondary)] sm:p-3 ${rowBg}`}>
                             <span className="flex items-center gap-1.5">
                               {rowHeading(row, isDifferent)}
                             </span>
@@ -1366,31 +1378,30 @@ function CompareContent() {
                       <td colSpan={projects.length + 1} className="p-0">
                         <GuestGate
                           isGuest={true}
-                          label={`${lockedRows.length} more comparison rows — sign up to unlock`}
+                          label={`${lockedRows.length} more comparison rows, sign up to unlock`}
                           blur={true}
                         >
                           <table className="w-full border-collapse table-fixed pointer-events-none">
                             <tbody>
                               {lockedRows.map((row, i) => {
                                 const isDifferent = differs(row);
-                                const rowBg = isDifferent ? 'bg-[var(--primary-glow)]' : i % 2 === 0 ? 'bg-white' : 'bg-[#FAFAF8]';
+                                const rowBg = isDifferent ? 'bg-[var(--primary-glow)]' : i % 2 === 0 ? 'bg-[var(--surface)]' : 'bg-[var(--background)]';
                                 return (
                                   <Fragment key={`${row.label}-${i}`}>
                                     {showSection(lockedRows, i, freeRows[freeRows.length - 1]) && (
                                       <tr className="bg-[var(--surface-raised)]">
-                                        <td className="border border-[var(--border)] bg-[var(--surface-raised)] p-2 sm:p-3 text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                                        <td className="border border-[var(--border)] bg-[var(--surface-raised)] p-2.5 text-xs font-bold text-[var(--text-primary)] sm:p-3">
                                           {row.section}
                                         </td>
                                         {projects.map(p => (
-                                          <td key={p.id} className="truncate border border-[var(--border)] p-2 text-center text-[11px] font-semibold text-[var(--text-muted)]">
+                                          <td key={p.id} className="truncate border border-[var(--border)] p-2 text-center text-xs font-medium text-[var(--text-muted)]">
                                             {p.name}
                                           </td>
                                         ))}
                                       </tr>
                                     )}
                                     <tr className={rowBg}>
-                                      <td className={`p-2 sm:p-3 text-xs font-bold text-[var(--text-muted)] border border-[var(--border)]
-                                        w-36 sm:w-48 min-w-[144px] sm:min-w-[192px] max-w-[144px] sm:max-w-[192px] uppercase tracking-wider ${rowBg}`}>
+                                      <td className={`w-36 min-w-[144px] max-w-[144px] border border-[var(--border)] p-2.5 text-xs font-semibold text-[var(--text-secondary)] sm:w-48 sm:min-w-[192px] sm:max-w-[192px] sm:p-3 ${rowBg}`}>
                                         <span className="flex items-center gap-1.5">
                                           {rowHeading(row, isDifferent)}
                                         </span>

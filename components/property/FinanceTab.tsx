@@ -33,10 +33,10 @@ import CostOfOwnershipPanel from '@/components/property/CostOfOwnershipPanel'
 import RiskFlags from '@/components/property/RiskFlags'
 
 const VERDICT: Record<FundingVerdict, { title: string; cls: string }> = {
-  ready: { title: 'This fits your finances comfortably.', cls: 'border-green-200 bg-green-50 text-green-800' },
-  tight: { title: 'Affordable, but your budget will be tight.', cls: 'border-amber-200 bg-amber-50 text-amber-800' },
-  short: { title: 'You are short on upfront cash for this home.', cls: 'border-red-200 bg-red-50 text-red-800' },
-  not_eligible: { title: 'A home loan looks unlikely with these inputs.', cls: 'border-red-200 bg-red-50 text-red-800' },
+  ready: { title: 'This fits your finances comfortably.', cls: 'border-[var(--success)]/30 bg-[var(--success-light)] text-[var(--success)]' },
+  tight: { title: 'Affordable, but your budget will be tight.', cls: 'border-[var(--warning)]/30 bg-[var(--warning-light)] text-[var(--warning)]' },
+  short: { title: 'You are short on upfront cash for this home.', cls: 'border-[var(--danger)]/30 bg-[var(--danger-light)] text-[var(--danger)]' },
+  not_eligible: { title: 'A home loan looks unlikely with these inputs.', cls: 'border-[var(--danger)]/30 bg-[var(--danger-light)] text-[var(--danger)]' },
 }
 const BINDING = {
   ltv: 'The loan is capped at the regulatory share of the price.',
@@ -164,13 +164,15 @@ export default function FinanceTab({ project }: { project: Project }) {
   return (
     <div className="space-y-5">
       {/* ── Project Configuration Selector (applies across all Finance sub-tabs) ── */}
-      <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]/50 p-3.5 sm:p-4">
+      <div className="space-y-2.5 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+          <p className="text-xs font-bold text-[var(--text-primary)]">
             Select configuration to check EMI &amp; loan plan
           </p>
-          <span className="text-xs font-bold text-[var(--primary-strong)]">
-            {unit.type} · {unit.area} sqft · {formatINR(unit.price)}
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--primary-strong)]">
+            <span>{unit.type}</span>
+            <span className="font-mono text-[var(--text-secondary)]">{unit.area} sqft</span>
+            <span className="font-mono">{formatINR(unit.price)}</span>
           </span>
         </div>
 
@@ -188,15 +190,16 @@ export default function FinanceTab({ project }: { project: Project }) {
                   type="button"
                   onClick={() => setUnitId(u.id)}
                   aria-pressed={selected}
-                  className={`shrink-0 rounded-xl border px-3 py-2 text-left transition-all ${
+                  className={`shrink-0 rounded-[var(--radius-sm)] border px-3 py-2 text-left transition-colors duration-150 ${
                     selected
-                      ? 'border-[var(--primary)] bg-[var(--primary)] text-white shadow-sm'
-                      : 'border-[var(--border)] bg-white text-[var(--text-primary)] hover:border-[var(--primary)]/40'
+                      ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white shadow-[var(--shadow-sm)]'
+                      : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
-                  <p className="text-xs font-black leading-tight">{u.type}</p>
-                  <p className={`mt-0.5 text-[11px] font-semibold ${selected ? 'text-white/90' : 'text-[var(--text-muted)]'}`}>
-                    {u.area} sqft · {formatINR(u.price)}
+                  <p className="text-xs font-bold leading-tight">{u.type}</p>
+                  <p className={`mt-0.5 flex items-center gap-1.5 font-mono text-[11px] font-medium ${selected ? 'text-white/85' : 'text-[var(--text-muted)]'}`}>
+                    <span>{u.area} sqft</span>
+                    <span>{formatINR(u.price)}</span>
                   </p>
                 </button>
               )
@@ -206,7 +209,7 @@ export default function FinanceTab({ project }: { project: Project }) {
       </div>
 
       {/* ── Horizontal Finance Sub-section Selector ── */}
-      <div className="border-y border-[var(--border)] bg-[var(--surface-raised)]/40 -mx-5 px-5 sm:-mx-6 sm:px-6">
+      <div className="border-y border-[var(--border)] bg-[var(--background)] -mx-5 px-5 sm:-mx-6 sm:px-6">
         <div
           ref={financeTabsRef}
           role="tablist"
@@ -228,10 +231,10 @@ export default function FinanceTab({ project }: { project: Project }) {
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => selectFinanceTab(tab.id)}
                 onKeyDown={(e) => handleFinanceTabKeyDown(e, idx)}
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-bold tracking-wide transition-all ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 ${
                   isActive
-                    ? 'border-[var(--primary)] bg-[var(--primary)] text-white shadow-sm'
-                    : 'border-[var(--border)] bg-white text-[var(--text-secondary)] hover:border-[var(--primary)]/40 hover:text-[var(--text-primary)]'
+                    ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white shadow-[var(--shadow-sm)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
@@ -252,7 +255,7 @@ export default function FinanceTab({ project }: { project: Project }) {
         {resolvedTab === 'cost-emi' && (
           <div className="space-y-4">
             <CostOfOwnershipPanel project={project} unit={unit} />
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]/50 px-4 py-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-xs">
               <span className="text-[var(--text-secondary)]">
                 Want bank-by-bank offers and exact loan eligibility for {unit.type}?
               </span>
@@ -260,14 +263,14 @@ export default function FinanceTab({ project }: { project: Project }) {
                 <button
                   type="button"
                   onClick={() => selectFinanceTab('eligibility')}
-                  className="font-bold text-[var(--primary)] hover:underline"
+                  className="font-semibold text-[var(--primary-strong)] hover:underline"
                 >
                   Check eligibility
                 </button>
                 <button
                   type="button"
                   onClick={() => selectFinanceTab('offers')}
-                  className="font-bold text-[var(--primary)] hover:underline"
+                  className="font-semibold text-[var(--primary-strong)] hover:underline"
                 >
                   Compare top bank offers
                 </button>
@@ -278,8 +281,8 @@ export default function FinanceTab({ project }: { project: Project }) {
 
         {resolvedTab === 'eligibility' && (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <section className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-white p-4 lg:col-span-7">
-              <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+            <section className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 lg:col-span-7">
+              <h3 className="border-b border-[var(--border)] pb-2.5 text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
                 Your finances
               </h3>
               <FinanceProfileForm
@@ -291,44 +294,44 @@ export default function FinanceTab({ project }: { project: Project }) {
 
             <section aria-live="polite" className="space-y-3 lg:col-span-5">
               {!plan ? (
-                <div className="rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-[var(--surface-raised)]/50 p-5 text-sm text-[var(--text-secondary)]">
+                <div className="rounded-[var(--radius)] border border-dashed border-[var(--border-strong)] bg-[var(--background)] p-5 text-sm text-[var(--text-secondary)]">
                   Enter your monthly income and age to see what you can borrow and what {unit.type} really costs you.
                 </div>
               ) : (
                 <>
-                  <div className={`rounded-lg border p-4 ${VERDICT[plan.verdict].cls}`}>
+                  <div className={`rounded-[var(--radius-sm)] border p-4 ${VERDICT[plan.verdict].cls}`}>
                     <p className="font-bold">{VERDICT[plan.verdict].title}</p>
                     <p className="mt-1 text-xs">{BINDING[plan.bindingLimit]}</p>
                   </div>
                   <dl className="grid grid-cols-2 gap-3 text-sm">
-                    <div className="rounded-lg bg-[var(--surface-raised)] p-3">
+                    <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3">
                       <dt className="text-xs text-[var(--text-muted)]">Loan you can get</dt>
-                      <dd className="font-bold text-[var(--text-primary)]">{formatINR(plan.eligibleLoan)}</dd>
+                      <dd className="mt-0.5 font-mono font-semibold text-[var(--text-primary)]">{formatINR(plan.eligibleLoan)}</dd>
                     </div>
-                    <div className="rounded-lg bg-[var(--surface-raised)] p-3">
+                    <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3">
                       <dt className="text-xs text-[var(--text-muted)]">Monthly EMI</dt>
-                      <dd className="font-bold text-[var(--text-primary)]">{formatINR(plan.emi)}</dd>
+                      <dd className="mt-0.5 font-mono font-semibold text-[var(--text-primary)]">{formatINR(plan.emi)}</dd>
                     </div>
-                    <div className="rounded-lg bg-[var(--surface-raised)] p-3">
+                    <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3">
                       <dt className="text-xs text-[var(--text-muted)]">Cash needed from you</dt>
-                      <dd className="font-bold text-[var(--text-primary)]">{formatINR(Math.max(0, plan.cashNeeded))}</dd>
+                      <dd className="mt-0.5 font-mono font-semibold text-[var(--text-primary)]">{formatINR(Math.max(0, plan.cashNeeded))}</dd>
                     </div>
-                    <div className="rounded-lg bg-[var(--surface-raised)] p-3">
+                    <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3">
                       <dt className="text-xs text-[var(--text-muted)]">
                         {plan.surplus >= 0 ? 'Savings left over' : 'Savings shortfall'}
                       </dt>
-                      <dd className="font-bold text-[var(--text-primary)]">{formatINR(Math.abs(plan.surplus))}</dd>
+                      <dd className="mt-0.5 font-mono font-semibold text-[var(--text-primary)]">{formatINR(Math.abs(plan.surplus))}</dd>
                     </div>
                   </dl>
                   {plan.emiToIncome != null && (
                     <p className="text-xs text-[var(--text-secondary)]">
-                      All EMIs would be {Math.round(plan.emiToIncome * 100)}% of your income.
+                      All EMIs would be <span className="font-mono font-semibold text-[var(--text-primary)]">{Math.round(plan.emiToIncome * 100)}%</span> of your income.
                     </p>
                   )}
                   <button
                     type="button"
                     onClick={() => selectFinanceTab('offers')}
-                    className="w-full rounded-lg border border-[var(--primary)]/30 bg-[var(--primary-light)] px-4 py-2.5 text-xs font-bold text-[var(--primary-strong)] hover:bg-[var(--primary)] hover:text-white transition-colors"
+                    className="w-full rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/30 bg-[var(--primary-light)] px-4 py-2.5 text-xs font-semibold text-[var(--primary-strong)] hover:bg-[var(--primary-strong)] hover:text-white transition-colors duration-150"
                   >
                     See top bank loan options for {unit.type}
                   </button>
@@ -342,25 +345,25 @@ export default function FinanceTab({ project }: { project: Project }) {
           <div aria-live="polite" className="space-y-4">
             {risk.level === 'blocked' ? (
               <div className="space-y-3">
-                <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                  Bank offers are hidden because of the blockers below.
-                </p>
                 <RiskFlags flags={risk.flags} level={risk.level} />
+                <p className="rounded-[var(--radius-sm)] border border-[var(--danger)]/30 bg-[var(--danger-light)] p-3 text-sm text-[var(--danger)]">
+                  Bank offers are hidden because of the blockers above.
+                </p>
               </div>
             ) : !plan ? (
-              <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-raised)]/50 p-5 sm:flex-row sm:items-center">
+              <div className="flex flex-col items-start justify-between gap-3 rounded-[var(--radius)] border border-dashed border-[var(--border-strong)] bg-[var(--background)] p-5 sm:flex-row sm:items-center">
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-[var(--text-primary)]">
                     Enter your income and age to unlock personalized bank offers
                   </p>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    We rank top 3–5 bank offers for {unit.type} ({formatINR(unit.price)}) by full funding, project approval, and lowest 7-year cost.
+                    We rank top 3-5 bank offers for {unit.type} (<span className="font-mono">{formatINR(unit.price)}</span>) by full funding, project approval, and lowest 7-year cost.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => selectFinanceTab('eligibility')}
-                  className="shrink-0 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-95"
+                  className="shrink-0 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white hover:bg-[#AE2E00] transition-colors duration-150"
                 >
                   Enter your finances
                 </button>
@@ -369,12 +372,12 @@ export default function FinanceTab({ project }: { project: Project }) {
               <section aria-labelledby="fin-bank-offers" className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Landmark className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
-                    <h3 id="fin-bank-offers" className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                    <Landmark className="h-4 w-4 text-[var(--primary-strong)]" aria-hidden="true" />
+                    <h3 id="fin-bank-offers" className="text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
                       Top loan options for {unit.type}
                     </h3>
                     {offers.offers.length > 0 && (
-                      <span className="rounded-full bg-[var(--surface-raised)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-secondary)]">
+                      <span className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-secondary)]">
                         {offers.offers.length} {offers.offers.length === 1 ? 'bank' : 'banks'}
                       </span>
                     )}
@@ -388,10 +391,10 @@ export default function FinanceTab({ project }: { project: Project }) {
                             type="button"
                             onClick={() => setOfferLimit(3)}
                             aria-pressed={offerLimit === 3}
-                            className={`rounded-full px-2.5 py-1 text-xs font-bold transition-colors ${
+                            className={`rounded-[var(--radius-xs)] border px-2.5 py-1 text-xs font-semibold transition-colors duration-150 ${
                               offerLimit === 3
-                                ? 'bg-[var(--primary)] text-white'
-                                : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                             }`}
                           >
                             Top 3
@@ -402,10 +405,10 @@ export default function FinanceTab({ project }: { project: Project }) {
                             type="button"
                             onClick={() => setOfferLimit(5)}
                             aria-pressed={offerLimit === 5}
-                            className={`rounded-full px-2.5 py-1 text-xs font-bold transition-colors ${
+                            className={`rounded-[var(--radius-xs)] border px-2.5 py-1 text-xs font-semibold transition-colors duration-150 ${
                               offerLimit === 5
-                                ? 'bg-[var(--primary)] text-white'
-                                : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                             }`}
                           >
                             Top {Math.min(5, offers.offers.length)}
@@ -416,10 +419,10 @@ export default function FinanceTab({ project }: { project: Project }) {
                             type="button"
                             onClick={() => setOfferLimit('all')}
                             aria-pressed={offerLimit === 'all'}
-                            className={`rounded-full px-2.5 py-1 text-xs font-bold transition-colors ${
+                            className={`rounded-[var(--radius-xs)] border px-2.5 py-1 text-xs font-semibold transition-colors duration-150 ${
                               offerLimit === 'all'
-                                ? 'bg-[var(--primary)] text-white'
-                                : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                             }`}
                           >
                             All ({offers.offers.length})
@@ -433,17 +436,17 @@ export default function FinanceTab({ project }: { project: Project }) {
                             type="button"
                             onClick={() => scrollOffersBy(-280)}
                             aria-label="Scroll loan options left"
-                            className="rounded-full border border-[var(--border)] bg-white p-1 text-[var(--text-secondary)] hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
+                            className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors duration-150"
                           >
-                            <ChevronLeft className="h-4 w-4" />
+                            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => scrollOffersBy(280)}
                             aria-label="Scroll loan options right"
-                            className="rounded-full border border-[var(--border)] bg-white p-1 text-[var(--text-secondary)] hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
+                            className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors duration-150"
                           >
-                            <ChevronRight className="h-4 w-4" />
+                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
                       )}
@@ -471,59 +474,59 @@ export default function FinanceTab({ project }: { project: Project }) {
                         return (
                           <article
                             key={o.productId}
-                            className={`flex w-64 shrink-0 snap-start flex-col justify-between rounded-xl border p-3.5 ${
+                            className={`flex w-64 shrink-0 snap-start flex-col justify-between rounded-[var(--radius)] border p-3.5 ${
                               isTopPick
-                                ? 'border-[var(--primary)]/50 bg-[var(--primary-light)]/30 shadow-sm'
-                                : 'border-[var(--border)] bg-[var(--surface-raised)]/50'
+                                ? 'border-[var(--primary-strong)]/60 bg-[var(--surface)] shadow-[var(--shadow-sm)]'
+                                : 'border-[var(--border)] bg-[var(--surface)]'
                             }`}
                           >
                             <div className="space-y-3">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
                                   <span
-                                    className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
+                                    className={`inline-block rounded-[var(--radius-xs)] px-2 py-0.5 text-[11px] font-semibold ${
                                       isTopPick
-                                        ? 'bg-[var(--primary)] text-white'
-                                        : 'border border-[var(--border)] bg-white text-[var(--text-secondary)]'
+                                        ? 'bg-[var(--surface-dark)] text-white'
+                                        : 'border border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)]'
                                     }`}
                                   >
                                     {isTopPick ? '#1 Best option' : `Option #${idx + 1}`}
                                   </span>
-                                  <h4 className="mt-1.5 truncate text-sm font-black text-[var(--text-primary)]">
+                                  <h4 className="mt-1.5 truncate text-sm font-bold text-[var(--text-primary)]">
                                     {o.bankName}
                                   </h4>
                                 </div>
                                 <div className="shrink-0 text-right">
-                                  <p className="text-base font-black text-[var(--primary)]">{o.ratePct}%</p>
-                                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                                  <p className="font-mono text-base font-semibold text-[var(--primary-strong)]">{o.ratePct}%</p>
+                                  <p className="text-[11px] font-medium text-[var(--text-muted)]">
                                     p.a.
                                   </p>
                                 </div>
                               </div>
 
-                              <div className="rounded-lg border border-[var(--border)] bg-white px-3 py-2">
+                              <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3 py-2">
                                 <p className="text-[11px] text-[var(--text-muted)]">Est. Monthly EMI</p>
-                                <p className="text-lg font-black text-[var(--text-primary)]">
+                                <p className="font-mono text-lg font-semibold text-[var(--text-primary)]">
                                   {formatINR(o.emi)}
-                                  <span className="text-xs font-semibold text-[var(--text-muted)]">/mo</span>
+                                  <span className="font-sans text-xs font-medium text-[var(--text-muted)]">/mo</span>
                                 </p>
                               </div>
 
                               <dl className="space-y-1.5 text-xs">
                                 <div className="flex items-center justify-between gap-2">
                                   <dt className="text-[var(--text-muted)]">Loan amount</dt>
-                                  <dd className="font-bold text-[var(--text-primary)]">{formatINR(o.loan)}</dd>
+                                  <dd className="font-mono font-semibold text-[var(--text-primary)]">{formatINR(o.loan)}</dd>
                                 </div>
                                 <div className="flex items-center justify-between gap-2">
                                   <dt className="text-[var(--text-muted)]">Fees (incl. GST)</dt>
-                                  <dd className="font-semibold text-[var(--text-primary)]">{formatINR(o.processingFee)}</dd>
+                                  <dd className="font-mono font-medium text-[var(--text-primary)]">{formatINR(o.processingFee)}</dd>
                                 </div>
                                 <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-1.5">
                                   <dt className="text-[var(--text-muted)]">7-yr total cost</dt>
-                                  <dd className="text-right font-bold text-[var(--text-primary)]">
+                                  <dd className="text-right font-mono font-semibold text-[var(--text-primary)]">
                                     {formatINR(o.totalCostOverHolding)}
                                     {idx > 0 && costDelta > 0 && (
-                                      <span className="block text-[10px] font-semibold text-[var(--text-muted)]">
+                                      <span className="block text-[10px] font-medium text-[var(--text-muted)]">
                                         +{formatINR(costDelta)} vs #1
                                       </span>
                                     )}
@@ -533,7 +536,7 @@ export default function FinanceTab({ project }: { project: Project }) {
 
                               <div className="space-y-1 text-[11px]">
                                 {o.approvedForProject === true && (
-                                  <p className="inline-flex items-center gap-1 font-semibold text-green-700">
+                                  <p className="inline-flex items-center gap-1 font-semibold text-[var(--success)]">
                                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                     Approved for this project
                                   </p>
@@ -542,21 +545,21 @@ export default function FinanceTab({ project }: { project: Project }) {
                                   <p className="text-[var(--text-muted)]">Not listed as approved for this project</p>
                                 )}
                                 {!o.canFundFull && (
-                                  <p className="font-semibold text-amber-700">
-                                    Funds up to {formatINR(o.maxLoan)}
+                                  <p className="font-semibold text-[var(--warning)]">
+                                    Funds up to <span className="font-mono">{formatINR(o.maxLoan)}</span>
                                   </p>
                                 )}
                               </div>
                             </div>
 
                             <div className="mt-3 flex items-center justify-between border-t border-[var(--border)] pt-2 text-[11px] text-[var(--text-muted)]">
-                              <span>As of {o.rateAsOf}</span>
+                              <span className="font-mono">As of {o.rateAsOf}</span>
                               {o.sourceUrl && (
                                 <a
                                   href={o.sourceUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-0.5 font-semibold text-[var(--primary)] hover:underline"
+                                  className="inline-flex items-center gap-0.5 font-semibold text-[var(--primary-strong)] hover:underline"
                                 >
                                   Source
                                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -572,7 +575,7 @@ export default function FinanceTab({ project }: { project: Project }) {
                       <button
                         type="button"
                         onClick={() => setOfferLimit('all')}
-                        className="text-xs font-bold text-[var(--primary)] hover:underline"
+                        className="text-xs font-semibold text-[var(--primary-strong)] hover:underline"
                       >
                         Show all {offers.offers.length} bank options
                       </button>
@@ -594,14 +597,14 @@ export default function FinanceTab({ project }: { project: Project }) {
 
             {(project.bankApprovals ?? []).length > 0 && (
               <section className="space-y-2 border-t border-[var(--border)] pt-4">
-                <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                <h3 className="text-xs font-semibold text-[var(--text-muted)]">
                   Banks that approved this project
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {project.bankApprovals!.map((b) => (
                     <span
                       key={b.bankName}
-                      className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)]"
+                      className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)]"
                     >
                       {b.bankName}
                     </span>
@@ -615,14 +618,14 @@ export default function FinanceTab({ project }: { project: Project }) {
         {resolvedTab === 'carry' && (
           <div className="space-y-4">
             {!plan ? (
-              <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-raised)]/50 p-5 sm:flex-row sm:items-center">
+              <div className="flex flex-col items-start justify-between gap-3 rounded-[var(--radius)] border border-dashed border-[var(--border-strong)] bg-[var(--background)] p-5 sm:flex-row sm:items-center">
                 <p className="text-sm text-[var(--text-secondary)]">
                   Enter your income, age, and current rent to estimate pre-EMI and delay carrying costs while {project.name} is being built.
                 </p>
                 <button
                   type="button"
                   onClick={() => selectFinanceTab('eligibility')}
-                  className="shrink-0 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-95"
+                  className="shrink-0 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white hover:bg-[#AE2E00] transition-colors duration-150"
                 >
                   Enter your finances
                 </button>
@@ -632,21 +635,21 @@ export default function FinanceTab({ project }: { project: Project }) {
                 Possession timeline data is not available yet for carrying-cost estimates.
               </p>
             ) : (
-              <section className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-white p-4 text-sm">
-                <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+              <section className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm">
+                <h3 className="border-b border-[var(--border)] pb-2 text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
                   While the home is being built
                 </h3>
                 <p className="text-[var(--text-secondary)]">
-                  About {carry.monthsToPossession} months to possession ({carry.possessionSource === 'rera' ? 'RERA date' : 'builder date'}). You pay interest only on the part of the loan the bank has released,
-                  starting near {formatINR(carry.preEmiNow)} a month and rising to about {formatINR(carry.preEmiAtPossession)}.
+                  About <span className="font-mono font-semibold text-[var(--text-primary)]">{carry.monthsToPossession}</span> months to possession ({carry.possessionSource === 'rera' ? 'RERA date' : 'builder date'}). You pay interest only on the part of the loan the bank has released,
+                  starting near <span className="font-mono font-semibold text-[var(--text-primary)]">{formatINR(carry.preEmiNow)}</span> a month and rising to about <span className="font-mono font-semibold text-[var(--text-primary)]">{formatINR(carry.preEmiAtPossession)}</span>.
                 </p>
                 <p className="font-semibold text-[var(--text-primary)]">
-                  Estimated carrying cost: {formatINR(carry.totalCarry)}
+                  Estimated carrying cost: <span className="font-mono">{formatINR(carry.totalCarry)}</span>
                   {carry.totalRent > 0 ? ` (includes ${formatINR(carry.totalRent)} rent)` : ''}
                 </p>
                 <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
                   {carry.delayStress.map((d) => (
-                    <li key={d.months}>If possession slips {d.months} months: about {formatINR(d.extraCost)} extra.</li>
+                    <li key={d.months}>If possession slips <span className="font-mono font-semibold">{d.months}</span> months: about <span className="font-mono font-semibold text-[var(--text-primary)]">{formatINR(d.extraCost)}</span> extra.</li>
                   ))}
                 </ul>
               </section>
@@ -657,21 +660,21 @@ export default function FinanceTab({ project }: { project: Project }) {
         {resolvedTab === 'what-if' && (
           <div className="space-y-4">
             {!plan || plan.eligibleLoan <= 0 ? (
-              <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-raised)]/50 p-5 sm:flex-row sm:items-center">
+              <div className="flex flex-col items-start justify-between gap-3 rounded-[var(--radius)] border border-dashed border-[var(--border-strong)] bg-[var(--background)] p-5 sm:flex-row sm:items-center">
                 <p className="text-sm text-[var(--text-secondary)]">
                   Enter your income and age in Eligibility &amp; Plan to simulate interest rate hikes and extra monthly prepayments.
                 </p>
                 <button
                   type="button"
                   onClick={() => selectFinanceTab('eligibility')}
-                  className="shrink-0 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-95"
+                  className="shrink-0 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white hover:bg-[#AE2E00] transition-colors duration-150"
                 >
                   Enter your finances
                 </button>
               </div>
             ) : (
-              <section className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-white p-4 text-sm">
-                <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+              <section className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 text-sm">
+                <h3 className="border-b border-[var(--border)] pb-2 text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
                   Rate shock &amp; prepayment for {unit.type}
                 </h3>
                 <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
@@ -679,7 +682,7 @@ export default function FinanceTab({ project }: { project: Project }) {
                     const s = rateShock(plan, d)
                     return (
                       <li key={d}>
-                        Rate up {d}%: EMI becomes {formatINR(s.emi)} (+{formatINR(s.emiIncrease)}).
+                        Rate up <span className="font-mono font-semibold">{d}%</span>: EMI becomes <span className="font-mono font-semibold text-[var(--text-primary)]">{formatINR(s.emi)}</span> (<span className="font-mono">+{formatINR(s.emiIncrease)}</span>).
                       </li>
                     )
                   })}
@@ -687,7 +690,7 @@ export default function FinanceTab({ project }: { project: Project }) {
                 <label className="block space-y-1 text-xs">
                   <span className="flex justify-between font-medium text-[var(--text-secondary)]">
                     <span>Extra prepayment per month</span>
-                    <span className="font-bold text-[var(--text-primary)]">{formatINR(extraMonthly)}</span>
+                    <span className="font-mono font-semibold text-[var(--primary-strong)]">{formatINR(extraMonthly)}</span>
                   </span>
                   <input
                     type="range"
@@ -696,12 +699,12 @@ export default function FinanceTab({ project }: { project: Project }) {
                     step={1000}
                     value={extraMonthly}
                     onChange={(e) => setExtraMonthly(Number(e.target.value))}
-                    className="w-full accent-[var(--primary)]"
+                    className="w-full accent-[var(--primary-strong)]"
                   />
                 </label>
                 {prepay && (
                   <p className="font-semibold text-[var(--text-primary)]">
-                    You finish {Math.floor(prepay.monthsSaved / 12)} yrs {prepay.monthsSaved % 12} months early and save about {formatINR(prepay.interestSaved)} in interest.
+                    You finish <span className="font-mono">{Math.floor(prepay.monthsSaved / 12)} yrs {prepay.monthsSaved % 12} months</span> early and save about <span className="font-mono text-[var(--success)]">{formatINR(prepay.interestSaved)}</span> in interest.
                   </p>
                 )}
               </section>
@@ -711,22 +714,22 @@ export default function FinanceTab({ project }: { project: Project }) {
 
         {resolvedTab === 'risk' && (
           <div className="space-y-4">
-            <section aria-labelledby="fin-risk" className="space-y-2">
-              <h3 id="fin-risk" className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+            <section aria-labelledby="fin-risk" className="space-y-2.5">
+              <h3 id="fin-risk" className="text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
                 Project checks that affect your loan
               </h3>
               <RiskFlags flags={risk.flags} level={risk.level} />
             </section>
             {(project.bankApprovals ?? []).length > 0 && (
               <section className="space-y-2 border-t border-[var(--border)] pt-4">
-                <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text-primary)]">
+                <h3 className="text-xs font-semibold text-[var(--text-muted)]">
                   Banks that approved this project
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {project.bankApprovals!.map((b) => (
                     <span
                       key={b.bankName}
-                      className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)]"
+                      className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)]"
                     >
                       {b.bankName}
                     </span>
@@ -739,21 +742,21 @@ export default function FinanceTab({ project }: { project: Project }) {
       </div>
 
       {/* ── Prev / Next Finance Sub-section Bar ── */}
-      <div className="-mx-5 flex items-center justify-between gap-2 border-y border-[var(--border)] bg-[var(--surface-raised)]/50 px-5 py-2.5 sm:-mx-6 sm:px-6">
+      <div className="-mx-5 flex items-center justify-between gap-2 border-y border-[var(--border)] bg-[var(--background)] px-5 py-2.5 sm:-mx-6 sm:px-6">
         {prevTab ? (
           <button
             type="button"
             onClick={() => selectFinanceTab(prevTab.id)}
-            className="inline-flex min-w-0 items-center gap-1.5 rounded-[var(--radius-xs)] border border-transparent px-3 py-1.5 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--border)] hover:bg-white hover:text-[var(--primary)]"
+            className="inline-flex min-w-0 items-center gap-1.5 rounded-[var(--radius-xs)] border border-transparent px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border)] hover:bg-[var(--surface)] hover:text-[var(--primary-strong)]"
           >
-            <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+            <ChevronLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">{prevTab.label}</span>
           </button>
         ) : (
           <span className="w-16" />
         )}
 
-        <span className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <span className="shrink-0 font-mono text-xs font-semibold text-[var(--text-muted)]">
           {activeIndex + 1} / {visibleFinanceTabs.length}
         </span>
 
@@ -761,10 +764,10 @@ export default function FinanceTab({ project }: { project: Project }) {
           <button
             type="button"
             onClick={() => selectFinanceTab(nextTab.id)}
-            className="inline-flex min-w-0 items-center gap-1.5 rounded-[var(--radius-xs)] border border-transparent px-3 py-1.5 text-xs font-bold text-[var(--primary)] transition-colors hover:border-[var(--primary)]/30 hover:bg-white"
+            className="inline-flex min-w-0 items-center gap-1.5 rounded-[var(--radius-xs)] border border-transparent px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)] transition-colors duration-150 hover:border-[var(--primary-strong)]/30 hover:bg-[var(--surface)]"
           >
             <span className="truncate">{nextTab.label}</span>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </button>
         ) : (
           <span className="w-16" />
@@ -776,7 +779,7 @@ export default function FinanceTab({ project }: { project: Project }) {
         <button
           type="button"
           onClick={openAdvisor}
-          className="w-full rounded-lg bg-[var(--primary)] px-4 py-3 text-sm font-bold text-white transition-opacity hover:opacity-95"
+          className="w-full rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AE2E00]"
         >
           Talk to a loan advisor about {unit.type}
         </button>

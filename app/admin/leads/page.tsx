@@ -48,9 +48,9 @@ export default function AdminLeadsPage() {
 function PageSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-live="polite">
-      <div className="h-12 w-64 animate-pulse rounded-[var(--radius)] bg-[var(--surface-raised)]" />
-      <div className="h-10 w-full animate-pulse rounded-full bg-[var(--surface-raised)]" />
-      <div className="h-72 animate-pulse rounded-[var(--radius)] bg-[var(--surface-raised)]" />
+      <div className="shimmer h-12 w-64 rounded-[var(--radius)]" />
+      <div className="shimmer h-10 w-full rounded-[var(--radius-xs)]" />
+      <div className="shimmer h-72 rounded-[var(--radius)]" />
     </div>
   )
 }
@@ -311,12 +311,12 @@ function LeadsPageContent() {
         description={`${total} ${total === 1 ? 'lead' : 'leads'} in this view${loading ? ' · refreshing' : ''}`}
         actions={
           <>
-            <div className="inline-flex rounded-[var(--radius-xs)] border border-[var(--border)] p-0.5" role="group" aria-label="Lead view mode">
+            <div className="inline-flex rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-0.5" role="group" aria-label="Lead view mode">
               <button
                 type="button"
                 aria-pressed={!isBoard}
                 onClick={() => setState({ mode: 'list' })}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-xs)] px-2.5 text-xs font-bold ${!isBoard ? 'bg-[var(--primary)] text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-xs)] px-2.5 text-xs font-semibold transition-colors duration-150 ${!isBoard ? 'bg-[var(--surface-dark)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
               >
                 <List className="h-3.5 w-3.5" aria-hidden="true" />
                 List
@@ -325,7 +325,7 @@ function LeadsPageContent() {
                 type="button"
                 aria-pressed={isBoard}
                 onClick={() => setState({ mode: 'board' })}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-xs)] px-2.5 text-xs font-bold ${isBoard ? 'bg-[var(--primary)] text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-xs)] px-2.5 text-xs font-semibold transition-colors duration-150 ${isBoard ? 'bg-[var(--surface-dark)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
                 Board
@@ -462,7 +462,7 @@ function LeadsPageContent() {
             <div key={shortcut.keys} className="flex items-center justify-between gap-4 py-2.5">
               <dt className="text-sm text-[var(--text-secondary)]">{shortcut.label}</dt>
               <dd>
-                <kbd className="rounded border border-[var(--border)] bg-[var(--surface-raised)] px-2 py-0.5 text-xs font-black text-[var(--text-primary)]">
+                <kbd className="rounded border border-[var(--border)] bg-[var(--surface-raised)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--text-primary)]">
                   {shortcut.keys}
                 </kbd>
               </dd>

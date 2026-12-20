@@ -7,9 +7,9 @@ import { motion } from 'framer-motion'
 interface GuestGateProps {
   children: React.ReactNode
   isGuest: boolean
-  label?: string           // e.g. "Sign up to unlock filters"
-  blur?: boolean           // true = blur children behind overlay (default)
-  inline?: boolean         // true = compact inline chip style instead of overlay
+  label?: string
+  blur?: boolean
+  inline?: boolean
 }
 
 export default function GuestGate({
@@ -22,21 +22,16 @@ export default function GuestGate({
   if (!isGuest) return <>{children}</>
 
   if (inline) {
-    // Small inline chip — used for buttons/icons
     return (
       <div className="relative inline-flex items-center">
-        <div className="opacity-30 pointer-events-none select-none">{children}</div>
+        <div className="pointer-events-none select-none opacity-30">{children}</div>
         <div className="absolute inset-0 flex items-center justify-center">
-          <Lock className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+          <Lock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
         </div>
       </div>
     )
   }
 
-  // Full overlay mode — wraps a section.
-  // The blur and lock overlay animate in over ~200ms instead of snapping,
-  // so the unlock→lock flip while the guest check resolves reads as an
-  // intentional transition rather than a flicker.
   return (
     <div className="relative">
       {blur && (
@@ -55,17 +50,17 @@ export default function GuestGate({
         animate={{ opacity: 1 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       >
-        <div className="w-10 h-10 rounded-full bg-[var(--surface-raised)] border border-[var(--border)] flex items-center justify-center">
-          <Lock className="w-4 h-4 text-[var(--text-muted)]" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)]">
+          <Lock className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
         </div>
-        <p className="text-sm font-semibold text-[var(--text-secondary)] max-w-[200px] leading-snug">
+        <p className="max-w-[220px] text-sm font-semibold leading-snug text-[var(--text-primary)]">
           {label}
         </p>
         <Link
           href="/onboarding"
-          className="px-4 py-2 bg-[var(--primary)] text-white text-xs font-bold rounded-[var(--radius-xs)] hover:opacity-90 transition-opacity shadow-[var(--shadow-primary)]"
+          className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white shadow-[var(--shadow-sm)] transition-colors duration-150 hover:bg-[#AE2E00]"
         >
-          Get Started — Free
+          Get started free
         </Link>
       </motion.div>
     </div>

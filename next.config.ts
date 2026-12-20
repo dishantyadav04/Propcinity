@@ -135,7 +135,10 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default withSentryConfig(withSerwist(nextConfig), {
+const configWithPwa =
+  process.env.NODE_ENV === 'development' ? nextConfig : withSerwist(nextConfig)
+
+export default withSentryConfig(configWithPwa, {
   org: "propcinity",
   project: "propcinity",
   authToken: process.env.SENTRY_AUTH_TOKEN,

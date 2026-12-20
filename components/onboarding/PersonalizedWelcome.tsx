@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from "framer-motion";
-import { Sparkles, ArrowDown, Cpu } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { UserIntent } from "@/types/user";
 import { useEffect, useState } from "react";
 
@@ -17,41 +17,51 @@ export default function PersonalizedWelcome() {
 
   if (!intent) return null;
 
-  return (
-    <div className="relative overflow-hidden pt-12 pb-8 px-6">
-      {/* Abstract Background Elements */}
-      <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--primary)]/5 rounded-full blur-[80px] -mr-32 -mt-32" />
-      <div className="absolute bottom-0 left-0 w-48 h-48 bg-[var(--success)]/5 rounded-full blur-[60px] -ml-24 -mb-24" />
+  const budgetLabel = intent.budget?.isOpenMax
+    ? 'Open'
+    : intent.budget?.max
+      ? `₹${(intent.budget.max / 10000000).toFixed(1)} Cr`
+      : 'Flexible';
 
-      <div className="max-w-md mx-auto space-y-6 relative">
+  const purposeLabel = (intent.purpose || 'home').replace(/[_-]/g, ' ');
+
+  return (
+    <div className="border-b border-[var(--border)] bg-[var(--surface)] pt-10 pb-7 px-4 sm:px-6">
+      <div className="max-w-xl mx-auto space-y-4">
         <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="inline-flex items-center gap-2 px-3 py-1 glass rounded-full"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18 }}
+          className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]"
         >
-          <Cpu className="w-3 h-3 text-[var(--primary)]" />
-          <span className="text-xs font-black text-[var(--primary)] uppercase tracking-widest">AI Intelligence Engine</span>
+          <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--primary-strong)]" aria-hidden="true" />
+          <span>Match summary</span>
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="space-y-2"
+          transition={{ duration: 0.2, delay: 0.05 }}
+          className="space-y-1.5"
         >
-          <h1 className="text-4xl font-black text-[var(--text-primary)] leading-none tracking-tighter" style={{ fontFamily: 'var(--font-display)' }}>
+          <h1
+            className="text-3xl font-bold text-[var(--text-primary)] leading-tight"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
             Curated Matches
           </h1>
-          <p className="text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
-            Optimized for <span className="text-[var(--text-primary)] font-black">
-              {intent.budget?.isOpenMax ? 'Open' : intent.budget?.max ? `₹${(intent.budget.max / 10000000).toFixed(1)} Cr` : 'Flexible'}
-            </span> budget targeting <span className="text-[var(--primary)] font-black uppercase text-xs tracking-widest">
-              {(intent.purpose || 'home').replace('_', ' ')}
-            </span>.
+          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            Ranked for a{' '}
+            <span className="font-mono font-semibold text-[var(--text-primary)]">
+              {budgetLabel}
+            </span>{' '}
+            budget targeting{' '}
+            <span className="font-semibold text-[var(--primary-strong)] capitalize">
+              {purposeLabel}
+            </span>
+            .
           </p>
         </motion.div>
-
-        <div className="h-px bg-gradient-to-r from-[var(--border-strong)] via-transparent to-transparent w-full" />
       </div>
     </div>
   );

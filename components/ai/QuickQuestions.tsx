@@ -20,8 +20,9 @@ export default function QuickQuestions({ onSelect, hasCompare = false }: QuickQu
       {questions.map((q) => (
         <button
           key={q}
+          type="button"
           onClick={() => onSelect(q)}
-          className="flex-shrink-0 bg-[var(--surface-raised)] border border-[var(--border)] rounded-full px-4 py-2 text-sm text-[var(--text-secondary)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-all whitespace-nowrap"
+          className="flex-shrink-0 bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] transition-colors duration-150 whitespace-nowrap"
         >
           {q}
         </button>

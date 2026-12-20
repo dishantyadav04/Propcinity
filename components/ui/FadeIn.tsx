@@ -8,11 +8,21 @@ interface FadeInProps {
   style?: React.CSSProperties;
 }
 
-export default function FadeIn({ children, delay = 0, className = '', style = {}, as: Component = 'div' }: FadeInProps) {
+/**
+ * Subtle vertical settle animation that remains visible at rest
+ * (never traps content at opacity: 0 if scripts or animations are disabled).
+ */
+export default function FadeIn({
+  children,
+  delay = 0,
+  className = '',
+  style = {},
+  as: Component = 'div',
+}: FadeInProps) {
   return (
     <Component
-      className={`animate-fade-in-up ${className}`}
-      style={{ ...style, animationDelay: `${delay}s`, opacity: 0 }}
+      className={className}
+      style={delay > 0 ? { ...style, animationDelay: `${delay}s` } : style}
     >
       {children}
     </Component>

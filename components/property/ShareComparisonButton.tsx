@@ -36,15 +36,15 @@ export default function ShareComparisonButton({ projects }: { projects: { id: st
   return (
     <div className="relative">
       <button type="button" onClick={share} aria-haspopup="menu" aria-expanded={open}
-        className="inline-flex items-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border)] bg-white px-3 py-2 text-sm font-semibold">
+        className="inline-flex items-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors duration-150">
         <Share2 className="h-4 w-4" aria-hidden="true" /> Share
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-20 mt-2 w-48 rounded-lg border border-[var(--border)] bg-white p-1 shadow-lg">
-          <button role="menuitem" onClick={whatsapp} className="flex w-full items-center gap-2 rounded px-3 py-2 text-sm hover:bg-[var(--surface-raised)]">
+        <div role="menu" className="absolute right-0 z-20 mt-2 w-48 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] p-1 shadow-[var(--shadow-md)]">
+          <button type="button" role="menuitem" onClick={whatsapp} className="flex w-full items-center gap-2 rounded-[var(--radius-xs)] px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--background)] transition-colors duration-150">
             <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
           </button>
-          <button role="menuitem" onClick={copy} className="flex w-full items-center gap-2 rounded px-3 py-2 text-sm hover:bg-[var(--surface-raised)]">
+          <button type="button" role="menuitem" onClick={copy} className="flex w-full items-center gap-2 rounded-[var(--radius-xs)] px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--background)] transition-colors duration-150">
             <Link2 className="h-4 w-4" aria-hidden="true" /> Copy link
           </button>
         </div>

@@ -45,7 +45,7 @@ export default function DataTable<T>({
     return (
       <div className="space-y-2" aria-busy="true" aria-live="polite">
         {Array.from({ length: skeletonRows }).map((_, index) => (
-          <div key={index} className="h-16 animate-pulse rounded-[var(--radius)] bg-[var(--surface-raised)]" />
+          <div key={index} className="shimmer h-16 rounded-[var(--radius)]" />
         ))}
       </div>
     )
@@ -68,7 +68,7 @@ export default function DataTable<T>({
                     aria-label="Select all rows"
                     checked={allSelected}
                     onChange={(event) => onToggleAll?.(event.target.checked)}
-                    className="h-4 w-4 accent-[var(--primary)]"
+                    className="h-4 w-4 accent-[var(--primary-strong)]"
                   />
                 </th>
               )}
@@ -76,13 +76,18 @@ export default function DataTable<T>({
                 <th
                   key={column.key}
                   className={cn(
-                    'px-4 py-3 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]',
+                    'px-4 py-3 text-xs font-semibold text-[var(--text-secondary)]',
                     column.className,
                   )}
                 >
                   {column.header}
                 </th>
               ))}
+              {onRowClick && (
+                <th className="w-20 px-4 py-3 text-right text-xs font-semibold text-[var(--text-secondary)]">
+                  <span className="sr-only">Action</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]">
@@ -91,20 +96,16 @@ export default function DataTable<T>({
               return (
                 <tr
                   key={id}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={cn(
-                    'transition-colors hover:bg-[var(--surface-raised)]/60',
-                    onRowClick && 'cursor-pointer',
-                  )}
+                  className="transition-colors duration-150 hover:bg-[var(--surface-raised)]/60"
                 >
                   {selectable && (
-                    <td className="px-4 py-3" onClick={(event) => event.stopPropagation()}>
+                    <td className="px-4 py-3">
                       <input
                         type="checkbox"
                         aria-label={`Select ${id}`}
                         checked={selected.has(id)}
                         onChange={() => onToggleRow?.(id)}
-                        className="h-4 w-4 accent-[var(--primary)]"
+                        className="h-4 w-4 accent-[var(--primary-strong)]"
                       />
                     </td>
                   )}
@@ -113,6 +114,17 @@ export default function DataTable<T>({
                       {column.render(row)}
                     </td>
                   ))}
+                  {onRowClick && (
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => onRowClick(row)}
+                        className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+                      >
+                        Open
+                      </button>
+                    </td>
+                  )}
                 </tr>
               )
             })}
@@ -125,19 +137,29 @@ export default function DataTable<T>({
           {rows.map((row) => {
             const id = getRowId(row)
             return (
-              <div key={id} className={cn(onRowClick && 'cursor-pointer')} onClick={onRowClick ? () => onRowClick(row) : undefined}>
+              <div key={id} className="relative">
+                {onRowClick && (
+                  <button
+                    type="button"
+                    aria-label="Open record"
+                    onClick={() => onRowClick(row)}
+                    className="absolute inset-0 z-0"
+                  />
+                )}
                 {selectable && (
-                  <div className="flex justify-end px-4 pt-3" onClick={(event) => event.stopPropagation()}>
+                  <div className="relative z-10 flex justify-end px-4 pt-3">
                     <input
                       type="checkbox"
                       aria-label={`Select ${id}`}
                       checked={selected.has(id)}
                       onChange={() => onToggleRow?.(id)}
-                      className="h-4 w-4 accent-[var(--primary)]"
+                      className="h-4 w-4 accent-[var(--primary-strong)]"
                     />
                   </div>
                 )}
-                {renderCard(row)}
+                <div className="pointer-events-none relative z-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
+                  {renderCard(row)}
+                </div>
               </div>
             )
           })}

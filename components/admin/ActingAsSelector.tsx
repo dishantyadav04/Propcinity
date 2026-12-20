@@ -30,14 +30,14 @@ export default function ActingAsSelector({ compact = false }: { compact?: boolea
   }
 
   return (
-    <label className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] px-2 text-[var(--text-muted)] focus-within:border-[var(--primary)]">
+    <label className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-2 text-[var(--text-muted)] focus-within:border-[var(--primary-strong)]">
       <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="sr-only">Acting as</span>
       <select
         value={actor}
         onChange={(event) => onChange(event.target.value)}
         aria-label="Acting as"
-        className="max-w-32 cursor-pointer bg-transparent py-1.5 text-xs font-bold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+        className="max-w-32 cursor-pointer bg-transparent py-1.5 text-xs font-semibold text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]"
       >
         <option value="">Admin</option>
         {active.map((advisor) => (
@@ -45,7 +45,7 @@ export default function ActingAsSelector({ compact = false }: { compact?: boolea
         ))}
       </select>
       {!compact && (
-        <span className="hidden text-xs font-black uppercase tracking-widest sm:inline">Acting as</span>
+        <span className="hidden text-xs font-medium text-[var(--text-muted)] sm:inline">Acting as</span>
       )}
     </label>
   )

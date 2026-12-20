@@ -4,15 +4,10 @@ import { ImageResponse } from 'next/og'
 // the deprecated edge runtime warning.
 export const runtime = 'nodejs'
 
-export const alt = 'Propcinity — Find the Right Property'
+export const alt = 'Propcinity: Find the Right Property'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
-// Satori (the renderer behind ImageResponse) can't read next/font's CSS
-// variables — it needs raw font bytes. We fetch the exact same families the
-// site uses (Syne for display/logo, Plus Jakarta Sans for body) from Google
-// Fonts at request time. This is the officially documented pattern for
-// next/og. See: https://nextjs.org/docs/app/api-reference/file-conventions/metadata/opengraph-image
 async function loadGoogleFont(family: string, weight: number, text: string) {
   const url = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(
     family
@@ -28,14 +23,14 @@ async function loadGoogleFont(family: string, weight: number, text: string) {
 }
 
 export default async function Image() {
-  const headline = 'Propcinity'
-  const body =
-    "We don't show more properties. We help you choose the right one.Zero Brokerage · AI-Powered · Match % Scoring"
+  const displayText = 'Propcinity Choose the right property with verified facts.'
+  const bodyText =
+    'Match % scoring, MahaRERA verification, home loan math, and zero buyer brokerage across Pune.'
 
-  const [syneBlack, jakartaMedium, jakartaSemibold] = await Promise.all([
-    loadGoogleFont('Syne', 800, headline),
-    loadGoogleFont('Plus Jakarta Sans', 500, body),
-    loadGoogleFont('Plus Jakarta Sans', 600, body),
+  const [bricolageBold, hankenMedium, hankenSemibold] = await Promise.all([
+    loadGoogleFont('Bricolage Grotesque', 700, displayText),
+    loadGoogleFont('Hanken Grotesk', 500, bodyText),
+    loadGoogleFont('Hanken Grotesk', 600, 'Zero Brokerage MahaRERA Verified Match % Scoring'),
   ])
 
   return new ImageResponse(
@@ -46,99 +41,89 @@ export default async function Image() {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          position: 'relative',
-          background: '#FAFAF8', // --background
-          fontFamily: 'Plus Jakarta Sans',
+          justifyContent: 'space-between',
+          padding: '64px 72px',
+          background: '#F7F5F0',
+          border: '12px solid #161513',
+          fontFamily: 'Hanken Grotesk',
         }}
       >
-        {/* Soft brand-color glow, echoing --primary-glow used across the site */}
-        <div
-          style={{
-            position: 'absolute',
-            top: -180,
-            right: -180,
-            width: 560,
-            height: 560,
-            borderRadius: '50%',
-            background: 'rgba(255, 69, 0, 0.10)',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            bottom: -220,
-            left: -160,
-            width: 520,
-            height: 520,
-            borderRadius: '50%',
-            background: 'rgba(255, 69, 0, 0.06)',
-          }}
-        />
-
-        {/* Logo — exact treatment from TopHeader: "Prop" dark + "cinity" orange */}
-        <div
-          style={{
-            display: 'flex',
-            fontFamily: 'Syne',
-            fontWeight: 800,
-            fontSize: 96,
-            letterSpacing: '-0.02em',
-            marginBottom: 28,
-          }}
-        >
-          <span style={{ color: '#141414' }}>Prop</span>
-          <span style={{ color: '#FF4500' }}>cinity</span>
+        {/* Top brand bar */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <svg viewBox="0 0 24 24" width="44" height="44" fill="none">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="#161513" strokeWidth="2" />
+            <path d="M8.5 17V7H13.5C15.4 7 16.75 8.15 16.75 9.95C16.75 11.75 15.4 12.9 13.5 12.9H8.5" stroke="#FF4500" strokeWidth="2.2" strokeLinecap="square" />
+            <rect x="14.5" y="14.5" width="3" height="3" fill="#FF4500" />
+          </svg>
+          <span
+            style={{
+              fontFamily: 'Bricolage Grotesque',
+              fontWeight: 700,
+              fontSize: 34,
+              color: '#161513',
+              letterSpacing: '-0.02em',
+            }}
+          >
+            Propcinity
+          </span>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            fontFamily: 'Plus Jakarta Sans',
-            fontWeight: 500,
-            fontSize: 32,
-            color: '#525252',
-            marginBottom: 6,
-          }}
-        >
-          We don&apos;t show more properties.
-        </div>
-        <div
-          style={{
-            display: 'flex',
-            fontFamily: 'Plus Jakarta Sans',
-            fontWeight: 500,
-            fontSize: 32,
-            color: '#525252',
-            marginBottom: 44,
-          }}
-        >
-          We help you choose the right one.
+        {/* Center editorial thesis */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 920 }}>
+          <div
+            style={{
+              fontFamily: 'Bricolage Grotesque',
+              fontWeight: 700,
+              fontSize: 64,
+              lineHeight: 1.06,
+              color: '#161513',
+              letterSpacing: '-0.03em',
+            }}
+          >
+            Choose the right property with verified facts.
+          </div>
+          <div
+            style={{
+              fontFamily: 'Hanken Grotesk',
+              fontWeight: 500,
+              fontSize: 28,
+              lineHeight: 1.4,
+              color: '#4A4742',
+            }}
+          >
+            {bodyText}
+          </div>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            fontFamily: 'Plus Jakarta Sans',
-            fontWeight: 600,
-            fontSize: 22,
-            color: '#FF4500',
-            backgroundColor: '#FFF1EC',
-            padding: '14px 28px',
-            borderRadius: 100,
-          }}
-        >
-          Zero Brokerage · AI-Powered · Match % Scoring
+        {/* Bottom specification tags */}
+        <div style={{ display: 'flex', gap: 16 }}>
+          {['Zero Brokerage', 'MahaRERA Verified', 'Match % Scoring'].map((item) => (
+            <div
+              key={item}
+              style={{
+                display: 'flex',
+                fontFamily: 'Hanken Grotesk',
+                fontWeight: 600,
+                fontSize: 20,
+                color: '#161513',
+                background: '#FFFFFF',
+                border: '1.5px solid rgba(22, 21, 19, 0.22)',
+                borderRadius: 8,
+                padding: '10px 20px',
+              }}
+            >
+              {item}
+            </div>
+          ))}
         </div>
       </div>
     ),
     {
       ...size,
       fonts: [
-        { name: 'Syne', data: syneBlack, weight: 800, style: 'normal' },
-        { name: 'Plus Jakarta Sans', data: jakartaMedium, weight: 500, style: 'normal' },
-        { name: 'Plus Jakarta Sans', data: jakartaSemibold, weight: 600, style: 'normal' },
+        { name: 'Bricolage Grotesque', data: bricolageBold, weight: 700, style: 'normal' },
+        { name: 'Hanken Grotesk', data: hankenMedium, weight: 500, style: 'normal' },
+        { name: 'Hanken Grotesk', data: hankenSemibold, weight: 600, style: 'normal' },
       ],
     }
   )

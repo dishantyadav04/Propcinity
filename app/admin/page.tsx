@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
-  ArrowRight,
   ArrowUpRight,
   Building2,
   CalendarCheck,
@@ -30,12 +29,12 @@ import type { DashboardStats } from '@/types/dashboard'
 
 type Tone = 'primary' | 'danger' | 'warning' | 'success' | 'neutral'
 
-const TONE: Record<Tone, { icon: string; surface: string }> = {
-  primary: { icon: 'text-[var(--primary-strong)]', surface: 'bg-[var(--primary-light)]' },
-  danger: { icon: 'text-[var(--danger)]', surface: 'bg-[var(--danger-light)]' },
-  warning: { icon: 'text-[var(--warning)]', surface: 'bg-[var(--warning-light)]' },
-  success: { icon: 'text-[var(--success)]', surface: 'bg-[var(--success-light)]' },
-  neutral: { icon: 'text-[var(--text-muted)]', surface: 'bg-[var(--surface-raised)]' },
+const TONE: Record<Tone, { icon: string; border: string }> = {
+  primary: { icon: 'text-[var(--primary-strong)]', border: 'border-l-[var(--primary)]' },
+  danger: { icon: 'text-[var(--danger)]', border: 'border-l-[var(--danger)]' },
+  warning: { icon: 'text-[var(--warning)]', border: 'border-l-[var(--warning)]' },
+  success: { icon: 'text-[var(--success)]', border: 'border-l-[var(--success)]' },
+  neutral: { icon: 'text-[var(--text-muted)]', border: 'border-l-[var(--border-strong)]' },
 }
 
 export default function AdminOverviewPage() {
@@ -86,13 +85,13 @@ export default function AdminOverviewPage() {
             </Button>
             <Link
               href="/admin/projects/new"
-              className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius)] bg-[var(--primary-strong)] px-3 text-sm font-bold text-white shadow-[var(--shadow-sm)] hover:opacity-90"
+              className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-3.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00]"
             >
               New project
             </Link>
             <Link
               href="/admin/leads"
-              className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius)] border border-[var(--border-strong)] px-3 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--primary)]"
+              className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
             >
               Open leads
             </Link>
@@ -111,13 +110,13 @@ export default function AdminOverviewPage() {
       <section aria-labelledby="attention-heading" className="space-y-3">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <h2 id="attention-heading" className="text-sm font-black uppercase tracking-widest text-[var(--text-muted)]">
+            <h2 id="attention-heading" className="text-sm font-bold text-[var(--text-primary)]">
               Needs attention
             </h2>
-            <p className="mt-0.5 text-sm text-[var(--text-muted)]">Work these first. Every card opens the matching lead view.</p>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">Work these first. Every card opens the matching lead view.</p>
           </div>
           {stats && stats.unreadContact > 0 && (
-            <Link href="/admin/contact" className="text-xs font-bold text-[var(--primary)] hover:underline">
+            <Link href="/admin/contact" className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">
               {stats.unreadContact} unread {stats.unreadContact === 1 ? 'message' : 'messages'}
             </Link>
           )}
@@ -175,8 +174,10 @@ export default function AdminOverviewPage() {
         <section aria-labelledby="pipeline-heading" className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-2">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 id="pipeline-heading" className="text-sm font-black text-[var(--text-primary)]">Active pipeline</h2>
-              <p className="mt-0.5 text-xs text-[var(--text-muted)]">{activeCount} open leads across six stages</p>
+              <h2 id="pipeline-heading" className="text-sm font-bold text-[var(--text-primary)]">Active pipeline</h2>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                <span className="font-mono font-semibold text-[var(--text-primary)]">{activeCount}</span> open leads across six stages
+              </p>
             </div>
             {conversion !== null && (
               <Badge tone="success">{conversion}% win rate</Badge>
@@ -191,18 +192,18 @@ export default function AdminOverviewPage() {
                 <li key={stage.value}>
                   <Link
                     href={`/admin/leads?view=custom&status=${stage.value}`}
-                    className="group grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-3 rounded-[var(--radius-xs)] py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                    className="group grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-3 rounded-[var(--radius-xs)] py-0.5"
                   >
-                    <span className="truncate text-xs font-bold text-[var(--text-secondary)] group-hover:text-[var(--primary)]">
+                    <span className="truncate text-xs font-semibold text-[var(--text-secondary)] transition-colors duration-150 group-hover:text-[var(--primary-strong)]">
                       {humanizeStatus(stage.value)}
                     </span>
-                    <span className="h-2.5 overflow-hidden rounded-full bg-[var(--surface-raised)]">
+                    <span className="h-2 overflow-hidden rounded-[var(--radius-xs)] bg-[var(--surface-raised)]">
                       <span
-                        className="block h-full rounded-full bg-[var(--primary)] transition-[width]"
+                        className="block h-full rounded-[var(--radius-xs)] bg-[var(--primary)]"
                         style={{ width: `${width}%` }}
                       />
                     </span>
-                    <span className="text-right text-xs font-black tabular-nums text-[var(--text-primary)]">
+                    <span className="text-right font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
                       {loading && !leads ? '-' : count}
                     </span>
                   </Link>
@@ -215,17 +216,18 @@ export default function AdminOverviewPage() {
             <p className="text-xs text-[var(--text-muted)]">
               {leads ? `${leads.uncontacted} leads have never been contacted.` : 'Loading lead counts.'}
             </p>
-            <Link href="/admin/leads?view=all&scope=all" className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline">
+            <Link href="/admin/leads?view=all&scope=all" className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">
               View all leads
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
         </section>
 
         <section aria-labelledby="intent-heading" className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <h2 id="intent-heading" className="text-sm font-black text-[var(--text-primary)]">Lead intent</h2>
-          <p className="mt-0.5 text-xs text-[var(--text-muted)]">Share of all {total} leads</p>
-          <ul className="mt-4 space-y-3">
+          <h2 id="intent-heading" className="text-sm font-bold text-[var(--text-primary)]">Lead intent</h2>
+          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+            Share of all <span className="font-mono font-semibold text-[var(--text-primary)]">{total}</span> leads
+          </p>
+          <ul className="mt-4 space-y-3.5">
             {([
               { key: 'hot' as const, icon: Flame, tone: 'danger' as const },
               { key: 'warm' as const, icon: Users, tone: 'warning' as const },
@@ -235,35 +237,34 @@ export default function AdminOverviewPage() {
               const percent = total > 0 ? Math.round((count / total) * 100) : 0
               const Icon = item.icon
               return (
-                <li key={item.key} className="flex items-center gap-3">
-                  <span className={`flex h-9 w-9 items-center justify-center rounded-full ${TONE[item.tone].surface} ${TONE[item.tone].icon}`}>
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2 text-xs">
+                <li key={item.key} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-2">
+                      <Icon className={`h-4 w-4 ${TONE[item.tone].icon}`} aria-hidden="true" />
                       <StatusBadge kind="intent" value={item.key} />
-                      <span className="font-black tabular-nums text-[var(--text-primary)]">{count}</span>
-                    </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--surface-raised)]">
-                      <span className="block h-full rounded-full bg-[var(--primary)]" style={{ width: `${percent}%` }} />
-                    </div>
+                    </span>
+                    <span className="font-mono font-bold tabular-nums text-[var(--text-primary)]">
+                      {count} <span className="font-normal text-[var(--text-muted)]">({percent}%)</span>
+                    </span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-[var(--radius-xs)] bg-[var(--surface-raised)]">
+                    <span className="block h-full rounded-[var(--radius-xs)] bg-[var(--surface-dark)]" style={{ width: `${percent}%` }} />
                   </div>
                 </li>
               )
             })}
           </ul>
-          <p className="mt-4 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] px-3 py-2 text-xs text-[var(--text-muted)]">
+          <p className="mt-4 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)]/60 px-3 py-2 text-xs text-[var(--text-secondary)]">
             Hot leads should get a first call within 2 hours.
           </p>
         </section>
       </div>
 
       <section aria-labelledby="recent-heading" className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
-          <h2 id="recent-heading" className="text-sm font-black text-[var(--text-primary)]">Recent leads</h2>
-          <Link href="/admin/leads?view=all&scope=all" className="inline-flex items-center gap-1 text-xs font-bold text-[var(--primary)] hover:underline">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-raised)]/40 px-5 py-3.5">
+          <h2 id="recent-heading" className="text-sm font-bold text-[var(--text-primary)]">Recent leads</h2>
+          <Link href="/admin/leads?view=all&scope=all" className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">
             View all
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -271,9 +272,9 @@ export default function AdminOverviewPage() {
           <div className="divide-y divide-[var(--border)]">
             {[1, 2, 3].map((index) => (
               <div key={index} className="flex items-center gap-3 px-5 py-4">
-                <div className="h-9 w-9 animate-pulse rounded-full bg-[var(--surface-raised)]" />
-                <div className="h-4 w-40 animate-pulse rounded bg-[var(--surface-raised)]" />
-                <div className="ml-auto h-4 w-20 animate-pulse rounded bg-[var(--surface-raised)]" />
+                <div className="shimmer h-9 w-9 rounded-[var(--radius-xs)]" />
+                <div className="shimmer h-4 w-40 rounded" />
+                <div className="shimmer ml-auto h-4 w-20 rounded" />
               </div>
             ))}
           </div>
@@ -289,7 +290,7 @@ export default function AdminOverviewPage() {
               <li key={lead.id}>
                 <Link
                   href={`/admin/leads?view=all&scope=all&lead=${lead.id}`}
-                  className="flex items-center gap-3 px-5 py-3.5 hover:bg-[var(--surface-raised)]/60"
+                  className="flex items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-[var(--surface-raised)]/60"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -302,7 +303,7 @@ export default function AdminOverviewPage() {
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <StatusBadge kind="lead" value={lead.status} />
-                    <span className="text-xs text-[var(--text-muted)]">{formatDate(lead.created_at)}</span>
+                    <span className="font-mono text-xs text-[var(--text-muted)]">{formatDate(lead.created_at)}</span>
                   </div>
                 </Link>
               </li>
@@ -332,21 +333,19 @@ function AttentionCard({
   return (
     <Link
       href={href}
-      className="group flex flex-col gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 transition-shadow hover:shadow-[var(--shadow-md)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+      className={`group flex flex-col gap-2 rounded-[var(--radius)] border border-[var(--border)] border-l-[3px] ${TONE[tone].border} bg-[var(--surface)] p-4 transition-colors duration-150 hover:border-[var(--border-strong)]`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={`flex h-9 w-9 items-center justify-center rounded-full ${TONE[tone].surface} ${TONE[tone].icon}`}>
-          <Icon className="h-4 w-4" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+          <Icon className={`h-4 w-4 ${TONE[tone].icon}`} aria-hidden="true" />
+          {label}
         </span>
-        <ArrowUpRight className="h-4 w-4 text-[var(--text-muted)] transition-colors group-hover:text-[var(--primary)]" aria-hidden="true" />
+        <ArrowUpRight className="h-3.5 w-3.5 text-[var(--text-muted)] transition-colors duration-150 group-hover:text-[var(--primary-strong)]" aria-hidden="true" />
       </div>
-      <p className="text-2xl font-black tabular-nums text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
-        {value ?? '—'}
+      <p className="font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
+        {value ?? '-'}
       </p>
-      <div>
-        <p className="text-xs font-bold text-[var(--text-primary)]">{label}</p>
-        <p className="text-xs text-[var(--text-muted)]">{hint}</p>
-      </div>
+      <p className="text-xs text-[var(--text-muted)]">{hint}</p>
     </Link>
   )
 }
@@ -367,16 +366,14 @@ function KpiCard({
   return (
     <Link
       href={href}
-      className="group rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 transition-shadow hover:shadow-[var(--shadow-md)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+      className="group rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors duration-150 hover:border-[var(--border-strong)]"
     >
-      <div className={`flex h-8 w-8 items-center justify-center rounded-[var(--radius-xs)] ${TONE[tone].surface} ${TONE[tone].icon}`}>
-        <Icon className="h-4 w-4" aria-hidden="true" />
+      <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]">
+        <Icon className={`h-3.5 w-3.5 ${TONE[tone].icon}`} aria-hidden="true" />
+        <span className="truncate">{label}</span>
       </div>
-      <p className="mt-2 text-xl font-black tabular-nums text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
-        {value ?? '—'}
-      </p>
-      <p className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]">
-        {label}
+      <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
+        {value ?? '-'}
       </p>
     </Link>
   )

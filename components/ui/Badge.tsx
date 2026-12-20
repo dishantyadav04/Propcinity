@@ -6,7 +6,7 @@ const TONES: Record<BadgeTone, string> = {
   neutral:
     'border-[var(--border-strong)] bg-[var(--surface-raised)] text-[var(--text-secondary)]',
   primary:
-    'border-[var(--primary)]/30 bg-[var(--primary-light)] text-[var(--primary-strong)]',
+    'border-[var(--primary-strong)]/25 bg-[var(--primary-light)] text-[var(--primary-strong)]',
   success:
     'border-[var(--success)]/30 bg-[var(--success-light)] text-[var(--success)]',
   warning:
@@ -16,8 +16,8 @@ const TONES: Record<BadgeTone, string> = {
 }
 
 /**
- * Small status pill. Always pair colour with a word or icon — colour alone is
- * not an accessible signal (RERA status, budget fit, match tier).
+ * Architectural status tag. Always pair colour with a word or icon — colour alone
+ * is never the sole signal (RERA status, budget fit, match tier).
  */
 export default function Badge({
   tone = 'neutral',
@@ -31,7 +31,7 @@ export default function Badge({
   return (
     <span
       className={cn(
-        'inline-flex min-h-6 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold',
+        'inline-flex min-h-6 items-center gap-1.5 rounded-[var(--radius-xs)] border px-2.5 py-0.5 text-xs font-semibold',
         TONES[tone],
         className
       )}

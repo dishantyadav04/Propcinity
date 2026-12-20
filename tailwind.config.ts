@@ -42,9 +42,10 @@ const config: Config = {
         // in the CSS variable itself — see app/globals.css.
         display: ['var(--font-display)'],
         sans: ['var(--font-body)'],
+        mono: ['var(--font-mono)'],
       },
       fontWeight: {
-        // Syne ships 700/800 only; avoid browser-synthesised 900.
+        // Bricolage Grotesque caps cleanly at 800; avoid browser-synthesised 900.
         black: '800',
       },
       borderRadius: {

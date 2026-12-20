@@ -122,45 +122,45 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
   };
 
   return (
-    <div className="p-6 sm:p-8 max-w-4xl space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-black text-[var(--text-primary)]"
+    <div className="max-w-4xl space-y-6">
+      <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]"
           style={{ fontFamily: 'var(--font-display)' }}>
-          {mode === 'new' ? 'Add Builder' : `Edit: ${initial?.name}`}
+          {mode === 'new' ? 'Add builder' : `Edit: ${initial?.name}`}
         </h1>
-        <button onClick={handleSubmit} disabled={isLoading}
-          className="flex items-center gap-2 px-5 py-2.5 bg-[var(--primary)] text-white
-            font-bold rounded-[var(--radius)] hover:opacity-90 disabled:opacity-50 transition-opacity">
-          <Save className="w-4 h-4" />
-          {isLoading ? 'Saving...' : 'Save Builder'}
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={isLoading}
+          className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-50">
+          <Save className="h-4 w-4" aria-hidden="true" />
+          {isLoading ? 'Saving...' : 'Save builder'}
         </button>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid gap-6 lg:grid-cols-3">
         {/* Main form */}
-        <div className="lg:col-span-3 space-y-5">
+        <div className="space-y-5 lg:col-span-3">
           {/* Identity */}
-          <div className="bg-white border border-[var(--border)] rounded-[var(--radius)] p-5 space-y-4">
-            <h2 className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">Identity</h2>
+          <div className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+            <h2 className="text-xs font-semibold text-[var(--text-secondary)]">Identity</h2>
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-[var(--text-muted)]">Builder Name *</label>
-                <input value={form.name} onChange={e => set('name', e.target.value)}
+                <label htmlFor="builder-name" className="text-xs font-semibold text-[var(--text-secondary)]">Builder name *</label>
+                <input id="builder-name" value={form.name} onChange={e => set('name', e.target.value)}
                   placeholder="e.g. Godrej Properties"
-                  className="mt-1 w-full px-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                    rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
+                  className="mt-1 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-[var(--text-muted)]">Website</label>
-                  <input value={form.website} onChange={e => set('website', e.target.value)}
+                  <label htmlFor="builder-website" className="text-xs font-semibold text-[var(--text-secondary)]">Website</label>
+                  <input id="builder-website" value={form.website} onChange={e => set('website', e.target.value)}
                     placeholder="https://..."
-                    className="mt-1 w-full px-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                      rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
+                    className="mt-1 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none" />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-[var(--text-muted)]">Est. Year</label>
-                  <input type="number" value={form.established_year}
+                  <label htmlFor="builder-est-year" className="text-xs font-semibold text-[var(--text-secondary)]">Established year</label>
+                  <input id="builder-est-year" type="number" value={form.established_year}
                     onChange={e => {
                       const yr = e.target.value;
                       set('established_year', yr);
@@ -171,64 +171,66 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
                       }
                     }}
                     placeholder="2000"
-                    className="mt-1 w-full px-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                      rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]" />
+                    className="mt-1 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-mono text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none" />
                   {form.established_year && (
-                    <p className="text-xs text-[var(--text-muted)] mt-1">
-                      ↳ {Math.max(0, new Date().getFullYear() - parseInt(form.established_year || '0'))} years in business
-                      (auto-calculated)
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                      {Math.max(0, new Date().getFullYear() - parseInt(form.established_year || '0'))} years in business (auto-calculated)
                     </p>
                   )}
                 </div>
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--text-muted)] mb-2 block">
+                <span className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">
                   Description
-                </label>
+                </span>
                 <RichTextEditor
                   content={form.description}
                   onChange={(html) => set('description', html)}
-                  placeholder="Write a rich description for this builder — background, track record, specialties..."
+                  placeholder="Write a rich description for this builder: background, track record, specialties..."
                   minHeight="200px"
                 />
               </div>
 
               {/* Logo */}
               <div>
-                <label className="text-xs font-bold text-[var(--text-muted)]">Builder Logo</label>
+                <label htmlFor="builder-logo-url" className="text-xs font-semibold text-[var(--text-secondary)]">Builder logo</label>
                 <div className="mt-1">
                   {form.logo_url ? (
-                    <div className="relative w-24 h-24 rounded-[var(--radius-xs)] overflow-hidden border border-[var(--border)] group">
-                      <img src={form.logo_url} alt="Builder logo" className="w-full h-full object-contain bg-white p-1" />
+                    <div className="group relative h-24 w-24 overflow-hidden rounded-[var(--radius-xs)] border border-[var(--border)]">
+                      <img src={form.logo_url} alt="Builder logo" className="h-full w-full bg-[var(--surface)] object-contain p-1" />
                       <button
                         type="button"
+                        aria-label="Remove builder logo"
                         onClick={() => set('logo_url', '')}
-                        className="absolute top-1 right-1 p-1 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute right-1 top-1 rounded-full bg-black/50 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="h-3 w-3" />
                       </button>
                     </div>
                   ) : (
-                    <div
-                      onClick={() => logoInputRef.current?.click()}
-                      onDragOver={e => e.preventDefault()}
-                      onDrop={e => {
-                        e.preventDefault();
-                        const file = e.dataTransfer.files[0];
-                        if (file) handleLogoUpload(file);
-                      }}
-                      className="w-24 h-24 border-2 border-dashed border-[var(--border)] rounded-[var(--radius-xs)] flex flex-col items-center justify-center gap-1 cursor-pointer hover:border-[var(--primary)] hover:bg-[var(--primary)]/5 transition-all"
-                    >
-                      {isUploadingLogo ? (
-                        <Loader2 className="w-5 h-5 text-[var(--primary)] animate-spin" />
-                      ) : (
-                        <>
-                          <Upload className="w-5 h-5 text-[var(--text-muted)]" />
-                          <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider text-center leading-tight">
-                            Upload<br />Logo
-                          </span>
-                        </>
-                      )}
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => logoInputRef.current?.click()}
+                        onDragOver={e => e.preventDefault()}
+                        onDrop={e => {
+                          e.preventDefault();
+                          const file = e.dataTransfer.files[0];
+                          if (file) handleLogoUpload(file);
+                        }}
+                        className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--radius-xs)] border-2 border-dashed border-[var(--border)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:bg-[var(--primary-light)]/40"
+                      >
+                        {isUploadingLogo ? (
+                          <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none text-[var(--primary-strong)]" />
+                        ) : (
+                          <>
+                            <Upload className="h-5 w-5 text-[var(--text-muted)]" />
+                            <span className="text-center text-xs font-semibold leading-tight text-[var(--text-secondary)]">
+                              Upload<br />logo
+                            </span>
+                          </>
+                        )}
+                      </button>
                       <input
                         ref={logoInputRef}
                         type="file"
@@ -239,16 +241,15 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
                           if (file) handleLogoUpload(file);
                         }}
                       />
-                    </div>
+                    </>
                   )}
                   {/* Also allow pasting a URL directly */}
                   <input
+                    id="builder-logo-url"
                     value={form.logo_url}
                     onChange={e => set('logo_url', e.target.value)}
                     placeholder="https://... or drag-and-drop above"
-                    className="mt-2 w-full px-3 py-1.5 text-xs bg-[var(--surface-raised)] border border-[var(--border)]
-                      rounded-[var(--radius-xs)] text-[var(--text-muted)] placeholder:text-[var(--text-muted)]
-                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+                    className="mt-2 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
                   />
                 </div>
               </div>
@@ -256,13 +257,13 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
           </div>
 
           {/* Builder Details (formerly score inputs) */}
-          <div className="bg-white border border-[var(--border)] rounded-[var(--radius)] p-5 space-y-5">
+          <div className="space-y-5 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-black text-[var(--text-muted)] uppercase tracking-wider">
-                Builder Track Record & Legal
+              <h2 className="text-xs font-semibold text-[var(--text-secondary)]">
+                Builder track record &amp; legal
               </h2>
               <div className="flex items-center gap-2">
-                <div className="relative w-14 h-14 flex items-center justify-center">
+                <div className="relative flex h-14 w-14 items-center justify-center">
                   <svg className="absolute" width="56" height="56" viewBox="0 0 56 56">
                     <circle cx="28" cy="28" r="20" fill="none" stroke="var(--border)" strokeWidth="4" />
                     <circle
@@ -273,33 +274,33 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
                       strokeLinecap="round" transform="rotate(-90 28 28)"
                     />
                   </svg>
-                  <span className="text-xs font-bold" style={{ color: scoreColor }}>{builderScore}</span>
+                  <span className="font-mono text-xs font-bold" style={{ color: scoreColor }}>{builderScore}</span>
                 </div>
-                <span className="text-xs font-bold uppercase text-[var(--text-muted)]">Score</span>
+                <span className="text-xs font-semibold text-[var(--text-muted)]">Score</span>
               </div>
             </div>
 
             {/* Track Record */}
             {[
-              { key: 'total_projects_delivered', label: 'Projects Delivered', min: 0, max: 200, suffix: '' },
-              { key: 'on_time_delivery_percent', label: 'On-Time Delivery %', min: 0, max: 100, suffix: '%' },
-              { key: 'avg_delay_months', label: 'Avg Delay (months)', min: 0, max: 36, suffix: 'mo' },
-              { key: 'legal_cases', label: 'Legal Cases', min: 0, max: 10, suffix: '' },
-              { key: 'customer_complaints', label: 'Customer Complaints', min: 0, max: 20, suffix: '' },
-              { key: 'refund_disputes', label: 'Refund Disputes', min: 0, max: 10, suffix: '' },
+              { key: 'total_projects_delivered', label: 'Projects delivered', min: 0, max: 200, suffix: '' },
+              { key: 'on_time_delivery_percent', label: 'On-time delivery %', min: 0, max: 100, suffix: '%' },
+              { key: 'avg_delay_months', label: 'Avg delay (months)', min: 0, max: 36, suffix: 'mo' },
+              { key: 'legal_cases', label: 'Legal cases', min: 0, max: 10, suffix: '' },
+              { key: 'customer_complaints', label: 'Customer complaints', min: 0, max: 20, suffix: '' },
+              { key: 'refund_disputes', label: 'Refund disputes', min: 0, max: 10, suffix: '' },
             ].map(field => (
               <div key={field.key}>
-                <label className="text-xs font-bold text-[var(--text-muted)] mb-1 block">
+                <label htmlFor={`builder-field-${field.key}`} className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">
                   {field.label}{field.suffix ? ` (${field.suffix})` : ''}
                 </label>
                 <input
+                  id={`builder-field-${field.key}`}
                   type="number"
                   min={field.min}
                   max={field.max}
                   value={(form as any)[field.key]}
                   onChange={e => set(field.key, Number(e.target.value))}
-                  className="w-full px-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)]
-                    rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+                  className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-mono text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
                 />
               </div>
             ))}

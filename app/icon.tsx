@@ -3,59 +3,27 @@ import { ImageResponse } from 'next/og'
 export const size = { width: 32, height: 32 }
 export const contentType = 'image/png'
 
-// Satori (behind ImageResponse) can't read next/font's CSS variables — it needs
-// raw font bytes. Fetch Syne Extra Bold (the site's display family, weight 800)
-// from Google Fonts, mirroring app/opengraph-image.tsx.
-async function loadGoogleFont(family: string, weight: number, text: string) {
-  const url = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(
-    family
-  )}:wght@${weight}&text=${encodeURIComponent(text)}`
-  const css = await (await fetch(url)).text()
-  const match = css.match(/src: url\(([^)]+)\) format\('(?:opentype|truetype)'\)/)
-
-  if (match?.[1]) {
-    const res = await fetch(match[1])
-    if (res.ok) return res.arrayBuffer()
-  }
-  throw new Error(`Failed to load font: ${family}`)
-}
-
-export default async function Icon() {
-  const syneExtraBold = await loadGoogleFont('Syne', 800, 'PC')
-
+export default function Icon() {
   return new ImageResponse(
     (
       <div
         style={{
           width: 32,
           height: 32,
-          background: '#FFFFFF',
+          background: '#161513',
+          borderRadius: 6,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          overflow: 'hidden',
         }}
       >
-        {/* Full-bleed mark: wide Syne ExtraBold "PC", no border or rounding */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            fontFamily: 'Syne',
-            fontWeight: 800,
-            fontSize: 13.5,
-            lineHeight: 1,
-            letterSpacing: '-1.2px',
-          }}
-        >
-          <span style={{ color: '#FF4500' }}>P</span>
-          <span style={{ color: '#141414' }}>C</span>
-        </div>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="#FAF9F6" strokeWidth="2" />
+          <path d="M8.5 17V7H13.5C15.4 7 16.75 8.15 16.75 9.95C16.75 11.75 15.4 12.9 13.5 12.9H8.5" stroke="#FF4500" strokeWidth="2.3" strokeLinecap="square" />
+          <rect x="14.5" y="14.5" width="3" height="3" fill="#FF4500" />
+        </svg>
       </div>
     ),
-    {
-      ...size,
-      fonts: [{ name: 'Syne', data: syneExtraBold, weight: 800, style: 'normal' }],
-    }
+    { ...size }
   )
 }

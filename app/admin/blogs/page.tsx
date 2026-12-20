@@ -74,94 +74,104 @@ export default function AdminBlogsPage() {
   const totalPages = Math.ceil(total / limit);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>Blog Posts</h1>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">Manage your blog content · {total} total</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>Blog posts</h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Manage editorial guides and articles (<span className="font-mono font-semibold text-[var(--text-primary)]">{total}</span> total)
+          </p>
         </div>
         <Link
           href="/admin/blogs/new"
-          className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius)] bg-[var(--primary)] px-5 text-sm font-bold leading-none text-white transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] sm:w-auto"
+          className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-4 text-sm font-semibold leading-none text-white transition-colors duration-150 hover:bg-[#AD2E00] sm:w-auto"
         >
           <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>New Post</span>
+          <span>New post</span>
         </Link>
       </div>
 
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+      <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
+        <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-[var(--border)] bg-[var(--surface-raised)]">
-              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Post</th>
-              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Category</th>
-              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] text-center">Status</th>
-              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] text-center">Views</th>
-              <th className="px-6 py-4 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] text-right">Actions</th>
+              <th className="px-5 py-3 text-xs font-semibold text-[var(--text-secondary)]">Post</th>
+              <th className="px-5 py-3 text-xs font-semibold text-[var(--text-secondary)]">Category</th>
+              <th className="px-5 py-3 text-center text-xs font-semibold text-[var(--text-secondary)]">Status</th>
+              <th className="px-5 py-3 text-center text-xs font-semibold text-[var(--text-secondary)]">Views</th>
+              <th className="px-5 py-3 text-right text-xs font-semibold text-[var(--text-secondary)]">Actions</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
-              <tr><td colSpan={5} className="px-6 py-12 text-center text-[var(--text-muted)]">Loading...</td></tr>
+              <tr><td colSpan={5} className="px-5 py-12 text-center text-sm text-[var(--text-muted)]">Loading posts...</td></tr>
             ) : blogs.length === 0 ? (
-              <tr><td colSpan={5} className="px-6 py-12 text-center text-[var(--text-muted)]">No blog posts yet.</td></tr>
+              <tr><td colSpan={5} className="px-5 py-12 text-center text-sm text-[var(--text-muted)]">No blog posts yet.</td></tr>
             ) : blogs.map((blog) => (
-              <tr key={blog.id} className="border-b border-[var(--border)] hover:bg-[var(--surface-raised)]/50 transition-all">
-                <td className="px-6 py-4">
+              <tr key={blog.id} className="border-b border-[var(--border)] transition-colors duration-150 hover:bg-[var(--surface-raised)]/50">
+                <td className="px-5 py-3.5">
                   <div className="flex items-center gap-3">
                     {blog.coverImage && (
-                      <img src={blog.coverImage} alt={blog.title} className="w-10 h-10 rounded-lg object-cover border border-[var(--border)]" />
+                      <img src={blog.coverImage} alt={blog.title} className="h-10 w-10 rounded-[var(--radius-xs)] border border-[var(--border)] object-cover" />
                     )}
                     <div>
                       <p className="text-sm font-bold text-[var(--text-primary)]">{blog.title}</p>
-                      <p className="text-xs text-[var(--text-muted)]">
-                        {blog.publishedAt ? new Date(blog.publishedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                      <p className="font-mono text-xs text-[var(--text-muted)]">
+                        {blog.publishedAt ? new Date(blog.publishedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}
                         {' · '}{blog.readingTimeMinutes || '?'} min read
                       </p>
                     </div>
                   </div>
                 </td>
-                <td className="px-6 py-4">
-                  <span className="text-xs text-[var(--text-secondary)]">{blog.category || '—'}</span>
+                <td className="px-5 py-3.5">
+                  <span className="text-xs font-medium text-[var(--text-secondary)]">{blog.category || '-'}</span>
                 </td>
-                <td className="px-6 py-4 text-center">
+                <td className="px-5 py-3.5 text-center">
                   {blog.status === 'scheduled' ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-full border bg-amber-50 text-amber-700 border-amber-200">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" />
-                      scheduled
+                    <span className="inline-flex items-center rounded-[var(--radius-xs)] bg-[var(--warning-light)] px-2.5 py-1 text-xs font-semibold capitalize text-[var(--warning)]">
+                      Scheduled
                     </span>
                   ) : (
                     <button
+                      type="button"
                       onClick={() => handleToggleStatus(blog.id, blog.status)}
                       title={blog.status === 'published' ? 'Click to unpublish' : 'Click to publish'}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-full border cursor-pointer hover:opacity-70 transition-opacity ${
+                      className={`inline-flex cursor-pointer items-center rounded-[var(--radius-xs)] px-2.5 py-1 text-xs font-semibold capitalize transition-colors duration-150 ${
                         blog.status === 'published'
-                          ? 'bg-green-50 text-green-700 border-green-200'
-                          : 'bg-gray-50 text-gray-500 border-gray-200'
+                          ? 'bg-[var(--success-light)] text-[var(--success)] hover:bg-[var(--success-light)]/80'
+                          : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:bg-[var(--border)]'
                       }`}
                     >
-                      <span className={`w-1.5 h-1.5 rounded-full inline-block ${
-                        blog.status === 'published' ? 'bg-green-500' : 'bg-gray-400'
-                      }`} />
                       {blog.status}
                     </button>
                   )}
                 </td>
-                <td className="px-6 py-4 text-center">
-                  <span className="text-xs text-[var(--text-muted)]">{blog.viewCount}</span>
+                <td className="px-5 py-3.5 text-center">
+                  <span className="font-mono text-xs font-medium text-[var(--text-secondary)]">{blog.viewCount}</span>
                 </td>
-                <td className="px-6 py-4">
-                  <div className="flex justify-end gap-2">
+                <td className="px-5 py-3.5">
+                  <div className="flex justify-end gap-1">
                     {blog.status === 'published' && (
-                      <Link href={`/blogs/${blog.slug}`} target="_blank" className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
-                        <ExternalLink className="w-4 h-4" />
+                      <Link
+                        href={`/blogs/${blog.slug}`}
+                        target="_blank"
+                        aria-label={`View live post ${blog.title}`}
+                        className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]">
+                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
                       </Link>
                     )}
-                    <Link href={`/admin/blogs/${blog.id}/edit`} className="p-2 text-[var(--text-muted)] hover:text-[var(--primary)]">
-                      <Edit className="w-4 h-4" />
+                    <Link
+                      href={`/admin/blogs/${blog.id}/edit`}
+                      aria-label={`Edit ${blog.title}`}
+                      className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]">
+                      <Edit className="h-4 w-4" aria-hidden="true" />
                     </Link>
-                    <button onClick={() => handleDelete(blog.id, blog.title)} className="p-2 text-[var(--text-muted)] hover:text-[var(--danger)]">
-                      <Trash2 className="w-4 h-4" />
+                    <button
+                      type="button"
+                      aria-label={`Delete ${blog.title}`}
+                      onClick={() => handleDelete(blog.id, blog.title)}
+                      className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--danger-light)] hover:text-[var(--danger)]">
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 </td>
@@ -173,17 +183,23 @@ export default function AdminBlogsPage() {
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-xs text-[var(--text-muted)]">
-            Showing {Math.min((page - 1) * limit + 1, total)}–{Math.min(page * limit, total)} of {total}
+          <p className="font-mono text-xs text-[var(--text-muted)]">
+            Showing {Math.min((page - 1) * limit + 1, total)}-{Math.min(page * limit, total)} of {total}
           </p>
           <div className="flex gap-2">
-            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-              className="px-3 py-1.5 text-xs font-bold border border-[var(--border)] rounded-[var(--radius-xs)] disabled:opacity-40 hover:bg-[var(--surface-raised)] transition-colors">
-              ← Prev
+            <button
+              type="button"
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--surface-raised)] disabled:opacity-40">
+              Previous
             </button>
-            <button onClick={() => setPage(p => p + 1)} disabled={page >= totalPages}
-              className="px-3 py-1.5 text-xs font-bold border border-[var(--border)] rounded-[var(--radius-xs)] disabled:opacity-40 hover:bg-[var(--surface-raised)] transition-colors">
-              Next →
+            <button
+              type="button"
+              onClick={() => setPage(p => p + 1)}
+              disabled={page >= totalPages}
+              className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--surface-raised)] disabled:opacity-40">
+              Next
             </button>
           </div>
         </div>

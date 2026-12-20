@@ -513,7 +513,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       router.push('/admin/projects');
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong");
+      toast.error(err instanceof Error ? err.message : "Unable to save project. Check your inputs and try again.");
     } finally {
       setIsLoading(false);
       setIsSavingDraft(false);
@@ -589,12 +589,13 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
 
       <ProjectFormSectionNav sections={FORM_SECTIONS} />
       {/* Basic Info */}
-      <div id="basic-info" className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)]">
+      <div id="basic-info" className="grid grid-cols-1 gap-6 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6 md:grid-cols-2">
         <div className="space-y-4">
-          <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">General Information</h3>
+          <h3 className="text-sm font-bold text-[var(--text-primary)]">General information</h3>
           <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Project Name</label>
+            <label htmlFor="project-name" className="text-xs font-semibold text-[var(--text-secondary)]">Project name</label>
             <input
+              id="project-name"
               type="text"
               value={project.name}
               onChange={(e) =>
@@ -608,7 +609,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                     : { slug: slugify(e.target.value).replace(/_/g, '-').replace(/^-+|-+$/g, '') }),
                 })
               }
-              className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.name ? 'border-red-500' : 'border-[var(--border)]'}`}
+              className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors.name ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
               placeholder="e.g. Godrej Woodsville"
               required
             />
@@ -617,11 +618,12 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-bold text-[var(--text-primary)]">
-              Builder <span className="text-red-500">*</span>
+            <label htmlFor="project-builder-search" className="text-xs font-semibold text-[var(--text-secondary)]">
+              Builder <span className="text-[var(--danger)]">*</span>
             </label>
             <div className="relative">
               <input
+                id="project-builder-search"
                 type="text"
                 value={builderDropdownOpen ? builderSearch : selectedBuilderName}
                 onChange={e => {
@@ -634,16 +636,15 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                 }}
                 onBlur={() => setTimeout(() => setBuilderDropdownOpen(false), 150)}
                 placeholder="Search or select a builder..."
-                className={`w-full px-3 py-2.5 bg-[var(--surface-raised)] border rounded-[var(--radius-xs)] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] pr-8 ${errors.builder_name || errors.builder_id ? 'border-red-500' : 'border-[var(--border)]'}`}
+                className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 pr-8 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors.builder_name || errors.builder_id ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
               />
               {renderFieldError('builder_name')}
               {renderFieldError('builder_id')}
-              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)]">
+              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
               </span>
               {builderDropdownOpen && (
-                <div className="absolute z-50 mt-1 w-full bg-white border border-[var(--border)]
-                  rounded-[var(--radius-xs)] shadow-lg max-h-52 overflow-y-auto">
+                <div className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)]">
                   <div
                     onMouseDown={() => {
                       setSelectedBuilderId('');
@@ -651,9 +652,9 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                       setBuilderDropdownOpen(false);
                       setBuilderSearch('');
                     }}
-                    className="px-3 py-2 text-sm text-[var(--text-muted)] hover:bg-[var(--surface-raised)] cursor-pointer"
+                    className="cursor-pointer px-3 py-2 text-sm text-[var(--text-muted)] hover:bg-[var(--surface-raised)]"
                   >
-                    — Clear selection —
+                    Clear selection
                   </div>
                   {filteredBuilders.length === 0 ? (
                     <div className="px-3 py-2 text-sm text-[var(--text-muted)]">No builders found</div>
@@ -667,9 +668,9 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                           setBuilderDropdownOpen(false);
                           setBuilderSearch('');
                         }}
-                        className={`px-3 py-2 text-sm cursor-pointer hover:bg-[var(--surface-raised)] transition-colors ${
+                        className={`cursor-pointer px-3 py-2 text-sm transition-colors duration-150 hover:bg-[var(--surface-raised)] ${
                           selectedBuilderId === b.id
-                            ? 'font-bold text-[var(--primary)] bg-[var(--surface-raised)]'
+                            ? 'bg-[var(--surface-raised)] font-bold text-[var(--primary-strong)]'
                             : 'text-[var(--text-primary)]'
                         }`}
                       >
@@ -685,22 +686,23 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
           {/* City dropdown */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs text-[var(--text-muted)] uppercase font-bold">City</label>
+              <label htmlFor="project-city" className="text-xs font-semibold text-[var(--text-secondary)]">City</label>
               <button
                 type="button"
                 onClick={() => setAddCityOpen(v => !v)}
-                className="text-xs font-bold text-[var(--primary)] hover:underline"
+                className="text-xs font-semibold text-[var(--primary-strong)] hover:underline"
               >
                 {addCityOpen ? 'Close' : 'Manage cities'}
               </button>
             </div>
             <div className="relative">
               {citiesLoading ? (
-                <div className="flex items-center gap-2 h-10 px-4 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl text-sm text-[var(--text-muted)]">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading cities…
+                <div className="flex h-10 items-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] px-4 text-sm text-[var(--text-muted)]">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" /> Loading cities...
                 </div>
               ) : (
                 <select
+                  id="project-city"
                   value={selectedCityId}
                   onChange={e => {
                     const cityId = e.target.value;
@@ -713,34 +715,34 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                     setProject(prev => ({ ...prev, city: city?.name || '', location: '' }));
                     setLocationSearch('');
                   }}
-                  className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm appearance-none ${
-                    errors.city ? 'border-red-500' : 'border-[var(--border)]'
+                  className={`w-full appearance-none rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none ${
+                    errors.city ? 'border-[var(--danger)]' : 'border-[var(--border)]'
                   }`}
                 >
-                  <option value="">— Select a city —</option>
+                  <option value="">Select a city</option>
                   {cities.map(c => (
                     <option key={c.id} value={c.id}>{c.name}{c.state ? `, ${c.state}` : ''}</option>
                   ))}
                   {cities.length === 0 && (
-                    <option value="" disabled>No cities yet — add one below</option>
+                    <option value="" disabled>No cities yet. Add one below</option>
                   )}
-                  <option value="__add_new__">+ Add a new city…</option>
+                  <option value="__add_new__">+ Add a new city...</option>
                 </select>
               )}
               {renderFieldError('city')}
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)] text-xs">
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]">
                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
 
             {addCityOpen && (
-              <div className="p-3 border border-dashed border-[var(--border)] rounded-xl space-y-3">
+              <div className="space-y-3 rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] p-3">
                 {cities.length > 0 && (
-                  <div className="space-y-1 max-h-40 overflow-y-auto">
+                  <div className="max-h-40 space-y-1 overflow-y-auto">
                     {cities.map(c => (
                       <div
                         key={c.id}
-                        className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--surface-raised)] text-sm"
+                        className="flex items-center justify-between gap-2 rounded-[var(--radius-xs)] px-2 py-1.5 text-sm hover:bg-[var(--surface-raised)]"
                       >
                         <span>{c.name}{c.state ? `, ${c.state}` : ''}</span>
                         <button
@@ -748,37 +750,39 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                           onClick={() => deleteCity(c.id, c.name)}
                           disabled={deletingCityId === c.id}
                           title={`Delete ${c.name}`}
-                          className="p-1 text-[var(--text-muted)] hover:text-red-500 transition-colors disabled:opacity-40"
+                          className="p-1 text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--danger)] disabled:opacity-40"
                         >
                           {deletingCityId === c.id
-                            ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            : <Trash2 className="w-3.5 h-3.5" />}
+                            ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                            : <Trash2 className="h-3.5 w-3.5" />}
                         </button>
                       </div>
                     ))}
                   </div>
                 )}
 
-                <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest">Add New City</p>
-                <div className="flex flex-wrap gap-2 items-end">
-                  <div className="flex-1 min-w-[120px] space-y-1">
-                    <label className="text-xs text-[var(--text-muted)] uppercase font-bold">City Name *</label>
+                <p className="text-xs font-semibold text-[var(--text-secondary)]">Add new city</p>
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="min-w-[120px] flex-1 space-y-1">
+                    <label htmlFor="pf-new-city-name" className="text-xs font-semibold text-[var(--text-secondary)]">City name *</label>
                     <input
+                      id="pf-new-city-name"
                       type="text"
                       value={newCityName}
                       onChange={e => setNewCityName(e.target.value)}
                       placeholder="e.g. Nagpur"
-                      className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+                      className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
                     />
                   </div>
-                  <div className="flex-1 min-w-[100px] space-y-1">
-                    <label className="text-xs text-[var(--text-muted)] uppercase font-bold">State</label>
+                  <div className="min-w-[100px] flex-1 space-y-1">
+                    <label htmlFor="pf-new-city-state" className="text-xs font-semibold text-[var(--text-secondary)]">State</label>
                     <input
+                      id="pf-new-city-state"
                       type="text"
                       value={newCityState}
                       onChange={e => setNewCityState(e.target.value)}
                       placeholder="e.g. Maharashtra"
-                      className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+                      className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
                     />
                   </div>
                   <button
@@ -806,10 +810,10 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                         setSavingCity(false);
                       }
                     }}
-                    className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-white rounded-lg text-sm font-bold hover:opacity-90 disabled:opacity-40 transition-all"
+                    className="flex items-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-40"
                   >
-                    {savingCity ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                    Save City
+                    {savingCity ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Plus className="h-4 w-4" />}
+                    Save city
                   </button>
                   <button
                     type="button"
@@ -826,13 +830,13 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
           {/* Location / locality autocomplete (city-scoped) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Location</label>
+              <label htmlFor="project-location" className="text-xs font-semibold text-[var(--text-secondary)]">Location</label>
               {selectedCityId && (
                 <button
                   type="button"
                   onMouseDown={e => e.preventDefault()}
                   onClick={() => setAddLocalityOpen(v => !v)}
-                  className="text-xs font-bold text-[var(--primary)] hover:underline"
+                  className="text-xs font-semibold text-[var(--primary-strong)] hover:underline"
                 >
                   {addLocalityOpen ? 'Close' : '+ Add locality'}
                 </button>
@@ -840,6 +844,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
             </div>
             <div className="relative">
               <input
+                id="project-location"
                 type="text"
                 value={locationSearch}
                 onChange={e => {
@@ -849,23 +854,23 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                 }}
                 onFocus={() => setLocationDropdownOpen(true)}
                 onBlur={() => setTimeout(() => setLocationDropdownOpen(false), 150)}
-                className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm pr-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${errors.location ? 'border-red-500' : 'border-[var(--border)]'}`}
-                placeholder={selectedCityId ? 'Search area / locality…' : 'Select a city first'}
+                className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 pr-8 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors.location ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
+                placeholder={selectedCityId ? 'Search area / locality...' : 'Select a city first'}
                 disabled={!selectedCityId}
                 autoComplete="off"
               />
               {renderFieldError('location')}
-              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--text-muted)] text-xs">
+              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]">
                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
               </span>
               {locationDropdownOpen && filteredLocalities.length > 0 && (
-                <div className="absolute z-50 mt-1 w-full bg-white border border-[var(--border)] rounded-[var(--radius-xs)] shadow-lg max-h-52 overflow-y-auto">
+                <div className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)]">
                   {filteredLocalities.map(locality => (
                     <div
                       key={locality.id}
-                      className={`flex items-center justify-between gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-[var(--surface-raised)] transition-colors group ${
+                      className={`group flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors duration-150 hover:bg-[var(--surface-raised)] ${
                         project.location === locality.name
-                          ? 'font-bold text-[var(--primary)] bg-[var(--surface-raised)]'
+                          ? 'bg-[var(--surface-raised)] font-bold text-[var(--primary-strong)]'
                           : 'text-[var(--text-primary)]'
                       }`}
                       onMouseDown={() => {
@@ -880,11 +885,11 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                         onMouseDown={e => { e.preventDefault(); e.stopPropagation(); deleteLocality(locality.id, locality.name); }}
                         disabled={deletingLocalityId === locality.id}
                         title={`Delete ${locality.name}`}
-                        className="p-1 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 hover:text-red-500 transition-all disabled:opacity-40"
+                        className="p-1 text-[var(--text-muted)] opacity-0 transition-opacity hover:text-[var(--danger)] group-hover:opacity-100 disabled:opacity-40"
                       >
                         {deletingLocalityId === locality.id
-                          ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          : <Trash2 className="w-3.5 h-3.5" />}
+                          ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+                          : <Trash2 className="h-3.5 w-3.5" />}
                       </button>
                     </div>
                   ))}
@@ -893,10 +898,11 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
             </div>
 
             {addLocalityOpen && selectedCityId && (
-              <div className="flex flex-wrap gap-2 items-end p-3 border border-dashed border-[var(--border)] rounded-xl">
-                <div className="flex-1 min-w-[160px] space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Locality Name *</label>
+              <div className="flex flex-wrap items-end gap-2 rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] p-3">
+                <div className="min-w-[160px] flex-1 space-y-1">
+                  <label htmlFor="pf-new-locality-name" className="text-xs font-semibold text-[var(--text-secondary)]">Locality name *</label>
                   <input
+                    id="pf-new-locality-name"
                     type="text"
                     value={newLocalityName}
                     onChange={e => setNewLocalityName(e.target.value)}
@@ -907,17 +913,17 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                       }
                     }}
                     placeholder="e.g. Wakad"
-                    className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)]"
+                    className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
                   />
                 </div>
                 <button
                   type="button"
                   disabled={!newLocalityName.trim() || savingLocality}
                   onClick={addLocality}
-                  className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)] text-white rounded-lg text-sm font-bold hover:opacity-90 disabled:opacity-40 transition-all"
+                  className="flex items-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-40"
                 >
-                  {savingLocality ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                  Save Locality
+                  {savingLocality ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Plus className="h-4 w-4" />}
+                  Save locality
                 </button>
                 <button
                   type="button"
@@ -932,11 +938,12 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         </div>
 
         <div className="space-y-4">
-          <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">Geography</h3>
+          <h3 className="text-sm font-bold text-[var(--text-primary)]">Geography</h3>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Latitude</label>
+              <label htmlFor="project-lat" className="text-xs font-semibold text-[var(--text-secondary)]">Latitude</label>
               <input
+                id="project-lat"
                 type="text"
                 inputMode="decimal"
                 value={latInput}
@@ -947,13 +954,14 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                     setProject({ ...project, lat: parseFloatInput(raw) ?? 18.5204 });
                   }
                 }}
-                className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.lat ? 'border-red-500' : 'border-[var(--border)]'}`}
+                className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 font-mono text-sm ${errors.lat ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
               />
               {renderFieldError('lat')}
             </div>
             <div className="space-y-2">
-              <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Longitude</label>
+              <label htmlFor="project-lng" className="text-xs font-semibold text-[var(--text-secondary)]">Longitude</label>
               <input
+                id="project-lng"
                 type="text"
                 inputMode="decimal"
                 value={lngInput}
@@ -964,7 +972,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                     setProject({ ...project, lng: parseFloatInput(raw) ?? 73.8567 });
                   }
                 }}
-                className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.lng ? 'border-red-500' : 'border-[var(--border)]'}`}
+                className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 font-mono text-sm ${errors.lng ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
               />
               {renderFieldError('lng')}
             </div>
@@ -974,22 +982,23 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       </div>
 
       {/* Project Specs & Dates */}
-      <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">Project Specs & Dates</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">Project specs &amp; dates</h3>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Tagline</label>
+            <label htmlFor="project-tagline" className="text-xs font-semibold text-[var(--text-secondary)]">Tagline</label>
             <input
+              id="project-tagline"
               type="text"
               value={project.tagline || ''}
               onChange={(e) => setProject({...project, tagline: e.target.value})}
-              className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.tagline ? 'border-red-500' : 'border-[var(--border)]'}`}
+              className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 text-sm ${errors.tagline ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
               placeholder="e.g. Experience luxury living"
             />
             {renderFieldError('tagline')}
           </div>
           <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Target Possession</label>
+            <label htmlFor="project-possession" className="text-xs font-semibold text-[var(--text-secondary)]">Target possession</label>
             {/*
               Mobile date input fixes:
               - text-base (16px) prevents iOS Safari auto-zoom (triggered when font-size < 16px)
@@ -998,44 +1007,48 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
               - md:text-sm restores the smaller size on desktop where zoom is not an issue
             */}
             <input
+              id="project-possession"
               type="date"
               value={project.possessionDate || ''}
               onChange={(e) => setProject({...project, possessionDate: e.target.value})}
-              className={`w-full min-w-0 bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 h-11 text-base md:text-sm appearance-none date-input-mobile ${errors.possession_date ? 'border-red-500' : 'border-[var(--border)]'}`}
+              className={`date-input-mobile h-11 w-full min-w-0 appearance-none rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 text-base md:text-sm ${errors.possession_date ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
             />
             {renderFieldError('possession_date')}
           </div>
           <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">RERA Possession Date</label>
+            <label htmlFor="project-rera-possession" className="text-xs font-semibold text-[var(--text-secondary)]">RERA possession date</label>
             <input
+              id="project-rera-possession"
               type="date"
               value={project.reraPossessionDate || ''}
               onChange={(e) => setProject({...project, reraPossessionDate: e.target.value})}
-              className={`w-full min-w-0 bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 h-11 text-base md:text-sm appearance-none date-input-mobile ${errors.rera_possession_date ? 'border-red-500' : 'border-[var(--border)]'}`}
+              className={`date-input-mobile h-11 w-full min-w-0 appearance-none rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 text-base md:text-sm ${errors.rera_possession_date ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
             />
             {renderFieldError('rera_possession_date')}
           </div>
           <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Scheduled Publish</label>
+            <label htmlFor="project-publish-at" className="text-xs font-semibold text-[var(--text-secondary)]">Scheduled publish</label>
             <input
+              id="project-publish-at"
               type="datetime-local"
               value={toLocalInput(project.publishAt)}
               onChange={(e) => setProject({...project, publishAt: fromLocalInput(e.target.value) })}
-              className="w-full min-w-0 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-4 py-2.5 h-11 text-base md:text-sm appearance-none"
+              className="h-11 w-full min-w-0 appearance-none rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-base md:text-sm"
             />
             <p className="text-xs text-[var(--text-muted)]">
               Optional. Keeps the project hidden until this date, then the daily job publishes it.
             </p>
           </div>
           <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Maintenance (₹/sq ft/month)</label>
+            <label htmlFor="project-maintenance" className="text-xs font-semibold text-[var(--text-secondary)]">Maintenance (₹/sq ft/month)</label>
             <input
+              id="project-maintenance"
               type="number"
               min={0}
               step="0.01"
               value={project.maintenancePerSqft ?? ''}
               onChange={(e) => setProject({...project, maintenancePerSqft: e.target.value === '' ? undefined : Number(e.target.value) })}
-              className="w-full bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm"
+              className="w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 font-mono text-sm"
               placeholder="e.g. 4.5"
             />
             <p className="text-xs text-[var(--text-muted)]">
@@ -1043,8 +1056,9 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
             </p>
           </div>
           <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Land Parcel (acres)</label>
+            <label htmlFor="project-land-parcel" className="text-xs font-semibold text-[var(--text-secondary)]">Land parcel (acres)</label>
             <input
+              id="project-land-parcel"
               type="text"
               inputMode="decimal"
               value={landParcelInput}
@@ -1055,38 +1069,41 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                   setProject({ ...project, landParcelAcres: parseFloatInput(raw) });
                 }
               }}
-              className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.land_parcel_acres ? 'border-red-500' : 'border-[var(--border)]'}`}
+              className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 font-mono text-sm ${errors.land_parcel_acres ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
             />
             {renderFieldError('land_parcel_acres')}
           </div>
           <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Total Towers</label>
+            <label htmlFor="project-total-towers" className="text-xs font-semibold text-[var(--text-secondary)]">Total towers</label>
             <input
+              id="project-total-towers"
               type="text"
               inputMode="numeric"
               value={project.totalTowers ?? ''}
               onChange={(e) => setProject({...project, totalTowers: parseIntInput(e.target.value)})}
-              className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.total_towers ? 'border-red-500' : 'border-[var(--border)]'}`}
+              className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 font-mono text-sm ${errors.total_towers ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
             />
             {renderFieldError('total_towers')}
           </div>
           <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Floors Per Tower</label>
+            <label htmlFor="project-floors" className="text-xs font-semibold text-[var(--text-secondary)]">Floors per tower</label>
             <input
+              id="project-floors"
               type="text"
               value={project.floorsPerTower || ''}
               onChange={(e) => setProject({...project, floorsPerTower: e.target.value})}
-              className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.floors_per_tower ? 'border-red-500' : 'border-[var(--border)]'}`}
+              className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 text-sm ${errors.floors_per_tower ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
               placeholder="e.g. G+33"
             />
             {renderFieldError('floors_per_tower')}
           </div>
           <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Construction Status</label>
+            <label htmlFor="project-construction-status" className="text-xs font-semibold text-[var(--text-secondary)]">Construction status</label>
             <select
+              id="project-construction-status"
               value={project.constructionStatus || 'under_construction'}
               onChange={(e) => setProject({ ...project, constructionStatus: e.target.value as Project['constructionStatus'] })}
-              className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.construction_status ? 'border-red-500' : 'border-[var(--border)]'}`}
+              className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 text-sm ${errors.construction_status ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
             >
               <option value="pre_launch">Pre-Launch</option>
               <option value="new_launch">New Launch</option>
@@ -1096,13 +1113,14 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
             {renderFieldError('construction_status')}
           </div>
           <div className="space-y-2">
-            <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Construction %</label>
+            <label htmlFor="project-construction-pct" className="text-xs font-semibold text-[var(--text-secondary)]">Construction %</label>
             <input
+              id="project-construction-pct"
               type="text"
               inputMode="numeric"
               value={project.constructionPercent ?? ''}
               onChange={(e) => setProject({...project, constructionPercent: parseIntInput(e.target.value) ?? 0})}
-              className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.construction_percent ? 'border-red-500' : 'border-[var(--border)]'}`}
+              className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 font-mono text-sm ${errors.construction_percent ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
             />
             {renderFieldError('construction_percent')}
           </div>
@@ -1110,8 +1128,8 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       </div>
 
       {/* Images */}
-      <div id="media" className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">Project Gallery</h3>
+      <div id="media" className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">Project gallery</h3>
         <ImageUpload
           value={project.images}
           onUpload={(url) => setProject({...project, images: [...(project.images || []), url]})}
@@ -1122,9 +1140,9 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       </div>
 
       {/* Master Plan Images */}
-      <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">
-          Master Plan Images
+      <div className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">
+          Master plan images
         </h3>
         <p className="text-xs text-[var(--text-muted)]">
           Upload layout/site plan images. These appear in the Master Plan section.
@@ -1139,9 +1157,9 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       </div>
 
       {/* Floor Plan Images */}
-      <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">
-          Floor Plan Images
+      <div className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">
+          Floor plan images
         </h3>
         <p className="text-xs text-[var(--text-muted)]">
           Upload general floor plan images. These appear in the Floor Plans section alongside per-unit plans.
@@ -1156,15 +1174,16 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       </div>
 
       {/* Media & Documents */}
-      <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">Media & Documents</h3>
+      <div className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">Media &amp; documents</h3>
         <div className="space-y-2">
-          <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Brochure URL</label>
+          <label htmlFor="project-brochure-url" className="text-xs font-semibold text-[var(--text-secondary)]">Brochure URL</label>
           <input
+            id="project-brochure-url"
             type="url"
             value={project.brochureUrl || ''}
             onChange={(e) => setProject({...project, brochureUrl: e.target.value})}
-            className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.brochure_url ? 'border-red-500' : 'border-[var(--border)]'}`}
+            className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 text-sm ${errors.brochure_url ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
             placeholder="https://..."
           />
           {renderFieldError('brochure_url')}
@@ -1172,65 +1191,67 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
 
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Videos (YouTube)</h4>
+            <h4 className="text-xs font-semibold text-[var(--text-secondary)]">Videos (YouTube)</h4>
             <button
               type="button"
               onClick={() => setProject({
                 ...project,
                 videos: [...(project.videos || []), { label: '', youtubeUrl: '' }]
               })}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--primary)]/10 text-[var(--primary)] rounded-lg text-xs font-bold hover:bg-[var(--primary)]/20 transition-all"
+              className="flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--primary-light)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)] transition-colors duration-150 hover:bg-[var(--primary-strong)] hover:text-white"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Video
+              <Plus className="h-3.5 w-3.5" /> Add video
             </button>
           </div>
           {(project.videos || []).map((video, idx) => (
-            <div key={idx} className="p-4 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl space-y-3">
+            <div key={idx} className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)]/60 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-[var(--text-muted)] uppercase">Video #{idx + 1}</span>
-                <button type="button"
+                <span className="font-mono text-xs font-bold text-[var(--text-secondary)]">Video #{idx + 1}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove video ${idx + 1}`}
                   onClick={() => setProject({
                     ...project,
                     videos: (project.videos || []).filter((_, i) => i !== idx)
                   })}
-                  className="text-[var(--text-muted)] hover:text-red-500 p-1">
-                  <X className="w-4 h-4" />
+                  className="p-1 text-[var(--text-muted)] hover:text-[var(--danger)]">
+                  <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Label</label>
-                  <input type="text" value={video.label}
+                  <label htmlFor={`video-label-${idx}`} className="text-xs font-semibold text-[var(--text-secondary)]">Label</label>
+                  <input id={`video-label-${idx}`} type="text" value={video.label}
                     onChange={e => setProject({
                       ...project,
                       videos: (project.videos || []).map((v, i) => i === idx ? { ...v, label: e.target.value } : v)
                     })}
                     placeholder="e.g. 3.5BHK Sample Flat"
-                    className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${errors[`videos.${idx}.label`] ? 'border-red-500' : 'border-[var(--border)]'}`} />
+                    className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 text-sm focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors[`videos.${idx}.label`] ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
                   {renderFieldError(`videos.${idx}.label`)}
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] uppercase font-bold">YouTube URL</label>
-                  <input type="url" value={video.youtubeUrl}
+                  <label htmlFor={`video-url-${idx}`} className="text-xs font-semibold text-[var(--text-secondary)]">YouTube URL</label>
+                  <input id={`video-url-${idx}`} type="url" value={video.youtubeUrl}
                     onChange={e => setProject({
                       ...project,
                       videos: (project.videos || []).map((v, i) => i === idx ? { ...v, youtubeUrl: e.target.value } : v)
                     })}
                     placeholder="https://youtube.com/watch?v=..."
-                    className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${errors[`videos.${idx}.youtubeUrl`] ? 'border-red-500' : 'border-[var(--border)]'}`} />
+                    className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 text-sm focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors[`videos.${idx}.youtubeUrl`] ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
                   {renderFieldError(`videos.${idx}.youtubeUrl`)}
                 </div>
               </div>
             </div>
           ))}
           {(project.videos || []).length === 0 && (
-            <p className="text-xs text-[var(--text-muted)] italic">No videos added yet.</p>
+            <p className="text-xs italic text-[var(--text-muted)]">No videos added yet.</p>
           )}
         </div>
       </div>
 
       {/* Inventory */}
-      <div id="unit-layout" className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)]">
+      <div id="unit-layout" className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
         <UnitConfigForm
           units={project.unitConfigs || []}
           onChange={(units) => setProject({...project, unitConfigs: units})}
@@ -1240,132 +1261,137 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       </div>
 
       {/* Payment Plans & Bank Approvals */}
-      <div id="pricing" className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-6">
+      <div id="pricing" className="space-y-6 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">Payment Plans</h3>
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">Payment plans</h3>
             <button
               type="button"
               onClick={() => setProject({
                 ...project,
                 paymentPlans: [...(project.paymentPlans || []), { name: '', description: '' }]
               })}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--primary)]/10 text-[var(--primary)] rounded-lg text-xs font-bold hover:bg-[var(--primary)]/20 transition-all"
+              className="flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--primary-light)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)] transition-colors duration-150 hover:bg-[var(--primary-strong)] hover:text-white"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Plan
+              <Plus className="h-3.5 w-3.5" /> Add plan
             </button>
           </div>
           {(project.paymentPlans || []).map((plan, idx) => (
-            <div key={idx} className="p-4 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl space-y-3">
+            <div key={idx} className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)]/60 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-[var(--text-muted)] uppercase">Plan #{idx + 1}</span>
-                <button type="button"
+                <span className="font-mono text-xs font-bold text-[var(--text-secondary)]">Plan #{idx + 1}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove plan ${idx + 1}`}
                   onClick={() => setProject({
                     ...project,
                     paymentPlans: (project.paymentPlans || []).filter((_, i) => i !== idx)
                   })}
-                  className="text-[var(--text-muted)] hover:text-red-500 p-1">
-                  <X className="w-4 h-4" />
+                  className="p-1 text-[var(--text-muted)] hover:text-[var(--danger)]">
+                  <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Plan Name</label>
-                  <input type="text" value={plan.name}
+                  <label htmlFor={`plan-name-${idx}`} className="text-xs font-semibold text-[var(--text-secondary)]">Plan name</label>
+                  <input id={`plan-name-${idx}`} type="text" value={plan.name}
                     onChange={e => setProject({
                       ...project,
                       paymentPlans: (project.paymentPlans || []).map((p, i) => i === idx ? { ...p, name: e.target.value } : p)
                     })}
                     placeholder="e.g. CLP, Flexi Plan"
-                    className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${errors[`payment_plans.${idx}.name`] ? 'border-red-500' : 'border-[var(--border)]'}`} />
+                    className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 text-sm focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors[`payment_plans.${idx}.name`] ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
                   {renderFieldError(`payment_plans.${idx}.name`)}
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Description</label>
-                  <input type="text" value={plan.description}
+                  <label htmlFor={`plan-desc-${idx}`} className="text-xs font-semibold text-[var(--text-secondary)]">Description</label>
+                  <input id={`plan-desc-${idx}`} type="text" value={plan.description}
                     onChange={e => setProject({
                       ...project,
                       paymentPlans: (project.paymentPlans || []).map((p, i) => i === idx ? { ...p, description: e.target.value } : p)
                     })}
                     placeholder="e.g. 10-80-10 plan"
-                    className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${errors[`payment_plans.${idx}.description`] ? 'border-red-500' : 'border-[var(--border)]'}`} />
+                    className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 text-sm focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors[`payment_plans.${idx}.description`] ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
                   {renderFieldError(`payment_plans.${idx}.description`)}
                 </div>
               </div>
             </div>
           ))}
           {(project.paymentPlans || []).length === 0 && (
-            <p className="text-xs text-[var(--text-muted)] italic">No payment plans added yet.</p>
+            <p className="text-xs italic text-[var(--text-muted)]">No payment plans added yet.</p>
           )}
         </div>
 
         <div className="space-y-3 border-t border-[var(--border)] pt-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">Bank Approvals</h3>
+            <h3 className="text-sm font-bold text-[var(--text-primary)]">Bank approvals</h3>
             <button
               type="button"
               onClick={() => setProject({
                 ...project,
                 bankApprovals: [...(project.bankApprovals || []), { bankName: '', logoUrl: '' }]
               })}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--primary)]/10 text-[var(--primary)] rounded-lg text-xs font-bold hover:bg-[var(--primary)]/20 transition-all"
+              className="flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--primary-light)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)] transition-colors duration-150 hover:bg-[var(--primary-strong)] hover:text-white"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Bank
+              <Plus className="h-3.5 w-3.5" /> Add bank
             </button>
           </div>
           {(project.bankApprovals || []).map((bank, idx) => (
-            <div key={idx} className="p-4 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl space-y-3">
+            <div key={idx} className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)]/60 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-[var(--text-muted)] uppercase">Bank #{idx + 1}</span>
-                <button type="button"
+                <span className="font-mono text-xs font-bold text-[var(--text-secondary)]">Bank #{idx + 1}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove bank ${idx + 1}`}
                   onClick={() => setProject({
                     ...project,
                     bankApprovals: (project.bankApprovals || []).filter((_, i) => i !== idx)
                   })}
-                  className="text-[var(--text-muted)] hover:text-red-500 p-1">
-                  <X className="w-4 h-4" />
+                  className="p-1 text-[var(--text-muted)] hover:text-[var(--danger)]">
+                  <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Bank Name</label>
-                  <input type="text" value={bank.bankName}
+                  <label htmlFor={`bank-name-${idx}`} className="text-xs font-semibold text-[var(--text-secondary)]">Bank name</label>
+                  <input id={`bank-name-${idx}`} type="text" value={bank.bankName}
                     onChange={e => setProject({
                       ...project,
                       bankApprovals: (project.bankApprovals || []).map((b, i) => i === idx ? { ...b, bankName: e.target.value } : b)
                     })}
                     placeholder="e.g. SBI, HDFC"
-                    className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${errors[`bank_approvals.${idx}.bankName`] ? 'border-red-500' : 'border-[var(--border)]'}`} />
+                    className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 text-sm focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors[`bank_approvals.${idx}.bankName`] ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
                   {renderFieldError(`bank_approvals.${idx}.bankName`)}
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Logo URL (optional)</label>
-                  <input type="url" value={bank.logoUrl || ''}
+                  <label htmlFor={`bank-logo-${idx}`} className="text-xs font-semibold text-[var(--text-secondary)]">Logo URL (optional)</label>
+                  <input id={`bank-logo-${idx}`} type="url" value={bank.logoUrl || ''}
                     onChange={e => setProject({
                       ...project,
                       bankApprovals: (project.bankApprovals || []).map((b, i) => i === idx ? { ...b, logoUrl: e.target.value } : b)
                     })}
                     placeholder="https://..."
-                    className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${errors[`bank_approvals.${idx}.logoUrl`] ? 'border-red-500' : 'border-[var(--border)]'}`} />
+                    className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 text-sm focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors[`bank_approvals.${idx}.logoUrl`] ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
                   {renderFieldError(`bank_approvals.${idx}.logoUrl`)}
                 </div>
               </div>
             </div>
           ))}
           {(project.bankApprovals || []).length === 0 && (
-            <p className="text-xs text-[var(--text-muted)] italic">No bank approvals added yet.</p>
+            <p className="text-xs italic text-[var(--text-muted)]">No bank approvals added yet.</p>
           )}
         </div>
       </div>
 
       {/* RERA Status */}
-      <div id="rera" className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">RERA Status</h3>
+      <div id="rera" className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">RERA status</h3>
         <div className="max-w-xs">
           <select
+            aria-label="RERA registration status"
             value={project.reraStatus || 'not_registered'}
             onChange={(e) => setProject({ ...project, reraStatus: e.target.value as Project['reraStatus'] })}
-            className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm ${errors.rera_status ? 'border-red-500' : 'border-[var(--border)]'}`}
+            className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 text-sm ${errors.rera_status ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
           >
             <option value="registered">Registered</option>
             <option value="expired">Expired</option>
@@ -1377,9 +1403,9 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       </div>
 
       {/* RERA Registrations */}
-      <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">
-          RERA Registrations
+      <div className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">
+          RERA registrations
         </h3>
         <p className="text-xs text-[var(--text-muted)]">
           Add one or multiple RERA registration numbers. Each gets its own QR code on the property page.
@@ -1387,22 +1413,24 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
 
         <div className="space-y-3">
           {(project.reraRegistrations || []).map((reg, idx) => (
-            <div key={reg.id} className="p-4 bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl space-y-3">
+            <div key={reg.id} className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)]/60 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-[var(--text-muted)] uppercase">Registration #{idx + 1}</span>
-                <button type="button"
+                <span className="font-mono text-xs font-bold text-[var(--text-secondary)]">Registration #{idx + 1}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove RERA registration ${idx + 1}`}
                   onClick={() => setProject({
                     ...project,
                     reraRegistrations: (project.reraRegistrations || []).filter(r => r.id !== reg.id)
                   })}
-                  className="text-[var(--text-muted)] hover:text-red-500 p-1">
-                  <X className="w-4 h-4" />
+                  className="p-1 text-[var(--text-muted)] hover:text-[var(--danger)]">
+                  <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] uppercase font-bold">RERA Number *</label>
-                  <input type="text" value={reg.reraId}
+                  <label htmlFor={`rera-id-${idx}`} className="text-xs font-semibold text-[var(--text-secondary)]">RERA number *</label>
+                  <input id={`rera-id-${idx}`} type="text" value={reg.reraId}
                     onChange={e => setProject({
                       ...project,
                       reraRegistrations: (project.reraRegistrations || []).map(r =>
@@ -1410,12 +1438,12 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                       )
                     })}
                     placeholder="e.g. P52100047931"
-                    className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${errors[`rera_registrations.${idx}.reraId`] ? 'border-red-500' : 'border-[var(--border)]'}`} />
+                    className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 font-mono text-sm focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors[`rera_registrations.${idx}.reraId`] ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
                   {renderFieldError(`rera_registrations.${idx}.reraId`)}
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] uppercase font-bold">RERA Portal Link</label>
-                  <input type="url" value={reg.reraLink || ''}
+                  <label htmlFor={`rera-link-${idx}`} className="text-xs font-semibold text-[var(--text-secondary)]">RERA portal link</label>
+                  <input id={`rera-link-${idx}`} type="url" value={reg.reraLink || ''}
                     onChange={e => setProject({
                       ...project,
                       reraRegistrations: (project.reraRegistrations || []).map(r =>
@@ -1423,20 +1451,20 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
                       )
                     })}
                     placeholder="https://maharera.mahaonline.gov.in/..."
-                    className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${errors[`rera_registrations.${idx}.reraLink`] ? 'border-red-500' : 'border-[var(--border)]'}`} />
+                    className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 text-sm focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors[`rera_registrations.${idx}.reraLink`] ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
                   {renderFieldError(`rera_registrations.${idx}.reraLink`)}
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Description (optional)</label>
-                  <input type="text" value={reg.description || ''}
+                  <label htmlFor={`rera-desc-${idx}`} className="text-xs font-semibold text-[var(--text-secondary)]">Description (optional)</label>
+                  <input id={`rera-desc-${idx}`} type="text" value={reg.description || ''}
                     onChange={e => setProject({
                       ...project,
                       reraRegistrations: (project.reraRegistrations || []).map(r =>
                         r.id === reg.id ? { ...r, description: e.target.value } : r
                       )
                     })}
-                    placeholder="e.g. Tower 1–2"
-                    className={`w-full bg-[var(--surface)] border rounded-lg px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus:border-[var(--primary)] ${errors[`rera_registrations.${idx}.description`] ? 'border-red-500' : 'border-[var(--border)]'}`} />
+                    placeholder="e.g. Tower 1-2"
+                    className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 text-sm focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors[`rera_registrations.${idx}.description`] ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
                   {renderFieldError(`rera_registrations.${idx}.description`)}
                 </div>
               </div>
@@ -1452,32 +1480,33 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
               { id: crypto.randomUUID(), reraId: '', reraLink: '', description: '' }
             ]
           })}
-          className="flex items-center gap-2 px-4 py-2 bg-[var(--primary)]/10 text-[var(--primary)] rounded-lg text-xs font-bold hover:bg-[var(--primary)]/20 transition-all">
-          <Plus className="w-3.5 h-3.5" /> Add RERA Registration
+          className="flex items-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-light)] px-4 py-2 text-xs font-semibold text-[var(--primary-strong)] transition-colors duration-150 hover:bg-[var(--primary-strong)] hover:text-white">
+          <Plus className="h-3.5 w-3.5" /> Add RERA registration
         </button>
       </div>
 
       {/* Legal & Compliance */}
-      <div id="legal" className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">Legal & Compliance</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div id="legal" className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">Legal &amp; compliance</h3>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="space-y-3">
-            <label className="flex items-center gap-3 cursor-pointer">
+            <label className="flex cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
                 checked={project.litigation || false}
                 onChange={(e) => setProject({...project, litigation: e.target.checked})}
-                className="w-4 h-4 rounded border-[var(--border)]"
+                className="h-4 w-4 rounded border-[var(--border)] accent-[var(--primary-strong)]"
               />
               <span className="text-sm font-medium text-[var(--text-primary)]">Litigation</span>
             </label>
             {project.litigation && (
               <div className="space-y-1 pl-7">
-                <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Litigation Details</label>
+                <label htmlFor="project-litigation-details" className="text-xs font-semibold text-[var(--text-secondary)]">Litigation details</label>
                 <textarea
+                  id="project-litigation-details"
                   value={project.litigationDetails || ''}
                   onChange={(e) => setProject({...project, litigationDetails: e.target.value})}
-                  className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm min-h-[80px] ${errors.litigation_details ? 'border-red-500' : 'border-[var(--border)]'}`}
+                  className={`min-h-[80px] w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 text-sm ${errors.litigation_details ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
                   placeholder="Describe any ongoing litigation..."
                 />
                 {renderFieldError('litigation_details')}
@@ -1485,32 +1514,33 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
             )}
           </div>
           <div className="space-y-4">
-            <label className="flex items-center gap-3 cursor-pointer">
+            <label className="flex cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
                 checked={project.commencementCertificate || false}
                 onChange={(e) => setProject({...project, commencementCertificate: e.target.checked})}
-                className="w-4 h-4 rounded border-[var(--border)]"
+                className="h-4 w-4 rounded border-[var(--border)] accent-[var(--primary-strong)]"
               />
-              <span className="text-sm font-medium text-[var(--text-primary)]">Commencement Certificate</span>
+              <span className="text-sm font-medium text-[var(--text-primary)]">Commencement certificate</span>
             </label>
-            <label className="flex items-center gap-3 cursor-pointer">
+            <label className="flex cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
                 checked={project.occupancyCertificate || false}
                 onChange={(e) => setProject({...project, occupancyCertificate: e.target.checked})}
-                className="w-4 h-4 rounded border-[var(--border)]"
+                className="h-4 w-4 rounded border-[var(--border)] accent-[var(--primary-strong)]"
               />
-              <span className="text-sm font-medium text-[var(--text-primary)]">Occupancy Certificate</span>
+              <span className="text-sm font-medium text-[var(--text-primary)]">Occupancy certificate</span>
             </label>
           </div>
         </div>
         <div className="space-y-1">
-          <label className="text-xs text-[var(--text-muted)] uppercase font-bold">Legal Notes</label>
+          <label htmlFor="project-legal-notes" className="text-xs font-semibold text-[var(--text-secondary)]">Legal notes</label>
           <textarea
+            id="project-legal-notes"
             value={project.legalNotes || ''}
             onChange={(e) => setProject({...project, legalNotes: e.target.value})}
-            className={`w-full bg-[var(--surface-raised)] border rounded-xl px-4 py-2.5 text-sm min-h-[80px] ${errors.legal_notes ? 'border-red-500' : 'border-[var(--border)]'}`}
+            className={`min-h-[80px] w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3.5 py-2.5 text-sm ${errors.legal_notes ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`}
             placeholder="Any additional legal notes..."
           />
           {renderFieldError('legal_notes')}
@@ -1518,31 +1548,33 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       </div>
 
       {/* Pros & Cons */}
-      <div id="pros-cons" className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-4">
-          <h3 className="text-sm font-bold text-[var(--success)] uppercase tracking-widest">Pros</h3>
+      <div id="pros-cons" className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+          <h3 className="text-sm font-bold text-[var(--success)]">Pros</h3>
           <div className="flex gap-2">
             <input
               type="text"
+              aria-label="Add a project pro"
               value={newPro}
               onChange={(e) => setNewPro(e.target.value)}
-              className="flex-1 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs"
+              className="flex-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
               placeholder="Add a pro..."
             />
             <button
               type="button"
+              aria-label="Add pro"
               onClick={() => { if(newPro) { setProject({...project, pros: [...(project.pros || []), newPro]}); setNewPro(""); } }}
-              className="p-2 bg-[var(--success)]/10 text-[var(--success)] rounded-lg"
+              className="rounded-[var(--radius-xs)] bg-[var(--success-light)] p-2 text-[var(--success)] transition-colors duration-150 hover:opacity-80"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="h-4 w-4" />
             </button>
           </div>
           <div className="space-y-2">
             {project.pros?.map((pro, i) => (
-              <div key={i} className="flex items-center justify-between p-2 bg-[var(--surface-raised)] rounded-lg text-xs">
+              <div key={i} className="flex items-center justify-between rounded-[var(--radius-xs)] bg-[var(--surface-raised)] p-2 text-xs">
                 <span>{pro}</span>
-                <button type="button" onClick={() => setProject({...project, pros: project.pros?.filter((_, idx) => idx !== i)})} className="text-[var(--danger)]">
-                  <X className="w-3 h-3" />
+                <button type="button" aria-label={`Remove pro ${pro}`} onClick={() => setProject({...project, pros: project.pros?.filter((_, idx) => idx !== i)})} className="text-[var(--danger)]">
+                  <X className="h-3 w-3" />
                 </button>
               </div>
             ))}
@@ -1550,30 +1582,32 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
           </div>
         </div>
 
-        <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-4">
-          <h3 className="text-sm font-bold text-[var(--danger)] uppercase tracking-widest">Cons</h3>
+        <div className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+          <h3 className="text-sm font-bold text-[var(--danger)]">Cons</h3>
           <div className="flex gap-2">
             <input
               type="text"
+              aria-label="Add a project con"
               value={newCon}
               onChange={(e) => setNewCon(e.target.value)}
-              className="flex-1 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs"
+              className="flex-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
               placeholder="Add a con..."
             />
             <button
               type="button"
+              aria-label="Add con"
               onClick={() => { if(newCon) { setProject({...project, cons: [...(project.cons || []), newCon]}); setNewCon(""); } }}
-              className="p-2 bg-[var(--danger)]/10 text-[var(--danger)] rounded-lg"
+              className="rounded-[var(--radius-xs)] bg-[var(--danger-light)] p-2 text-[var(--danger)] transition-colors duration-150 hover:opacity-80"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="h-4 w-4" />
             </button>
           </div>
           <div className="space-y-2">
             {project.cons?.map((con, i) => (
-              <div key={i} className="flex items-center justify-between p-2 bg-[var(--surface-raised)] rounded-lg text-xs">
+              <div key={i} className="flex items-center justify-between rounded-[var(--radius-xs)] bg-[var(--surface-raised)] p-2 text-xs">
                 <span>{con}</span>
-                <button type="button" onClick={() => setProject({...project, cons: project.cons?.filter((_, idx) => idx !== i)})} className="text-[var(--danger)]">
-                  <X className="w-3 h-3" />
+                <button type="button" aria-label={`Remove con ${con}`} onClick={() => setProject({...project, cons: project.cons?.filter((_, idx) => idx !== i)})} className="text-[var(--danger)]">
+                  <X className="h-3 w-3" />
                 </button>
               </div>
             ))}
@@ -1584,8 +1618,8 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
 
 
       {/* Amenities */}
-      <div id="amenities-nearby" className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)] space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-widest">Amenities</h3>
+      <div id="amenities-nearby" className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <h3 className="text-sm font-bold text-[var(--text-primary)]">Amenities</h3>
         <AmenityLibraryManager
           selectedInternal={project.internalAmenities || []}
           selectedExternal={project.externalAmenities || []}
@@ -1595,7 +1629,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       </div>
 
       {/* Nearby Locations */}
-      <div className="bg-[var(--surface)] p-6 rounded-2xl border border-[var(--border)]">
+      <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-6">
         <NearbyLocationsForm
           value={(project.nearbyLocations as ManualNearbyLocation[]) || []}
           onChange={(locs) => setProject({ ...project, nearbyLocations: locs })}
@@ -1604,23 +1638,23 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         {renderFieldError('nearby_locations')}
       </div>
 
-      <div className="flex justify-end gap-3 pt-4 pb-20 md:pb-4">
+      <div className="flex justify-end gap-3 pb-20 pt-4 md:pb-4">
         <button
           type="button"
           onClick={handleSaveDraft}
           disabled={isLoading || isSavingDraft}
-          className="flex items-center gap-2 bg-[var(--surface-raised)] text-[var(--text-primary)] font-bold py-4 px-8 rounded-xl border border-[var(--border)] hover:bg-[var(--surface)] transition-all disabled:opacity-50"
+          className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] px-6 py-3 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--surface-raised)] disabled:opacity-50"
         >
-          {isSavingDraft ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-          <span>Save Draft</span>
+          {isSavingDraft ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Save className="h-4 w-4" />}
+          <span>Save draft</span>
         </button>
         <button
           type="submit"
           disabled={isLoading || isSavingDraft}
-          className="flex items-center gap-2 bg-[var(--primary)] text-white font-bold py-4 px-12 rounded-xl shadow-lg shadow-[var(--primary)]/20 hover:scale-[1.02] transition-all disabled:opacity-50"
+          className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-8 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-50"
         >
-          {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-          <span>{initialData ? 'Update Project' : 'Publish Project'}</span>
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Save className="h-4 w-4" />}
+          <span>{initialData ? 'Update project' : 'Publish project'}</span>
         </button>
       </div>
     </form>

@@ -17,14 +17,14 @@ export default function InsightsPanel({ pros, cons, variant }: InsightsPanelProp
     return (
       <div className="flex flex-col gap-1.5">
         {pros.slice(0, 2).map((pro, i) => (
-          <div key={i} className="flex items-center gap-1.5 text-xs text-[var(--success)] bg-[var(--success)]/5 px-2 py-1 rounded-[var(--radius-xs)] border border-[var(--success)]/10 w-full">
-            <div className="w-1.5 h-1.5 bg-[var(--success)] rounded-full flex-shrink-0" />
+          <div key={i} className="flex items-center gap-1.5 text-xs text-[var(--success)] bg-[var(--success-light)] px-2.5 py-1.5 rounded-[var(--radius-xs)] border border-[var(--success)]/20 w-full">
+            <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
             <span className="line-clamp-1">{pro}</span>
           </div>
         ))}
         {displayCons.slice(0, 1).map((con, i) => (
-          <div key={i} className="flex items-center gap-1.5 text-xs text-[var(--danger)] bg-[var(--danger)]/5 px-2 py-1 rounded-[var(--radius-xs)] border border-[var(--danger)]/10 w-full">
-            <div className="w-1.5 h-1.5 bg-[var(--danger)] rounded-full flex-shrink-0" />
+          <div key={i} className="flex items-center gap-1.5 text-xs text-[var(--danger)] bg-[var(--danger-light)] px-2.5 py-1.5 rounded-[var(--radius-xs)] border border-[var(--danger)]/20 w-full">
+            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
             <span className="line-clamp-1">{con}</span>
           </div>
         ))}
@@ -34,14 +34,14 @@ export default function InsightsPanel({ pros, cons, variant }: InsightsPanelProp
 
   if (variant === 'detail') {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <h3 className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
           What We Found
         </h3>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-3">
-            <p className="text-xs font-semibold text-[var(--success)] uppercase tracking-wider">The Positives</p>
+            <p className="text-xs font-semibold text-[var(--success)]">The positives</p>
             <div className="space-y-2">
               {pros.map((pro, i) => (
                 <motion.div 
@@ -49,17 +49,17 @@ export default function InsightsPanel({ pros, cons, variant }: InsightsPanelProp
                   initial={{ opacity: 0, x: -10 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.05 }}
-                  className="flex items-start gap-3 bg-[var(--success)]/5 border border-[var(--success)]/10 rounded-lg p-3"
+                  className="flex items-start gap-3 bg-[var(--success-light)]/70 border border-[var(--success)]/20 rounded-[var(--radius-xs)] p-3"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-[var(--success)] mt-0.5 shrink-0" />
-                  <span className="text-sm text-[var(--text-secondary)]">{pro}</span>
+                  <CheckCircle2 className="w-4 h-4 text-[var(--success)] mt-0.5 shrink-0" aria-hidden="true" />
+                  <span className="text-sm text-[var(--text-primary)]">{pro}</span>
                 </motion.div>
               ))}
             </div>
           </div>
 
           <div className="space-y-3">
-            <p className="text-xs font-semibold text-[var(--danger)] uppercase tracking-wider">Potential Risks</p>
+            <p className="text-xs font-semibold text-[var(--danger)]">Potential risks</p>
             <div className="space-y-2">
               {displayCons.map((con, i) => (
                 <motion.div 
@@ -67,10 +67,10 @@ export default function InsightsPanel({ pros, cons, variant }: InsightsPanelProp
                   initial={{ opacity: 0, x: -10 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.05 }}
-                  className="flex items-start gap-3 bg-[var(--danger)]/5 border border-[var(--danger)]/10 rounded-lg p-3"
+                  className="flex items-start gap-3 bg-[var(--danger-light)]/70 border border-[var(--danger)]/20 rounded-[var(--radius-xs)] p-3"
                 >
-                  <AlertTriangle className="w-4 h-4 text-[var(--danger)] mt-0.5 shrink-0" />
-                  <span className="text-sm text-[var(--text-secondary)]">{con}</span>
+                  <AlertTriangle className="w-4 h-4 text-[var(--danger)] mt-0.5 shrink-0" aria-hidden="true" />
+                  <span className="text-sm text-[var(--text-primary)]">{con}</span>
                 </motion.div>
               ))}
             </div>

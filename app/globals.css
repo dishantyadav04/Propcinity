@@ -4,75 +4,82 @@
 @import "tailwindcss/utilities";
 
 :root {
-  /* Core surfaces — warm white, not cold grey */
-  --background: #FAFAF8;
+  /* Architectural Editorial surfaces — warm limestone canvas & deep architectural ink */
+  --background: #F7F5F0;
   --surface: #FFFFFF;
-  --surface-raised: #F5F4F0;
-  --surface-dark: #141414;
+  --surface-raised: #EFECE4;
+  --surface-dark: #161513;
 
-  /* Borders */
-  --border: rgba(20, 20, 20, 0.08);
-  --border-strong: rgba(20, 20, 20, 0.16);
+  /* Crisp hairline architectural rules */
+  --border: rgba(22, 21, 19, 0.11);
+  --border-strong: rgba(22, 21, 19, 0.22);
 
-  /* Brand — warm coral/orange like topmate, not cold blue */
+  /* Brand — Propcinity vermilion-orange anchor with WCAG AA (>=4.5:1) text/button pair */
   --primary: #FF4500;
-  --primary-strong: var(--primary);
-  --primary-light: #FFF1EC;
-  --primary-glow: rgba(255, 69, 0, 0.08);
+  --primary-strong: #C93600;
+  --primary-light: #FFF0EB;
+  --primary-glow: rgba(255, 69, 0, 0.10);
 
-  /* Semantic */
-  --success: #16A34A;
-  --success-light: #F0FDF4;
-  --warning: #D97706;
-  --warning-light: #FFFBEB;
-  --danger: #DC2626;
+  /* Semantic roles — calibrated for AA contrast on white and tinted surfaces */
+  --success: #15803D;
+  --success-light: #ECFDF5;
+  --warning: #B45309;
+  --warning-light: #FEF3C7;
+  --danger: #B91C1C;
   --danger-light: #FEF2F2;
 
-  /* Typography — self-hosted via next/font/local.
-     Latin first, latin-ext second: the browser walks the list per glyph, so
-     ₹ (U+20B9) and other latin-ext characters resolve to the real face
-     instead of a system fallback. Inter/system remain the last resort. */
-  --font-body: var(--font-jakarta-latin), var(--font-jakarta-latin-ext), Inter, system-ui, sans-serif;
-  --font-display: var(--font-syne-latin), var(--font-syne-latin-ext), Inter, system-ui, sans-serif;
+  /* Typography — self-hosted via next/font/local (latin + latin-ext for ₹ U+20B9) */
+  --font-body: var(--font-hanken-latin), var(--font-hanken-latin-ext), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-bricolage-latin), var(--font-bricolage-latin-ext), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-latin), var(--font-jetbrains-latin-ext), ui-monospace, SFMono-Regular, monospace;
 
-  /* Dark on light */
-  --text-primary: #141414;
-  --text-secondary: #525252;
-  --text-muted: #6B6B6B;
-  --text-inverse: #FFFFFF;
+  /* Architectural ink on limestone */
+  --text-primary: #161513;
+  --text-secondary: #4A4742;
+  --text-muted: #66625B;
+  --text-inverse: #FAF9F6;
 
-  /* Radius */
-  --radius-xs: 8px;
-  --radius-sm: 12px;
-  --radius: 16px;
-  --radius-lg: 24px;
-  --radius-xl: 32px;
+  /* Crisp architectural radius scale */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
 
   /* BottomNav height — single source of truth for clearance padding */
-  --bottom-nav-height: 4rem; /* 64px, matches BottomNav's h-16 */
+  --bottom-nav-height: 4rem;
 
-  /* Shadows — warm tinted */
-  --shadow-sm: 0 1px 3px rgba(20,20,20,0.06), 0 1px 2px rgba(20,20,20,0.04);
-  --shadow-md: 0 6px 18px rgba(20,20,20,0.09), 0 2px 6px rgba(20,20,20,0.04);
-  --shadow: 0 4px 12px rgba(20,20,20,0.08), 0 2px 4px rgba(20,20,20,0.04);
-  --shadow-lg: 0 12px 32px rgba(20,20,20,0.10), 0 4px 8px rgba(20,20,20,0.04);
-  --shadow-primary: 0 4px 16px rgba(255,69,0,0.20);
+  /* Subtle warm architectural elevation */
+  --shadow-sm: 0 1px 2px rgba(22, 21, 19, 0.06), 0 1px 1px rgba(22, 21, 19, 0.03);
+  --shadow: 0 4px 12px rgba(22, 21, 19, 0.07), 0 1px 3px rgba(22, 21, 19, 0.04);
+  --shadow-md: 0 8px 22px rgba(22, 21, 19, 0.09), 0 2px 6px rgba(22, 21, 19, 0.04);
+  --shadow-lg: 0 16px 36px rgba(22, 21, 19, 0.12), 0 4px 10px rgba(22, 21, 19, 0.05);
+  --shadow-primary: 0 6px 18px rgba(201, 54, 0, 0.22);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html[data-scroll-behavior="smooth"] { scroll-behavior: smooth; }
 html {
-  accent-color: var(--primary);
+  accent-color: var(--primary-strong);
+  caret-color: var(--primary-strong);
+  color-scheme: light;
 }
+
+::selection {
+  background: var(--primary-light);
+  color: var(--text-primary);
+}
+
 body {
   background: var(--background);
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 16px;
-  font-weight: 500;
-  line-height: 24px;
+  font-weight: 400;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  font-variant-numeric: tabular-nums; /* equal-width digits site-wide */
+  font-variant-numeric: tabular-nums;
+  overflow-x: hidden;
 }
 
 /* Form controls reset the font shorthand, so they must opt in explicitly. */
@@ -84,56 +91,58 @@ optgroup {
   font-variant-numeric: inherit;
 }
 
-/* Opt-out for long-form reading text where proportional digits look better. */
 .nums-proportional {
   font-variant-numeric: proportional-nums;
 }
 
-/* @media (pointer: coarse) {
-  html, body {
-    overscroll-behavior-y: none;
-  }
-} */
-
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
-  /* Syne's tabular figures are wider and heavier; keep display type proportional. */
-  font-variant-numeric: proportional-nums;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 .font-display,
 [style*="--font-display"] {
-  font-variant-numeric: proportional-nums;
+  letter-spacing: -0.025em;
 }
 
-/* Long-form reading (blog, policy, FAQ) uses 400; 500 is for UI labels. */
+/* Long-form reading (blog, policy, FAQ) */
 .long-form,
 .long-form p,
 .long-form li,
 .long-form dd,
 .long-form blockquote {
   font-weight: 400;
+  line-height: 1.7;
 }
 
-::-webkit-scrollbar { width: 4px; height: 4px; }
+/* Architectural house icon weight across Lucide SVGs */
+svg.lucide {
+  stroke-width: 1.75;
+}
+
+/* Architectural hairline grid motif for hero/spec surfaces */
+.architectural-grid {
+  background-image:
+    linear-gradient(to right, rgba(22, 21, 19, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 21, 19, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: var(--surface-raised); }
-::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
+::-webkit-scrollbar-thumb { background: rgba(22, 21, 19, 0.24); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(22, 21, 19, 0.38); }
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 
 :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--primary-strong);
   outline-offset: 2px;
   border-radius: var(--radius-xs);
 }
 
-/* ── Mobile input zoom prevention ─────────────────────────────────────────
-   Mobile Chrome (Android) and Safari (iOS) auto-zoom any input/textarea/select
-   whose COMPUTED font-size is below 16px. This rule sets the floor to 16px on
-   mobile viewports so the browser never triggers the zoom — regardless of which
-   Tailwind class (text-sm, text-xs, etc.) the component applies.
-   We do NOT use maximum-scale=1/user-scalable=no (breaks WCAG 1.4.4). */
+/* Mobile input zoom prevention (WCAG 1.4.4 compliant — never disable pinch zoom) */
 @media (max-width: 767px) {
   input,
   textarea,
@@ -142,32 +151,16 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
-/* ── Mobile date input fixes ───────────────────────────────────────────────
-   Styles the native <input type="date"> on mobile so it is consistently
-   sized and the calendar icon is visible against the form's surface-raised
-   background in both light and dark themes.
-   - appearance-none is applied via Tailwind on the element.
-   - ::-webkit-calendar-picker-indicator is styled to be visible & accessible.
-   - On desktop (md+) we let the browser render naturally; these rules only
-     kick in on narrow viewports where the icon would otherwise disappear.    */
+/* Mobile date input indicator visibility */
 @media (max-width: 767px) {
   .date-input-mobile::-webkit-calendar-picker-indicator {
-    /* Ensure the icon is large enough to tap comfortably */
     width: 20px;
     height: 20px;
     padding: 0;
     margin: 0;
     cursor: pointer;
-    /* Make the icon visible on the warm surface-raised (#F5F4F0) background */
-    filter: invert(30%) sepia(0%) saturate(0%) brightness(70%);
-    opacity: 0.75;
-  }
-  /* If the user's system is in dark-mode the icon needs inversion */
-  @media (prefers-color-scheme: dark) {
-    .date-input-mobile::-webkit-calendar-picker-indicator {
-      filter: invert(80%) sepia(0%) saturate(0%) brightness(120%);
-      opacity: 0.85;
-    }
+    filter: invert(25%) sepia(0%) saturate(0%) brightness(65%);
+    opacity: 0.8;
   }
 }
 
@@ -178,39 +171,36 @@ h1, h2, h3, h4, h5, h6 {
 .shimmer {
   background: linear-gradient(90deg,
     var(--surface-raised) 0%,
-    #EEECEA 50%,
+    #E6E1D7 50%,
     var(--surface-raised) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }
 
-/* Topmate-style card hover */
+/* Architectural card elevation — crisp border darkening without jumpy scaling */
 .card-hover {
-  transition: box-shadow 200ms ease, transform 200ms ease;
+  transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.card-hover:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .card-hover:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
 }
 
-/* Tighter section spacing — removes excessive whitespace */
+/* Section spacing rhythm */
 .section-tight { padding-top: 2rem; padding-bottom: 2rem; }
 .section-normal { padding-top: 3rem; padding-bottom: 3rem; }
-.section-wide { padding-top: 4rem; padding-bottom: 4rem; }
+.section-wide { padding-top: 4.5rem; padding-bottom: 4.5rem; }
 
 /* Card grid — consistent gap */
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(1, 1fr);
-  gap: 1rem;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1.25rem;
 }
-@media (min-width: 640px) { .card-grid { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1024px) { .card-grid { grid-template-columns: repeat(3, 1fr); } }
-
-/* Prevent body overflow scroll artifacts.
-   IMPORTANT: Do NOT set overflow-x on <html> — it breaks position: sticky
-   for pages that scroll via the window (e.g. the project detail page). */
-body { overflow-x: hidden; }
+@media (min-width: 640px) { .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Suppress Leaflet divIcon default blue box */
 .leaflet-marker-icon {
@@ -223,91 +213,55 @@ body { overflow-x: hidden; }
   display: flex !important;
   align-items: center;
   justify-content: center;
-  opacity: 0.6;
-  transition: opacity 0.15s;
+  opacity: 0.65;
+  transition: opacity 150ms ease;
 }
 [data-sonner-toaster] [data-close-button]:hover {
   opacity: 1;
 }
 
-/* --- Cookie consent banner animation --- */
+/* Cookie consent banner animation */
 @keyframes slide-up {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
 
 .animate-slide-up {
-  animation: slide-up 0.4s ease-out;
+  animation: slide-up 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-slide-up {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
+/* Subtle content-visible entrances — never hides elements at opacity 0 if JS/CSS stalls */
+@keyframes page-enter {
+  from { opacity: 0.96; }
+  to { opacity: 1; }
+}
+.page-enter {
+  animation: page-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Global reduced-motion safety net — zeroes every animation/transition duration
-   so no custom keyframe or Framer Motion animation runs at full length.
-   Component-specific overrides above are kept as an extra safety layer. */
+@keyframes tab-in {
+  from { opacity: 0.92; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0.92; }
+  to { opacity: 1; }
+}
+@keyframes drawer-in {
+  from { opacity: 0.92; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.animate-tab-in  { animation: tab-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-fade-in { animation: fade-in 180ms ease-out both; }
+.animate-drawer-in { animation: drawer-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Global reduced-motion safety net */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-}
-
-/* Squircle corners — every rounded surface uses a superellipse instead of
-   circular arcs, matching the smooth "app icon" silhouette. Elements with a
-   full radius (pills, avatars, icon buttons) stay perfectly round. Browsers
-   without `corner-shape` gracefully fall back to the existing border-radius. */
-@layer base {
-  *,
-  *::before,
-  *::after {
-    corner-shape: squircle;
-  }
-
-  [class*="rounded-full"] {
-    corner-shape: round;
-  }
-}
-
-@keyframes page-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.page-enter {
-  animation: page-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* --- Tab / data-change entrances (mobile Dashboard + Explorer) --- */
-@keyframes tab-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-@keyframes drawer-in {
-  from { opacity: 0; transform: translateX(24px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-
-.animate-tab-in  { animation: tab-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.animate-fade-in { animation: fade-in 220ms ease-out both; }
-.animate-drawer-in { animation: drawer-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-tab-in,
-  .animate-fade-in,
-  .animate-drawer-in {
-    animation: none;
-    opacity: 1;
-    transform: none;
   }
 }

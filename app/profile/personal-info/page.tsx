@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from "react";
-import { ArrowLeft, User, Phone, Mail, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, User, Phone, Mail, MapPin, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import SectionContainer from "@/components/layout/SectionContainer";
 import { toast } from "sonner";
@@ -46,8 +46,8 @@ export default function PersonalInfoPage() {
 
   if (isGuest) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-[var(--text-muted)]" aria-hidden="true" />
       </div>
     );
   }
@@ -81,69 +81,94 @@ export default function PersonalInfoPage() {
   };
 
   const fields = [
-    { icon: User, label: 'Full Name', key: 'name', type: 'text', placeholder: 'Your full name' },
-    { icon: Phone, label: 'Phone Number', key: 'phone', type: 'tel', placeholder: '+91 XXXXX XXXXX' },
-    { icon: Mail, label: 'Email Address', key: 'email', type: 'email', placeholder: 'you@email.com' },
-    { icon: CheckCircle2, label: 'City', key: 'city', type: 'text', placeholder: 'Your city' },
+    { icon: User, label: 'Full name', key: 'name', type: 'text', placeholder: 'Your full name' },
+    { icon: Phone, label: 'Phone number', key: 'phone', type: 'tel', placeholder: '10-digit mobile number' },
+    { icon: Mail, label: 'Email address', key: 'email', type: 'email', placeholder: 'name@example.com' },
+    { icon: MapPin, label: 'City', key: 'city', type: 'text', placeholder: 'Your city' },
   ] as const;
+
+  const initials = form.name
+    ? form.name.split(' ').filter(Boolean).map((n: string) => n[0]).join('').substring(0, 2).toUpperCase()
+    : 'U';
 
   return (
     <div className="min-h-screen bg-[var(--background)]">
-      <SectionContainer className="max-w-3xl">
+      <SectionContainer className="max-w-3xl py-6 space-y-6">
         {/* Back button */}
         <button
+          type="button"
           onClick={() => router.back()}
-          className="inline-flex items-center gap-2 text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors -ml-1 mt-4"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Back
         </button>
 
         {/* Page header */}
-        <div className="flex items-center justify-between mt-3 mb-6">
-          <h1 className="font-black text-[var(--text-primary)] text-lg"
-            style={{ fontFamily: 'var(--font-display)' }}>Personal Information</h1>
-          <button onClick={isEditing ? handleSave : () => setIsEditing(true)}
-            className={`px-4 py-1.5 rounded-[var(--radius-xs)] text-sm font-bold transition-colors ${
+        <div className="flex items-center justify-between gap-4">
+          <h1
+            className="text-2xl font-bold text-[var(--text-primary)]"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Personal Information
+          </h1>
+          <button
+            type="button"
+            onClick={isEditing ? handleSave : () => setIsEditing(true)}
+            className={`px-4 py-2 rounded-[var(--radius-xs)] text-sm font-semibold transition-colors duration-150 ${
               isEditing
-                ? 'bg-[var(--primary)] text-white'
-                : 'bg-[var(--primary-light)] text-[var(--primary)]'
-            }`}>
+                ? 'bg-[var(--primary-strong)] text-white hover:bg-[#AD2E00]'
+                : 'bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]'
+            }`}
+          >
             {isEditing ? 'Save' : 'Edit'}
           </button>
         </div>
 
-        {/* Avatar */}
-        <div className="flex flex-col items-center py-6 space-y-4">
-          <div className="relative">
-            <div className="w-24 h-24 bg-gradient-to-br from-[var(--primary)] to-orange-400
-              rounded-full flex items-center justify-center text-white text-3xl font-black">
-              {form.name ? form.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() : 'U'}
-            </div>
+        {/* Identity summary band */}
+        <div className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] p-5 flex items-center gap-4">
+          <div
+            className="relative h-14 w-14 shrink-0 rounded-[var(--radius-sm)] bg-[var(--surface-dark)] text-[var(--text-inverse)] flex items-center justify-center text-lg font-bold"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            {initials}
             {isEditing && null /* PLACEHOLDER: Photo upload feature — implementing camera button, file upload to R2, and avatar URL persistence */}
           </div>
-          <div className="text-center">
-            <p className="font-black text-[var(--text-primary)] text-xl">{form.name}</p>
-            <p className="text-sm text-[var(--text-muted)]">Propcinity Buyer</p>
+          <div className="min-w-0">
+            <p
+              className="font-bold text-[var(--text-primary)] text-lg truncate"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              {form.name || 'Your name'}
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">Propcinity buyer account</p>
           </div>
         </div>
 
         {/* Form fields */}
-        <div className="bg-white border border-[var(--border)] rounded-[var(--radius)]
-          shadow-[var(--shadow-sm)] overflow-hidden">
-          {fields.map((field, i) => (
-            <div key={field.key}
-              className="px-4 sm:px-5 py-4 border-b border-[var(--border)] last:border-0 flex items-center gap-4">
-              <div className="w-9 h-9 bg-[var(--surface-raised)] rounded-full
-                flex items-center justify-center flex-shrink-0">
-                <field.icon className="w-4 h-4 text-[var(--text-muted)]" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">
-                  {field.label}
-                </p>
+        <div className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] overflow-hidden divide-y divide-[var(--border)]">
+          {fields.map((field) => {
+            const inputId = `personal-info-${field.key}`;
+            return (
+              <div
+                key={field.key}
+                className="px-5 py-4 space-y-1.5"
+              >
+                <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+                  <field.icon className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                  {isEditing ? (
+                    <label htmlFor={inputId} className="text-xs font-semibold text-[var(--text-secondary)]">
+                      {field.label}
+                    </label>
+                  ) : (
+                    <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                      {field.label}
+                    </p>
+                  )}
+                </div>
                 {isEditing ? (
                   <input
+                    id={inputId}
                     type={field.type}
                     value={form[field.key]}
                     onChange={e => {
@@ -153,20 +178,22 @@ export default function PersonalInfoPage() {
                       setForm(prev => ({ ...prev, [field.key]: value }));
                     }}
                     placeholder={field.placeholder}
-                    className="w-full text-sm font-semibold text-[var(--text-primary)] bg-transparent
-                      border-b border-[var(--border-strong)] focus:border-[var(--primary)]
-                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] pb-1 transition-colors"
+                    className={`w-full px-3.5 py-2 bg-[var(--background)]/70 border border-[var(--border-strong)] rounded-[var(--radius-sm)] text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:bg-[var(--surface)] focus:border-[var(--primary-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/20 ${
+                      field.key === 'phone' ? 'font-mono' : ''
+                    }`}
                   />
                 ) : (
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">{form[field.key]}</p>
+                  <p className={`text-sm font-semibold text-[var(--text-primary)] pl-5 ${field.key === 'phone' ? 'font-mono' : ''}`}>
+                    {form[field.key] || 'Not set'}
+                  </p>
                 )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        <p className="text-xs text-[var(--text-muted)] text-center mt-4">
-          Your personal information is encrypted and never shared.
+        <p className="text-xs text-[var(--text-muted)] text-center">
+          Your personal information is encrypted and never shared without your consent.
         </p>
       </SectionContainer>
     </div>

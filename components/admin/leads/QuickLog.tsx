@@ -90,7 +90,7 @@ export default function QuickLog({
         setError(data?.error ?? 'Could not save this activity')
         return
       }
-      toast.success(data?.autoAdvanced ? 'Logged — lead moved to Contacted' : 'Activity logged')
+      toast.success(data?.autoAdvanced ? 'Logged. Lead moved to Contacted' : 'Activity logged')
       setBody('')
       setOutcome('')
       setNextFollowUp('')
@@ -129,12 +129,12 @@ export default function QuickLog({
       </div>
 
       {isContact && (
-        <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+        <label className="block text-xs font-semibold text-[var(--text-secondary)]">
           Outcome
           <select
             value={outcome}
             onChange={(event) => setOutcome(event.target.value as LeadActivityOutcome | '')}
-            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           >
             <option value="">No outcome</option>
             {ACTIVITY_OUTCOMES.map((value) => (
@@ -144,37 +144,37 @@ export default function QuickLog({
         </label>
       )}
 
-      <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+      <label className="block text-xs font-semibold text-[var(--text-secondary)]">
         {type === 'note' ? 'Note' : 'What happened'}
         <textarea
           value={body}
           onChange={(event) => setBody(event.target.value)}
           rows={3}
-          placeholder={type === 'note' ? 'Add context for the next person…' : 'Optional summary'}
-          className="mt-1.5 w-full resize-y rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+          placeholder={type === 'note' ? 'Add context for the next person...' : 'Optional summary'}
+          className="mt-1.5 w-full resize-y rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm font-normal text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
         />
       </label>
 
       {(isContact || type === 'follow_up') && (
-        <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+        <label className="block text-xs font-semibold text-[var(--text-secondary)]">
           Next follow-up
           <input
             type="datetime-local"
             value={nextFollowUp}
             onChange={(event) => setNextFollowUp(event.target.value)}
-            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           />
         </label>
       )}
 
       {type === 'site_visit' && (
-        <label className="block text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+        <label className="block text-xs font-semibold text-[var(--text-secondary)]">
           Site visit date and time
           <input
             type="datetime-local"
             value={siteVisit}
             onChange={(event) => setSiteVisit(event.target.value)}
-            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            className="mt-1.5 min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           />
         </label>
       )}

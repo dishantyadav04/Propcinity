@@ -43,7 +43,13 @@ export default function LeadTable({
       render: (lead) => (
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <p className="truncate font-black text-[var(--text-primary)]">{lead.name}</p>
+            <button
+              type="button"
+              onClick={() => onOpen(lead)}
+              className="truncate text-left font-bold text-[var(--text-primary)] transition-colors duration-150 hover:text-[var(--primary-strong)]"
+            >
+              {lead.name}
+            </button>
             <IntentBadge intent={lead.intent_label} score={lead.intent_score} />
           </div>
           <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-[var(--text-muted)]">
@@ -59,8 +65,7 @@ export default function LeadTable({
           </p>
           <a
             href={lead.phone ? `tel:+91${lead.phone.replace(/\D/g, '').slice(-10)}` : undefined}
-            onClick={(event) => event.stopPropagation()}
-            className="mt-0.5 inline-block text-xs font-semibold text-[var(--primary)] hover:underline"
+            className="mt-0.5 inline-block font-mono text-xs font-semibold text-[var(--primary-strong)] hover:underline"
           >
             {formatPhone(lead.phone)}
           </a>
@@ -131,15 +136,14 @@ export default function LeadTable({
             <StatusBadge kind="lead" value={lead.status} />
           </div>
           <div>
-            <p className="font-black text-[var(--text-primary)]">{lead.name}</p>
+            <p className="font-bold text-[var(--text-primary)]">{lead.name}</p>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               {lead.projects?.name ?? 'Project not chosen'}{lead.projects?.city ? ` · ${lead.projects.city}` : ''}
             </p>
           </div>
           <a
             href={lead.phone ? `tel:+91${lead.phone.replace(/\D/g, '').slice(-10)}` : undefined}
-            onClick={(event) => event.stopPropagation()}
-            className="inline-block min-h-11 text-sm font-semibold text-[var(--primary)]"
+            className="inline-block min-h-11 font-mono text-sm font-semibold text-[var(--primary-strong)]"
           >
             {formatPhone(lead.phone)}
           </a>

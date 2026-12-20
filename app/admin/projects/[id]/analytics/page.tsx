@@ -104,7 +104,7 @@ export default function ProjectAnalyticsPage() {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard icon={Eye} label={`Views · ${days}d`} value={data?.totalViews.toLocaleString('en-IN') ?? '0'} />
+        <StatCard icon={Eye} label={`Views (${days}d)`} value={data?.totalViews.toLocaleString('en-IN') ?? '0'} />
         <StatCard icon={Users} label="Leads" value={data?.leads.total.toLocaleString('en-IN') ?? '0'} />
         <StatCard icon={Target} label="Lead conversion" value={`${conversion}%`} />
       </div>
@@ -112,13 +112,13 @@ export default function ProjectAnalyticsPage() {
       <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
         <div className="flex items-center gap-2">
           <BarChart3 className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-          <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+          <h2 className="text-xs font-semibold text-[var(--text-secondary)]">
             Daily views
           </h2>
         </div>
 
         {!data || data.daily.every((row) => row.views === 0) ? (
-          <p className="mt-6 text-sm font-semibold text-[var(--text-muted)]">
+          <p className="mt-6 text-sm font-medium text-[var(--text-muted)]">
             No views recorded in this range yet.
           </p>
         ) : (
@@ -127,7 +127,7 @@ export default function ProjectAnalyticsPage() {
               <div
                 key={row.day}
                 title={`${row.day}: ${row.views} view${row.views === 1 ? '' : 's'}`}
-                className="min-h-1 flex-1 rounded-t-sm bg-[var(--primary)]/70 hover:bg-[var(--primary)]"
+                className="min-h-1 flex-1 rounded-t-sm bg-[var(--primary)]/75 transition-colors duration-150 hover:bg-[var(--primary)]"
                 style={{ height: `${Math.max(2, (row.views / maxViews) * 100)}%` }}
               />
             ))}
@@ -135,7 +135,7 @@ export default function ProjectAnalyticsPage() {
         )}
 
         {data && data.daily.length > 0 && (
-          <div className="mt-2 flex justify-between text-xs font-semibold text-[var(--text-muted)]">
+          <div className="mt-2 flex justify-between font-mono text-xs font-medium text-[var(--text-muted)]">
             <span>{data.daily[0].day}</span>
             <span>{data.daily[data.daily.length - 1].day}</span>
           </div>
@@ -143,17 +143,17 @@ export default function ProjectAnalyticsPage() {
       </section>
 
       <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
-        <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+        <h2 className="text-xs font-semibold text-[var(--text-secondary)]">
           Leads by status
         </h2>
         {statusRows.length === 0 ? (
-          <p className="mt-3 text-sm font-semibold text-[var(--text-muted)]">No leads for this project yet.</p>
+          <p className="mt-3 text-sm font-medium text-[var(--text-muted)]">No leads for this project yet.</p>
         ) : (
           <ul className="mt-3 divide-y divide-[var(--border)]">
             {statusRows.map(([status, count]) => (
-              <li key={status} className="flex items-center justify-between py-2 text-sm">
-                <span className="font-semibold text-[var(--text-secondary)]">{humanizeStatus(status)}</span>
-                <span className="font-black tabular-nums text-[var(--text-primary)]">{count}</span>
+              <li key={status} className="flex items-center justify-between py-2.5 text-sm">
+                <span className="font-medium text-[var(--text-secondary)]">{humanizeStatus(status)}</span>
+                <span className="font-mono font-bold tabular-nums text-[var(--text-primary)]">{count}</span>
               </li>
             ))}
           </ul>
@@ -176,9 +176,9 @@ function StatCard({
     <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
       <div className="flex items-center gap-2 text-[var(--text-muted)]">
         <Icon className="h-4 w-4" aria-hidden="true" />
-        <span className="text-xs font-black uppercase tracking-widest">{label}</span>
+        <span className="text-xs font-semibold text-[var(--text-secondary)]">{label}</span>
       </div>
-      <p className="mt-2 text-3xl font-black tabular-nums text-[var(--text-primary)]">{value}</p>
+      <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-[var(--text-primary)]">{value}</p>
     </div>
   )
 }

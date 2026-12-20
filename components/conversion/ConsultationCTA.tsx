@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, Sparkles } from "lucide-react";
+import { CalendarDays, MessageSquareText } from "lucide-react";
 import { Project, UnitConfig } from "@/types/project";
 import { trackConsultationStarted } from "@/lib/posthog-events";
 import FreeBuyerBadge from "@/components/trust/FreeBuyerBadge";
@@ -29,10 +29,11 @@ export default function ConsultationCTA({ project, unitConfig, variant, triggerS
     return (
       <div className="space-y-3">
         <button
+          type="button"
           onClick={handleClick}
-          className="w-full flex items-center justify-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-white font-bold py-4 rounded-[var(--radius)] transition-all shadow-lg shadow-[var(--primary)]/20"
+          className="w-full flex items-center justify-center gap-2 bg-[var(--primary-strong)] hover:bg-[#AE2E00] text-white font-semibold py-3.5 rounded-[var(--radius-sm)] transition-colors duration-150 shadow-[var(--shadow-primary)]"
         >
-          <CalendarDays className="w-5 h-5" />
+          <CalendarDays className="w-4 h-4" aria-hidden="true" />
           <span>Talk to a Property Advisor</span>
         </button>
         <div className="flex justify-center">
@@ -45,8 +46,9 @@ export default function ConsultationCTA({ project, unitConfig, variant, triggerS
   if (variant === 'outline') {
     return (
       <button
+        type="button"
         onClick={handleClick}
-        className="w-full border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)]/5 font-bold py-4 rounded-[var(--radius)] transition-all"
+        className="w-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] font-semibold py-3.5 rounded-[var(--radius-sm)] transition-colors duration-150"
       >
         Free Expert Consultation
       </button>
@@ -55,23 +57,25 @@ export default function ConsultationCTA({ project, unitConfig, variant, triggerS
 
   if (variant === 'sticky') {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div className="flex justify-center">
           <FreeBuyerBadge variant="inline" />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <button
+            type="button"
             onClick={handleClick}
-            className="flex items-center justify-center gap-2 bg-[var(--surface-raised)] border border-[var(--border)] text-[var(--text-primary)] font-bold py-3.5 rounded-[var(--radius)] transition-all"
+            className="flex items-center justify-center gap-2 bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--text-primary)] font-semibold py-3 rounded-[var(--radius-sm)] transition-colors duration-150"
           >
-            <CalendarDays className="w-4 h-4 text-[var(--primary)]" />
+            <CalendarDays className="w-4 h-4 text-[var(--primary-strong)]" aria-hidden="true" />
             <span className="text-sm">Talk to Advisor</span>
           </button>
           <button
+            type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('open-ai-modal', { detail: { project } }))}
-            className="flex items-center justify-center gap-2 bg-[var(--primary)] text-white font-bold py-3.5 rounded-[var(--radius)] transition-all shadow-lg shadow-[var(--primary)]/20"
+            className="flex items-center justify-center gap-2 bg-[var(--primary-strong)] hover:bg-[#AE2E00] text-white font-semibold py-3 rounded-[var(--radius-sm)] transition-colors duration-150 shadow-[var(--shadow-primary)]"
           >
-            <Sparkles className="w-4 h-4" />
+            <MessageSquareText className="w-4 h-4" aria-hidden="true" />
             <span className="text-sm">Ask AI</span>
           </button>
         </div>

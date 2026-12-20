@@ -127,16 +127,6 @@
       "count": 1
     }
   },
-  "app/not-found.tsx": {
-    "react/no-unescaped-entities": {
-      "count": 1
-    }
-  },
-  "app/offline/page.tsx": {
-    "react/no-unescaped-entities": {
-      "count": 3
-    }
-  },
   "app/profile/page.tsx": {
     "react-hooks/refs": {
       "count": 1
@@ -158,11 +148,6 @@
       "count": 1
     },
     "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "app/profile/privacy/page.tsx": {
-    "react/no-unescaped-entities": {
       "count": 1
     }
   },
@@ -220,9 +205,6 @@
   "components/admin/UnitConfigForm.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
-    },
-    "react/no-unescaped-entities": {
-      "count": 2
     }
   },
   "components/admin/leads/LeadDrawer.tsx": {
@@ -372,11 +354,6 @@
   "lib/utils.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 4
-    }
-  },
-  "public/sw.js": {
-    "@typescript-eslint/no-this-alias": {
-      "count": 1
     }
   },
   "scripts/clean-orphaned-r2-images.ts": {

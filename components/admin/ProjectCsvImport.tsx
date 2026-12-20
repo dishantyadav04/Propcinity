@@ -101,7 +101,7 @@ export default function ProjectCsvImport({ onImported }: { onImported: () => voi
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-bold leading-none text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-raised)] sm:w-auto"
+        className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-semibold leading-none text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--surface-raised)] sm:w-auto"
       >
         <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>Import CSV</span>
@@ -127,7 +127,7 @@ export default function ProjectCsvImport({ onImported }: { onImported: () => voi
               type="button"
               onClick={handleImport}
               disabled={submitting || validRows.length === 0}
-              className="h-10 rounded-[var(--radius)] bg-[var(--primary)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
+              className="h-10 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00] disabled:opacity-50"
             >
               {submitting
                 ? 'Importing…'

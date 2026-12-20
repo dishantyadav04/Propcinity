@@ -1,193 +1,149 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Star, Target, Handshake, House, Wallet } from "lucide-react";
-import FadeIn from "@/components/ui/FadeIn";
+import { ShieldCheck, Check } from "lucide-react";
 import { DesktopStats, MobileStats } from "@/components/home/HomeStats";
 import { CRITERIA_ICONS } from "@/components/property/MatchBreakdown";
 import { CRITERIA_LABELS, CRITERIA_ORDER, CRITERIA_DESCRIPTIONS } from "@/lib/match-labels";
-import type { Metadata } from 'next'
-import { canonicalUrl } from '@/lib/seo'
+import type { Metadata } from 'next';
+import { canonicalUrl } from '@/lib/seo';
 
 export const metadata: Metadata = {
   alternates: { canonical: canonicalUrl('/') },
-}
+};
 
-// Inline SVG background — architectural city silhouette
-function CitySilhouette() {
+const SAMPLE_CRITERIA = [
+  { label: 'Budget alignment', value: 94, note: 'Fits ₹1.25 Cr ceiling' },
+  { label: 'Locality & commute', value: 88, note: 'Baner · 12 min to Hinjawadi' },
+  { label: 'Configuration & carpet', value: 91, note: '3 BHK · 1,140 sq ft' },
+  { label: 'Possession timeline', value: 82, note: 'Dec 2027 (MahaRERA)' },
+  { label: 'RERA & legal record', value: 96, note: 'Registered · Zero litigation' },
+];
+
+function DossierSpecimen() {
   return (
-    <svg
-      className="absolute inset-0 w-full h-full"
-      viewBox="0 0 1440 600"
-      preserveAspectRatio="xMidYMax slice"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
+    <aside
+      aria-label="Illustrative Propcinity project dossier"
+      className="overflow-hidden rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)]"
     >
-      <defs>
-        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFF8F5" />
-          <stop offset="100%" stopColor="#FAFAF8" />
-        </linearGradient>
-        <linearGradient id="buildingGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#F0EDE8" />
-          <stop offset="100%" stopColor="#E8E3DC" />
-        </linearGradient>
-      </defs>
-      <rect width="1440" height="600" fill="url(#skyGrad)" />
+      {/* Dossier header bar */}
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-dark)] px-5 py-3.5 text-[var(--text-inverse)]">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-[#B8B3A8]">Illustrative buyer dossier</p>
+          <p
+            className="truncate text-base font-bold text-white"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Sample 3 BHK Evaluation
+          </p>
+        </div>
+        <div className="shrink-0 rounded-[var(--radius-xs)] border border-[#4ADE80]/30 bg-[#15803D]/20 px-2.5 py-1 font-mono text-xs font-semibold text-[#86EFAC]">
+          90% match
+        </div>
+      </div>
 
-      {/* Far background buildings — very light */}
-      <g fill="#EDE9E3" opacity="0.6">
-        <rect x="0" y="320" width="80" height="280" rx="2" />
-        <rect x="70" y="280" width="50" height="320" rx="2" />
-        <rect x="110" y="300" width="90" height="300" rx="2" />
-        <rect x="190" y="260" width="60" height="340" rx="2" />
-        <rect x="240" y="290" width="100" height="310" rx="2" />
-        <rect x="330" y="250" width="70" height="350" rx="2" />
-        <rect x="1100" y="290" width="80" height="310" rx="2" />
-        <rect x="1170" y="260" width="60" height="340" rx="2" />
-        <rect x="1220" y="280" width="100" height="320" rx="2" />
-        <rect x="1310" y="250" width="70" height="350" rx="2" />
-        <rect x="1370" y="300" width="70" height="300" rx="2" />
-      </g>
+      {/* Key metrics strip */}
+      <div className="grid grid-cols-3 divide-x divide-[var(--border)] border-b border-[var(--border)] bg-[var(--background)]/70">
+        <div className="px-4 py-3">
+          <p className="text-xs text-[var(--text-muted)]">All-in est.</p>
+          <p className="mt-0.5 font-mono text-sm font-semibold text-[var(--text-primary)]">₹1.22 Cr</p>
+        </div>
+        <div className="px-4 py-3">
+          <p className="text-xs text-[var(--text-muted)]">Rate / sq ft</p>
+          <p className="mt-0.5 font-mono text-sm font-semibold text-[var(--text-primary)]">₹9,850</p>
+        </div>
+        <div className="px-4 py-3">
+          <p className="text-xs text-[var(--text-muted)]">RERA status</p>
+          <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-[var(--success)]">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Verified
+          </p>
+        </div>
+      </div>
 
-      {/* Mid buildings */}
-      <g fill="url(#buildingGrad)" opacity="0.8">
-        <rect x="380" y="200" width="100" height="400" rx="3" />
-        <rect x="370" y="180" width="30" height="220" rx="2" />
-        <rect x="490" y="240" width="80" height="360" rx="3" />
-        <rect x="560" y="160" width="120" height="440" rx="3" />
-        <rect x="550" y="140" width="40" height="180" rx="2" />
-        <rect x="690" y="220" width="90" height="380" rx="3" />
-        <rect x="770" y="180" width="110" height="420" rx="3" />
-        <rect x="760" y="155" width="35" height="200" rx="2" />
-        <rect x="890" y="230" width="85" height="370" rx="3" />
-        <rect x="960" y="200" width="100" height="400" rx="3" />
-        <rect x="1050" y="240" width="70" height="360" rx="3" />
-      </g>
+      {/* Factor breakdown */}
+      <div className="space-y-3.5 p-5">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-semibold text-[var(--text-primary)]">Preference fit breakdown</p>
+          <span className="font-mono text-xs text-[var(--text-muted)]">Sample data</span>
+        </div>
 
-      {/* Windows — small dots on buildings */}
-      <g fill="white" opacity="0.5">
-        {[400, 420, 440, 460, 480, 500, 520, 540].map(y =>
-          [390, 410, 430, 450].map(x => (
-            <rect key={`${x}-${y}`} x={x} y={y} width="6" height="8" rx="1" />
-          ))
-        )}
-        {[180, 200, 220, 240, 260, 280, 300, 320, 340, 360].map(y =>
-          [575, 595, 615, 635, 655].map(x => (
-            <rect key={`${x}-${y}`} x={x} y={y} width="6" height="8" rx="1" />
-          ))
-        )}
-        {[200, 220, 240, 260, 280, 300, 320, 340].map(y =>
-          [785, 805, 825, 845].map(x => (
-            <rect key={`${x}-${y}`} x={x} y={y} width="6" height="8" rx="1" />
-          ))
-        )}
-      </g>
+        <ul className="space-y-3">
+          {SAMPLE_CRITERIA.map((row) => (
+            <li key={row.label} className="space-y-1">
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <span className="font-medium text-[var(--text-primary)]">{row.label}</span>
+                <span className="font-mono font-semibold text-[var(--text-secondary)]">{row.value}%</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-[var(--surface-raised)]">
+                <div
+                  className="h-full bg-[var(--primary)]"
+                  style={{ width: `${row.value}%` }}
+                />
+              </div>
+              <p className="text-xs text-[var(--text-muted)]">{row.note}</p>
+            </li>
+          ))}
+        </ul>
 
-      {/* Ground line */}
-      <rect x="0" y="590" width="1440" height="10" fill="#EDE9E3" opacity="0.6" />
-
-      {/* Soft gradient overlay — fades bottom to white for content readability */}
-      <defs>
-        <linearGradient id="fadeBottom" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FAFAF8" stopOpacity="0" />
-          <stop offset="60%" stopColor="#FAFAF8" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#FAFAF8" stopOpacity="1" />
-        </linearGradient>
-      </defs>
-      <rect width="1440" height="600" fill="url(#fadeBottom)" />
-
-      {/* Left fade for text readability */}
-      <defs>
-        <linearGradient id="fadeLeft" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#FAFAF8" stopOpacity="1" />
-          <stop offset="50%" stopColor="#FAFAF8" stopOpacity="0.7" />
-          <stop offset="100%" stopColor="#FAFAF8" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect width="700" height="600" fill="url(#fadeLeft)" />
-    </svg>
+        <div className="border-t border-[var(--border)] pt-3.5 text-xs text-[var(--text-secondary)]">
+          Includes honest project trade-offs, MahaRERA filing history, and indicative bank EMI math before you visit the site.
+        </div>
+      </div>
+    </aside>
   );
 }
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[var(--background)] overflow-x-hidden">
+      {/* ── Hero: Asymmetric Architectural Dossier ──────────── */}
+      <section className="architectural-grid relative border-b border-[var(--border)]">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:py-24">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+            {/* Left thesis column */}
+            <div className="space-y-7 lg:col-span-7">
+              <h1
+                className="text-4xl font-bold leading-[1.04] tracking-tight text-[var(--text-primary)] sm:text-5xl lg:text-[3.75rem]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Choose the right property with verified facts, not listing noise.
+              </h1>
 
-      {/* ── Hero ────────────────────────────────────────────── */}
-      <section className="relative min-h-[88vh] flex items-center overflow-hidden">
-        <CitySilhouette />
+              <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+                Propcinity scores Pune residential projects against your budget, carpet area, commute, and possession timeline, pairs every card with MahaRERA status and loan math, and assigns one channel partner at zero buyer brokerage.
+              </p>
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 w-full py-24 sm:py-32">
-          <div className="max-w-2xl space-y-8">
+              {/* Primary + secondary actions */}
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Link
+                  href="/auth/signup"
+                  className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-7 py-3 text-base font-semibold text-white shadow-[var(--shadow-primary)] transition-colors duration-150 hover:bg-[#AE2E00]"
+                >
+                  Find My Property
+                </Link>
+                <Link
+                  href="/explore"
+                  className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-7 py-3 text-base font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-primary)]"
+                >
+                  Explore Projects
+                </Link>
+              </div>
 
-            {/* Eyebrow */}
-            <FadeIn delay={0}
-              className="inline-flex items-center gap-2 px-3 py-1.5
-                bg-[var(--primary-light)] text-[var(--primary-strong)] text-xs font-bold rounded-full
-                border border-[var(--primary)]/20">
-              <Star className="w-3 h-3 fill-[var(--primary)]" />
-              Free for buyers · Zero brokerage
-            </FadeIn>
+              {/* Verified live platform stats strip */}
+              <DesktopStats />
+            </div>
 
-            {/* Headline */}
-            <FadeIn
-              as="h1"
-              delay={0.1}
-              className="text-5xl sm:text-6xl lg:text-7xl font-black text-[var(--text-primary)]
-                leading-[1.0] tracking-tighter"
-              style={{ fontFamily: 'var(--font-display)' }}>
-              Find the right<br />
-              property.<br />
-              <span className="text-[var(--primary)]">Not just listings.</span>
-            </FadeIn>
-
-            {/* Subtext */}
-            <FadeIn
-              as="p"
-              delay={0.2}
-              className="text-lg sm:text-xl text-[var(--text-secondary)] max-w-lg leading-relaxed">
-              Match % scores built around your needs. RERA status shown on every project.
-              Expert advisors on your side — completely free for buyers.
-            </FadeIn>
-
-            {/* CTAs */}
-            <FadeIn
-              delay={0.3}
-              className="flex flex-col sm:flex-row gap-4">
-              <Link href="/auth/signup"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4
-                  bg-[var(--primary-strong)] text-white text-base font-bold rounded-[var(--radius)]
-                  shadow-[var(--shadow-primary)] hover:opacity-90 transition-opacity">
-                Find My Property <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link href="/explore"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4
-                  bg-white border-2 border-[var(--border-strong)] text-[var(--text-primary)]
-                  text-base font-bold rounded-[var(--radius)] hover:border-[var(--primary)]
-                  transition-colors">
-                Explore Projects
-              </Link>
-            </FadeIn>
-
-            {/* Trust line */}
-            <FadeIn
-              as="p"
-              delay={0.4}
-              className="text-sm text-[var(--text-muted)] flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[var(--success)]" />
-              Zero brokerage · Builders pay us · You pay nothing
-            </FadeIn>
+            {/* Right signature specimen column */}
+            <div className="lg:col-span-5">
+              <DossierSpecimen />
+            </div>
           </div>
-
-          {/* Floating stat cards — desktop only, top-right area */}
-          <DesktopStats />
         </div>
       </section>
 
-      {/* ── Mobile stats ────────────────────────────────────── */}
       <MobileStats />
 
-      {/* ── How it works ────────────────────────────────────── */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-28 sm:py-36 space-y-16">
+      {/* ── Process Ledger (Dark Architectural Ink Band) ────── */}
+      <section className="bg-[var(--surface-dark)] text-[var(--text-inverse)]">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -204,169 +160,206 @@ export default function LandingPage() {
             }),
           }}
         />
-        <div className="text-center space-y-4">
-          <h2 className="text-3xl sm:text-4xl font-black text-[var(--text-primary)] tracking-tight"
-            style={{ fontFamily: 'var(--font-display)' }}>How Propcinity works</h2>
-          <p className="text-[var(--text-secondary)] max-w-lg mx-auto text-lg">
-            We&apos;re on your side — our advisors help you choose right, for free.
-          </p>
-        </div>
-
-        <div className="grid sm:grid-cols-3 gap-6">
-          {[
-            {
-              step: '01',
-              icon: Target,
-              title: 'Tell us what you want',
-              desc: 'Budget, location, purpose. 60 second quiz. We build your buyer profile.',
-            },
-            {
-              step: '02',
-              icon: Handshake,
-              title: 'We curate your matches',
-              desc: 'Personal Match % scores, honest pros & cons, no listing overload. Only 5–10 picks.',
-            },
-            {
-              step: '03',
-              icon: House,
-              title: 'We guide you through',
-              desc: 'Expert advisor, site visit, till possession. Zero brokerage, always.',
-            },
-          ].map((step) => {
-            const StepIcon = step.icon;
-            return (
-              <div key={step.step}
-                className="relative p-6 bg-white border border-[var(--border)]
-                  rounded-[var(--radius)] shadow-[var(--shadow-sm)] card-hover space-y-4">
-                <span className="text-xs font-black text-[var(--primary-strong)] uppercase tracking-widest">
-                  Step {step.step}
-                </span>
-                <StepIcon className="h-10 w-10 text-[var(--primary)]" aria-hidden="true" />
-                <h3 className="text-lg font-bold text-[var(--text-primary)]"
-                  style={{ fontFamily: 'var(--font-display)' }}>{step.title}</h3>
-                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{step.desc}</p>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Zero brokerage banner */}
-        <div className="p-6 sm:p-8 bg-[var(--primary)] rounded-[var(--radius-lg)]
-          flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[var(--shadow-primary)]">
-          <div className="space-y-1 text-center sm:text-left">
-            <p className="flex items-center justify-center gap-2 text-xl font-black text-white sm:justify-start"
-              style={{ fontFamily: 'var(--font-display)' }}>
-              <Wallet className="h-5 w-5" aria-hidden="true" />
-              Builders pay us. You don&apos;t.
-            </p>
-            <p className="text-white/80 text-sm">
-              We earn commission from builders when you buy. Your interests always come first.
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+          <div className="flex flex-col justify-between gap-4 border-b border-white/15 pb-8 md:flex-row md:items-end">
+            <h2
+              className="text-3xl font-bold tracking-tight text-white sm:text-4xl"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              How Propcinity works
+            </h2>
+            <p className="max-w-md text-sm leading-relaxed text-[#C2BDB2] sm:text-base">
+              Three steps from brief to possession. Builders pay our channel partner commission, so buyer advisory stays free.
             </p>
           </div>
-          <Link href="/auth/signup"
-            className="flex-shrink-0 px-8 py-3.5 bg-white text-[var(--primary-strong)]
-              text-sm font-black rounded-[var(--radius)] hover:opacity-90 transition-opacity">
-            Start Free →
-          </Link>
+
+          <ol className="grid grid-cols-1 divide-y divide-white/15 md:grid-cols-3 md:divide-x md:divide-y-0">
+            {[
+              {
+                step: '1',
+                title: 'Set your buyer brief',
+                desc: 'Share budget, preferred localities, BHK needs, and possession window in a short onboarding flow.',
+              },
+              {
+                step: '2',
+                title: 'Inspect scored shortlists',
+                desc: 'Review 5 to 10 high-fit projects with transparent Match % breakdowns, MahaRERA records, and real trade-offs.',
+              },
+              {
+                step: '3',
+                title: 'Visit and negotiate with backup',
+                desc: 'One dedicated advisor coordinates site visits, home loan math, and developer negotiation through possession.',
+              },
+            ].map((item) => (
+              <li
+                key={item.step}
+                className="flex flex-col justify-between gap-4 py-8 md:px-8 md:first:pl-0 md:last:pr-0"
+              >
+                <div className="space-y-3">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--primary)]/50 bg-[var(--primary)]/15 font-mono text-xs font-semibold text-[#FF8C66]">
+                    {item.step}
+                  </span>
+                  <h3
+                    className="text-xl font-bold text-white"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    {item.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[#C2BDB2]">
+                    {item.desc}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          {/* Integrated business model strip */}
+          <div className="mt-6 flex flex-col items-start justify-between gap-6 border-t border-white/15 pt-8 sm:flex-row sm:items-center">
+            <div className="space-y-1">
+              <p
+                className="text-lg font-bold text-white"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Builders pay us. Buyers pay ₹0.
+              </p>
+              <p className="text-sm text-[#B8B3A8]">
+                We earn standard channel partner commission from developers when you book. Your shortlist is ranked solely by preference fit.
+              </p>
+            </div>
+            <Link
+              href="/auth/signup"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-6 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AE2E00]"
+            >
+              Start free profile
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* ── What Match % means ──────────────────────────────── */}
-      <section className="bg-white border-y border-[var(--border)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-24 space-y-10">
-          <div className="text-center space-y-4 max-w-2xl mx-auto">
-            <h2 className="text-3xl sm:text-4xl font-black text-[var(--text-primary)] tracking-tight"
-              style={{ fontFamily: 'var(--font-display)' }}>What Match % means</h2>
-            <p className="text-[var(--text-secondary)] text-lg leading-relaxed">
-              Every project gets a Match % built from the things you tell us in onboarding.
-              It&apos;s not a black box — open the breakdown on any project card to see each factor.
-            </p>
-          </div>
+      {/* ── What Match % measures (Editorial 2-column index) ── */}
+      <section className="border-b border-[var(--border)] bg-[var(--surface)]">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-4">
+              <h2
+                className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                What Match&nbsp;% measures
+              </h2>
+              <p className="text-base leading-relaxed text-[var(--text-secondary)]">
+                Every score is computed directly from your saved preferences. Open the breakdown on any project card to inspect each weight and reason.
+              </p>
+              <p className="border-l-2 border-[var(--border-strong)] pl-3 text-xs leading-relaxed text-[var(--text-muted)]">
+                Match % reflects preference fit. It is not legal certification or an investment return forecast.
+              </p>
+            </div>
 
-          <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {CRITERIA_ORDER.map(key => {
-              const Icon = CRITERIA_ICONS[key];
-              return (
-                <li key={key}
-                  className="flex gap-3 p-5 bg-[var(--background)] border border-[var(--border)] rounded-[var(--radius)]">
-                  <div className="w-9 h-9 bg-[var(--primary-light)] rounded-[var(--radius-xs)]
-                    flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-[var(--text-primary)]">{CRITERIA_LABELS[key]}</p>
-                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)] lg:col-span-8">
+              {CRITERIA_ORDER.map((key) => {
+                const Icon = CRITERIA_ICONS[key];
+                return (
+                  <li
+                    key={key}
+                    className="grid grid-cols-1 gap-2 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-4"
+                  >
+                    <div className="flex items-center gap-2.5 sm:col-span-5">
+                      <Icon className="h-4 w-4 shrink-0 text-[var(--primary-strong)]" aria-hidden="true" />
+                      <span className="text-sm font-semibold text-[var(--text-primary)]">
+                        {CRITERIA_LABELS[key]}
+                      </span>
+                    </div>
+                    <p className="text-sm leading-relaxed text-[var(--text-secondary)] sm:col-span-7">
                       {CRITERIA_DESCRIPTIONS[key]}
                     </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-
-          <p className="text-center text-sm text-[var(--text-muted)] max-w-2xl mx-auto">
-            Match % shows fit with your preferences. It isn&apos;t legal verification or an investment forecast.
-          </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </div>
       </section>
 
-      {/* ── Trust section ───────────────────────────────────── */}
-      <section className="bg-[var(--surface-raised)] border-y border-[var(--border)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 space-y-10">
-          <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)] tracking-tight text-center"
-            style={{ fontFamily: 'var(--font-display)' }}>
-            Propcinity vs other platforms
-          </h2>
-          <div className="max-w-3xl mx-auto overflow-x-auto">
-            <table className="w-full border-collapse bg-white rounded-[var(--radius)] border border-[var(--border)] overflow-hidden shadow-[var(--shadow-sm)]">
-              <thead className="bg-[var(--surface-raised)]">
-                <tr>
-                  <th scope="col" className="p-4 text-left text-xs font-black text-[var(--text-muted)] uppercase tracking-widest w-1/2">Other platforms</th>
-                  <th scope="col" className="p-4 text-left text-xs font-black text-[var(--primary-strong)] uppercase tracking-widest w-1/2">Propcinity</th>
+      {/* ── Comparison Ledger ───────────────────────────────── */}
+      <section className="border-b border-[var(--border)] bg-[var(--background)]">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mb-10 flex flex-col justify-between gap-3 md:flex-row md:items-end">
+            <h2
+              className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Propcinity vs listing portals
+            </h2>
+            <p className="max-w-md text-sm text-[var(--text-secondary)]">
+              Built for buyers making a decision, not brokers buying lead volume.
+            </p>
+          </div>
+
+          <div className="overflow-x-auto rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
+            <table className="w-full min-w-[520px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--surface-raised)]/70">
+                  <th scope="col" className="w-1/2 px-5 py-3.5 text-xs font-semibold text-[var(--text-secondary)]">
+                    Typical listing portals
+                  </th>
+                  <th scope="col" className="w-1/2 border-l border-[var(--border)] px-5 py-3.5 text-xs font-semibold text-[var(--primary-strong)]">
+                    Propcinity
+                  </th>
                 </tr>
               </thead>
-              <tbody>
-                <tr className="border-t border-[var(--border)]">
-                  <td className="p-4 text-sm text-[var(--text-secondary)]">Hundreds of listings to scroll</td>
-                  <td className="p-4 text-sm text-[var(--text-primary)] font-medium">5–10 curated picks only</td>
-                </tr>
-                <tr className="border-t border-[var(--border)] bg-[var(--surface-raised)]/30">
-                  <td className="p-4 text-sm text-[var(--text-secondary)]">Broker calls within minutes</td>
-                  <td className="p-4 text-sm text-[var(--text-primary)] font-medium">One dedicated channel partner</td>
-                </tr>
-                <tr className="border-t border-[var(--border)]">
-                  <td className="p-4 text-sm text-[var(--text-secondary)]">No guidance, just listings</td>
-                  <td className="p-4 text-sm text-[var(--text-primary)] font-medium">Match % scoring + AI analysis</td>
-                </tr>
-                <tr className="border-t border-[var(--border)] bg-[var(--surface-raised)]/30">
-                  <td className="p-4 text-sm text-[var(--text-secondary)]">You pay brokerage</td>
-                  <td className="p-4 text-sm text-[var(--text-primary)] font-medium">Free for buyers</td>
-                </tr>
-                <tr className="border-t border-[var(--border)]">
-                  <td className="p-4 text-sm text-[var(--text-secondary)]">Gone after booking</td>
-                  <td className="p-4 text-sm text-[var(--text-primary)] font-medium">Negotiates for you, with you till possession</td>
-                </tr>
+              <tbody className="divide-y divide-[var(--border)]">
+                {[
+                  ['Hundreds of duplicate listings to filter manually', '5 to 10 preference-scored picks with clear trade-offs'],
+                  ['Phone number shared with multiple cold-calling brokers', 'One dedicated channel partner assigned when you ask'],
+                  ['Basic price ranges without full ownership math', 'Match % breakdown, MahaRERA checks, and total loan cost'],
+                  ['Brokerage fees or opaque developer push', 'Zero brokerage for buyers, ranked by your brief'],
+                  ['Support ends once a site visit is booked', 'Pricing negotiation and support through possession'],
+                ].map(([other, ours]) => (
+                  <tr key={other}>
+                    <td className="px-5 py-4 text-sm text-[var(--text-secondary)]">{other}</td>
+                    <td className="border-l border-[var(--border)] px-5 py-4 text-sm font-medium text-[var(--text-primary)]">
+                      <span className="inline-flex items-start gap-2">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
+                        <span>{ours}</span>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      {/* ── Footer CTA ──────────────────────────────────────── */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 text-center space-y-6">
-        <h2 className="text-3xl sm:text-4xl font-black text-[var(--text-primary)] tracking-tight"
-          style={{ fontFamily: 'var(--font-display)' }}>
-          Ready to find your right property?
-        </h2>
-        <p className="text-[var(--text-secondary)] max-w-md mx-auto">
-          Takes 60 seconds. No broker calls. No spam. Just the right property for you.
-        </p>
-        <Link href="/auth/signup"
-          className="inline-flex items-center gap-2 px-10 py-4 bg-[var(--primary-strong)] text-white
-            text-base font-bold rounded-[var(--radius)] shadow-[var(--shadow-primary)]
-            hover:opacity-90 transition-opacity">
-          Find My Property <ArrowRight className="w-4 h-4" />
-        </Link>
+      {/* ── Anchored Close CTA ──────────────────────────────── */}
+      <section className="bg-[var(--surface)]">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center md:py-20">
+          <div className="max-w-xl space-y-2">
+            <h2
+              className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Ready to narrow your Pune shortlist?
+            </h2>
+            <p className="text-base text-[var(--text-secondary)]">
+              Create your buyer brief in about a minute, or browse scored projects directly before signing up.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/auth/signup"
+              className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-7 py-3 text-base font-semibold text-white shadow-[var(--shadow-primary)] transition-colors duration-150 hover:bg-[#AE2E00]"
+            >
+              Find My Property
+            </Link>
+            <Link
+              href="/loans"
+              className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-6 py-3 text-base font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-primary)]"
+            >
+              Check Loan Eligibility
+            </Link>
+          </div>
+        </div>
       </section>
     </div>
   );

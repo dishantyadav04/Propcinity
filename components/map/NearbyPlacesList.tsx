@@ -10,12 +10,12 @@ interface NearbyPlacesListProps {
 
 const TYPE_ORDER: NearbyPlace['type'][] = ['it_park', 'metro', 'school', 'hospital', 'mall', 'park'];
 const TYPE_LABELS: Record<string, { label: string, color: string, icon: LucideIcon }> = {
-  it_park:  { label: 'IT Parks', color: 'text-[#22C55E]', icon: NEARBY_CATEGORY_ICONS.it_park },
-  metro:    { label: 'Metro Stations', color: 'text-[#8B5CF6]', icon: NEARBY_CATEGORY_ICONS.metro },
-  school:   { label: 'Schools', color: 'text-[#3B82F6]', icon: NEARBY_CATEGORY_ICONS.school },
-  hospital: { label: 'Hospitals', color: 'text-[#EF4444]', icon: NEARBY_CATEGORY_ICONS.hospital },
-  mall:     { label: 'Shopping Malls', color: 'text-[#F59E0B]', icon: NEARBY_CATEGORY_ICONS.mall },
-  park:     { label: 'Public Parks', color: 'text-[#10B981]', icon: NEARBY_CATEGORY_ICONS.park }
+  it_park:  { label: 'IT Parks', color: 'text-[var(--success)]', icon: NEARBY_CATEGORY_ICONS.it_park },
+  metro:    { label: 'Metro Stations', color: 'text-[var(--primary-strong)]', icon: NEARBY_CATEGORY_ICONS.metro },
+  school:   { label: 'Schools', color: 'text-[#1D4ED8]', icon: NEARBY_CATEGORY_ICONS.school },
+  hospital: { label: 'Hospitals', color: 'text-[var(--danger)]', icon: NEARBY_CATEGORY_ICONS.hospital },
+  mall:     { label: 'Shopping Malls', color: 'text-[var(--warning)]', icon: NEARBY_CATEGORY_ICONS.mall },
+  park:     { label: 'Public Parks', color: 'text-[var(--success)]', icon: NEARBY_CATEGORY_ICONS.park }
 };
 
 export default function NearbyPlacesList({ places, isLoading }: NearbyPlacesListProps) {
@@ -48,21 +48,21 @@ export default function NearbyPlacesList({ places, isLoading }: NearbyPlacesList
         const config = TYPE_LABELS[type];
 
         return (
-          <div key={type} className="space-y-3">
-            <h4 className={`text-xs font-bold uppercase tracking-wider flex items-center gap-2 ${config.color}`}>
+          <div key={type} className="space-y-2.5">
+            <h4 className={`text-xs font-semibold flex items-center gap-2 ${config.color}`}>
               <config.icon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{config.label}</span>
             </h4>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {typePlaces.map(place => (
                 <div 
                   key={place.id}
-                  className="bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-4 py-3 flex items-center justify-between gap-4"
+                  className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-xs)] px-3.5 py-2.5 flex items-center justify-between gap-4"
                 >
                   <span className="text-sm text-[var(--text-primary)] font-medium line-clamp-1 flex-1">
                     {place.name}
                   </span>
-                  <span className={`text-xs font-bold shrink-0 ${config.color}`}>
+                  <span className={`font-mono text-xs font-semibold shrink-0 ${config.color}`}>
                     {formatDistance(place.distance || 0)}
                   </span>
                 </div>
