@@ -1,9 +1,7 @@
 'use client';
 
-import { useEffect, useId } from 'react';
-import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { useEffect } from 'react';
+import { Map, MapControls, MapMarker, MarkerContent, useMap } from '@/components/ui/map';
 import ProjectMarker from '@/components/map/ProjectMarker';
 
 interface Props {
@@ -12,60 +10,61 @@ interface Props {
   projectName?: string;
   priceLabel?: string;
   zoom?: number;
+  interactive?: boolean;
 }
 
 function RecenterMap({ lat, lng }: { lat: number; lng: number }) {
-  const map = useMap();
+  const { map, isLoaded } = useMap();
+
   useEffect(() => {
-    map.setView([lat, lng], map.getZoom());
-  }, [lat, lng, map]);
+    if (!map || !isLoaded) return;
+    const current = map.getCenter();
+    if (Math.abs(current.lng - lng) < 1e-6 && Math.abs(current.lat - lat) < 1e-6) return;
+    map.jumpTo({ center: [lng, lat] });
+  }, [lat, lng, map, isLoaded]);
+
   return null;
 }
 
-function InvalidateSizeMap() {
-  const map = useMap();
-  useEffect(() => {
-    // Force Leaflet to recalculate container size after mount/resize
-    // to prevent blank or green tile rendering.
-    const id = requestAnimationFrame(() => map.invalidateSize());
-    return () => cancelAnimationFrame(id);
-  }, [map]);
-  return null;
-}
-
-export default function ProjectMapInner({ lat, lng, projectName, priceLabel, zoom = 15 }: Props) {
-  // useId() returns a stable, unique string for this component instance.
-  // Passing it as the `key` on MapContainer ensures React creates a fresh
-  // DOM node on every Strict Mode remount instead of reusing the old one
-  // that still has Leaflet's _leaflet_id stamped on it.
-  const mapId = useId();
-
-  useEffect(() => {
-    delete (L.Icon.Default.prototype as any)._getIconUrl;
-    L.Icon.Default.mergeOptions({
-      iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
-      iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
-      shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
-    });
-  }, []);
-
+export default function ProjectMapInner({
+  lat,
+  lng,
+  projectName,
+  priceLabel,
+  zoom = 14,
+  interactive = true,
+}: Props) {
   return (
-    <MapContainer
-      key={mapId}
-      center={[lat, lng]}
+    <Map
+      center={[lng, lat]}
       zoom={zoom}
-      scrollWheelZoom={false}
-      dragging={false}
-      attributionControl={false}
+      theme="light"
+      scrollZoom={false}
+      dragPan={interactive}
+      doubleClickZoom={interactive}
+      touchZoomRotate={interactive}
       className="h-full w-full"
     >
-      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-      {projectName && priceLabel
-        ? <ProjectMarker lat={lat} lng={lng} name={projectName} priceLabel={priceLabel} />
-        : <Marker position={[lat, lng]} />
-      }
+      {projectName && priceLabel ? (
+        <ProjectMarker lat={lat} lng={lng} name={projectName} priceLabel={priceLabel} />
+      ) : (
+        <MapMarker longitude={lng} latitude={lat} anchor="bottom">
+          <MarkerContent>
+            <svg width="24" height="30" viewBox="0 0 26 34" aria-hidden="true" className="block drop-shadow-sm">
+              <path
+                d="M13 33 C13 33 1.5 20.5 1.5 12.4 C1.5 6.1 6.7 1 13 1 C19.3 1 24.5 6.1 24.5 12.4 C24.5 20.5 13 33 13 33 Z"
+                fill="#FF4500"
+                stroke="#FFFFFF"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <circle cx="13" cy="12.4" r="4" fill="#FFFFFF" />
+            </svg>
+          </MarkerContent>
+        </MapMarker>
+      )}
+      {interactive && <MapControls position="top-right" showZoom showFullscreen />}
       <RecenterMap lat={lat} lng={lng} />
-      <InvalidateSizeMap />
-    </MapContainer>
+    </Map>
   );
 }

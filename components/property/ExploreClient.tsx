@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useState, useCallback, useRef, useMemo, useId } from 'react';
 import Image from 'next/image';
-import dynamic from 'next/dynamic';
 import { Project } from '@/types/project';
 import { formatINR } from '@/lib/finance-calculations';
 import Skeleton from '@/components/ui/Skeleton';
@@ -35,11 +34,6 @@ import { rankProjectsByIntent, getDashboardIds, addToDashboard, removeFromDashbo
 import { useDashboardSelection } from '@/hooks/useDashboardSelection';
 import { projectsCache } from '@/lib/projects-client-cache';
 import { INTENT_EVENT } from '@/lib/cloud-sync';
-
-const MapView = dynamic(() => import('@/components/map/MapView'), {
-  ssr: false,
-  loading: () => <div className="h-full w-full shimmer" />,
-});
 
 type SortOption =
   | 'relevance' | 'price_asc' | 'price_desc'

@@ -2,7 +2,6 @@
 
 import { Project, UnitConfig } from "@/types/project";
 import PropertyFitBadge from "./PropertyFitBadge";
-import WhyThisFitsYou from "./WhyThisFitsYou";
 import ProjectImage from "./ProjectImage";
 import { formatINR } from "@/lib/finance-calculations";
 import { MapPin, ShieldCheck, Plus, Check, Building2 } from "lucide-react";
@@ -14,7 +13,7 @@ import { toast } from "sonner";
 import { useGuestMode } from "@/hooks/useGuestMode";
 import { useRouter } from "next/navigation";
 
-import { formatPossession, getTopMismatch, type WeightedMatchBreakdown } from "@/lib/match-score";
+import { formatPossession, type WeightedMatchBreakdown } from "@/lib/match-score";
 
 interface ProjectCardProps {
   project: Project;
@@ -63,9 +62,8 @@ function ConfigTooltip() {
 }
 
 export default function ProjectCard({
-  project, matchedUnit, hideCuratedButton, priority = false, matchScore, matchBreakdown, isComparing: isComparingProp, onCompare
+  project, hideCuratedButton, priority = false, matchScore, matchBreakdown, isComparing: isComparingProp, onCompare
 }: ProjectCardProps) {
-  const displayUnit = matchedUnit || project.unitConfigs[0];
   const prices = project.unitConfigs.map(u => u.price).filter((n): n is number => typeof n === 'number' && n > 0);
   const minPrice = prices.length ? Math.min(...prices) : null;
 
@@ -112,7 +110,6 @@ export default function ProjectCard({
       : null;
 
   const facts = [possessionFact, bhkLabel, areaLabel].filter((fact): fact is string => Boolean(fact));
-  const topMismatch = getTopMismatch(matchBreakdown);
 
   const MAX_VISIBLE_CONFIGS = 2;
   const visibleTypes = unitTypes.slice(0, MAX_VISIBLE_CONFIGS);
@@ -169,7 +166,6 @@ export default function ProjectCard({
   return (
     <article
       className="group relative flex flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] card-hover"
-      style={{ minHeight: '372px' }}
     >
       {/* Dashboard shortlist toggle */}
       {!hideCuratedButton && (
@@ -315,13 +311,8 @@ export default function ProjectCard({
           </div>
         )}
 
-        {/* Why this fits */}
-        <div className="flex-1">
-          <WhyThisFitsYou project={project} matchedUnit={displayUnit} variant="card" mismatch={topMismatch} />
-        </div>
-
         {/* Action footer */}
-        <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
           <button
             type="button"
             onClick={handleCompare}

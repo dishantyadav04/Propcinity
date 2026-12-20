@@ -1,7 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 
-// Next.js ImageResponse defaults to Node; explicitly set to nodejs to avoid
-// the deprecated edge runtime warning.
 export const runtime = 'nodejs'
 
 export const alt = 'Propcinity: Find the Right Property'
@@ -23,9 +23,12 @@ async function loadGoogleFont(family: string, weight: number, text: string) {
 }
 
 export default async function Image() {
-  const displayText = 'Propcinity Choose the right property with verified facts.'
+  const displayText = 'Choose the right property with verified facts.'
   const bodyText =
     'Match % scoring, MahaRERA verification, home loan math, and zero buyer brokerage across Pune.'
+
+  const logoBase64 = readFileSync(join(process.cwd(), 'public', 'logo.png')).toString('base64')
+  const logoDataUri = `data:image/png;base64,${logoBase64}`
 
   const [bricolageBold, hankenMedium, hankenSemibold] = await Promise.all([
     loadGoogleFont('Bricolage Grotesque', 700, displayText),
@@ -48,24 +51,15 @@ export default async function Image() {
           fontFamily: 'Hanken Grotesk',
         }}
       >
-        {/* Top brand bar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <svg viewBox="0 0 24 24" width="44" height="44" fill="none">
-            <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="#161513" strokeWidth="2" />
-            <path d="M8.5 17V7H13.5C15.4 7 16.75 8.15 16.75 9.95C16.75 11.75 15.4 12.9 13.5 12.9H8.5" stroke="#FF4500" strokeWidth="2.2" strokeLinecap="square" />
-            <rect x="14.5" y="14.5" width="3" height="3" fill="#FF4500" />
-          </svg>
-          <span
-            style={{
-              fontFamily: 'Bricolage Grotesque',
-              fontWeight: 700,
-              fontSize: 34,
-              color: '#161513',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            Propcinity
-          </span>
+        {/* Top official brand logo */}
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <img
+            src={logoDataUri}
+            alt="Propcinity"
+            width={300}
+            height={36}
+            style={{ objectFit: 'contain' }}
+          />
         </div>
 
         {/* Center editorial thesis */}
@@ -80,7 +74,7 @@ export default async function Image() {
               letterSpacing: '-0.03em',
             }}
           >
-            Choose the right property with verified facts.
+            {displayText}
           </div>
           <div
             style={{

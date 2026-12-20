@@ -23,6 +23,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAdminCounts } from '@/hooks/useAdminCounts'
+import { BrandLogo, BrandMark } from '@/components/brand/BrandLogo'
 
 type NavItem = {
   label: string
@@ -72,21 +73,6 @@ function readCollapsed(): boolean {
   }
 }
 
-function PropcinityAdminMark({ className = 'h-6 w-6' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="currentColor" strokeWidth="2" />
-      <path
-        d="M8.5 17V7H13.5C15.4 7 16.75 8.15 16.75 9.95C16.75 11.75 15.4 12.9 13.5 12.9H8.5"
-        stroke="var(--primary)"
-        strokeWidth="2.2"
-        strokeLinecap="square"
-      />
-      <rect x="14.5" y="14.5" width="3" height="3" fill="var(--primary)" />
-    </svg>
-  )
-}
-
 function Badge({ count, label }: { count: number; label: string }) {
   if (count <= 0) return null
   const display = count > 99 ? '99+' : String(count)
@@ -122,12 +108,11 @@ function SidebarContent({
       {showHeader && (
         <div className={cn('flex h-14 items-center border-b border-white/10', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
           <Link href="/admin" className="flex items-center gap-2.5 text-white" onClick={onNavClick} aria-label="Propcinity admin home">
-            <PropcinityAdminMark className="h-6 w-6 shrink-0" />
-            {!collapsed && (
-              <div className="leading-tight">
-                <span className="block text-sm font-bold tracking-tight text-white" style={{ fontFamily: 'var(--font-display)' }}>
-                  Propcinity
-                </span>
+            {collapsed ? (
+              <BrandMark variant="light" className="h-3.5 shrink-0" />
+            ) : (
+              <div className="space-y-0.5 leading-tight">
+                <BrandLogo variant="light" className="h-[15px]" priority />
                 <span className="block text-[11px] font-medium text-white/50">Operations</span>
               </div>
             )}
@@ -279,12 +264,9 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
         )}
       >
         <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
-          <Link href="/admin" className="flex items-center gap-2.5 text-white" onClick={onClose}>
-            <PropcinityAdminMark className="h-6 w-6 shrink-0" />
-            <div className="leading-tight">
-              <span className="block text-sm font-bold tracking-tight text-white" style={{ fontFamily: 'var(--font-display)' }}>
-                Propcinity
-              </span>
+          <Link href="/admin" className="flex items-center text-white" onClick={onClose} aria-label="Propcinity admin home">
+            <div className="space-y-0.5 leading-tight">
+              <BrandLogo variant="light" className="h-[15px]" />
               <span className="block text-[11px] font-medium text-white/50">Operations</span>
             </div>
           </Link>

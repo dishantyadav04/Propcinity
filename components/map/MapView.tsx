@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Skeleton from '@/components/ui/Skeleton';
+import { cn } from '@/lib/utils';
 
 interface MapViewProps {
   lat: number;
@@ -16,19 +17,33 @@ const ProjectMapInner = dynamic(
   () => import('./ProjectMapInner'),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-[300px] w-full rounded-[var(--radius)]" />,
+    loading: () => <Skeleton className="h-[340px] w-full rounded-[var(--radius)]" />,
   }
 );
 
-export default function MapView({ lat, lng, projectName, priceLabel, zoom = 14 }: MapViewProps) {
+export default function MapView({
+  lat,
+  lng,
+  projectName,
+  priceLabel,
+  zoom = 14,
+  className,
+}: MapViewProps) {
   return (
-    <div className="space-y-1">
-      <div className="h-[300px] w-full rounded-[var(--radius)] overflow-hidden border border-[var(--border)] relative z-10">
-        <ProjectMapInner lat={lat} lng={lng} projectName={projectName} priceLabel={priceLabel} zoom={zoom} />
-      </div>
-      <p className="text-xs text-[var(--text-muted)] text-right">
-        Map data © OpenStreetMap contributors
-      </p>
+    <div
+      className={cn(
+        'relative z-10 h-[340px] w-full overflow-hidden rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface-raised)]',
+        className
+      )}
+    >
+      <ProjectMapInner
+        lat={lat}
+        lng={lng}
+        projectName={projectName}
+        priceLabel={priceLabel}
+        zoom={zoom}
+        interactive={true}
+      />
     </div>
   );
 }

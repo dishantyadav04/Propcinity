@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Lock, X } from 'lucide-react'
 import { CookieConsent } from '@/lib/cookie-consent'
+import { BrandMark } from '@/components/brand/BrandLogo'
 
 interface CookieBannerProps {
   onAcceptAll: () => void
@@ -80,21 +81,7 @@ export default function CookieBanner({
         <div className="border-t border-white/15 bg-[var(--surface-dark)] text-[var(--text-inverse)] shadow-[var(--shadow-lg)]">
           <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-4 sm:flex-row sm:px-6 sm:py-5">
             <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-                className="mt-0.5 h-6 w-6 shrink-0 text-white sm:mt-0"
-              >
-                <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="currentColor" strokeWidth="2" />
-                <path
-                  d="M8.5 17V7H13.5C15.4 7 16.75 8.15 16.75 9.95C16.75 11.75 15.4 12.9 13.5 12.9H8.5"
-                  stroke="var(--primary)"
-                  strokeWidth="2.2"
-                  strokeLinecap="square"
-                />
-                <rect x="14.5" y="14.5" width="3" height="3" fill="var(--primary)" />
-              </svg>
+              <BrandMark variant="light" className="mt-1 h-4 shrink-0 sm:mt-0" alt="" />
               <div className="min-w-0">
                 <p
                   className="text-sm font-bold text-white"

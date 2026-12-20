@@ -38,12 +38,11 @@ interface WhyThisFitsYouProps {
   project: Project;
   matchedUnit?: UnitConfig;
   variant: 'card' | 'detail';
-  mismatch?: string | null;
   /** Hide the internal heading when a parent section already renders one. */
   hideTitle?: boolean;
 }
 
-export default function WhyThisFitsYou({ project, matchedUnit, variant, mismatch, hideTitle = false }: WhyThisFitsYouProps) {
+export default function WhyThisFitsYou({ project, matchedUnit, variant, hideTitle = false }: WhyThisFitsYouProps) {
   const [intent, setIntent] = useState<UserIntent | null>(null);
 
   useEffect(() => {
@@ -52,15 +51,6 @@ export default function WhyThisFitsYou({ project, matchedUnit, variant, mismatch
       setIntent(savedIntent);
     }
   }, []);
-
-  if (variant === 'card' && mismatch) {
-    return (
-      <div className="flex items-start gap-1.5 text-xs font-medium text-[var(--warning)]">
-        <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Heads up: {mismatch}</span>
-      </div>
-    );
-  }
 
   if (!intent) return null;
 

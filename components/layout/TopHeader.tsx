@@ -6,21 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useGuestMode } from "@/hooks/useGuestMode";
 import { AUTH_SIGNUP_HREF, GUEST_AI_CHAT_HREF } from "@/lib/auth-links";
-
-function PropcinityMark({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="currentColor" strokeWidth="2" />
-      <path d="M8.5 17V7H13.5C15.4 7 16.75 8.15 16.75 9.95C16.75 11.75 15.4 12.9 13.5 12.9H8.5" stroke="var(--primary)" strokeWidth="2.2" strokeLinecap="square" />
-      <rect x="14.5" y="14.5" width="3" height="3" fill="var(--primary)" />
-    </svg>
-  );
-}
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 export default function TopHeader() {
   const pathname = usePathname();
@@ -73,15 +59,9 @@ export default function TopHeader() {
         <Link
           href={isGuest ? '/' : '/dashboard'}
           aria-label={isGuest ? 'Propcinity home' : 'Propcinity dashboard'}
-          className={`flex-shrink-0 items-center gap-2.5 text-[var(--text-primary)] ${searchOpen ? 'hidden sm:flex' : 'flex'}`}
+          className={`flex-shrink-0 items-center ${searchOpen ? 'hidden sm:flex' : 'flex'}`}
         >
-          <PropcinityMark className="h-6 w-6 shrink-0" />
-          <span
-            className="text-lg font-bold tracking-tight text-[var(--text-primary)]"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            Propcinity
-          </span>
+          <BrandLogo className="h-[19px] sm:h-[21px]" priority />
         </Link>
 
         {/* Desktop Nav */}

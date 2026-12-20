@@ -14,6 +14,7 @@ import { toIndianMobile } from '@/lib/phone';
 import { cn, formatIndianPrice } from "@/lib/utils";
 import { toast } from "sonner";
 import type { City, Locality } from "@/types/location";
+import { BrandMark } from "@/components/brand/BrandLogo";
 
 const OPTIONAL_PREFS = [
   "Gated community", "Near school", "Metro connectivity",
@@ -60,21 +61,6 @@ const IMPORTANCE_CRITERIA = [
 ]
 
 const TOTAL_STEPS = 8;
-
-function PropcinityMark({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="currentColor" strokeWidth="2" />
-      <path
-        d="M8.5 17V7H13.5C15.4 7 16.75 8.15 16.75 9.95C16.75 11.75 15.4 12.9 13.5 12.9H8.5"
-        stroke="var(--primary)"
-        strokeWidth="2.2"
-        strokeLinecap="square"
-      />
-      <rect x="14.5" y="14.5" width="3" height="3" fill="var(--primary)" />
-    </svg>
-  );
-}
 
 export default function UserIntentForm() {
   const router = useRouter();
@@ -343,7 +329,7 @@ export default function UserIntentForm() {
         <div className="max-w-xl mx-auto space-y-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <PropcinityMark className="h-5 w-5 text-[var(--text-primary)] shrink-0" />
+              <BrandMark className="h-3.5 shrink-0" priority />
               <span className="text-xs font-semibold text-[var(--text-secondary)]">
                 Step <span className="font-mono text-[var(--text-primary)]">{step}</span> of{' '}
                 <span className="font-mono text-[var(--text-primary)]">{TOTAL_STEPS}</span>
