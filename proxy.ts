@@ -239,10 +239,10 @@ export async function proxy(request: NextRequest) {
   // Determine auth state by validating the session against Supabase
   const { data: { user } } = await supabase.auth.getUser()
 
-  // 1. Redirect signed-in users away from the marketing landing page (/) to the dashboard
+  // 1. Redirect signed-in users away from the marketing landing page (/) to their shortlist
   if (pathname === '/') {
     if (user) {
-      const redirectResponse = NextResponse.redirect(new URL('/dashboard', request.url))
+      const redirectResponse = NextResponse.redirect(new URL('/shortlist', request.url))
       // Transfer any refreshed Supabase cookies to the redirect response
       supabaseResponse.cookies.getAll().forEach((cookie) => {
         redirectResponse.cookies.set(cookie.name, cookie.value, {

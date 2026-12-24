@@ -44,7 +44,7 @@ export function addToCompare(project: any): boolean {
     window.dispatchEvent(new Event('compareUpdated'));
     return false; // removed
   }
-  if (current.length >= 5) return false; // max reached
+  if (current.length >= 4) return false; // max reached (aligned to 4 everywhere)
   const updated = [...current, project];
   storage.set(STORAGE_KEYS.COMPARE_ITEMS, updated);
   window.dispatchEvent(new Event('compareUpdated'));

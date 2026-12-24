@@ -3,10 +3,12 @@
 import { Search, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useGuestMode } from "@/hooks/useGuestMode";
-import { AUTH_SIGNUP_HREF, GUEST_AI_CHAT_HREF } from "@/lib/auth-links";
+import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import ThemeToggle from "@/components/theme/ThemeToggle";
+import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 export default function TopHeader() {
   const pathname = usePathname();
@@ -15,12 +17,37 @@ export default function TopHeader() {
   const isGuest = !isChecking && isGuestRaw;
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [shortlistCount, setShortlistCount] = useState(0);
+  const [compareCount, setCompareCount] = useState(0);
+
+  useEffect(() => {
+    const syncCounts = () => {
+      const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
+      const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
+      const merged = new Set([...curated, ...saved]);
+      setShortlistCount(merged.size);
+      const cmp = storage.get<unknown[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+      setCompareCount(Array.isArray(cmp) ? cmp.length : 0);
+    };
+    syncCounts();
+    window.addEventListener('curatedUpdated', syncCounts);
+    window.addEventListener('compareUpdated', syncCounts);
+    window.addEventListener('storage', syncCounts);
+    return () => {
+      window.removeEventListener('curatedUpdated', syncCounts);
+      window.removeEventListener('compareUpdated', syncCounts);
+      window.removeEventListener('storage', syncCounts);
+    };
+  }, [pathname]);
 
   if (
     pathname.startsWith('/admin') ||
     pathname.startsWith('/auth') ||
-    pathname === '/onboarding'
+    pathname === '/onboarding' ||
+    pathname === '/brief'
   ) return null;
+
+  const isProjectDetail = /^\/projects\/[^/]+$/.test(pathname);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,34 +58,30 @@ export default function TopHeader() {
     }
   };
 
-  const navItems = isGuest
-    ? [
-        { label: 'Explore', href: '/explore' },
-        { label: 'AI Chat', href: GUEST_AI_CHAT_HREF },
-        { label: 'Compare', href: '/compare' },
-        { label: 'Loans', href: '/loans' },
-      ]
-    : [
-        { label: 'Dashboard', href: '/dashboard' },
-        { label: 'Explore', href: '/explore' },
-        { label: 'AI Chat', href: '/ai-chat' },
-        { label: 'Compare', href: '/compare' },
-        { label: 'Loans', href: '/loans' },
-      ];
+  const navItems = [
+    { label: 'Explore', href: '/explore', badge: 0 },
+    { label: 'Shortlist', href: '/shortlist', matchPaths: ['/shortlist', '/dashboard', '/saved'], badge: shortlistCount },
+    { label: 'Compare', href: '/compare', badge: compareCount },
+    { label: 'Loans', href: '/loans', badge: 0 },
+    { label: 'AI Advisor', href: '/ai-chat', matchPaths: ['/ai-chat', '/advisor'], badge: 0 },
+  ];
 
-  // Hrefs may carry a query string; compare only the path for the active state.
-  const isActive = (href: string) => {
-    const path = href.split('?')[0];
-    return pathname === path || pathname.startsWith(`${path}/`);
+  const isActive = (item: typeof navItems[number]) => {
+    const paths = item.matchPaths ?? [item.href];
+    return paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--background)]/95 backdrop-blur-md">
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--background)]/95 backdrop-blur-md ${
+        isProjectDetail ? 'hidden lg:block' : ''
+      }`}
+    >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
         {/* Brand */}
         <Link
-          href={isGuest ? '/' : '/dashboard'}
-          aria-label={isGuest ? 'Propcinity home' : 'Propcinity dashboard'}
+          href={isGuest ? '/' : '/shortlist'}
+          aria-label={isGuest ? 'Propcinity home' : 'Propcinity shortlist'}
           className={`flex-shrink-0 items-center ${searchOpen ? 'hidden sm:flex' : 'flex'}`}
         >
           <BrandLogo className="h-[19px] sm:h-[21px]" priority />
@@ -70,23 +93,28 @@ export default function TopHeader() {
           className={`${searchOpen ? 'hidden lg:flex' : 'hidden md:flex'} h-full items-center gap-1`}
         >
           {navItems.map((item) => {
-            const active = isActive(item.href);
+            const active = isActive(item);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex h-full items-center px-3.5 text-sm font-semibold transition-colors duration-150 ${
+                className={`relative flex h-full items-center gap-1.5 px-3 text-sm font-semibold transition-colors duration-150 ${
                   active
                     ? 'text-[var(--text-primary)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.badge > 0 && (
+                  <span className="inline-flex min-w-5 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-light)] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[var(--primary-strong)]">
+                    {item.badge}
+                  </span>
+                )}
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-0 left-3.5 right-3.5 h-0.5 bg-[var(--primary)]"
+                    className="absolute bottom-0 left-3 right-3 h-0.5 bg-[var(--primary)]"
                   />
                 )}
               </Link>
@@ -94,8 +122,8 @@ export default function TopHeader() {
           })}
         </nav>
 
-        {/* Search + Actions */}
-        <div className={`flex min-w-0 items-center gap-2 ${searchOpen ? 'flex-1 sm:flex-none' : ''}`}>
+        {/* Search + Theme + Actions */}
+        <div className={`flex min-w-0 items-center gap-1.5 sm:gap-2 ${searchOpen ? 'flex-1 sm:flex-none' : ''}`}>
           {searchOpen ? (
             <form onSubmit={handleSearch} className="flex min-w-0 flex-1 items-center gap-1.5 sm:flex-none">
               <input
@@ -110,7 +138,7 @@ export default function TopHeader() {
                 }}
                 placeholder="Search project, locality, builder..."
                 aria-label="Search projects"
-                className="min-h-10 min-w-0 flex-1 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:border-[var(--primary-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25 sm:w-64 sm:flex-none sm:text-sm"
+                className="min-h-10 min-w-0 flex-1 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:border-[var(--primary-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25 sm:w-60 sm:flex-none sm:text-sm"
               />
               <button
                 type="button"
@@ -132,18 +160,20 @@ export default function TopHeader() {
             </button>
           )}
 
+          {!searchOpen && <ThemeToggle />}
+
           {isGuest ? (
             <Link
               href={AUTH_SIGNUP_HREF}
-              className={`inline-flex min-h-10 flex-shrink-0 items-center whitespace-nowrap rounded-[var(--radius-xs)] bg-[var(--surface-dark)] px-4 py-2 text-sm font-semibold text-[var(--text-inverse)] transition-colors duration-150 hover:bg-[var(--primary-strong)] ${searchOpen ? 'hidden sm:inline-flex' : ''}`}
+              className={`inline-flex min-h-10 flex-shrink-0 items-center whitespace-nowrap rounded-[var(--radius-xs)] bg-[var(--surface-dark)] px-3.5 py-2 text-sm font-semibold text-[var(--text-inverse)] transition-colors duration-150 hover:bg-[var(--primary-strong)] ${searchOpen ? 'hidden sm:inline-flex' : ''}`}
             >
               Sign Up / Login
             </Link>
           ) : (
             <Link
-              href="/profile"
+              href="/account"
               className={`h-10 w-10 flex-shrink-0 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] ${searchOpen ? 'hidden sm:flex' : 'flex'}`}
-              aria-label="Profile"
+              aria-label="Account and preferences"
             >
               <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth={1.9} aria-hidden="true">
                 <circle cx="12" cy="8" r="3.5" />

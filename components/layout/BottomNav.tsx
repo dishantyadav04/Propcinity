@@ -2,58 +2,71 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Compass, MessageSquareText, GitCompareArrows } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Compass, Bookmark, GitCompareArrows, Landmark, MessageSquareText } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useGuestMode } from "@/hooks/useGuestMode";
-import { GUEST_AI_CHAT_HREF } from "@/lib/auth-links";
-
-const GUEST_NAV_ITEMS = [
-  { label: 'Home', href: '/', icon: Home },
-  { label: 'Explore', href: '/explore', icon: Compass },
-  { label: 'AI Chat', href: GUEST_AI_CHAT_HREF, icon: MessageSquareText },
-  { label: 'Compare', href: '/compare', icon: GitCompareArrows },
-];
-
-const USER_NAV_ITEMS = [
-  { label: 'Dashboard', href: '/dashboard', icon: Home },
-  { label: 'Explore', href: '/explore', icon: Compass },
-  { label: 'AI Chat', href: '/ai-chat', icon: MessageSquareText },
-  { label: 'Compare', href: '/compare', icon: GitCompareArrows },
-];
+import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 export default function BottomNav() {
   const pathname = usePathname();
-  const { isGuest: isGuestRaw, isChecking } = useGuestMode();
-  const isGuest = !isChecking && isGuestRaw;
+  const [shortlistCount, setShortlistCount] = useState(0);
+  const [compareCount, setCompareCount] = useState(0);
+
+  useEffect(() => {
+    const syncCounts = () => {
+      const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
+      const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
+      setShortlistCount(new Set([...curated, ...saved]).size);
+      const cmp = storage.get<unknown[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+      setCompareCount(Array.isArray(cmp) ? cmp.length : 0);
+    };
+    syncCounts();
+    window.addEventListener('curatedUpdated', syncCounts);
+    window.addEventListener('compareUpdated', syncCounts);
+    window.addEventListener('storage', syncCounts);
+    return () => {
+      window.removeEventListener('curatedUpdated', syncCounts);
+      window.removeEventListener('compareUpdated', syncCounts);
+      window.removeEventListener('storage', syncCounts);
+    };
+  }, [pathname]);
+
+  const isProjectDetail = /^\/projects\/[^/]+$/.test(pathname);
+
   if (
     pathname.startsWith('/admin') ||
     pathname.startsWith('/auth') ||
-    pathname === '/' ||
     pathname === '/onboarding' ||
+    pathname === '/brief' ||
     pathname === '/privacy-policy' ||
     pathname === '/terms-and-conditions' ||
-    pathname === '/cookies'
+    pathname === '/cookies' ||
+    isProjectDetail
   ) return null;
 
-  const resolvedItems = isGuest ? GUEST_NAV_ITEMS : USER_NAV_ITEMS;
+  const navItems = [
+    { label: 'Explore', href: '/explore', matchPaths: ['/explore'], icon: Compass, badge: 0 },
+    { label: 'Shortlist', href: '/shortlist', matchPaths: ['/shortlist', '/dashboard', '/saved'], icon: Bookmark, badge: shortlistCount },
+    { label: 'Compare', href: '/compare', matchPaths: ['/compare'], icon: GitCompareArrows, badge: compareCount },
+    { label: 'Loans', href: '/loans', matchPaths: ['/loans'], icon: Landmark, badge: 0 },
+    { label: 'Advisor', href: '/ai-chat', matchPaths: ['/ai-chat', '/advisor'], icon: MessageSquareText, badge: 0 },
+  ];
 
   return (
     <nav
       aria-label="Mobile navigation"
       className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
-      <div className="grid h-16 grid-cols-4 px-2">
-        {resolvedItems.map((item) => {
-          // Hrefs may carry a query string (guest AI Chat); compare only the path.
-          const itemPath = item.href.split('?')[0];
-          const isActive = pathname === itemPath || pathname.startsWith(`${itemPath}/`);
+      <div className="grid h-16 grid-cols-5 px-1">
+        {navItems.map((item) => {
+          const isActive = item.matchPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                "relative flex min-h-11 flex-col items-center justify-center gap-1 px-2 py-1.5 transition-colors duration-150",
+                "relative flex min-h-11 flex-col items-center justify-center gap-1 px-1 py-1.5 transition-colors duration-150",
                 isActive
                   ? "text-[var(--primary-strong)]"
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -62,11 +75,21 @@ export default function BottomNav() {
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 left-4 right-4 h-0.5 bg-[var(--primary)]"
+                  className="absolute top-0 left-2.5 right-2.5 h-0.5 bg-[var(--primary)]"
                 />
               )}
-              <item.icon className="h-5 w-5" aria-hidden="true" />
-              <span className="text-xs font-semibold leading-none">
+              <span className="relative inline-flex">
+                <item.icon className="h-5 w-5" aria-hidden="true" />
+                {item.badge > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-2.5 -top-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-[var(--primary-strong)] px-1 font-mono text-[10px] font-bold leading-4 text-white"
+                  >
+                    {item.badge > 9 ? '9+' : item.badge}
+                  </span>
+                )}
+              </span>
+              <span className="text-[11px] font-semibold leading-none">
                 {item.label}
               </span>
             </Link>

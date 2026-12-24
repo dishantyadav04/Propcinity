@@ -50,10 +50,14 @@ export const PRIVATE_PATHS = [
   '/api',
   '/auth',
   '/dashboard',
+  '/shortlist',
   '/profile',
+  '/account',
   '/saved',
   '/onboarding',
+  '/brief',
   '/ai-chat',
+  '/advisor',
 ] as const
 
 export const NOINDEX_PATHS = ['/offline'] as const

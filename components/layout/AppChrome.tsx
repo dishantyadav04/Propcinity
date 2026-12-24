@@ -12,7 +12,7 @@ const CHROME_HIDDEN_PREFIXES = ['/auth', '/admin']
 // Routes that keep the header + bottom nav for navigation, but skip the
 // full marketing footer because it doesn't fit a full-height, fixed-input
 // layout like the AI chat screen.
-const FOOTER_HIDDEN_PREFIXES = ['/auth', '/ai-chat']
+const FOOTER_HIDDEN_PREFIXES = ['/auth', '/ai-chat', '/advisor']
 
 function matchesPrefix(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`))
@@ -22,17 +22,32 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const hideChrome = matchesPrefix(pathname, CHROME_HIDDEN_PREFIXES)
   const hideFooter = hideChrome || matchesPrefix(pathname, FOOTER_HIDDEN_PREFIXES)
-  const isAIChat = matchesPrefix(pathname, ['/ai-chat'])
+  const isAIChat = matchesPrefix(pathname, ['/ai-chat', '/advisor'])
+  const isProjectDetail = /^\/projects\/[^/]+$/.test(pathname)
 
   return (
     <>
       {!hideChrome && <TopHeader />}
       {isAIChat ? (
-        <main className="fixed top-16 left-0 right-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] md:bottom-0 z-10 overflow-hidden flex flex-col bg-[var(--background)]">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="fixed top-16 left-0 right-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] md:bottom-0 z-10 overflow-hidden flex flex-col bg-[var(--background)] focus:outline-none"
+        >
           {children}
         </main>
       ) : (
-        <main className={hideChrome ? 'min-h-screen' : 'min-h-screen pt-16'}>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={
+            hideChrome
+              ? 'min-h-screen focus:outline-none'
+              : isProjectDetail
+                ? 'min-h-screen lg:pt-16 focus:outline-none'
+                : 'min-h-screen pt-16 focus:outline-none'
+          }
+        >
           {children}
         </main>
       )}

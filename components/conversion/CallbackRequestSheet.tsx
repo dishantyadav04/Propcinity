@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Drawer } from "vaul";
-import { X, CalendarDays, CheckCircle2, Loader2, ArrowLeft } from "lucide-react";
+import { X, CalendarDays, CheckCircle2, Loader2, ChevronDown, ChevronUp, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { useFinanceProfile } from "@/hooks/useFinanceProfile";
@@ -16,6 +16,23 @@ interface CallbackRequestSheetProps {
   triggerSource?: string;
 }
 
+const CALL_SLOTS = [
+  { id: 'morning', label: 'Morning 9–12' },
+  { id: 'afternoon', label: 'Afternoon 12–4' },
+  { id: 'evening', label: 'Evening 4–7' },
+] as const;
+
+const TIMELINE_MAP: Record<string, string> = {
+  under_1_year: 'within_3_months',
+  '1_to_2_years': '3_6_months',
+  '3_to_5_years': '6_12_months',
+  '5_plus': 'exploring',
+  within_3_months: 'within_3_months',
+  '3_6_months': '3_6_months',
+  '6_12_months': '6_12_months',
+  exploring: 'exploring',
+};
+
 export default function CallbackRequestSheet({
   isOpen,
   onClose,
@@ -24,72 +41,82 @@ export default function CallbackRequestSheet({
   const { finance, ready: financeReady } = useFinanceProfile();
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [preferredTime, setPreferredTime] = useState('morning');
-  const [step, setStep] = useState<1 | 2>(1);
   const [timeline, setTimeline] = useState<string>('exploring');
   const [budgetReady, setBudgetReady] = useState<string>('no_still_planning');
   const [financeType, setFinanceType] = useState<string>('unsure');
   const [purpose, setPurpose] = useState<string>('self_use');
   const [shareFinanceSummary, setShareFinanceSummary] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; phone?: string; form?: string }>({});
 
   useEffect(() => {
-    if (!isOpen) setStep(1);
+    if (isOpen) {
+      setIsSuccess(false);
+      setFieldErrors({});
+      setShowDetails(false);
+      setShareFinanceSummary(false);
+    }
   }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
 
-    const intent = storage.get<Record<string, any> | null>(STORAGE_KEYS.USER_INTENT, null);
-    if (intent?.name) setName(intent.name);
-    if (intent?.phone) setPhone(toIndianMobile(intent.phone));
-    if (intent?.purpose) {
-      const mapped = intent.purpose === 'self-use' ? 'self_use' : intent.purpose;
-      setPurpose(mapped);
+    const intent = storage.get<Record<string, unknown> | null>(STORAGE_KEYS.USER_INTENT, null);
+    if (typeof intent?.name === 'string' && intent.name) setName(intent.name);
+    if (typeof intent?.phone === 'string' && intent.phone) setPhone(toIndianMobile(intent.phone));
+    if (typeof intent?.purpose === 'string' && intent.purpose) {
+      setPurpose(intent.purpose === 'self-use' ? 'self_use' : intent.purpose);
     }
-    if (intent?.timeline) setTimeline(intent.timeline);
+    if (typeof intent?.timeline === 'string' && intent.timeline) {
+      setTimeline(TIMELINE_MAP[intent.timeline] ?? 'exploring');
+    }
+
+    if (financeReady) {
+      const snap = buildGeneralFinanceSnapshot(finance);
+      const suggested = suggestLeadFinanceFields({
+        verdict: snap.verdict,
+        eligibleLoan: snap.eligibleLoan,
+        surplus: snap.verdict === 'short' ? -1 : 0,
+      });
+      setBudgetReady(prev => (prev === 'no_still_planning' ? suggested.budgetReady : prev));
+      setFinanceType(prev => (prev === 'unsure' ? suggested.financeType : prev));
+    }
 
     import('@/lib/supabase').then(({ createClient }) => {
       const supabase = createClient();
       supabase.auth.getUser().then(({ data: { user } }) => {
         if (!user) return;
-
         supabase.from('user_profiles')
           .select('display_name, phone')
           .eq('id', user.id)
-          .single()
+          .maybeSingle()
           .then(({ data }) => {
             if (data?.display_name) setName(prev => prev || data.display_name);
             if (data?.phone) setPhone(prev => prev || toIndianMobile(data.phone));
           });
-
-        supabase.from('user_intents')
-          .select('purpose, timeline')
-          .eq('user_id', user.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            if (data?.purpose) {
-              const mapped = data.purpose === 'self-use' ? 'self_use' : data.purpose;
-              setPurpose(prev => prev || (mapped as any));
-            }
-            if (data?.timeline) {
-              const map: Record<string, string> = {
-                under_1_year: 'within_3_months',
-                '1_to_2_years': '3_6_months',
-                '3_to_5_years': '6_12_months',
-                '5_plus': 'exploring',
-              };
-              setTimeline(prev => prev || (map[data.timeline] ?? data.timeline));
-            }
-          });
       });
     });
-  }, [isOpen]);
+  }, [isOpen, financeReady, finance]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const errs: { name?: string; phone?: string } = {};
+    if (!name.trim() || name.trim().length < 2) {
+      errs.name = 'Enter your full name (at least 2 characters).';
+    }
     const cleanPhone = toIndianMobile(phone);
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      errs.phone = 'Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.';
+    }
+    if (errs.name || errs.phone) {
+      setFieldErrors(errs);
+      return;
+    }
+
+    setFieldErrors({});
     setIsLoading(true);
 
     try {
@@ -105,10 +132,10 @@ export default function CallbackRequestSheet({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name,
+          name: name.trim(),
           phone: cleanPhone,
           preferredTime,
-          timeline,
+          timeline: TIMELINE_MAP[timeline] ?? 'exploring',
           budgetReady,
           financeType,
           purpose,
@@ -118,7 +145,7 @@ export default function CallbackRequestSheet({
       });
 
       if (res.status === 409) {
-        toast.error("You've already requested a callback. Our team will contact you soon.");
+        setFieldErrors({ form: "You've already requested a callback. Our advisor will reach out soon." });
         setIsLoading(false);
         return;
       }
@@ -128,171 +155,220 @@ export default function CallbackRequestSheet({
       }
       setShareFinanceSummary(false);
       setIsSuccess(true);
-      toast.success('Callback requested!');
-      setTimeout(() => { setIsSuccess(false); onClose(); }, 2000);
+      toast.success('Callback scheduled');
     } catch {
-      toast.error('Could not submit your callback request. Check your connection and try again.');
+      setFieldErrors({ form: 'Could not submit your callback request. Check your connection and try again.' });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleNext = () => {
-    if (!name.trim() || !phone.trim()) {
-      toast.error('Please fill name and phone');
-      return;
-    }
-    const cleanPhone = toIndianMobile(phone);
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      toast.error('Please enter a valid 10-digit Indian mobile number');
-      return;
-    }
-    if (financeReady) {
-      const snap = buildGeneralFinanceSnapshot(finance);
-      const suggested = suggestLeadFinanceFields({
-        verdict: snap.verdict,
-        eligibleLoan: snap.eligibleLoan,
-        surplus: snap.verdict === 'short' ? -1 : 0,
-      });
-      if (budgetReady === 'no_still_planning') setBudgetReady(suggested.budgetReady);
-      if (financeType === 'unsure') setFinanceType(suggested.financeType);
-    }
-    setShareFinanceSummary(false);
-    setStep(2);
-  };
-
   return (
-    <Drawer.Root open={isOpen} onOpenChange={onClose} noBodyStyles preventScrollRestoration>
+    <Drawer.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }} noBodyStyles preventScrollRestoration>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 bg-black/60 z-50" />
-        <Drawer.Content className="fixed bottom-0 left-0 right-0 z-50 mt-24 flex flex-col rounded-t-[var(--radius-xl)] bg-[var(--surface)] border-t border-[var(--border)] max-h-[96vh] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]">
-          <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--border-strong)]" />
-          
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            <div className="flex items-center justify-between gap-3">
+        <Drawer.Overlay className="fixed inset-0 bg-black/60 z-[60]" />
+        <Drawer.Content
+          className="fixed bottom-0 left-0 right-0 z-[60] mt-24 flex flex-col rounded-t-[var(--radius-xl)] bg-[var(--surface)] border-t border-[var(--border-strong)] max-h-[92dvh] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)] md:bottom-auto md:left-1/2 md:right-auto md:top-1/2 md:mt-0 md:w-full md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[var(--radius-lg)] md:border md:shadow-[var(--shadow-lg)]"
+        >
+          <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--border-strong)] md:hidden" />
+
+          <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3">
               <div className="space-y-0.5">
-                <h2 className="text-xl font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>Talk to a Pune Expert</h2>
-                <p className="text-sm text-[var(--text-muted)]">Get personalized property guidance from our advisors</p>
+                <Drawer.Title className="text-xl font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+                  Talk to a Pune Expert
+                </Drawer.Title>
+                <Drawer.Description className="text-xs sm:text-sm text-[var(--text-muted)]">
+                  Personalized guidance · Zero buyer brokerage
+                </Drawer.Description>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close callback form"
-                className="p-2 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
+                className="flex h-10 w-10 shrink-0 items-center justify-center bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius-xs)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
             {isSuccess ? (
-              <div className="py-12 flex flex-col items-center justify-center space-y-4 text-center">
-                <CheckCircle2 className="w-14 h-14 text-[var(--success)]" aria-hidden="true" />
-                <div>
-                  <h3 className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>Request Received</h3>
-                  <p className="text-sm text-[var(--text-secondary)] mt-1">Our property advisor will contact you shortly.</p>
+              <div className="py-8 flex flex-col items-center justify-center space-y-4 text-center">
+                <CheckCircle2 className="w-12 h-12 text-[var(--success)]" aria-hidden="true" />
+                <div className="space-y-1">
+                  <h3 className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+                    Callback scheduled
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] max-w-sm">
+                    Our Pune advisor will call during your chosen slot. Your number is never shared with third-party brokers.
+                  </p>
                 </div>
-              </div>
-            ) : step === 1 ? (
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <label htmlFor="cb-name" className="block text-xs font-semibold text-[var(--text-primary)]">Full Name</label>
-                  <input id="cb-name" required type="text" placeholder="Enter your full name"
-                    value={name} onChange={e => setName(e.target.value)}
-                    className="w-full px-3.5 py-3 bg-[var(--background)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25 focus-visible:border-[var(--primary-strong)] focus:bg-[var(--surface)]" />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="cb-phone" className="block text-xs font-semibold text-[var(--text-primary)]">Phone Number</label>
-                  <input id="cb-phone" required type="tel" placeholder="98765 43210"
-                    value={phone} onChange={e => setPhone(sanitizePhoneInput(e.target.value))}
-                    className="w-full px-3.5 py-3 bg-[var(--background)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] font-mono text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25 focus-visible:border-[var(--primary-strong)] focus:bg-[var(--surface)]" />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="cb-time" className="block text-xs font-semibold text-[var(--text-primary)]">Preferred Time</label>
-                  <select id="cb-time" value={preferredTime} onChange={e => setPreferredTime(e.target.value)}
-                    className="w-full px-3.5 py-3 bg-[var(--background)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25 focus-visible:border-[var(--primary-strong)] focus:bg-[var(--surface)]">
-                    <option value="morning">Morning (9AM - 12PM)</option>
-                    <option value="afternoon">Afternoon (12PM - 4PM)</option>
-                    <option value="evening">Evening (4PM - 7PM)</option>
-                  </select>
-                </div>
-                
-                <button type="button" onClick={handleNext}
-                  className="w-full bg-[var(--primary-strong)] hover:bg-[#AE2E00] text-white font-semibold py-3.5 rounded-[var(--radius-sm)] mt-4 transition-colors duration-150">
-                  Continue
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="min-h-11 px-6 py-2.5 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] text-white text-sm font-semibold hover:bg-[var(--primary-hover)] transition-colors"
+                >
+                  Done
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <button type="button" onClick={() => setStep(1)}
-                  className="flex items-center gap-1 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150">
-                  <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back
-                </button>
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                {fieldErrors.form && (
+                  <div role="alert" className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--danger)]/30 bg-[var(--danger-light)] px-3.5 py-2.5 text-xs font-medium text-[var(--danger)]">
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{fieldErrors.form}</span>
+                  </div>
+                )}
 
-                <div className="space-y-4">
-                  <h3 className="text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>A few quick questions</h3>
-                  
-                  <div className="space-y-1.5">
-                    <label htmlFor="cb-timeline" className="block text-xs font-semibold text-[var(--text-primary)]">When are you planning to buy?</label>
-                    <select id="cb-timeline" value={timeline} onChange={e => setTimeline(e.target.value)}
-                      className="w-full px-3.5 py-3 bg-[var(--background)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] text-sm text-[var(--text-primary)]">
-                      <option value="within_3_months">Within 3 months</option>
-                      <option value="3_6_months">3-6 months</option>
-                      <option value="6_12_months">6-12 months</option>
-                      <option value="exploring">Just exploring</option>
-                    </select>
+                <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-[var(--text-secondary)]">
+                      Optional buying context (prefilled from your brief)
+                    </span>
+                    <button
+                      type="button"
+                      aria-expanded={showDetails}
+                      onClick={() => setShowDetails(v => !v)}
+                      className="inline-flex min-h-8 shrink-0 items-center gap-1 text-xs font-semibold text-[var(--primary-strong)] hover:underline"
+                    >
+                      <span>{showDetails ? 'Hide' : 'Edit'}</span>
+                      {showDetails ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
+                    </button>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label htmlFor="cb-budget" className="block text-xs font-semibold text-[var(--text-primary)]">Is your budget ready?</label>
-                    <select id="cb-budget" value={budgetReady} onChange={e => setBudgetReady(e.target.value)}
-                      className="w-full px-3.5 py-3 bg-[var(--background)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] text-sm text-[var(--text-primary)]">
-                      <option value="yes_full">Yes, fully ready</option>
-                      <option value="yes_partial">Partially ready</option>
-                      <option value="loan_approved">Loan approved</option>
-                      <option value="no_still_planning">Still planning</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label htmlFor="cb-finance" className="block text-xs font-semibold text-[var(--text-primary)]">How will you finance?</label>
-                    <select id="cb-finance" value={financeType} onChange={e => setFinanceType(e.target.value)}
-                      className="w-full px-3.5 py-3 bg-[var(--background)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] text-sm text-[var(--text-primary)]">
-                      <option value="self_funded">Self-funded</option>
-                      <option value="loan_approved">Loan (already approved)</option>
-                      <option value="loan_not_applied">Loan (not applied yet)</option>
-                      <option value="unsure">Not sure yet</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label htmlFor="cb-purpose" className="block text-xs font-semibold text-[var(--text-primary)]">Purpose of purchase?</label>
-                    <select id="cb-purpose" value={purpose} onChange={e => setPurpose(e.target.value)}
-                      className="w-full px-3.5 py-3 bg-[var(--background)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] text-sm text-[var(--text-primary)]">
-                      <option value="self_use">Self use</option>
-                      <option value="investment">Investment</option>
-                      <option value="both">Both</option>
-                    </select>
-                  </div>
-
-                  {financeReady && (
-                    <label className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-3 text-xs text-[var(--text-secondary)]">
-                      <input
-                        type="checkbox"
-                        checked={shareFinanceSummary}
-                        onChange={(e) => setShareFinanceSummary(e.target.checked)}
-                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--primary-strong)]"
-                      />
-                      <span>
-                        Share a summary of my finance plan (estimated loan, affordability band and credit band, not my exact income) with the Propcinity team so they can advise me better.
-                      </span>
-                    </label>
+                  {showDetails && (
+                    <div className="mt-3 pt-3 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label htmlFor="cb-timeline" className="block text-xs font-semibold text-[var(--text-secondary)]">Buying timeline</label>
+                        <select id="cb-timeline" value={timeline} onChange={e => setTimeline(e.target.value)}
+                          className="min-h-10 w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius-xs)] text-xs text-[var(--text-primary)]">
+                          <option value="within_3_months">Within 3 months</option>
+                          <option value="3_6_months">3–6 months</option>
+                          <option value="6_12_months">6–12 months</option>
+                          <option value="exploring">Just exploring</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label htmlFor="cb-purpose" className="block text-xs font-semibold text-[var(--text-secondary)]">Purpose</label>
+                        <select id="cb-purpose" value={purpose} onChange={e => setPurpose(e.target.value)}
+                          className="min-h-10 w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius-xs)] text-xs text-[var(--text-primary)]">
+                          <option value="self_use">Self use</option>
+                          <option value="investment">Investment</option>
+                          <option value="both">Both</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label htmlFor="cb-budget" className="block text-xs font-semibold text-[var(--text-secondary)]">Budget readiness</label>
+                        <select id="cb-budget" value={budgetReady} onChange={e => setBudgetReady(e.target.value)}
+                          className="min-h-10 w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius-xs)] text-xs text-[var(--text-primary)]">
+                          <option value="yes_full">Fully ready</option>
+                          <option value="yes_partial">Partially ready</option>
+                          <option value="loan_approved">Loan approved</option>
+                          <option value="no_still_planning">Still planning</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label htmlFor="cb-finance" className="block text-xs font-semibold text-[var(--text-secondary)]">Financing</label>
+                        <select id="cb-finance" value={financeType} onChange={e => setFinanceType(e.target.value)}
+                          className="min-h-10 w-full px-3 py-2 bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius-xs)] text-xs text-[var(--text-primary)]">
+                          <option value="self_funded">Self-funded</option>
+                          <option value="loan_approved">Loan (approved)</option>
+                          <option value="loan_not_applied">Loan (not applied yet)</option>
+                          <option value="unsure">Not sure yet</option>
+                        </select>
+                      </div>
+                    </div>
                   )}
                 </div>
-                
-                <button type="submit" disabled={isLoading}
-                  className="w-full flex items-center justify-center gap-2 bg-[var(--primary-strong)] hover:bg-[#AE2E00] text-white font-semibold py-3.5 rounded-[var(--radius-sm)] mt-4 disabled:opacity-70 transition-colors duration-150">
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="space-y-1">
+                    <label htmlFor="cb-name" className="block text-xs font-semibold text-[var(--text-primary)]">Full Name *</label>
+                    <input
+                      id="cb-name"
+                      type="text"
+                      autoComplete="name"
+                      placeholder="Your full name"
+                      value={name}
+                      onChange={e => { setName(e.target.value); setFieldErrors(p => ({ ...p, name: undefined })); }}
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      aria-describedby={fieldErrors.name ? 'cb-name-err' : undefined}
+                      className={`min-h-11 w-full px-3.5 py-2.5 bg-[var(--background)] border rounded-[var(--radius-sm)] text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25 focus:bg-[var(--surface)] ${
+                        fieldErrors.name ? 'border-[var(--danger)]' : 'border-[var(--border-strong)] focus-visible:border-[var(--primary-strong)]'
+                      }`}
+                    />
+                    {fieldErrors.name && (
+                      <p id="cb-name-err" role="alert" className="text-xs font-medium text-[var(--danger)]">{fieldErrors.name}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <label htmlFor="cb-phone" className="block text-xs font-semibold text-[var(--text-primary)]">Mobile Number (+91) *</label>
+                    <input
+                      id="cb-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      placeholder="9876543210"
+                      value={phone}
+                      onChange={e => { setPhone(sanitizePhoneInput(e.target.value)); setFieldErrors(p => ({ ...p, phone: undefined })); }}
+                      aria-invalid={Boolean(fieldErrors.phone)}
+                      aria-describedby={fieldErrors.phone ? 'cb-phone-err' : undefined}
+                      className={`min-h-11 w-full px-3.5 py-2.5 bg-[var(--background)] border rounded-[var(--radius-sm)] font-mono text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25 focus:bg-[var(--surface)] ${
+                        fieldErrors.phone ? 'border-[var(--danger)]' : 'border-[var(--border-strong)] focus-visible:border-[var(--primary-strong)]'
+                      }`}
+                    />
+                    {fieldErrors.phone && (
+                      <p id="cb-phone-err" role="alert" className="text-xs font-medium text-[var(--danger)]">{fieldErrors.phone}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span id="cb-slot-label" className="block text-xs font-semibold text-[var(--text-primary)]">Preferred call slot</span>
+                  <div role="group" aria-labelledby="cb-slot-label" className="grid grid-cols-3 gap-2">
+                    {CALL_SLOTS.map(slot => {
+                      const active = preferredTime === slot.id;
+                      return (
+                        <button
+                          key={slot.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setPreferredTime(slot.id)}
+                          className={`min-h-11 rounded-[var(--radius-xs)] border px-2 py-2 text-xs font-semibold transition-colors ${
+                            active
+                              ? 'border-[var(--primary-strong)] bg-[var(--primary-light)] text-[var(--primary-strong)]'
+                              : 'border-[var(--border-strong)] bg-[var(--background)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {slot.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {financeReady && (
+                  <label className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-3 text-xs text-[var(--text-secondary)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={shareFinanceSummary}
+                      onChange={(e) => setShareFinanceSummary(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--primary-strong)]"
+                    />
+                    <span>
+                      Share a summary of my finance plan (estimated loan, affordability band and credit band, not my exact income) with the Propcinity team so they can advise me better.
+                    </span>
+                  </label>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="min-h-12 w-full flex items-center justify-center gap-2 bg-[var(--primary-strong)] hover:bg-[var(--primary-hover)] text-white font-semibold py-3 rounded-[var(--radius-sm)] disabled:opacity-60 transition-colors duration-150"
+                >
                   {isLoading ? <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CalendarDays className="w-4 h-4" aria-hidden="true" />}
-                  <span>{isLoading ? 'Submitting...' : 'Request Call Back'}</span>
+                  <span>{isLoading ? 'Requesting callback...' : 'Request Call Back'}</span>
                 </button>
               </form>
             )}

@@ -156,6 +156,17 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
     >
       <body className="font-sans bg-[var(--background)] text-[var(--text-primary)] antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[999] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-[var(--radius-xs)] focus:bg-[var(--primary-strong)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[var(--shadow-lg)]"
+        >
+          Skip to main content
+        </a>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('propcinity_theme');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();`,
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}

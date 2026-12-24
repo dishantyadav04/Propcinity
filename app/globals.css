@@ -16,6 +16,8 @@
   /* Brand — Propcinity vermilion-orange anchor with WCAG AA (>=4.5:1) text/button pair */
   --primary: #FF4500;
   --primary-strong: #C93600;
+  --primary-hover: #A82C00;
+  --primary-pressed: #8F2500;
   --primary-light: #FFF0EB;
   --primary-glow: rgba(255, 69, 0, 0.10);
 
@@ -32,10 +34,10 @@
   --font-display: var(--font-bricolage-latin), var(--font-bricolage-latin-ext), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains-latin), var(--font-jetbrains-latin-ext), ui-monospace, SFMono-Regular, monospace;
 
-  /* Architectural ink on limestone */
+  /* Architectural ink on limestone (WCAG AA calibrated) */
   --text-primary: #161513;
   --text-secondary: #4A4742;
-  --text-muted: #66625B;
+  --text-muted: #5E5A53;
   --text-inverse: #FAF9F6;
 
   /* Crisp architectural radius scale */
@@ -54,6 +56,44 @@
   --shadow-md: 0 8px 22px rgba(22, 21, 19, 0.09), 0 2px 6px rgba(22, 21, 19, 0.04);
   --shadow-lg: 0 16px 36px rgba(22, 21, 19, 0.12), 0 4px 10px rgba(22, 21, 19, 0.05);
   --shadow-primary: 0 6px 18px rgba(201, 54, 0, 0.22);
+}
+
+[data-theme="dark"],
+.dark {
+  color-scheme: dark;
+
+  --background: #121110;
+  --surface: #1B1A18;
+  --surface-raised: #262421;
+  --surface-dark: #0B0A09;
+
+  --border: rgba(245, 242, 236, 0.12);
+  --border-strong: rgba(245, 242, 236, 0.24);
+
+  --primary: #FF6A33;
+  --primary-strong: #E04B14;
+  --primary-hover: #C93D0B;
+  --primary-pressed: #AD3207;
+  --primary-light: rgba(255, 106, 51, 0.16);
+  --primary-glow: rgba(255, 106, 51, 0.18);
+
+  --success: #4ADE80;
+  --success-light: rgba(74, 222, 128, 0.14);
+  --warning: #FBBF24;
+  --warning-light: rgba(251, 191, 36, 0.14);
+  --danger: #F87171;
+  --danger-light: rgba(248, 113, 113, 0.15);
+
+  --text-primary: #F5F2EC;
+  --text-secondary: #C5BFB4;
+  --text-muted: #9E988C;
+  --text-inverse: #FAF9F6;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.6);
+  --shadow-primary: 0 6px 18px rgba(255, 106, 51, 0.22);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

@@ -6,7 +6,7 @@ import { useCookieConsent } from '@/components/consent/CookieConsentProvider'
 import { BrandLogo } from '@/components/brand/BrandLogo'
 
 // Routes where BottomNav returns null — must be kept in sync with BottomNav.tsx
-const NO_BOTTOM_NAV_ROUTES = ['/', '/onboarding', '/privacy-policy', '/terms-and-conditions', '/cookies']
+const NO_BOTTOM_NAV_ROUTES = ['/onboarding', '/brief', '/privacy-policy', '/terms-and-conditions', '/cookies']
 
 export default function Footer() {
   const pathname = usePathname()
@@ -45,11 +45,11 @@ export default function Footer() {
             <p className={sectionHeadingClass}>Platform</p>
             <ul className="space-y-2.5">
               <li><Link href="/explore" className={linkClass}>Explore</Link></li>
-              <li><Link href="/ai-chat" rel="nofollow" className={linkClass}>AI Chat</Link></li>
+              <li><Link href="/shortlist" rel="nofollow" className={linkClass}>Shortlist</Link></li>
               <li><Link href="/compare" className={linkClass}>Compare</Link></li>
               <li><Link href="/loans" className={linkClass}>Loans</Link></li>
+              <li><Link href="/ai-chat" rel="nofollow" className={linkClass}>AI Advisor</Link></li>
               <li><Link href="/blogs" className={linkClass}>Blogs</Link></li>
-              <li><Link href="/dashboard" rel="nofollow" className={linkClass}>Dashboard</Link></li>
             </ul>
           </div>
 

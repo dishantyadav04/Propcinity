@@ -4,7 +4,7 @@ import { Project, UnitConfig } from "@/types/project";
 import PropertyFitBadge from "./PropertyFitBadge";
 import ProjectImage from "./ProjectImage";
 import { formatINR } from "@/lib/finance-calculations";
-import { MapPin, ShieldCheck, Plus, Check, Building2 } from "lucide-react";
+import { MapPin, ShieldCheck, Bookmark, Building2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { addToCompare } from "@/lib/utils";
@@ -12,6 +12,8 @@ import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { toast } from "sonner";
 import { useGuestMode } from "@/hooks/useGuestMode";
 import { useRouter } from "next/navigation";
+import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
+import { MAX_COMPARE_PROJECTS } from "@/lib/guest-config";
 
 import { formatPossession, type WeightedMatchBreakdown } from "@/lib/match-score";
 
@@ -39,7 +41,7 @@ function ConfigTooltip() {
         aria-label="What does configuration mean?"
         aria-expanded={open}
         aria-controls={tooltipId}
-        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
         onClick={(e) => { e.stopPropagation(); setOpen(v => !v); }}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
@@ -62,7 +64,7 @@ function ConfigTooltip() {
 }
 
 export default function ProjectCard({
-  project, hideCuratedButton, priority = false, matchScore, matchBreakdown, isComparing: isComparingProp, onCompare
+  project, hideRiskBadge = false, hideCuratedButton, priority = false, matchScore, matchBreakdown, isComparing: isComparingProp, onCompare
 }: ProjectCardProps) {
   const prices = project.unitConfigs.map(u => u.price).filter((n): n is number => typeof n === 'number' && n > 0);
   const minPrice = prices.length ? Math.min(...prices) : null;
@@ -109,7 +111,8 @@ export default function ProjectCard({
       ? `Possession ${formatPossession(project)}`
       : null;
 
-  const facts = [possessionFact, bhkLabel, areaLabel].filter((fact): fact is string => Boolean(fact));
+  // Deduplicate BHK from the structured fact strip since Configurations displays BHK chips above.
+  const facts = [possessionFact, areaLabel].filter((fact): fact is string => Boolean(fact));
 
   const MAX_VISIBLE_CONFIGS = 2;
   const visibleTypes = unitTypes.slice(0, MAX_VISIBLE_CONFIGS);
@@ -143,8 +146,8 @@ export default function ProjectCard({
     }
     const current = storage.get<any[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
     const exists = current.find(p => p.id === project.id);
-    if (!exists && current.length >= 5) {
-      toast.error("You can compare maximum 5 projects");
+    if (!exists && current.length >= MAX_COMPARE_PROJECTS) {
+      toast.error(`You can compare up to ${MAX_COMPARE_PROJECTS} projects`);
       return;
     }
     addToCompare(project);
@@ -161,38 +164,46 @@ export default function ProjectCard({
     storage.set(STORAGE_KEYS.CURATED_IDS, updated);
     setIsCurated(!exists);
     window.dispatchEvent(new Event('curatedUpdated'));
+    if (!exists && isGuest) {
+      toast(`Saved ${project.name} to your local shortlist`, {
+        action: { label: 'Sign up to sync', onClick: () => router.push(AUTH_SIGNUP_HREF) }
+      });
+    } else if (exists) {
+      toast(`Removed ${project.name} from shortlist`, {
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            const cur = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
+            if (!cur.includes(project.id)) {
+              storage.set(STORAGE_KEYS.CURATED_IDS, [...cur, project.id]);
+              setIsCurated(true);
+              window.dispatchEvent(new Event('curatedUpdated'));
+            }
+          }
+        }
+      });
+    }
   };
 
   return (
     <article
       className="group relative flex flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] card-hover"
     >
-      {/* Dashboard shortlist toggle */}
+      {/* Unified Shortlist toggle (works locally for guests + synced for members) */}
       {!hideCuratedButton && (
         <button
           type="button"
-          aria-label={isCurated ? `Remove ${project.name} from dashboard` : `Add ${project.name} to dashboard`}
+          aria-label={isCurated ? `Remove ${project.name} from shortlist` : `Save ${project.name} to shortlist`}
           aria-pressed={isCurated}
-          onClick={e => {
-            if (isGuest) {
-              toast('Sign up to save projects to your Dashboard', {
-                action: { label: 'Get started free', onClick: () => router.push('/onboarding') }
-              });
-              return;
-            }
-            toggleCurated(e);
-          }}
-          title={isCurated ? 'Remove from Dashboard' : 'Add to Dashboard'}
-          className={`absolute right-3 top-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border transition-colors duration-150 ${
+          onClick={toggleCurated}
+          title={isCurated ? 'Remove from shortlist' : 'Save to shortlist'}
+          className={`absolute right-3 top-3 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border transition-colors duration-150 ${
             isCurated
               ? 'border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white'
               : 'border-white/20 bg-[#161513]/75 text-white hover:bg-[var(--primary-strong)]'
           }`}
         >
-          {isCurated
-            ? <Check className="h-4 w-4" aria-hidden="true" />
-            : <Plus className="h-4 w-4" aria-hidden="true" />
-          }
+          <Bookmark className={`h-4 w-4 ${isCurated ? 'fill-current' : ''}`} aria-hidden="true" />
         </button>
       )}
 
@@ -209,13 +220,21 @@ export default function ProjectCard({
           </div>
           <div className="absolute inset-0 bg-gradient-to-t from-[#161513]/80 via-[#161513]/20 to-transparent" />
 
-          {/* RERA registered label — top-left overlay */}
-          {project.reraStatus === 'registered' && (
-            <div className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[#161513]/85 px-2.5 py-1 text-xs font-semibold text-white">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#4ADE80]" aria-hidden="true" />
-              <span>RERA registered</span>
-            </div>
-          )}
+          {/* RERA + Litigation status labels — top-left overlay */}
+          <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-1.5 pr-14">
+            {project.reraStatus === 'registered' && (
+              <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[#161513]/85 px-2.5 py-1 text-xs font-semibold text-white">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#4ADE80]" aria-hidden="true" />
+                <span>RERA registered</span>
+              </div>
+            )}
+            {!hideRiskBadge && project.litigation && (
+              <div className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--warning)] px-2 py-1 text-xs font-semibold text-white">
+                <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Litigation noted</span>
+              </div>
+            )}
+          </div>
 
           {/* Project name + location at bottom */}
           <div className="absolute bottom-3 left-4 right-4">

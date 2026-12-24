@@ -9,7 +9,7 @@ type ButtonSize = 'sm' | 'md'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--primary-strong)] text-white shadow-[var(--shadow-sm)] hover:bg-[#AE2E00]',
+    'bg-[var(--primary-strong)] text-white shadow-[var(--shadow-sm)] hover:bg-[var(--primary-hover)]',
   secondary:
     'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--text-primary)] hover:bg-[var(--surface-raised)]',
   ghost:

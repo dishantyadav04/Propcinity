@@ -255,10 +255,25 @@ function CompareContent() {
 
   const removeProject = (id: string) => {
     const stored = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+    const removed = stored.find(p => p.id === id);
     storage.set(STORAGE_KEYS.COMPARE_ITEMS, stored.filter(p => p.id !== id));
     setProjects(prev => prev.filter(p => p.id !== id));
     window.dispatchEvent(new Event('compareUpdated'));
-    toast('Removed from compare');
+    toast(removed ? `Removed ${removed.name} from compare` : 'Removed from compare', {
+      duration: 6000,
+      action: removed ? {
+        label: 'Undo',
+        onClick: () => {
+          const cur = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+          if (cur.length < 4 && !cur.some(p => p.id === removed.id)) {
+            const restored = [...cur, removed];
+            storage.set(STORAGE_KEYS.COMPARE_ITEMS, restored);
+            setProjects(restored);
+            window.dispatchEvent(new Event('compareUpdated'));
+          }
+        },
+      } : undefined,
+    });
   };
 
   const removeProjectFromCompare = (id: string) => {
@@ -343,7 +358,7 @@ function CompareContent() {
               No projects selected yet
             </h2>
             <p className="text-sm text-[var(--text-secondary)]">
-              Add up to 5 projects from Explorer or any project page to compare them side by side.
+              Add up to 4 projects from Explore or any project page to compare them side by side.
             </p>
           </div>
           <Link

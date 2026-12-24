@@ -34,9 +34,13 @@ export default function PreferencesPage() {
   }
 
   const handleReset = () => {
+    if (typeof window !== 'undefined' && !window.confirm('Reset your saved buyer brief? You can recreate it anytime in 60 seconds.')) {
+      return;
+    }
     storage.remove(STORAGE_KEYS.USER_INTENT);
     setIntent(null);
-    toast.success('Preferences cleared. You can retake the quiz.');
+    window.dispatchEvent(new Event('propcinity:intent-updated'));
+    toast.success('Preferences cleared. You can set a fresh brief anytime.');
   };
 
   const displayValue = (val: any) => {
@@ -101,10 +105,10 @@ export default function PreferencesPage() {
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 type="button"
-                onClick={() => router.push('/onboarding?step=1')}
-                className="flex-1 py-3 bg-[var(--primary-strong)] text-white text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[#AD2E00] transition-colors duration-150"
+                onClick={() => router.push('/brief?step=1')}
+                className="flex-1 min-h-11 py-3 bg-[var(--primary-strong)] text-white text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[var(--primary-hover)] transition-colors duration-150"
               >
-                Retake Quiz
+                Edit buyer brief
               </button>
               <button
                 type="button"

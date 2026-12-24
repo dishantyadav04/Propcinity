@@ -4,7 +4,6 @@ import { CalendarDays, MessageSquareText } from "lucide-react";
 import { Project, UnitConfig } from "@/types/project";
 import { trackConsultationStarted } from "@/lib/posthog-events";
 import FreeBuyerBadge from "@/components/trust/FreeBuyerBadge";
-import { cn } from "@/lib/utils";
 
 interface ConsultationCTAProps {
   project: Project;
@@ -19,7 +18,6 @@ export default function ConsultationCTA({ project, unitConfig, variant, triggerS
       projectId: project.id,
       triggerSource
     });
-    // This will be handled by the parent or a global state to open the LeadQualificationSheet
     window.dispatchEvent(new CustomEvent('open-qualification-sheet', {
       detail: { project, unitConfig }
     }));
@@ -31,7 +29,7 @@ export default function ConsultationCTA({ project, unitConfig, variant, triggerS
         <button
           type="button"
           onClick={handleClick}
-          className="w-full flex items-center justify-center gap-2 bg-[var(--primary-strong)] hover:bg-[#AE2E00] text-white font-semibold py-3.5 rounded-[var(--radius-sm)] transition-colors duration-150 shadow-[var(--shadow-primary)]"
+          className="w-full min-h-11 flex items-center justify-center gap-2 bg-[var(--primary-strong)] hover:bg-[var(--primary-hover)] text-white font-semibold py-3 rounded-[var(--radius-sm)] transition-colors duration-150 shadow-[var(--shadow-primary)]"
         >
           <CalendarDays className="w-4 h-4" aria-hidden="true" />
           <span>Talk to a Property Advisor</span>
@@ -48,7 +46,7 @@ export default function ConsultationCTA({ project, unitConfig, variant, triggerS
       <button
         type="button"
         onClick={handleClick}
-        className="w-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] font-semibold py-3.5 rounded-[var(--radius-sm)] transition-colors duration-150"
+        className="w-full min-h-11 border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] font-semibold py-3 rounded-[var(--radius-sm)] transition-colors duration-150"
       >
         Free Expert Consultation
       </button>
@@ -57,25 +55,26 @@ export default function ConsultationCTA({ project, unitConfig, variant, triggerS
 
   if (variant === 'sticky') {
     return (
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <div className="flex justify-center">
           <FreeBuyerBadge variant="inline" />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
+          {/* Talk to Advisor stays the primary action consistently on mobile & desktop */}
           <button
             type="button"
             onClick={handleClick}
-            className="flex items-center justify-center gap-2 bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--text-primary)] font-semibold py-3 rounded-[var(--radius-sm)] transition-colors duration-150"
+            className="min-h-11 flex items-center justify-center gap-2 bg-[var(--primary-strong)] hover:bg-[var(--primary-hover)] text-white font-semibold py-2.5 rounded-[var(--radius-sm)] transition-colors duration-150 shadow-[var(--shadow-primary)]"
           >
-            <CalendarDays className="w-4 h-4 text-[var(--primary-strong)]" aria-hidden="true" />
+            <CalendarDays className="w-4 h-4" aria-hidden="true" />
             <span className="text-sm">Talk to Advisor</span>
           </button>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('open-ai-modal', { detail: { project } }))}
-            className="flex items-center justify-center gap-2 bg-[var(--primary-strong)] hover:bg-[#AE2E00] text-white font-semibold py-3 rounded-[var(--radius-sm)] transition-colors duration-150 shadow-[var(--shadow-primary)]"
+            className="min-h-11 flex items-center justify-center gap-2 bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--text-primary)] font-semibold py-2.5 rounded-[var(--radius-sm)] transition-colors duration-150"
           >
-            <MessageSquareText className="w-4 h-4" aria-hidden="true" />
+            <MessageSquareText className="w-4 h-4 text-[var(--primary-strong)]" aria-hidden="true" />
             <span className="text-sm">Ask AI</span>
           </button>
         </div>

@@ -26,16 +26,18 @@ import BenchmarkBadge from "@/components/property/BenchmarkBadge";
 import type { PriceBenchmark } from "@/lib/price-benchmark";
 import PageLoader from "@/components/ui/PageLoader";
 import { useGuestMode } from "@/hooks/useGuestMode";
-import { GUEST_LIMITS } from "@/lib/guest-config";
+import { GUEST_LIMITS, MAX_COMPARE_PROJECTS } from "@/lib/guest-config";
 import GuestGate from "@/components/ui/GuestGate";
 import { formatINR } from "@/lib/finance-calculations";
 import { SHOW_BUILDER_SCORE } from "@/lib/feature-flags";
+import { canonicalUrl } from "@/lib/seo";
+import { addToCompare } from "@/lib/utils";
 import {
-  MapPin, Share2, Heart, ShieldCheck, Download, Target, Star,
+  MapPin, Share2, ShieldCheck, Download,
   ChevronLeft, ChevronRight, CheckCircle2, XCircle, X, ZoomIn,
-  Building2, Home, CalendarDays, Layers, ArrowLeft, Plus, Check, Lock,
-  ChevronUp, ChevronDown, Car, TriangleAlert, LayoutGrid, Landmark,
-  Scale, FileCheck2, IndianRupee, QrCode, Compass, MessageSquareText, PhoneCall
+  Building2, Home, CalendarDays, Layers, ArrowLeft, Check, Lock,
+  Car, TriangleAlert, LayoutGrid, Landmark,
+  Scale, IndianRupee, QrCode, MessageSquareText, Bookmark
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -59,15 +61,11 @@ interface ProjectTabDef {
 }
 
 const ALL_TABS: ProjectTabDef[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutGrid },
-  { id: 'why-fits', label: 'Why This Fits You', icon: Target },
-  { id: 'location', label: 'Location', icon: MapPin },
-  { id: 'amenities', label: 'Amenities', icon: Compass },
-  { id: 'floor-plans', label: 'Floor Plans', icon: Layers },
+  { id: 'overview', label: 'Overview & Fit', icon: LayoutGrid },
   { id: 'pricing', label: 'Pricing', icon: IndianRupee },
-  { id: 'pros-cons', label: 'Pros & Cons', icon: Scale },
-  { id: 'legal', label: 'Legal', icon: FileCheck2 },
-  { id: 'builder', label: 'Builder', icon: Building2 },
+  { id: 'floor-plans', label: 'Plans & Amenities', icon: Layers },
+  { id: 'location', label: 'Location', icon: MapPin },
+  { id: 'builder', label: 'Legal & Builder', icon: Building2 },
 ];
 
 const PANEL_VARIANTS = {
@@ -229,17 +227,15 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const isGuest = !isChecking && isGuestRaw;
   const [isQualificationOpen, setIsQualificationOpen] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
-  const [isMobileCtaExpanded, setIsMobileCtaExpanded] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState<UnitConfig | undefined>();
   const [activeTab, setActiveTab] = useState<ProjectTabId>('overview');
   const [slideDirection, setSlideDirection] = useState(1);
   const [expandedFloorPlan, setExpandedFloorPlan] = useState<{ src: string; label: string } | null>(null);
   const [activePricingType, setActivePricingType] = useState('');
-  const [savedToShortlist, setSavedToShortlist] = useState(false);
+  const [isComparing, setIsComparing] = useState(false);
   const [userIntent, setUserIntent] = useState<Record<string, unknown> | null>(null);
   const { isOnDashboard, toggle: toggleDashboard } = useDashboardMembership();
-  const addedToDashboard = !isGuest && isOnDashboard(project.id);
-  const [showDashboardHint, setShowDashboardHint] = useState(false);
+  const addedToDashboard = isOnDashboard(project.id);
   const [tabScrollState, setTabScrollState] = useState({ left: false, right: false });
   const tabsRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -258,46 +254,55 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const visibleTabs = useMemo(() => {
-    const hasAmenities = Boolean(
-      project.internalAmenities?.length ||
-      project.externalAmenities?.length ||
-      project.amenities?.length
-    );
-    const hasProsCons = Boolean(
-      (project.pros && project.pros.length > 0) ||
-      (project.cons && project.cons.length > 0)
-    );
+  const visibleTabs = useMemo(() => ALL_TABS, []);
 
-    return ALL_TABS.filter((tab) => {
-      if (tab.id === 'amenities') return hasAmenities;
-      if (tab.id === 'pros-cons') return hasProsCons;
-      return true;
-    });
-  }, [project]);
+  const handleOpenAI = () => {
+    if (isGuest && GUEST_LIMITS.project.aiLocked) {
+      toast('Create a free account to ask AI about this project', {
+        action: { label: 'Sign up free', onClick: () => router.push(`${AUTH_SIGNUP_HREF}?next=${encodeURIComponent(`/projects/${project.slug}`)}`) }
+      });
+      return;
+    }
+    setIsAIModalOpen(true);
+  };
 
   useEffect(() => {
     setActivePricingType('');
-    const openSheet = (e: any) => {
-      setSelectedUnit(e.detail?.unitConfig);
+    const openSheet = (e: Event) => {
+      const detail = (e as CustomEvent<{ unitConfig?: UnitConfig }>).detail;
+      setSelectedUnit(detail?.unitConfig);
       setIsQualificationOpen(true);
     };
-    const openAI = () => setIsAIModalOpen(true);
+    const openAI = () => {
+      if (isGuest && GUEST_LIMITS.project.aiLocked) {
+        toast('Create a free account to ask AI about this project', {
+          action: { label: 'Sign up free', onClick: () => router.push(`${AUTH_SIGNUP_HREF}?next=${encodeURIComponent(`/projects/${project.slug}`)}`) }
+        });
+        return;
+      }
+      setIsAIModalOpen(true);
+    };
     window.addEventListener('open-qualification-sheet', openSheet);
     window.addEventListener('open-ai-modal', openAI);
     return () => {
       window.removeEventListener('open-qualification-sheet', openSheet);
       window.removeEventListener('open-ai-modal', openAI);
     };
-  }, []);
+  }, [isGuest, project.slug, router]);
 
   useEffect(() => {
-    if (project) {
-      const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
-      setSavedToShortlist(saved.includes(project.id));
-      if (pricingTypeGroups.length > 0) {
-        setActivePricingType(pricingTypeGroups[0][0]); // Bug 5 fixed: always reset on project change
-      }
+    const checkCompare = () => {
+      const items = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+      setIsComparing(items.some((p) => p.id === project.id));
+    };
+    checkCompare();
+    window.addEventListener('compareUpdated', checkCompare);
+    return () => window.removeEventListener('compareUpdated', checkCompare);
+  }, [project.id]);
+
+  useEffect(() => {
+    if (project && pricingTypeGroups.length > 0) {
+      setActivePricingType(pricingTypeGroups[0][0]);
     }
   }, [project]);
 
@@ -320,7 +325,6 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     setSelectedUnit(undefined);
     setIsQualificationOpen(false);
     setIsAIModalOpen(false);
-    setIsMobileCtaExpanded(false);
     window.scrollTo(0, 0);
   }, [project.id]);
 
@@ -389,19 +393,56 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     };
   }, [expandedFloorPlan]);
 
-  // One-time hint teaching mobile users what the dashboard icon does
-  useEffect(() => {
-    if (typeof window === 'undefined' || isGuest) return;
-    const seen = window.localStorage.getItem('propcinity_dashboard_hint_seen');
-    if (!seen) {
-      const showTimer = setTimeout(() => setShowDashboardHint(true), 600);
-      const hideTimer = setTimeout(() => {
-        setShowDashboardHint(false);
-        window.localStorage.setItem('propcinity_dashboard_hint_seen', '1');
-      }, 4600);
-      return () => { clearTimeout(showTimer); clearTimeout(hideTimer); };
+  // Share with automatic clipboard fallback on desktop/browsers without Web Share API
+  const handleShare = async () => {
+    const url = typeof window !== 'undefined' ? window.location.href : canonicalUrl(`/projects/${project.slug}`);
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: project.name, url });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+      }
     }
-  }, [isGuest]);
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Project link copied to clipboard');
+    } catch {
+      toast('Copy the URL from your browser address bar to share');
+    }
+  };
+
+  const handleToggleCompare = () => {
+    const current = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+    const exists = current.some((p) => p.id === project.id);
+    if (!exists && current.length >= MAX_COMPARE_PROJECTS) {
+      toast.error(`You can compare up to ${MAX_COMPARE_PROJECTS} projects`);
+      return;
+    }
+    addToCompare(project);
+    setIsComparing(!exists);
+    toast(exists ? `Removed ${project.name} from compare` : `Added ${project.name} to compare`);
+  };
+
+  const handleAddToDashboard = () => {
+    if (!project) return;
+    const nowOn = toggleDashboard(project.id);
+    if (nowOn && isGuest) {
+      toast(`Saved ${project.name} to your local shortlist`, {
+        action: { label: 'Sign up to sync', onClick: () => router.push(AUTH_SIGNUP_HREF) }
+      });
+      return;
+    }
+    toast(
+      nowOn ? 'Saved to shortlist' : 'Removed from shortlist',
+      !nowOn
+        ? {
+            duration: 6000,
+            action: { label: 'Undo', onClick: () => { toggleDashboard(project.id); } },
+          }
+        : { icon: <Bookmark className="h-4 w-4 fill-current" aria-hidden="true" /> }
+    );
+  };
 
   const handleTabClick = (tabId: ProjectTabId, options?: { scrollToPanel?: boolean }) => {
     const nextIndex = visibleTabs.findIndex((t) => t.id === tabId);
@@ -416,7 +457,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     tabEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
 
     if (panelRef.current) {
-      const stickyOffset = window.innerWidth >= 1024 ? 136 : 196;
+      const stickyOffset = window.innerWidth >= 1024 ? 136 : 116;
       const panelTop = panelRef.current.getBoundingClientRect().top;
       if (options?.scrollToPanel || panelTop < stickyOffset - 16) {
         const top = Math.max(0, panelTop + window.scrollY - stickyOffset);
@@ -446,73 +487,6 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
 
   const scrollTabBar = (delta: number) => {
     tabsRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
-  };
-
-  const syncSaveToSupabase = async (projectId: string, isSaving: boolean) => {
-    try {
-      const { createClient } = await import('@/lib/supabase');
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      if (isSaving) {
-        const { error } = await supabase.from('saved_projects').upsert(
-          { user_id: user.id, project_id: projectId },
-          { onConflict: 'user_id,project_id' }
-        );
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('saved_projects')
-          .delete()
-          .eq('user_id', user.id)
-          .eq('project_id', projectId);
-        if (error) throw error;
-      }
-    } catch {
-      // Revert the optimistic localStorage change so local state matches the server.
-      const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
-      const reverted = isSaving
-        ? saved.filter(id => id !== projectId)
-        : Array.from(new Set([...saved, projectId]));
-      storage.set(STORAGE_KEYS.SAVED_IDS, reverted);
-      setSavedToShortlist(!isSaving);
-      toast.error('Could not sync your shortlist. Please try again.');
-    }
-  };
-
-  const handleSaveToShortlist = () => {
-    if (!project) return;
-    if (isGuest) {
-      toast('Sign up to save projects', {
-        action: { label: 'Get Started', onClick: () => router.push('/onboarding') }
-      });
-      return;
-    }
-    const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
-    const isAlready = saved.includes(project.id);
-    const next = isAlready ? saved.filter(id => id !== project.id) : [...saved, project.id];
-    storage.set(STORAGE_KEYS.SAVED_IDS, next);
-    setSavedToShortlist(!isAlready);
-    syncSaveToSupabase(project.id, !isAlready);
-    toast(
-      isAlready ? 'Removed from shortlist' : 'Saved to shortlist',
-      !isAlready ? { icon: <Heart className="h-4 w-4" aria-hidden="true" /> } : undefined
-    );
-  };
-
-  const handleAddToDashboard = () => {
-    if (!project) return;
-    if (isGuest) {
-      toast('Sign up to save projects to your Dashboard', {
-        action: { label: 'Get Started', onClick: () => router.push('/onboarding') }
-      });
-      return;
-    }
-    const nowOn = toggleDashboard(project.id);
-    toast(
-      nowOn ? 'Added to Dashboard' : 'Removed from Dashboard',
-      nowOn ? { icon: <Star className="h-4 w-4" aria-hidden="true" /> } : undefined
-    );
   };
 
   const pricingTypeGroups = React.useMemo(() => {
@@ -551,9 +525,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
             className: 'text-[var(--text-secondary)] bg-[var(--surface-raised)] border-[var(--border-strong)]',
           }
     : null;
-  const preferencesHref = isGuest
-    ? `${AUTH_SIGNUP_HREF}?next=${encodeURIComponent(`/projects/${project.slug}`)}`
-    : '/onboarding';
+  const preferencesHref = '/brief';
 
   const formatReraStatus = (status?: string | null) =>
     status ? status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Not provided';
@@ -563,7 +535,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     '@type': 'RealEstateListing',
     name: project.name,
     description: project.description,
-    url: `https://propcinity.com/projects/${project.slug}`,
+    url: canonicalUrl(`/projects/${project.slug}`),
     image: project.images?.[0],
     address: {
       '@type': 'PostalAddress',
@@ -586,52 +558,42 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
-      {/* ── Mobile top bar ─────────────────────────────── */}
-      {/* Explicit h-14 so the tabs bar below can reserve exactly this much
-          space when it stacks under it on mobile (see top offset below). */}
-      <div className="lg:hidden h-14 px-4 flex justify-between items-center
-        border-b border-[var(--border)] bg-white sticky top-16 z-40">
-        <button onClick={() => router.back()}
-          className="p-1.5 text-[var(--text-secondary)]">
-          <ArrowLeft className="w-5 h-5" />
+      {/* ── Contextual Mobile Top Bar (replaces global TopHeader on < lg to reclaim 64px) ── */}
+      <div className="lg:hidden h-14 px-2 flex justify-between items-center border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md sticky top-0 z-40">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          aria-label="Go back"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
+        >
+          <ArrowLeft className="w-5 h-5" aria-hidden="true" />
         </button>
-        <p className="font-bold text-[var(--text-primary)] text-sm truncate mx-3 flex-1">
+        <p className="font-bold text-[var(--text-primary)] text-sm truncate mx-2 flex-1" style={{ fontFamily: 'var(--font-display)' }}>
           {project.name}
         </p>
-        <div className="flex gap-2">
-          <button onClick={() => navigator.share?.({ title: project.name, url: window.location.href }).catch(() => { })}
-            className="p-1.5 text-[var(--text-secondary)]">
-            <Share2 className="w-5 h-5" />
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label={`Share ${project.name}`}
+            className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
+          >
+            <Share2 className="w-5 h-5" aria-hidden="true" />
           </button>
-          <div className="relative">
-            <button onClick={() => { handleAddToDashboard(); setShowDashboardHint(false); }}
-              className={`p-1.5 rounded-full transition-colors ${addedToDashboard
-                ? 'bg-[var(--primary-light)] text-[var(--primary)]'
-                : 'text-[var(--text-secondary)]'
-                }`}
-              title={addedToDashboard ? 'Remove from Dashboard' : 'Add to Dashboard'}
-            >
-              {addedToDashboard
-                ? <Check className="w-5 h-5" />
-                : <Plus className="w-5 h-5" />}
-            </button>
-
-            <AnimatePresence>
-              {showDashboardHint && !addedToDashboard && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  className="absolute right-0 top-full mt-2 w-max max-w-[180px]
-                    bg-[var(--text-primary)] text-white text-[11px] font-semibold
-                    px-3 py-2 rounded-[var(--radius-xs)] shadow-lg z-50"
-                >
-                  Tap to save this to your Dashboard
-                  <div className="absolute -top-1 right-4 w-2 h-2 bg-[var(--text-primary)] rotate-45" />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          <button
+            type="button"
+            onClick={handleAddToDashboard}
+            aria-pressed={addedToDashboard}
+            aria-label={addedToDashboard ? `Remove ${project.name} from shortlist` : `Save ${project.name} to shortlist`}
+            title={addedToDashboard ? 'Remove from shortlist' : 'Save to shortlist'}
+            className={`flex h-11 w-11 items-center justify-center rounded-[var(--radius-xs)] transition-colors ${
+              addedToDashboard
+                ? 'bg-[var(--primary-light)] text-[var(--primary-strong)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Bookmark className={`w-5 h-5 ${addedToDashboard ? 'fill-current' : ''}`} aria-hidden="true" />
+          </button>
         </div>
       </div>
 
@@ -689,7 +651,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
             </p>
             <button
               type="button"
-              onClick={() => handleTabClick('why-fits', { scrollToPanel: true })}
+              onClick={() => handleTabClick('overview', { scrollToPanel: true })}
               className="inline-flex items-center gap-2 text-left"
               aria-label="See why this project fits you"
             >
@@ -707,10 +669,8 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
         </div>
       </div>
 
-      {/* ── Sticky Horizontal Section Selector ─────────── */}
-      {/* On mobile it stacks directly under the mobile top bar above (top-16 + its 56px
-          height = top-[7.5rem]); on desktop that bar doesn't exist, so it sticks at top-16. */}
-      <div className="sticky top-[7.5rem] z-30 border-y border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md lg:top-16">
+      {/* ── Sticky Horizontal Section Selector (5 Unified Tabs + Quick Jumps) ── */}
+      <div className="sticky top-14 z-30 border-y border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md lg:top-16">
         <div className="relative mx-auto flex max-w-6xl items-center px-4 sm:px-6">
           {tabScrollState.left && (
             <button
@@ -732,7 +692,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
             {visibleTabs.map((tab, idx) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
-              const isLocked = isGuest && GUEST_LIMITS.project.lockedTabs.includes(tab.id as any);
+              const isLocked = isGuest && GUEST_LIMITS.project.lockedTabs.includes(tab.id);
               return (
                 <button
                   key={tab.id}
@@ -745,8 +705,8 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => handleTabClick(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`relative inline-flex min-h-9 flex-shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${isActive
-                    ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                  className={`relative inline-flex min-h-10 flex-shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${isActive
+                    ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-[var(--text-inverse)]'
                     : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                   } ${isLocked && !isActive ? 'opacity-75' : ''}`}
                 >
@@ -756,6 +716,25 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                 </button>
               );
             })}
+
+            {/* Quick jumps to the standalone Finance & RERA sections right below */}
+            <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-[var(--border-strong)]" />
+            <button
+              type="button"
+              onClick={scrollToFinanceSection}
+              className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/30 bg-[var(--primary-light)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)] transition-colors hover:bg-[var(--primary-strong)] hover:text-white"
+            >
+              <Landmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Loan &amp; EMI</span>
+            </button>
+            <button
+              type="button"
+              onClick={scrollToReraSection}
+              className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+            >
+              <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>RERA Dossier</span>
+            </button>
           </div>
 
           {tabScrollState.right && (
@@ -787,85 +766,118 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                 switch (resolvedTabId) {
                   case 'overview':
                     return (
-                      <div id="section-overview">
-                        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-                          <h2 className="text-lg font-bold text-[var(--text-primary)]"
-                            style={{ fontFamily: 'var(--font-display)' }}>
-                            {project.name} Overview
-                          </h2>
-                          {project.brochureUrl && (
-                            <a href={project.brochureUrl} target="_blank" rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--primary-light)]
-                                text-[var(--primary)] text-xs font-bold rounded-[var(--radius-xs)]
-                                hover:bg-[var(--primary)] hover:text-white transition-colors">
-                              <Download className="w-3.5 h-3.5" /> Brochure
-                            </a>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                          {[
-                            { icon: Home, label: 'Land Parcel', value: project.landParcelAcres ? `${project.landParcelAcres} acres` : 'N/A' },
-                            { icon: Building2, label: 'Towers', value: project.totalTowers ? String(project.totalTowers) : 'N/A' },
-                            { icon: Layers, label: 'Floors', value: project.floorsPerTower || 'N/A' },
-                            { icon: Home, label: 'Config', value: configSummary || 'N/A' },
-                            { icon: Home, label: 'Carpet Area', value: areaMin ? `${areaMin}-${areaMax} sqft` : 'N/A' },
-                            {
-                              icon: ShieldCheck,
-                              label: 'RERA Status',
-                              value: formatReraStatus(project.reraStatus),
-                            },
-                            { icon: CalendarDays, label: 'Possession', value: constructionLabel(project.constructionStatus, project.constructionPercent) },
-                            { icon: CalendarDays, label: 'Target Possession', value: project.possessionDate ? new Date(project.possessionDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'N/A' },
-                            { icon: CalendarDays, label: 'RERA Possession', value: project.reraPossessionDate ? new Date(project.reraPossessionDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'N/A' },
-                            { icon: ShieldCheck, label: 'Litigation', value: project.litigation ? 'Yes' : 'No' },
-                          ].map(item => (
-                            <div
-                              key={item.label}
-                              className="space-y-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3"
-                            >
-                              <p className="text-xs font-medium text-[var(--text-muted)]">
-                                {item.label}
-                              </p>
-                              <p className="text-sm font-semibold leading-tight text-[var(--text-primary)]">
-                                {item.value}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-
-                  case 'why-fits':
-                    return (
-                      <div id="section-why-fits">
-                        <div className="flex items-center justify-between gap-3 mb-4">
-                          <h2 className="text-lg font-bold text-[var(--text-primary)]"
-                            style={{ fontFamily: 'var(--font-display)' }}>
-                            Why This Fits You
-                          </h2>
-                          {matchBreakdown && matchTier && (
-                            <Badge className={`shrink-0 ${matchTier.className}`}>
-                              Match {matchBreakdown.totalScore}% · {matchTier.word}
-                            </Badge>
-                          )}
-                        </div>
-
-                        {matchBreakdown ? (
-                          <div className="space-y-5">
-                            <WhyThisFitsYou project={project} variant="detail" hideTitle />
-                            <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)]/40 p-4 sm:p-5">
-                              <MatchBreakdown breakdown={matchBreakdown} />
-                            </div>
+                      <div id="section-overview" className="space-y-8">
+                        <div>
+                          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                            <h2 className="text-lg font-bold text-[var(--text-primary)]"
+                              style={{ fontFamily: 'var(--font-display)' }}>
+                              {project.name} Overview
+                            </h2>
+                            {project.brochureUrl && (
+                              <a href={project.brochureUrl} target="_blank" rel="noopener noreferrer"
+                                className="inline-flex min-h-10 items-center gap-2 px-4 py-2 bg-[var(--primary-light)]
+                                  text-[var(--primary-strong)] text-xs font-bold rounded-[var(--radius-xs)]
+                                  hover:bg-[var(--primary-strong)] hover:text-white transition-colors">
+                                <Download className="w-3.5 h-3.5" aria-hidden="true" /> Brochure
+                              </a>
+                            )}
                           </div>
-                        ) : (
-                          <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)]/40 p-4 sm:p-5">
-                            <p className="text-sm text-[var(--text-secondary)]">
-                              Set your preferences to see your Match % and why this project fits you.{' '}
-                              <Link href={preferencesHref} className="font-bold text-[var(--primary-strong)] underline">
-                                {isGuest ? 'Sign up free' : 'Set preferences'}
-                              </Link>
-                            </p>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {[
+                              { icon: Home, label: 'Land Parcel', value: project.landParcelAcres ? `${project.landParcelAcres} acres` : 'N/A' },
+                              { icon: Building2, label: 'Towers', value: project.totalTowers ? String(project.totalTowers) : 'N/A' },
+                              { icon: Layers, label: 'Floors', value: project.floorsPerTower || 'N/A' },
+                              { icon: Home, label: 'Config', value: configSummary || 'N/A' },
+                              { icon: Home, label: 'Carpet Area', value: areaMin ? `${areaMin}-${areaMax} sqft` : 'N/A' },
+                              { icon: ShieldCheck, label: 'RERA Status', value: formatReraStatus(project.reraStatus) },
+                              { icon: CalendarDays, label: 'Possession', value: constructionLabel(project.constructionStatus, project.constructionPercent) },
+                              { icon: CalendarDays, label: 'Target Possession', value: project.possessionDate ? new Date(project.possessionDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'N/A' },
+                              { icon: CalendarDays, label: 'RERA Possession', value: project.reraPossessionDate ? new Date(project.reraPossessionDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'N/A' },
+                              { icon: ShieldCheck, label: 'Litigation', value: project.litigation ? 'Yes' : 'No' },
+                            ].map(item => (
+                              <div
+                                key={item.label}
+                                className="space-y-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3"
+                              >
+                                <p className="text-xs font-medium text-[var(--text-muted)]">{item.label}</p>
+                                <p className="text-sm font-semibold leading-tight text-[var(--text-primary)]">{item.value}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Unified Why This Fits You section */}
+                        <div id="section-why-fits" className="pt-6 border-t border-[var(--border)]">
+                          <div className="flex items-center justify-between gap-3 mb-4">
+                            <h3 className="text-base font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+                              Why This Fits You
+                            </h3>
+                            {matchBreakdown && matchTier && (
+                              <Badge className={`shrink-0 ${matchTier.className}`}>
+                                Match {matchBreakdown.totalScore}% · {matchTier.word}
+                              </Badge>
+                            )}
+                          </div>
+                          {matchBreakdown ? (
+                            <div className="space-y-5">
+                              <WhyThisFitsYou project={project} variant="detail" hideTitle />
+                              <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)]/40 p-4 sm:p-5">
+                                <MatchBreakdown breakdown={matchBreakdown} />
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)]/40 p-4 sm:p-5">
+                              <p className="text-sm text-[var(--text-secondary)]">
+                                Set your 60-second buyer brief to see your personal Match % breakdown.{' '}
+                                <Link href={preferencesHref} className="font-bold text-[var(--primary-strong)] underline">
+                                  Build buyer brief (no sign-up needed)
+                                </Link>
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Unified Honest Pros & Cons section */}
+                        {((project.pros && project.pros.length > 0) || (project.cons && project.cons.length > 0)) && (
+                          <div id="section-pros-cons" className="pt-6 border-t border-[var(--border)]">
+                            <h3 className="text-base font-bold text-[var(--text-primary)] mb-4" style={{ fontFamily: 'var(--font-display)' }}>
+                              Honest Pros &amp; Trade-offs
+                            </h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              {project.pros && project.pros.length > 0 && (
+                                <div className="bg-[var(--success-light)] border border-[var(--success)]/20 rounded-[var(--radius)] p-4 sm:p-5">
+                                  <div className="flex items-center gap-2 mb-3">
+                                    <CheckCircle2 className="w-4 h-4 text-[var(--success)]" aria-hidden="true" />
+                                    <h4 className="text-sm font-bold text-[var(--success)]">Pros</h4>
+                                  </div>
+                                  <ul className="space-y-2">
+                                    {project.pros.map((pro, i) => (
+                                      <li key={i} className="flex items-start gap-2">
+                                        <CheckCircle2 className="w-4 h-4 text-[var(--success)] flex-shrink-0 mt-0.5" aria-hidden="true" />
+                                        <span className="text-sm text-[var(--text-secondary)] leading-snug">{pro}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              {project.cons && project.cons.length > 0 && (
+                                <div className="bg-[var(--danger-light)] border border-[var(--danger)]/20 rounded-[var(--radius)] p-4 sm:p-5">
+                                  <div className="flex items-center gap-2 mb-3">
+                                    <XCircle className="w-4 h-4 text-[var(--danger)]" aria-hidden="true" />
+                                    <h4 className="text-sm font-bold text-[var(--danger)]">Trade-offs</h4>
+                                  </div>
+                                  <ul className="space-y-2">
+                                    {project.cons.map((con, i) => (
+                                      <li key={i} className="flex items-start gap-2">
+                                        <XCircle className="w-4 h-4 text-[var(--danger)] flex-shrink-0 mt-0.5" aria-hidden="true" />
+                                        <span className="text-sm text-[var(--text-secondary)] leading-snug">{con}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>
@@ -890,69 +902,58 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                       </div>
                     );
 
-                  case 'amenities':
-                    return (
-                      <div id="section-amenities">
-                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-5"
-                          style={{ fontFamily: 'var(--font-display)' }}>
-                          {project.name} Amenities
-                        </h2>
-                        <AmenityGrid
-                          internalAmenities={project.internalAmenities}
-                          externalAmenities={project.externalAmenities}
-                          amenities={project.amenities}
-                        />
-                      </div>
-                    );
-
                   case 'floor-plans':
                     return (
-                      <div id="section-floor-plans">
-                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-5"
-                          style={{ fontFamily: 'var(--font-display)' }}>
-                          Master & Floor Plans
-                        </h2>
-                        <GuestGate
-                          isGuest={isGuest}
-                          label="Sign up to view floor plans for this project"
-                          blur={true}
-                        >
+                      <div id="section-floor-plans" className="space-y-8">
+                        <div>
+                          <h2 className="text-lg font-bold text-[var(--text-primary)] mb-5"
+                            style={{ fontFamily: 'var(--font-display)' }}>
+                            Master &amp; Floor Plans
+                          </h2>
                           {/* Master Plan sub-section */}
-                          <div className="mb-8">
-                            <h3 className="mb-4 text-xs font-semibold text-[var(--text-secondary)]">
-                              Master plan
-                            </h3>
+                          <div className="mb-6">
+                            <h3 className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">Master plan</h3>
                             {project.masterPlanImages && project.masterPlanImages.length > 0 ? (
                               <PlanImageGallery images={project.masterPlanImages} label="Master Plan" />
                             ) : (
-                              <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--text-muted)]">
+                              <div className="flex h-28 flex-col items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--text-muted)]">
                                 <Layers className="h-5 w-5" aria-hidden="true" />
                                 <p className="text-xs font-semibold">Master plan to be announced</p>
                               </div>
                             )}
                           </div>
 
-                          {/* Floor Plans sub-section — project-level images only */}
+                          {/* Floor Plans sub-section */}
                           <div>
-                            <h3 className="mb-4 text-xs font-semibold text-[var(--text-secondary)]">
-                              Floor plans
-                            </h3>
+                            <h3 className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">Floor plans</h3>
                             {(() => {
                               const projectFloorPlans = project.floorPlanImages || [];
-
                               if (!projectFloorPlans.length) {
                                 return (
-                                  <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--text-muted)]">
+                                  <div className="flex h-28 flex-col items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] text-[var(--text-muted)]">
                                     <Home className="h-5 w-5" aria-hidden="true" />
                                     <p className="text-xs font-semibold">Floor plans to be announced</p>
                                   </div>
                                 );
                               }
-
                               return <PlanImageGallery images={projectFloorPlans} label="Floor Plan" />;
                             })()}
                           </div>
-                        </GuestGate>
+                        </div>
+
+                        {/* Unified Amenities inside Plans & Amenities */}
+                        {Boolean(project.internalAmenities?.length || project.externalAmenities?.length || project.amenities?.length) && (
+                          <div id="section-amenities" className="pt-6 border-t border-[var(--border)]">
+                            <h3 className="text-base font-bold text-[var(--text-primary)] mb-4" style={{ fontFamily: 'var(--font-display)' }}>
+                              {project.name} Amenities
+                            </h3>
+                            <AmenityGrid
+                              internalAmenities={project.internalAmenities}
+                              externalAmenities={project.externalAmenities}
+                              amenities={project.amenities}
+                            />
+                          </div>
+                        )}
                       </div>
                     );
 
@@ -965,7 +966,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                         </h2>
                         {benchmark && <div className="mb-5"><BenchmarkBadge benchmark={benchmark} /></div>}
                         <GuestGate
-                          isGuest={isGuest}
+                          isGuest={isGuest && GUEST_LIMITS.project.lockedTabs.includes('pricing')}
                           label="Sign up to see detailed pricing & unit plans"
                           blur={true}
                         >
@@ -1085,93 +1086,34 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                       </div>
                     );
 
-                  case 'pros-cons':
+                  case 'builder':
                     return (
-                      <div id="section-pros-cons">
-                        <h2
-                          className="text-lg font-bold text-[var(--text-primary)] mb-5"
-                          style={{ fontFamily: 'var(--font-display)' }}
-                        >
-                          Pros & Cons
-                        </h2>
-                        <GuestGate
-                          isGuest={isGuest}
-                          label="Sign up to see honest pros & cons for this project"
-                          blur={true}
-                        >
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                            {/* Pros */}
-                            {project.pros && project.pros.length > 0 && (
-                              <div className="bg-[var(--success-light)] border border-[var(--success)]/20 rounded-[var(--radius)] p-5">
-                                <div className="flex items-center gap-2 mb-4">
-                                  <div className="w-6 h-6 rounded-full bg-[var(--success)] flex items-center justify-center flex-shrink-0">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-white" />
-                                  </div>
-                                  <h3 className="text-sm font-bold text-[var(--success)]">
-                                    Pros
-                                  </h3>
-                                </div>
-                                <ul className="space-y-2.5">
-                                  {project.pros.map((pro, i) => (
-                                    <li key={i} className="flex items-start gap-2.5">
-                                      <CheckCircle2 className="w-4 h-4 text-[var(--success)] flex-shrink-0 mt-0.5" />
-                                      <span className="text-sm text-[var(--text-secondary)] leading-snug">{pro}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                            {/* Cons */}
-                            {project.cons && project.cons.length > 0 && (
-                              <div className="bg-[var(--danger-light)] border border-[var(--danger)]/20 rounded-[var(--radius)] p-5">
-                                <div className="flex items-center gap-2 mb-4">
-                                  <div className="w-6 h-6 rounded-full bg-[var(--danger)] flex items-center justify-center flex-shrink-0">
-                                    <XCircle className="w-3.5 h-3.5 text-white" />
-                                  </div>
-                                  <h3 className="text-sm font-bold text-[var(--danger)]">
-                                    Cons
-                                  </h3>
-                                </div>
-                                <ul className="space-y-2.5">
-                                  {project.cons.map((con, i) => (
-                                    <li key={i} className="flex items-start gap-2.5">
-                                      <XCircle className="w-4 h-4 text-[var(--danger)] flex-shrink-0 mt-0.5" />
-                                      <span className="text-sm text-[var(--text-secondary)] leading-snug">{con}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
+                      <div id="section-builder" className="space-y-6">
+                        {/* Unified Legal / Litigation Check */}
+                        <div id="section-legal">
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h2 className="text-lg font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+                              Legal &amp; Builder Track Record
+                            </h2>
+                            <button
+                              type="button"
+                              onClick={scrollToReraSection}
+                              className="text-xs font-semibold text-[var(--primary-strong)] hover:underline"
+                            >
+                              Open full MahaRERA dossier below
+                            </button>
                           </div>
-                        </GuestGate>
-                      </div>
-                    );
-
-                  case 'legal':
-                    return (
-                      <div id="section-legal">
-                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-5"
-                          style={{ fontFamily: 'var(--font-display)' }}>
-                          Legal
-                        </h2>
-                        <GuestGate
-                          isGuest={isGuest}
-                          label="Sign up to view legal details"
-                          blur={true}
-                        >
-                          <div className={`flex items-start gap-4 p-5 rounded-[var(--radius-sm)] border ${!project.litigation
+                          <div className={`flex items-start gap-4 p-4 rounded-[var(--radius-sm)] border ${!project.litigation
                             ? 'bg-[var(--success-light)] border-[var(--success)]/20'
                             : 'bg-[var(--danger-light)] border-[var(--danger)]/20'
                             }`}>
                             {!project.litigation
-                              ? <CheckCircle2 className="w-6 h-6 text-[var(--success)] flex-shrink-0 mt-0.5" />
-                              : <XCircle className="w-6 h-6 text-[var(--danger)] flex-shrink-0 mt-0.5" />
+                              ? <CheckCircle2 className="w-5 h-5 text-[var(--success)] flex-shrink-0 mt-0.5" aria-hidden="true" />
+                              : <XCircle className="w-5 h-5 text-[var(--danger)] flex-shrink-0 mt-0.5" aria-hidden="true" />
                             }
                             <div>
-                              <p className={`font-bold text-base ${!project.litigation ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
-                                {!project.litigation
-                                  ? 'No Litigation'
-                                  : 'Litigation Exists'}
+                              <p className={`font-bold text-sm ${!project.litigation ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
+                                {!project.litigation ? 'No Litigation Reported' : 'Litigation Exists — Review Carefully'}
                               </p>
                               <p className="text-sm text-[var(--text-secondary)] mt-1">
                                 {project.litigation
@@ -1180,23 +1122,9 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                               </p>
                             </div>
                           </div>
-                        </GuestGate>
-                      </div>
-                    );
+                        </div>
 
-                  case 'builder':
-                    return (
-                      <div id="section-builder">
-                        <h2 className="text-lg font-bold text-[var(--text-primary)] mb-4"
-                          style={{ fontFamily: 'var(--font-display)' }}>
-                          About {project.builderName}
-                        </h2>
-                        <GuestGate
-                          isGuest={isGuest}
-                          label="Sign up to see builder details & track record"
-                          blur={true}
-                        >
-                          <div className="p-5 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius)]">
+                        <div className="p-5 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius)]">
                             <div className="flex items-center gap-4 mb-4">
                               {project.builderLogo && (
                                 <Image
@@ -1269,7 +1197,6 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                               </div>
                             )}
                           </div>
-                        </GuestGate>
                       </div>
                     );
                 }
@@ -1280,7 +1207,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   role="tabpanel"
                   id={`tabpanel-${resolvedTabId}`}
                   aria-labelledby={`tab-${resolvedTabId}`}
-                  className="bg-white border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-sm)] overflow-hidden"
+                  className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-sm)] overflow-hidden"
                 >
                   <div className="p-5 sm:p-6 min-h-[260px]">
                     <AnimatePresence mode="wait" initial={false} custom={slideDirection}>
@@ -1372,20 +1299,12 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                 {/* Ask AI button */}
                 <button
                   type="button"
-                  onClick={() => {
-                    if (isGuest && GUEST_LIMITS.project.aiLocked) {
-                      toast('Sign up to ask AI questions about this project', {
-                        action: { label: 'Get Started', onClick: () => router.push('/onboarding') }
-                      });
-                      return;
-                    }
-                    setIsAIModalOpen(true);
-                  }}
-                  className="mt-3 flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+                  onClick={handleOpenAI}
+                  className="mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
                 >
                   <MessageSquareText className="h-4 w-4" aria-hidden="true" />
                   Ask AI about this project
-                  {isGuest && <Lock className="ml-1 h-3.5 w-3.5" aria-hidden="true" />}
+                  {isGuest && GUEST_LIMITS.project.aiLocked && <Lock className="ml-1 h-3.5 w-3.5" aria-hidden="true" />}
                 </button>
               </div>
 
@@ -1423,26 +1342,40 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                 </div>
               </div>
 
-              {/* Share + Add to Dashboard */}
-              <div className="flex gap-2">
+              {/* Share + Shortlist + Compare */}
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAddToDashboard}
+                    aria-pressed={addedToDashboard}
+                    className={`flex-1 min-h-11 flex items-center justify-center gap-2 py-2.5 border rounded-[var(--radius-xs)] text-sm font-semibold transition-colors ${addedToDashboard
+                      ? 'bg-[var(--primary-light)] border-[var(--primary-strong)]/40 text-[var(--primary-strong)]'
+                      : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]'
+                    }`}
+                  >
+                    <Bookmark className={`w-4 h-4 ${addedToDashboard ? 'fill-current' : ''}`} aria-hidden="true" />
+                    <span>{addedToDashboard ? 'Shortlisted' : 'Shortlist'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleCompare}
+                    aria-pressed={isComparing}
+                    className={`flex-1 min-h-11 flex items-center justify-center gap-2 py-2.5 border rounded-[var(--radius-xs)] text-sm font-semibold transition-colors ${isComparing
+                      ? 'bg-[var(--primary-light)] border-[var(--primary-strong)]/40 text-[var(--primary-strong)]'
+                      : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]'
+                    }`}
+                  >
+                    <Scale className="w-4 h-4" aria-hidden="true" />
+                    <span>{isComparing ? 'In compare' : 'Compare'}</span>
+                  </button>
+                </div>
                 <button
-                  onClick={() => navigator.share?.({ title: project.name, url: window.location.href }).catch(() => { })}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5
-                    border border-[var(--border)] rounded-[var(--radius-xs)] text-sm
-                    font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] transition-colors">
-                  <Share2 className="w-4 h-4" /> Share
-                </button>
-                <button
-                  onClick={handleAddToDashboard}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5
-                    border rounded-[var(--radius-xs)] text-sm font-semibold transition-colors ${addedToDashboard
-                      ? 'bg-[var(--primary-light)] border-[var(--primary)]/30 text-[var(--primary)]'
-                      : 'border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--primary-light)] hover:border-[var(--primary)] hover:text-[var(--primary)]'
-                    }`}>
-                  {addedToDashboard
-                    ? <Check className="w-4 h-4" />
-                    : <Plus className="w-4 h-4" />}
-                  {addedToDashboard ? 'Added' : 'Add to Dashboard'}
+                  type="button"
+                  onClick={handleShare}
+                  className="w-full min-h-10 flex items-center justify-center gap-2 py-2 border border-[var(--border)] rounded-[var(--radius-xs)] text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)] transition-colors"
+                >
+                  <Share2 className="w-3.5 h-3.5" aria-hidden="true" /> Share project link
                 </button>
               </div>
 
@@ -1496,7 +1429,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
           </div>
 
           <div className="p-5 sm:p-6">
-            <GuestGate isGuest={isGuest} label="Sign up to see your personal finance plan" blur={true}>
+            <GuestGate isGuest={isGuest && GUEST_LIMITS.project.emiLocked} label="Sign up to see your personal finance plan" blur={true}>
               <FinanceTab project={project} />
             </GuestGate>
           </div>
@@ -1539,55 +1472,44 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
           </div>
 
           <div className="p-5 sm:p-6">
-            <GuestGate isGuest={isGuest} label="Sign up to view RERA registration & dossier details" blur={true}>
-              <ReraSection project={project} onOpenFinance={scrollToFinanceSection} />
-            </GuestGate>
+            <ReraSection project={project} onOpenFinance={scrollToFinanceSection} />
           </div>
         </div>
       </section>
 
-      {/* ── Mobile sticky bottom CTA (collapsible) ──────── */}
-      {/* Both layers stay mounted and only animate transform + opacity (GPU-composited).
-          No AnimatePresence here: mode="wait" unmounts one layer, waits, then mounts the
-          other, which paints a blank frame (the flicker). `inert` + `invisible` keep the
-          hidden layer unfocusable and untappable. */}
-      <div className="lg:hidden">
-        <div
-          aria-hidden={!isMobileCtaExpanded}
-          inert={!isMobileCtaExpanded}
-          className={`fixed bottom-[calc(64px_+_env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 z-50
-            bg-white border-t border-[var(--border)] p-3 pt-2
-            transition-[transform,opacity,visibility] duration-200 ease-out will-change-[transform,opacity]
-            ${isMobileCtaExpanded
-              ? 'translate-y-0 opacity-100 visible'
-              : 'translate-y-full opacity-0 invisible pointer-events-none'}`}
-        >
+      {/* ── Unified Mobile Sticky Action Bar (zero overlap with BottomNav/CompareBar; Talk to Advisor stays primary) ── */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-strong)] bg-[var(--surface)]/95 px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md shadow-[var(--shadow-lg)]">
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setIsMobileCtaExpanded(false)}
-            className="flex items-center justify-center w-full mb-1.5 text-[var(--text-muted)]"
-            aria-label="Hide contact options"
+            onClick={() => setIsQualificationOpen(true)}
+            className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 text-sm font-semibold text-white shadow-[var(--shadow-primary)] transition-colors hover:bg-[var(--primary-hover)]"
           >
-            <ChevronDown className="w-4 h-4" />
+            <span>Talk to Advisor</span>
           </button>
-          <ConsultationCTA project={project} variant="sticky" triggerSource="project_detail_sticky" />
+          <button
+            type="button"
+            onClick={handleOpenAI}
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
+          >
+            <MessageSquareText className="h-4 w-4 text-[var(--primary-strong)]" aria-hidden="true" />
+            <span>Ask AI</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleCompare}
+            aria-pressed={isComparing}
+            aria-label={isComparing ? `Remove ${project.name} from compare` : `Add ${project.name} to compare`}
+            className={`flex min-h-11 items-center justify-center gap-1 rounded-[var(--radius-xs)] border px-3 text-xs font-semibold transition-colors ${
+              isComparing
+                ? 'border-[var(--primary-strong)] bg-[var(--primary-light)] text-[var(--primary-strong)]'
+                : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)]'
+            }`}
+          >
+            <Scale className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden xs:inline">{isComparing ? 'Added' : 'Compare'}</span>
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setIsMobileCtaExpanded(true)}
-          aria-hidden={isMobileCtaExpanded}
-          tabIndex={isMobileCtaExpanded ? -1 : 0}
-          aria-label="Show contact options"
-          className={`fixed bottom-[calc(76px_+_env(safe-area-inset-bottom))] right-4 z-50 flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2.5 font-semibold text-white shadow-[var(--shadow-lg)] transition-[transform,opacity,visibility] duration-200 ease-out will-change-[transform,opacity] ${isMobileCtaExpanded
-            ? 'pointer-events-none invisible translate-y-3 opacity-0'
-            : 'visible translate-y-0 opacity-100'
-          }`}
-        >
-          <PhoneCall className="h-4 w-4" aria-hidden="true" />
-          <span className="text-sm">Contact</span>
-          <ChevronUp className="h-4 w-4" aria-hidden="true" />
-        </button>
       </div>
 
       {/* Unit plan lightbox — mounted instantly (no fade/scale) and composited

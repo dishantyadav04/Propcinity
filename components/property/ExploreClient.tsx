@@ -8,7 +8,8 @@ import Skeleton from '@/components/ui/Skeleton';
 import Button from '@/components/ui/Button';
 import ProjectCard from '@/components/property/ProjectCard';
 import { useGuestMode } from '@/hooks/useGuestMode';
-import { GUEST_LIMITS } from '@/lib/guest-config';
+import { GUEST_LIMITS, MAX_COMPARE_PROJECTS } from '@/lib/guest-config';
+import { AUTH_SIGNUP_HREF } from '@/lib/auth-links';
 import GuestGate from '@/components/ui/GuestGate';
 import { getWeightedMatchDetails, getWeightedMatchPercent, TIER_FAIR } from '@/lib/match-score';
 import { displayCity, sameCity } from '@/lib/cities';
@@ -16,9 +17,9 @@ import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
 import { compareBy, minUnitPrice, medianPricePerSqft, possessionTime } from '@/lib/project-metrics';
 import {
   Search, SlidersHorizontal, X, LayoutGrid, List,
-  Building2, MapPin, Star, LayoutDashboard,
+  Building2, MapPin, Star, Bookmark,
   ChevronDown, ShieldCheck, Check,
-  ArrowUpDown, Target, Plus, Lock, ArrowUp, ArrowDown, Heart, Ruler, CalendarClock, type LucideIcon
+  ArrowUpDown, Target, Lock, ArrowUp, ArrowDown, Heart, Ruler, CalendarClock, type LucideIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -89,9 +90,9 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
         type="button"
         onClick={onRemove}
         aria-label={`Remove filter: ${label}`}
-        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
+        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
       >
-        <X className="h-3 w-3" aria-hidden="true" />
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
     </span>
   );
@@ -229,8 +230,8 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   }, [projects, userIntent, breakdownMap, curatedIds, rejectedIds]);
 
   const isOnDashboard = useCallback(
-    (id: string) => !isGuest && dashboard.idSet.has(id),
-    [isGuest, dashboard]
+    (id: string) => dashboard.idSet.has(id),
+    [dashboard]
   );
 
   const sortRef = useRef<HTMLDivElement>(null);
@@ -456,13 +457,24 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
 
   const toggleCurated = (id: string, e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
+    const isAuto = dashboard.autoIds.includes(id);
     if (isOnDashboard(id)) {
-      // Auto-matched projects are also marked "rejected" so they don't bounce back
-      removeFromDashboard(id, dashboard.autoIds.includes(id));
-      toast('Removed from Dashboard');
+      removeFromDashboard(id, isAuto);
+      toast('Removed from shortlist', {
+        action: {
+          label: 'Undo',
+          onClick: () => addToDashboard(id),
+        },
+      });
     } else {
       addToDashboard(id);
-      toast('Added to Dashboard', { icon: <Star className="h-4 w-4" aria-hidden="true" /> });
+      if (isGuest) {
+        toast('Saved to your local shortlist', {
+          action: { label: 'Sign up to sync', onClick: () => router.push(AUTH_SIGNUP_HREF) },
+        });
+      } else {
+        toast('Saved to shortlist', { icon: <Bookmark className="h-4 w-4" aria-hidden="true" /> });
+      }
     }
   };
 
@@ -696,18 +708,26 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   return (
     <div className="min-h-screen bg-[var(--background)] pb-40">
 
-      {/* SEO + visual page header — visible to crawlers and on desktop */}
-      <div className="sr-only border-b border-[var(--border)] bg-[var(--surface)] md:not-sr-only">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-          <h1
-            className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
-            style={{ fontFamily: 'var(--font-display)' }}
+      {/* Visual page header — visible on both mobile and desktop */}
+      <div className="border-b border-[var(--border)] bg-[var(--surface)]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 sm:py-6">
+          <div>
+            <h1
+              className="text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Explore projects{cityFilter ? ` in ${displayCity(cityFilter)}` : ''}
+            </h1>
+            <p className="mt-1 hidden max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)] sm:block">
+              Filter verified projects by budget, locality, BHK, and possession window. Each listing pairs Match % scoring with MahaRERA status and honest trade-offs.
+            </p>
+          </div>
+          <Link
+            href="/brief"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center self-start rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] sm:self-auto"
           >
-            Explore projects{cityFilter ? ` in ${displayCity(cityFilter)}` : ''}
-          </h1>
-          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
-            Filter verified projects by budget, locality, BHK, and possession window. Each listing pairs Match % scoring with MahaRERA status and honest pros and cons.
-          </p>
+            {hasPreferences ? 'Edit buyer brief' : 'Set 60s brief for Match %'}
+          </Link>
         </div>
       </div>
 
@@ -715,7 +735,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
           IMPORTANT: do NOT add `will-change-transform` or a permanent transform class here. A transformed
           ancestor becomes the containing block for `position: fixed` children (it would break the backdrop). */}
       <div
-        className={`sticky top-16 z-40 border-b border-[var(--border)] bg-white transition-transform duration-200 ease-out ${
+        className={`sticky top-16 z-40 border-b border-[var(--border)] bg-[var(--surface)] transition-transform duration-200 ease-out ${
           hideToolbar ? '-translate-y-full' : ''
         }`}
       >
@@ -758,10 +778,11 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
 
             {/* Filter toggle */}
             <button
+              type="button"
               onClick={() => {
-                if (isGuest) {
-                  toast('Set your preferences to unlock filters', {
-                    action: { label: 'Get Started', onClick: () => router.push('/onboarding') }
+                if (isGuest && !GUEST_LIMITS.explore.filtersAllowed) {
+                  toast('Create a free account to unlock filters', {
+                    action: { label: 'Sign up free', onClick: () => router.push(AUTH_SIGNUP_HREF) }
                   });
                   return;
                 }
@@ -771,14 +792,14 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               aria-controls={filterPanelId}
               aria-haspopup="dialog"
               aria-label={activeFilterCount > 0 ? `Filter, ${activeFilterCount} active` : 'Filter'}
-              className={`relative flex min-h-10 items-center gap-1.5 px-3 py-2.5 rounded-[var(--radius-xs)]
+              className={`relative flex min-h-11 items-center gap-1.5 px-3 py-2.5 rounded-[var(--radius-xs)]
                 border text-sm font-semibold transition-colors flex-shrink-0 ${showFilters || activeFilterCount > 0
                   ? 'border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary-strong)]'
-                  : 'border-[var(--border)] text-[var(--text-secondary)]'
+                  : 'border-[var(--border-strong)] text-[var(--text-secondary)]'
                 }`}>
               <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
               <span className="hidden sm:inline">Filter</span>
-              {isGuest && <Lock className="w-3 h-3 text-[var(--text-muted)]" aria-hidden="true" />}
+              {isGuest && !GUEST_LIMITS.explore.filtersAllowed && <Lock className="w-3 h-3 text-[var(--text-muted)]" aria-hidden="true" />}
               {activeFilterCount > 0 && (
                 <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] font-mono text-xs font-semibold text-white">
                   {activeFilterCount}
@@ -834,7 +855,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       transition={reduceMotion ? { duration: 0 } : { duration: 0.12 }}
                       style={{ position: 'fixed', top: sortMenuPos.top, right: sortMenuPos.right }}
                       className="z-[999] w-52
-                        bg-white border border-[var(--border)] rounded-[var(--radius)]
+                        bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)]
                         shadow-[var(--shadow-lg)] overflow-hidden"
                     >
                       <div className="border-b border-[var(--border)] px-3 py-2">
@@ -844,9 +865,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       </div>
                       <div className="space-y-0.5 p-1.5">
                         {SORT_OPTIONS.map((opt, index) => {
-                          // Guests only get Best Match; price, price-per-sq-ft and
-                          // possession sorting require an account.
-                          const locked = isGuest && opt.value !== 'relevance';
+                          const locked = isGuest && !GUEST_LIMITS.explore.sortAllowed && opt.value !== 'relevance';
                           const OptionIcon = opt.icon;
                           return (
                             <button
@@ -859,7 +878,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                               onClick={() => {
                                 if (locked) {
                                   toast('Sign up to sort by price or date', {
-                                    action: { label: 'Get Started', onClick: () => router.push('/onboarding') }
+                                    action: { label: 'Sign up free', onClick: () => router.push(AUTH_SIGNUP_HREF) }
                                   });
                                   return;
                                 }
@@ -892,8 +911,8 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               )}
             </div>
 
-            {/* View mode — desktop (hidden for guests) */}
-            {!isGuest && (
+            {/* View mode — desktop */}
+            {(!isGuest || GUEST_LIMITS.explore.mapAllowed) && (
               <div role="group" aria-label="View mode" className="hidden sm:flex items-center bg-[var(--surface-raised)]
                 rounded-[var(--radius-xs)] p-0.5">
                 <button
@@ -1079,6 +1098,12 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   matchBreakdown={userIntent ? (breakdownMap.get(project.id) ?? null) : null}
                   isComparing={compareIds.includes(project.id)}
                   onCompare={() => {
+                    const before = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+                    const existed = before.some(p => p.id === project.id);
+                    if (!existed && before.length >= MAX_COMPARE_PROJECTS) {
+                      toast.error(`You can compare up to ${MAX_COMPARE_PROJECTS} projects`);
+                      return;
+                    }
                     addToCompare(project);
                     const items = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
                     setCompareIds(items.map(p => p.id));
@@ -1086,31 +1111,19 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   }}
                 />
 
-
-                {/* Shortlist toggle button — top-right */}
+                {/* Unified Shortlist toggle button — top-right */}
                 <button
                   type="button"
-                  onClick={e => {
-                    if (isGuest) {
-                      toast('Sign up to save projects to your Dashboard', {
-                        action: { label: 'Get Started', onClick: () => router.push('/onboarding') }
-                      });
-                      return;
-                    }
-                    toggleCurated(project.id, e);
-                  }}
-                  aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from dashboard` : `Add ${project.name} to dashboard`}
+                  onClick={e => toggleCurated(project.id, e)}
+                  aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from shortlist` : `Save ${project.name} to shortlist`}
                   aria-pressed={isOnDashboard(project.id)}
-                  title={isOnDashboard(project.id) ? 'Remove from Dashboard' : 'Add to Dashboard'}
-                  className={`absolute right-3 top-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border transition-colors duration-150 ${isOnDashboard(project.id)
+                  title={isOnDashboard(project.id) ? 'Remove from shortlist' : 'Save to shortlist'}
+                  className={`absolute right-3 top-3 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border transition-colors duration-150 ${isOnDashboard(project.id)
                     ? 'border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white'
                     : 'border-white/20 bg-[#161513]/75 text-white hover:bg-[var(--primary-strong)]'
                   }`}
                 >
-                  {isOnDashboard(project.id)
-                    ? <Check className="h-4 w-4" aria-hidden="true" />
-                    : <Plus className="h-4 w-4" aria-hidden="true" />
-                  }
+                  <Bookmark className={`h-4 w-4 ${isOnDashboard(project.id) ? 'fill-current' : ''}`} aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -1136,7 +1149,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               const configs = Array.from(new Set((project.unitConfigs || []).map(u => u.type || 'Unit')));
               return (
                 <div key={project.id}
-                  className="relative bg-white border border-[var(--border)] rounded-[var(--radius)]
+                  className="relative bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)]
                     shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow)] transition-shadow"
                 >
                   <Link href={`/projects/${project.slug}`} className="flex gap-4 p-4 pr-28">
@@ -1191,28 +1204,17 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-2">
                     <button
                       type="button"
-                      onClick={e => {
-                        e.preventDefault(); e.stopPropagation();
-                        if (isGuest) {
-                          toast('Sign up to save projects to your Dashboard', {
-                            action: { label: 'Get Started', onClick: () => router.push('/onboarding') }
-                          });
-                          return;
-                        }
-                        toggleCurated(project.id, e);
-                      }}
-                      aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from dashboard` : `Add ${project.name} to dashboard`}
+                      onClick={e => toggleCurated(project.id, e)}
+                      aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from shortlist` : `Save ${project.name} to shortlist`}
                       aria-pressed={isOnDashboard(project.id)}
-                      className={`flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${isOnDashboard(project.id)
+                      className={`flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${isOnDashboard(project.id)
                         ? 'border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white'
                         : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]'
                       }`}
                     >
-                      {isOnDashboard(project.id)
-                        ? <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        : <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />}
+                      <Bookmark className={`h-3.5 w-3.5 ${isOnDashboard(project.id) ? 'fill-current' : ''}`} aria-hidden="true" />
                       <span className="hidden whitespace-nowrap sm:inline">
-                        {isOnDashboard(project.id) ? 'Added' : 'Dashboard'}
+                        {isOnDashboard(project.id) ? 'Shortlisted' : 'Shortlist'}
                       </span>
                     </button>
                   </div>

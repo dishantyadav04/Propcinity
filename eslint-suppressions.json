@@ -117,9 +117,6 @@
     }
   },
   "app/dashboard/page.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 5
-    },
     "react-hooks/refs": {
       "count": 1
     },
@@ -128,9 +125,6 @@
     }
   },
   "app/profile/page.tsx": {
-    "react-hooks/refs": {
-      "count": 1
-    },
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
@@ -233,17 +227,11 @@
     }
   },
   "components/conversion/CallbackRequestSheet.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
     "react-hooks/set-state-in-effect": {
       "count": 2
     }
   },
   "components/conversion/LeadQualificationSheet.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
     "react-hooks/set-state-in-effect": {
       "count": 2
     }
@@ -251,14 +239,6 @@
   "components/onboarding/PersonalizedWelcome.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
-    }
-  },
-  "components/onboarding/UserIntentForm.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 2
     }
   },
   "components/property/ExploreClient.tsx": {
@@ -284,7 +264,7 @@
   },
   "components/property/ProjectDetailClient.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 4
+      "count": 2
     },
     "react-hooks/preserve-manual-memoization": {
       "count": 2

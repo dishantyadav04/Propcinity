@@ -10,28 +10,20 @@ export default async function OnboardingPage({
   const params = await searchParams
   const isRetake = params.step !== undefined
 
+  // Guests can now build their buyer brief locally before signing up.
+  // Signed-in users who already completed onboarding (and aren't retaking) go to /shortlist.
   const supabase = await createServerSupabaseClient()
-
-  if (!supabase) redirect('/auth/signin?next=/onboarding')
-
-  const { data: { user }, error } = await supabase.auth.getUser()
-
-  if (!user || error) redirect('/auth/signin?next=/onboarding')
-
-  const { data: intent } = await supabase
-    .from('user_intents')
-    .select('id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  const { data: profile } = await supabase
-    .from('user_profiles')
-    .select('onboarding_complete')
-    .eq('id', user.id)
-    .maybeSingle()
-
-  if (intent && profile?.onboarding_complete && !isRetake) {
-    redirect('/dashboard')
+  if (supabase && !isRetake) {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user) {
+      const [{ data: intent }, { data: profile }] = await Promise.all([
+        supabase.from('user_intents').select('id').eq('user_id', user.id).maybeSingle(),
+        supabase.from('user_profiles').select('onboarding_complete').eq('id', user.id).maybeSingle(),
+      ])
+      if (intent && profile?.onboarding_complete) {
+        redirect('/shortlist')
+      }
+    }
   }
 
   return (

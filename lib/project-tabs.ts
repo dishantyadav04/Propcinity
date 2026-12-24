@@ -1,12 +1,8 @@
 export const PROJECT_TAB_IDS = [
   'overview',
-  'why-fits',
-  'location',
-  'amenities',
-  'floor-plans',
   'pricing',
-  'pros-cons',
-  'legal',
+  'floor-plans',
+  'location',
   'builder',
 ] as const
 
@@ -38,16 +34,24 @@ export const RERA_TAB_IDS = [
 export type ReraTabId = (typeof RERA_TAB_IDS)[number]
 
 const TAB_SET = new Set<string>(PROJECT_TAB_IDS)
+const LEGACY_TAB_ALIASES: Record<string, ProjectTabId> = {
+  'why-fits': 'overview',
+  'pros-cons': 'overview',
+  amenities: 'floor-plans',
+  legal: 'builder',
+}
 const FINANCE_HASHES = new Set(['finance', 'bank-approvals'])
 const RERA_HASHES = new Set(['rera', 'rera-dossier'])
 
 /**
- * Resolves a URL hash (e.g. `#pricing`, `#section-location`) to a ProjectTabId in the top project section.
+ * Resolves a URL hash (e.g. `#pricing`, `#section-location`, or legacy `#pros-cons`)
+ * to one of the 5 unified ProjectTabIds in the top project section.
  */
 export function resolveProjectTabHash(hash: string): ProjectTabId | null {
   const cleaned = hash.replace(/^#(?:section-)?/, '').trim()
   if (!cleaned) return null
-  return TAB_SET.has(cleaned) ? (cleaned as ProjectTabId) : null
+  if (TAB_SET.has(cleaned)) return cleaned as ProjectTabId
+  return LEGACY_TAB_ALIASES[cleaned] ?? null
 }
 
 /**

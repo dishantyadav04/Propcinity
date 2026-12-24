@@ -1,0 +1,2781 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Propcinity — UX Redesign Clickable Prototype (Sample Data)</title>
+  <style>
+    /* ========================================================================
+       Propcinity Design System Tokens (exact match to docs/ux-redesign/tokens.css)
+       ======================================================================== */
+    :root {
+      color-scheme: light;
+      --color-primary: #C93600;
+      --color-primary-hover: #A82C00;
+      --color-primary-pressed: #8F2500;
+      --color-primary-accent: #FF4500;
+      --color-primary-subtle: #FFF0EB;
+      --color-primary-border: rgba(201, 54, 0, 0.28);
+      --color-on-primary: #FFFFFF;
+
+      --color-bg: #F7F5F0;
+      --color-surface: #FFFFFF;
+      --color-surface-raised: #EFECE4;
+      --color-surface-inverse: #161513;
+
+      --color-text-primary: #161513;
+      --color-text-secondary: #4A4742;
+      --color-text-muted: #5E5A53;
+      --color-text-inverse: #FAF9F6;
+      --color-text-inverse-muted: #C2BDB2;
+
+      --color-border: rgba(22, 21, 19, 0.12);
+      --color-border-strong: rgba(22, 21, 19, 0.24);
+      --color-focus-ring: #C93600;
+
+      --color-success: #15803D;
+      --color-success-subtle: #ECFDF5;
+      --color-success-border: rgba(21, 128, 61, 0.28);
+
+      --color-warning: #B45309;
+      --color-warning-subtle: #FEF3C7;
+      --color-warning-border: rgba(180, 83, 9, 0.28);
+
+      --color-error: #B91C1C;
+      --color-error-subtle: #FEF2F2;
+      --color-error-border: rgba(185, 28, 28, 0.30);
+
+      --font-display: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-12: 48px;
+
+      --radius-xs: 6px;
+      --radius-sm: 10px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+
+      --shadow-sm: 0 1px 2px rgba(22, 21, 19, 0.06), 0 1px 1px rgba(22, 21, 19, 0.03);
+      --shadow-md: 0 6px 18px rgba(22, 21, 19, 0.08), 0 2px 5px rgba(22, 21, 19, 0.04);
+      --shadow-lg: 0 16px 36px rgba(22, 21, 19, 0.14), 0 4px 10px rgba(22, 21, 19, 0.06);
+      --shadow-primary: 0 6px 18px rgba(201, 54, 0, 0.22);
+
+      --duration-fast: 150ms;
+      --duration-base: 200ms;
+      --duration-slow: 250ms;
+      --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+
+      --header-h: 56px;
+      --bottom-nav-h: 64px;
+      --z-sticky: 20;
+      --z-header: 30;
+      --z-bottom-nav: 40;
+      --z-compare-bar: 45;
+      --z-modal: 60;
+      --z-toast: 65;
+      --z-cookie: 70;
+      --z-cookie-modal: 75;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --color-primary: #FF6A33;
+      --color-primary-hover: #FF8252;
+      --color-primary-pressed: #E85520;
+      --color-primary-accent: #FF6A33;
+      --color-primary-subtle: rgba(255, 106, 51, 0.16);
+      --color-primary-border: rgba(255, 106, 51, 0.40);
+      --color-on-primary: #161513;
+
+      --color-bg: #121110;
+      --color-surface: #1B1A18;
+      --color-surface-raised: #262421;
+      --color-surface-inverse: #FAF9F6;
+
+      --color-text-primary: #F5F2EC;
+      --color-text-secondary: #C5BFB4;
+      --color-text-muted: #9E988C;
+      --color-text-inverse: #161513;
+      --color-text-inverse-muted: #4A4742;
+
+      --color-border: rgba(245, 242, 236, 0.12);
+      --color-border-strong: rgba(245, 242, 236, 0.24);
+      --color-focus-ring: #FF8252;
+
+      --color-success: #4ADE80;
+      --color-success-subtle: rgba(74, 222, 128, 0.14);
+      --color-success-border: rgba(74, 222, 128, 0.32);
+
+      --color-warning: #FBBF24;
+      --color-warning-subtle: rgba(251, 191, 36, 0.14);
+      --color-warning-border: rgba(251, 191, 36, 0.32);
+
+      --color-error: #F87171;
+      --color-error-subtle: rgba(248, 113, 113, 0.15);
+      --color-error-border: rgba(248, 113, 113, 0.35);
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.6);
+      --shadow-primary: 0 6px 18px rgba(255, 106, 51, 0.22);
+    }
+
+    @media (min-width: 768px) {
+      :root { --header-h: 64px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--color-bg);
+      color: var(--color-text-primary);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-display);
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      font-variant-numeric: inherit;
+      color: inherit;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    :focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+      border-radius: var(--radius-xs);
+    }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    .skip-link {
+      position: fixed; top: -100px; left: 16px; z-index: 999;
+      background: var(--color-primary); color: var(--color-on-primary);
+      padding: 10px 16px; border-radius: var(--radius-xs); font-weight: 700; font-size: 14px;
+    }
+    .skip-link:focus { top: 12px; }
+
+    .mono { font-family: var(--font-mono); }
+    .muted { color: var(--color-text-muted); }
+    .secondary { color: var(--color-text-secondary); }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+    @media (min-width: 768px) { .container { padding: 0 24px; } }
+
+    .arch-grid {
+      background-image:
+        linear-gradient(to right, var(--color-border) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--color-border) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    /* ── Prototype Sample Data & State Banner ───────────────────────────── */
+    .proto-bar {
+      background: var(--color-surface-inverse);
+      color: var(--color-text-inverse);
+      font-size: 12px;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .proto-bar-inner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 6px 16px; max-width: 1200px; margin: 0 auto;
+    }
+    .proto-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 2px 8px; border-radius: var(--radius-xs);
+      background: rgba(255, 106, 51, 0.22); color: #FF9B71; font-weight: 700;
+      font-family: var(--font-mono); font-size: 11px;
+    }
+    [data-theme="dark"] .proto-pill {
+      background: rgba(201, 54, 0, 0.16); color: #C93600;
+    }
+    .proto-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .proto-select {
+      background: transparent; color: var(--color-text-inverse);
+      border: 1px solid rgba(128,128,128,0.45); border-radius: var(--radius-xs);
+      padding: 3px 8px; font-size: 12px; min-height: 28px; cursor: pointer;
+    }
+    .proto-select option { background: #161513; color: #FAF9F6; }
+
+    /* ── Top Header ─────────────────────────────────────────────────────── */
+    .top-header {
+      position: sticky; top: 0; z-index: var(--z-header);
+      height: var(--header-h);
+      background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+    }
+    .top-header-inner {
+      height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand-link {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--font-display); font-weight: 800; font-size: 19px;
+      letter-spacing: -0.03em; min-height: 44px; flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 24px; height: 24px; border-radius: var(--radius-xs);
+      background: var(--color-primary); color: var(--color-on-primary);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; font-family: var(--font-display);
+    }
+    .desktop-nav { display: none; height: 100%; align-items: center; gap: 4px; }
+    @media (min-width: 768px) { .desktop-nav { display: flex; } }
+    .nav-link {
+      position: relative; height: 100%; display: inline-flex; align-items: center; gap: 6px;
+      padding: 0 12px; font-size: 14px; font-weight: 600;
+      color: var(--color-text-secondary); cursor: pointer; background: none; border: none;
+      transition: color var(--duration-fast) var(--ease-standard);
+    }
+    .nav-link:hover { color: var(--color-text-primary); }
+    .nav-link[aria-current="page"] { color: var(--color-text-primary); }
+    .nav-link[aria-current="page"]::after {
+      content: ""; position: absolute; left: 12px; right: 12px; bottom: 0;
+      height: 2px; background: var(--color-primary-accent);
+    }
+    .nav-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-xs);
+      background: var(--color-primary-subtle); color: var(--color-primary);
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* ── Contextual Mobile Project Header (replaces global TopHeader on <768px detail) */
+    body.mobile-detail-active .top-header { display: none; }
+    @media (min-width: 768px) {
+      body.mobile-detail-active .top-header { display: block; }
+    }
+    .detail-mobile-bar {
+      position: sticky; top: 0; z-index: var(--z-header);
+      height: 56px; background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px; gap: 8px;
+    }
+    @media (min-width: 768px) { .detail-mobile-bar { display: none; } }
+
+    /* ── Buttons ────────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 0 16px; border-radius: var(--radius-xs);
+      font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid transparent;
+      transition: background-color var(--duration-fast) var(--ease-standard),
+                  border-color var(--duration-fast) var(--ease-standard),
+                  color var(--duration-fast) var(--ease-standard);
+      white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--color-primary); color: var(--color-on-primary);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); }
+    .btn-secondary {
+      background: var(--color-surface); color: var(--color-text-primary);
+      border-color: var(--color-border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--color-text-primary); background: var(--color-surface-raised);
+    }
+    .btn-dark {
+      background: var(--color-surface-inverse); color: var(--color-text-inverse);
+    }
+    .btn-dark:hover:not(:disabled) { background: var(--color-primary); color: var(--color-on-primary); }
+    .btn-ghost {
+      background: transparent; color: var(--color-text-secondary);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--color-surface-raised); color: var(--color-text-primary);
+    }
+    .btn-danger {
+      background: var(--color-surface); color: var(--color-error);
+      border-color: var(--color-error-border);
+    }
+    .btn-danger:hover:not(:disabled) { background: var(--color-error-subtle); }
+    .btn-icon {
+      width: 44px; height: 44px; padding: 0; border-radius: var(--radius-xs);
+      display: inline-flex; align-items: center; justify-content: center;
+      background: transparent; border: 1px solid transparent; cursor: pointer;
+      color: var(--color-text-secondary); flex-shrink: 0;
+    }
+    .btn-icon:hover { background: var(--color-surface-raised); color: var(--color-text-primary); }
+    .btn-icon-bordered {
+      border-color: var(--color-border-strong); background: var(--color-surface);
+      color: var(--color-text-primary);
+    }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; }
+    @media (max-width: 767px) { .btn-sm { min-height: 44px; } }
+    .btn-full { width: 100%; }
+
+    /* ── Inputs & Controls ──────────────────────────────────────────────── */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
+    .input, .select {
+      width: 100%; min-height: 44px; padding: 10px 12px;
+      border-radius: var(--radius-sm); border: 1px solid var(--color-border-strong);
+      background: var(--color-surface); color: var(--color-text-primary);
+      font-size: 16px; transition: border-color var(--duration-fast);
+    }
+    @media (min-width: 768px) { .input, .select { font-size: 14px; } }
+    .input:focus, .select:focus {
+      border-color: var(--color-focus-ring); outline: none;
+      box-shadow: 0 0 0 3px var(--color-primary-subtle);
+    }
+    .input[aria-invalid="true"] { border-color: var(--color-error); }
+    .field-error {
+      font-size: 12px; font-weight: 600; color: var(--color-error);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .field-hint { font-size: 12px; color: var(--color-text-muted); }
+
+    /* ── Chips & Badges ─────────────────────────────────────────────────── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 8px; border-radius: var(--radius-xs);
+      font-size: 12px; font-weight: 700; border: 1px solid transparent;
+      line-height: 1.2;
+    }
+    .badge-success {
+      background: var(--color-success-subtle); color: var(--color-success);
+      border-color: var(--color-success-border);
+    }
+    .badge-warning {
+      background: var(--color-warning-subtle); color: var(--color-warning);
+      border-color: var(--color-warning-border);
+    }
+    .badge-error {
+      background: var(--color-error-subtle); color: var(--color-error);
+      border-color: var(--color-error-border);
+    }
+    .badge-primary {
+      background: var(--color-primary-subtle); color: var(--color-primary);
+      border-color: var(--color-primary-border);
+    }
+    .badge-neutral {
+      background: var(--color-surface-raised); color: var(--color-text-secondary);
+      border-color: var(--color-border);
+    }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 44px; padding: 6px 12px; border-radius: var(--radius-xs);
+      border: 1px solid var(--color-border-strong); background: var(--color-surface);
+      color: var(--color-text-primary); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all var(--duration-fast);
+    }
+    @media (min-width: 768px) { .chip { min-height: 36px; } }
+    .chip:hover { border-color: var(--color-primary); }
+    .chip[aria-pressed="true"] {
+      background: var(--color-primary); color: var(--color-on-primary);
+      border-color: var(--color-primary);
+    }
+
+    /* ── Cards & Sections ───────────────────────────────────────────────── */
+    .card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .card-strong { border-color: var(--color-border-strong); }
+    .card-hover {
+      transition: border-color var(--duration-base) var(--ease-standard),
+                  box-shadow var(--duration-base) var(--ease-standard);
+    }
+    @media (hover: hover) {
+      .card-hover:hover { border-color: var(--color-border-strong); box-shadow: var(--shadow-md); }
+    }
+    .card-pad { padding: 20px; }
+    .card-grid {
+      display: grid; grid-template-columns: 1fr; gap: 16px;
+    }
+    @media (min-width: 640px) { .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    .section { padding: 32px 0; }
+    @media (min-width: 768px) { .section { padding: 48px 0; } }
+
+    /* ── Project Card Visual Header ─────────────────────────────────────── */
+    .project-visual {
+      position: relative; height: 176px; padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      color: #FFFFFF; cursor: pointer;
+    }
+    .project-visual-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(22,21,19,0.28) 0%, rgba(22,21,19,0.78) 100%);
+    }
+    .project-visual > * { position: relative; z-index: 1; }
+    .project-visual-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .rera-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(22,21,19,0.84); color: #FFFFFF;
+      padding: 4px 8px; border-radius: var(--radius-xs); font-size: 12px; font-weight: 600;
+    }
+    .bookmark-btn {
+      width: 44px; height: 44px; border-radius: var(--radius-xs);
+      background: rgba(22,21,19,0.78); color: #FFFFFF;
+      border: 1px solid rgba(255,255,255,0.24);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .bookmark-btn[aria-pressed="true"] {
+      background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary);
+    }
+
+    /* ── Main App Shell Spacing ─────────────────────────────────────────── */
+    main#main-content {
+      min-height: calc(100vh - 140px);
+      padding-bottom: 132px;
+    }
+    @media (min-width: 768px) {
+      main#main-content { padding-bottom: 84px; }
+    }
+
+    /* ── Mobile 5-Tab Bottom Navigation (solves AUD-03!) ────────────────── */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bottom-nav);
+      background: var(--color-surface);
+      border-top: 1px solid var(--color-border);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+    }
+    @media (min-width: 768px) { .bottom-nav { display: none; } }
+    body.hide-bottom-nav .bottom-nav { display: none; }
+
+    .bnav-item {
+      position: relative; min-height: 60px; padding: 6px 4px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      background: none; border: none; cursor: pointer;
+      color: var(--color-text-muted); font-size: 11px; font-weight: 600;
+    }
+    .bnav-item[aria-current="page"] { color: var(--color-primary); }
+    .bnav-item[aria-current="page"]::before {
+      content: ""; position: absolute; top: 0; left: 10px; right: 10px;
+      height: 2px; background: var(--color-primary-accent);
+    }
+    .bnav-dot {
+      position: absolute; top: 6px; right: calc(50% - 18px);
+      min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px;
+      background: var(--color-primary); color: var(--color-on-primary);
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* ── Detail Mobile Unified Action Bar (replaces BottomNav — zero overlap!) */
+    .detail-mobile-cta {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bottom-nav);
+      background: var(--color-surface); border-top: 1px solid var(--color-border-strong);
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: var(--shadow-lg);
+    }
+    @media (min-width: 768px) { .detail-mobile-cta { display: none; } }
+
+    /* ── Floating Compare Bar (coordinates cleanly above BottomNav) ─────── */
+    .compare-bar-wrap {
+      position: fixed; left: 0; right: 0; z-index: var(--z-compare-bar);
+      bottom: calc(var(--bottom-nav-h) + 8px + env(safe-area-inset-bottom, 0px));
+      padding: 0 12px; pointer-events: none;
+    }
+    @media (min-width: 768px) {
+      .compare-bar-wrap { bottom: 16px; }
+    }
+    .compare-bar {
+      pointer-events: auto; max-width: 820px; margin: 0 auto;
+      background: var(--color-surface); border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+      padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px;
+    }
+    .compare-chips { display: flex; align-items: center; gap: 8px; overflow-x: auto; max-width: 100%; }
+    .compare-mini {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 8px; border-radius: var(--radius-xs);
+      background: var(--color-bg); border: 1px solid var(--color-border);
+      font-size: 12px; font-weight: 600; flex-shrink: 0;
+    }
+
+    /* ── Tabs ───────────────────────────────────────────────────────────── */
+    .tabs-bar {
+      display: flex; align-items: center; gap: 6px; overflow-x: auto;
+      padding: 10px 0; scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+      min-height: 40px; padding: 6px 14px; border-radius: var(--radius-xs);
+      border: 1px solid var(--color-border); background: var(--color-bg);
+      color: var(--color-text-secondary); font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--color-surface-inverse); color: var(--color-text-inverse);
+      border-color: var(--color-surface-inverse);
+    }
+
+    /* ── Tables ─────────────────────────────────────────────────────────── */
+    .table-wrap {
+      width: 100%; overflow-x: auto;
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-md); background: var(--color-surface);
+    }
+    table.ledger { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+    table.ledger th, table.ledger td {
+      padding: 12px 14px; border-bottom: 1px solid var(--color-border); vertical-align: top;
+    }
+    table.ledger th { background: var(--color-surface-raised); font-size: 12px; font-weight: 700; color: var(--color-text-secondary); }
+    table.ledger tr:last-child td, table.ledger tr:last-child th { border-bottom: none; }
+    .sticky-col {
+      position: sticky; left: 0; z-index: 2;
+      background: var(--color-surface); border-right: 1px solid var(--color-border);
+      min-width: 130px; font-weight: 600; color: var(--color-text-secondary); font-size: 13px;
+    }
+    table.ledger thead .sticky-col { background: var(--color-surface-raised); z-index: 3; }
+
+    /* ── Modals & Bottom Sheets (responsive: sheet <768px, modal >=768px) ─ */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: var(--z-modal);
+      background: rgba(0, 0, 0, 0.62); display: none;
+      align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 768px) {
+      .modal-backdrop { align-items: center; padding: 24px; }
+    }
+    .modal-panel {
+      width: 100%; max-height: 92dvh; overflow-y: auto;
+      background: var(--color-surface); color: var(--color-text-primary);
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+      border-top: 1px solid var(--color-border-strong);
+      box-shadow: var(--shadow-lg); padding: 20px;
+    }
+    @media (min-width: 768px) {
+      .modal-panel {
+        max-width: 520px; border-radius: var(--radius-lg);
+        border: 1px solid var(--color-border-strong); padding: 24px;
+      }
+    }
+    .sheet-handle {
+      width: 44px; height: 4px; border-radius: 99px;
+      background: var(--color-border-strong); margin: 0 auto 14px;
+    }
+    @media (min-width: 768px) { .sheet-handle { display: none; } }
+
+    /* ── Toast (z-65, safe above BottomNav + CompareBar) ────────────────── */
+    .toast-region {
+      position: fixed; left: 16px; right: 16px;
+      bottom: calc(var(--bottom-nav-h) + 74px);
+      z-index: var(--z-toast); display: flex; justify-content: center; pointer-events: none;
+    }
+    @media (min-width: 768px) { .toast-region { bottom: 24px; } }
+    .toast {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 12px;
+      background: var(--color-surface-inverse); color: var(--color-text-inverse);
+      padding: 12px 16px; border-radius: var(--radius-sm); box-shadow: var(--shadow-lg);
+      font-size: 13px; font-weight: 600; max-width: 440px;
+    }
+    .toast-action {
+      background: var(--color-primary); color: var(--color-on-primary);
+      border: none; border-radius: var(--radius-xs); padding: 6px 10px;
+      font-size: 12px; font-weight: 700; cursor: pointer; min-height: 32px;
+    }
+
+    /* ── Cookie Banner (z-70 — fixes AUD-04) ────────────────────────────── */
+    .cookie-banner {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-cookie);
+      background: var(--color-surface-inverse); color: var(--color-text-inverse);
+      border-top: 1px solid rgba(255,255,255,0.16);
+      padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+      box-shadow: var(--shadow-lg);
+    }
+    #cookie-modal { z-index: var(--z-cookie-modal); }
+
+    /* ── Skeletons & Utility Grids ──────────────────────────────────────── */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, var(--color-surface-raised) 0%, var(--color-border) 50%, var(--color-surface-raised) 100%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s ease-in-out infinite;
+      border-radius: var(--radius-md);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 768px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .split-hero { display: grid; grid-template-columns: 1fr; gap: 28px; align-items: center; }
+    @media (min-width: 1024px) { .split-hero { grid-template-columns: 7fr 5fr; } }
+    .detail-layout { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
+    @media (min-width: 1024px) { .detail-layout { grid-template-columns: 2fr 1fr; } }
+    .sticky-sidebar { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 16px; }
+    .bar-track { height: 6px; width: 100%; background: var(--color-surface-raised); border-radius: 3px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--color-primary); border-radius: 3px; }
+    .stack-xs { display: flex; flex-direction: column; gap: 6px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 12px; }
+    .stack-md { display: flex; flex-direction: column; gap: 20px; }
+    .row { display: flex; align-items: center; gap: 10px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .wrap { flex-wrap: wrap; }
+    .desktop-only { display: none; }
+    @media (min-width: 768px) { .desktop-only { display: block; } }
+    .mobile-only { display: block; }
+    @media (min-width: 768px) { .mobile-only { display: none; } }
+
+    .offline-strip {
+      background: var(--color-warning-subtle); color: var(--color-warning);
+      border-bottom: 1px solid var(--color-warning-border);
+      padding: 8px 16px; font-size: 13px; font-weight: 600; text-align: center;
+    }
+
+    footer.site-footer {
+      background: var(--color-surface-inverse); color: var(--color-text-inverse);
+      padding: 36px 0 calc(36px + var(--bottom-nav-h));
+      border-top: 1px solid var(--color-border);
+    }
+    @media (min-width: 768px) { footer.site-footer { padding: 40px 0; } }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Prototype Reviewer Toolbar (Sample Data Disclosure + State Simulator + Theme) -->
+  <div class="proto-bar" role="region" aria-label="Prototype controls">
+    <div class="proto-bar-inner">
+      <div class="row wrap" style="gap:8px;">
+        <span class="proto-pill">PROTOTYPE · SAMPLE DATA</span>
+        <span style="opacity:0.82;">Interactive UX Redesign (Pune sample catalog)</span>
+      </div>
+      <div class="proto-controls">
+        <label for="state-sim" class="sr-only">Simulate screen state</label>
+        <select id="state-sim" class="proto-select" aria-label="Simulate UI state">
+          <option value="default">State: Default</option>
+          <option value="loading">State: Loading</option>
+          <option value="empty">State: Empty</option>
+          <option value="error">State: Error</option>
+          <option value="offline">State: Offline</option>
+        </select>
+        <button type="button" id="theme-toggle-bar" class="proto-select" aria-label="Toggle light or dark theme">Theme: Light</button>
+        <button type="button" id="cookie-trigger-bar" class="proto-select">Cookie Banner</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simulated Offline Banner -->
+  <div id="offline-banner" class="offline-strip" style="display:none;" role="status">
+    You are offline — showing cached catalog and local finance calculations.
+  </div>
+
+  <!-- Global Top Header -->
+  <header class="top-header">
+    <div class="container top-header-inner">
+      <a href="#home" class="brand-link" data-nav="home" aria-label="Propcinity home">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>Propcinity</span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Primary">
+        <button type="button" class="nav-link" data-nav="explore">Explore</button>
+        <button type="button" class="nav-link" data-nav="shortlist">
+          Shortlist <span class="nav-badge" id="hdr-shortlist-count">2</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="compare">
+          Compare <span class="nav-badge" id="hdr-compare-count">2</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="loans">Loans</button>
+        <button type="button" class="nav-link" data-nav="advisor">AI Advisor</button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn-icon" id="theme-toggle-hdr" aria-label="Switch color theme" title="Switch light or dark theme">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" data-nav="account" id="hdr-account-btn">Account</button>
+        <button type="button" class="btn btn-primary btn-sm desktop-only" data-nav="brief" id="hdr-brief-btn" style="display:none;">Build Brief</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Region (single <main> landmark across all views) -->
+  <main id="main-content" tabindex="-1"></main>
+
+  <!-- Footer -->
+  <footer class="site-footer" id="site-footer">
+    <div class="container">
+      <div class="row-between" style="align-items:flex-start; gap:24px;">
+        <div class="stack-xs" style="max-width:340px;">
+          <div class="row" style="gap:8px;">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <strong style="font-family:var(--font-display); font-size:18px;">Propcinity</strong>
+          </div>
+          <p style="font-size:13px; color:var(--color-text-inverse-muted);">
+            Buyer-side real estate decision intelligence for Pune. Zero buyer brokerage, MahaRERA-verified facts, and local-first finance privacy.
+          </p>
+        </div>
+        <div class="row wrap" style="gap:16px; font-size:13px;">
+          <button type="button" class="btn-ghost" style="color:var(--color-text-inverse); padding:6px 8px; min-height:36px;" data-nav="explore">Explore</button>
+          <button type="button" class="btn-ghost" style="color:var(--color-text-inverse); padding:6px 8px; min-height:36px;" data-nav="shortlist">Shortlist</button>
+          <button type="button" class="btn-ghost" style="color:var(--color-text-inverse); padding:6px 8px; min-height:36px;" data-nav="compare">Compare</button>
+          <button type="button" class="btn-ghost" style="color:var(--color-text-inverse); padding:6px 8px; min-height:36px;" data-nav="loans">Loans</button>
+          <button type="button" class="btn-ghost" style="color:var(--color-text-inverse); padding:6px 8px; min-height:36px;" data-nav="advisor">AI Advisor</button>
+          <button type="button" class="btn-ghost" style="color:var(--color-text-inverse); padding:6px 8px; min-height:36px;" data-nav="auth">Sign Up / In</button>
+        </div>
+      </div>
+      <div class="row-between" style="margin-top:24px; padding-top:16px; border-top:1px solid rgba(128,128,128,0.25); font-size:12px; color:var(--color-text-inverse-muted);">
+        <span>Prototype using illustrative sample data · Not live developer inventory</span>
+        <span class="mono">Pune · Zero Buyer Brokerage</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating Compare Bar -->
+  <div id="compare-bar-root" class="compare-bar-wrap" style="display:none;" aria-live="polite"></div>
+
+  <!-- Mobile 5-Tab Bottom Navigation (Includes Loans — fixes AUD-03!) -->
+  <nav class="bottom-nav" id="mobile-bottom-nav" aria-label="Mobile navigation">
+    <button type="button" class="bnav-item" data-nav="explore">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      <span>Explore</span>
+    </button>
+    <button type="button" class="bnav-item" data-nav="shortlist">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+      <span>Shortlist</span>
+      <span class="bnav-dot" id="mob-shortlist-count">2</span>
+    </button>
+    <button type="button" class="bnav-item" data-nav="compare">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+      <span>Compare</span>
+      <span class="bnav-dot" id="mob-compare-count">2</span>
+    </button>
+    <button type="button" class="bnav-item" data-nav="loans">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>
+      <span>Loans</span>
+    </button>
+    <button type="button" class="bnav-item" data-nav="advisor">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>Advisor</span>
+    </button>
+  </nav>
+
+  <!-- 1-Step Advisor Consultation Modal / Sheet (Fixes AUD-10) -->
+  <div id="advisor-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="advisor-modal-title">
+    <div class="modal-panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="row-between" style="margin-bottom:14px;">
+        <div>
+          <h2 id="advisor-modal-title" style="font-size:20px; font-weight:800;">Talk to a Pune Advisor</h2>
+          <p id="advisor-modal-sub" class="muted" style="font-size:13px; margin-top:2px;">Zero buyer brokerage · Direct builder pricing</p>
+        </div>
+        <button type="button" class="btn-icon btn-icon-bordered" data-close-modal="advisor-modal" aria-label="Close advisor form">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="advisor-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (for Reset Brief — fixes AUD-16) -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="confirm-modal-title" style="font-size:20px; font-weight:800;">Reset your buyer brief?</h2>
+      <p class="secondary" style="font-size:14px; margin-top:8px;">
+        This clears your saved city, budget, BHK, and Match % preferences on this device (and synced account). You can recreate your brief anytime in 60 seconds.
+      </p>
+      <div class="row" style="margin-top:20px; justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" data-close-modal="confirm-modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirm-reset-btn">Reset brief</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cookie Consent Banner & Preferences Modal (Fixes AUD-04) -->
+  <div id="cookie-banner" class="cookie-banner" style="display:none;" role="dialog" aria-label="Cookie consent">
+    <div class="container row-between" style="gap:14px;">
+      <div style="max-width:620px;">
+        <p style="font-family:var(--font-display); font-weight:700; font-size:15px;">We use cookies to keep Propcinity secure</p>
+        <p style="font-size:13px; color:var(--color-text-inverse-muted); margin-top:4px;">
+          Essential cookies keep sign-in working. Analytics and functional cookies are off until you choose them.
+        </p>
+      </div>
+      <div class="row wrap" style="gap:8px;">
+        <button type="button" class="btn btn-primary btn-sm" id="cookie-accept">Accept all</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="cookie-essential">Essential only</button>
+        <button type="button" class="btn btn-ghost btn-sm" style="color:#FF9B71; text-decoration:underline;" id="cookie-manage">Manage preferences</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cookie-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cookie-modal-title">
+    <div class="modal-panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="row-between" style="margin-bottom:12px;">
+        <h2 id="cookie-modal-title" style="font-size:20px; font-weight:800;">Cookie Preferences</h2>
+        <button type="button" class="btn-icon btn-icon-bordered" data-close-modal="cookie-modal" aria-label="Close cookie preferences">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="stack-sm">
+        <div class="row-between" style="padding:10px 0; border-bottom:1px solid var(--color-border);">
+          <div><strong style="font-size:14px;">Essential</strong><p class="muted" style="font-size:12px;">Required for security and navigation.</p></div>
+          <span class="badge badge-neutral">Always on</span>
+        </div>
+        <label class="row-between" style="padding:10px 0; border-bottom:1px solid var(--color-border); cursor:pointer;">
+          <div><strong style="font-size:14px;">Analytics</strong><p class="muted" style="font-size:12px;">Helps us measure funnel friction. Off by default.</p></div>
+          <input type="checkbox" id="ck-analytics" style="width:20px; height:20px; accent-color:var(--color-primary);" />
+        </label>
+        <label class="row-between" style="padding:10px 0; cursor:pointer;">
+          <div><strong style="font-size:14px;">Functional</strong><p class="muted" style="font-size:12px;">Remembers chat history and preferences.</p></div>
+          <input type="checkbox" id="ck-functional" style="width:20px; height:20px; accent-color:var(--color-primary);" />
+        </label>
+      </div>
+      <div class="row" style="margin-top:18px; justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" data-close-modal="cookie-modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="cookie-save">Save preferences</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Toast Region -->
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ========================================================================
+       Sample Pune Real Estate Data (EXPLICITLY SAMPLE DATA FOR PROTOTYPE)
+       ======================================================================== */
+    const SAMPLE_PROJECTS = [
+      {
+        id: 'p1', slug: 'veridian-crest-baner', name: 'Veridian Crest', builder: 'Solis Urban Developers',
+        city: 'Pune', locality: 'Baner', type: 'apartment', status: 'under_construction', statusLabel: 'Under Construction (64%)',
+        possessionYear: 2027, possessionLabel: 'Dec 2027', reraStatus: 'registered', reraId: 'P52100048219 (Sample)',
+        litigation: false, minPrice: 12200000, maxPrice: 16800000, ppsf: 9850,
+        bhk: ['2 BHK', '3 BHK'], areaRange: '860 – 1,180 sq ft', landAcres: '4.6 acres', towers: 4, floors: '22 floors',
+        gradient: 'linear-gradient(135deg, #2D3A3A 0%, #4A5D5E 55%, #1E2424 100%)',
+        pros: ['12 min to Hinjawadi Phase 1 via Baner link road', 'Zero reported MahaRERA litigation; escrow bank HDFC', '82% carpet-to-saleable efficiency on corner 3 BHKs'],
+        cons: ['Peak evening traffic near Baner-Balewadi junction', 'Clubhouse handover scheduled 6 months after Tower A'],
+        units: [
+          { type: '2 BHK Optima', carpet: 860, price: 12200000, ppsf: 9850 },
+          { type: '3 BHK Grande', carpet: 1140, price: 15400000, ppsf: 9920 },
+          { type: '3 BHK Corner', carpet: 1180, price: 16800000, ppsf: 10100 }
+        ],
+        amenities: ['Lap pool', 'Co-working lounge', 'EV charging bays', 'Children play court', '100% power backup', 'Indoor gym'],
+        nearby: [{ cat: 'Metro', name: 'Balewadi Phata Station (Prop.)', dist: '1.4 km' }, { cat: 'IT Park', name: 'Hinjawadi Phase 1', dist: '5.8 km' }, { cat: 'Hospital', name: 'Jupiter Hospital', dist: '2.1 km' }, { cat: 'School', name: 'Orchid International', dist: '1.1 km' }],
+        bankApprovals: ['SBI', 'HDFC Bank', 'ICICI Bank', 'Axis Bank'],
+        builderSummary: '14 delivered residential towers across West Pune since 2011. Average possession variance: +2.5 months on last 4 projects (Sample).'
+      },
+      {
+        id: 'p2', slug: 'ashoka-meadows-wakad', name: 'Ashoka Meadows', builder: 'Kulkarni Estates',
+        city: 'Pune', locality: 'Wakad', type: 'apartment', status: 'ready_to_move', statusLabel: 'Ready to Move (OC Received)',
+        possessionYear: 2026, possessionLabel: 'Ready Now', reraStatus: 'registered', reraId: 'P52100031904 (Sample)',
+        litigation: false, minPrice: 9400000, maxPrice: 13200000, ppsf: 8900,
+        bhk: ['2 BHK', '3 BHK'], areaRange: '790 – 1,060 sq ft', landAcres: '3.2 acres', towers: 3, floors: '18 floors',
+        gradient: 'linear-gradient(135deg, #3D352E 0%, #6B5B4B 55%, #241F1B 100%)',
+        pros: ['Occupancy Certificate received — zero GST applicable', 'Immediate move-in saves ~₹3.6L/yr in rent+Pre-EMI carry', 'Walkable to Wakad Bhumkar Chowk bus & metro feeder'],
+        cons: ['Smaller 3 BHK carpet area (1,060 sq ft) than Baner peers', 'Limited visitor parking inside podium'],
+        units: [
+          { type: '2 BHK Smart', carpet: 790, price: 9400000, ppsf: 8850 },
+          { type: '3 BHK Classic', carpet: 1060, price: 13200000, ppsf: 8950 }
+        ],
+        amenities: ['Swimming pool', 'Gym', 'Senior citizen deck', 'Solar heated water', 'Gated security'],
+        nearby: [{ cat: 'Metro', name: 'Wakad Chowk (Prop.)', dist: '1.8 km' }, { cat: 'IT Park', name: 'Hinjawadi Phase 1', dist: '4.1 km' }, { cat: 'Hospital', name: 'Lifepoint Multispeciality', dist: '1.6 km' }, { cat: 'School', name: 'Wisdom World School', dist: '0.9 km' }],
+        bankApprovals: ['SBI', 'HDFC Bank', 'Bank of Baroda'],
+        builderSummary: 'Mid-sized Pune developer with 8 completed projects in Wakad & PCMC. Known for conservative debt and timely OC (Sample).'
+      },
+      {
+        id: 'p3', slug: 'riverline-atelier-kharadi', name: 'Riverline Atelier', builder: 'Meridian Buildtech',
+        city: 'Pune', locality: 'Kharadi', type: 'apartment', status: 'under_construction', statusLabel: 'Under Construction (42%)',
+        possessionYear: 2028, possessionLabel: 'Jun 2028', reraStatus: 'registered', reraId: 'P52100054112 (Sample)',
+        litigation: false, minPrice: 13800000, maxPrice: 21500000, ppsf: 10600,
+        bhk: ['3 BHK', '4 BHK'], areaRange: '1,190 – 1,620 sq ft', landAcres: '6.8 acres', towers: 5, floors: '28 floors',
+        gradient: 'linear-gradient(135deg, #273447 0%, #445E7D 55%, #192230 100%)',
+        pros: ['6 min to EON IT Park & World Trade Center Kharadi', 'Generous 1,190+ sq ft 3 BHK layouts with utility balcony', 'Strong corporate rental demand (~3.9% gross yield est.)'],
+        cons: ['Higher ₹10,600/sq ft rate than Wakad or Mahalunge', '2+ years to possession; verify Pre-EMI carry'],
+        units: [
+          { type: '3 BHK River View', carpet: 1190, price: 13800000, ppsf: 10550 },
+          { type: '4 BHK Duplex', carpet: 1620, price: 21500000, ppsf: 10800 }
+        ],
+        amenities: ['Heated infinity pool', 'Co-working pavilion', 'Tennis court', 'Pet park', 'Concierge lobby'],
+        nearby: [{ cat: 'Metro', name: 'Ramwadi Metro', dist: '4.9 km' }, { cat: 'IT Park', name: 'EON Free Zone', dist: '2.2 km' }, { cat: 'Hospital', name: 'Manipal Hospital Kharadi', dist: '1.9 km' }, { cat: 'School', name: 'Victorious Kidss', dist: '1.5 km' }],
+        bankApprovals: ['SBI', 'HDFC Bank', 'ICICI Bank', 'Kotak Mahindra'],
+        builderSummary: 'Tier-1 developer with 22 delivered projects in East Pune & Mumbai. Strong institutional backing (Sample).'
+      },
+      {
+        id: 'p4', slug: 'sahyadri-courtyard-balewadi', name: 'Sahyadri Courtyard', builder: 'Deccan Heights',
+        city: 'Pune', locality: 'Balewadi', type: 'apartment', status: 'under_construction', statusLabel: 'Under Construction (78%)',
+        possessionYear: 2027, possessionLabel: 'Mar 2027', reraStatus: 'registered', reraId: 'P52100041290 (Sample)',
+        litigation: true, minPrice: 11600000, maxPrice: 14900000, ppsf: 9400,
+        bhk: ['2 BHK', '3 BHK'], areaRange: '840 – 1,110 sq ft', landAcres: '2.9 acres', towers: 2, floors: '16 floors',
+        gradient: 'linear-gradient(135deg, #43322D 0%, #755349 55%, #281E1B 100%)',
+        pros: ['Near-ready structure (78% complete) with March 2027 target', 'Competitive ₹9,400/sq ft for Balewadi High Street access'],
+        cons: ['1 active MahaRERA buyer complaint regarding parking allotment (flagged in RERA tab)', 'Dense 2-tower footprint with limited open lawn'],
+        units: [
+          { type: '2 BHK Courtyard', carpet: 840, price: 11600000, ppsf: 9350 },
+          { type: '3 BHK Parkside', carpet: 1110, price: 14900000, ppsf: 9480 }
+        ],
+        amenities: ['Rooftop gym', 'Multipurpose hall', 'Jogging track', 'Power backup'],
+        nearby: [{ cat: 'Metro', name: 'Balewadi Stadium (Prop.)', dist: '1.2 km' }, { cat: 'IT Park', name: 'Baner Biz Bay', dist: '2.4 km' }, { cat: 'Hospital', name: 'Jupiter Hospital', dist: '2.6 km' }, { cat: 'School', name: 'CM International', dist: '1.3 km' }],
+        bankApprovals: ['HDFC Bank', 'ICICI Bank'],
+        builderSummary: 'Regional developer with 5 delivered projects. Note: 1 open RERA grievance on record; inspect legal tab before booking (Sample).'
+      },
+      {
+        id: 'p5', slug: 'canopy-park-mahalunge', name: 'Canopy Park', builder: 'Vastu Craft Homes',
+        city: 'Pune', locality: 'Mahalunge', type: 'apartment', status: 'new_launch', statusLabel: 'New Launch (18%)',
+        possessionYear: 2029, possessionLabel: 'Dec 2029', reraStatus: 'registered', reraId: 'P52100060211 (Sample)',
+        litigation: false, minPrice: 7800000, maxPrice: 11400000, ppsf: 8200,
+        bhk: ['2 BHK', '3 BHK'], areaRange: '760 – 1,040 sq ft', landAcres: '8.5 acres', towers: 6, floors: '26 floors',
+        gradient: 'linear-gradient(135deg, #273D2E 0%, #446E52 55%, #19291E 100%)',
+        pros: ['Entry price under ₹80L for a planned township next to Baner', '8.5-acre master layout with 60% open green space'],
+        cons: ['Long 3+ year wait until Dec 2029 possession', 'Approach road widening still in progress'],
+        units: [
+          { type: '2 BHK Garden', carpet: 760, price: 7800000, ppsf: 8150 },
+          { type: '3 BHK Vista', carpet: 1040, price: 11400000, ppsf: 8290 }
+        ],
+        amenities: ['Township central park', 'Swimming pool', 'Co-working deck', 'School bus bay', 'Cricket turf'],
+        nearby: [{ cat: 'Metro', name: 'Hinjawadi Maan (Prop.)', dist: '3.2 km' }, { cat: 'IT Park', name: 'Hinjawadi Phase 1', dist: '3.9 km' }, { cat: 'Hospital', name: 'Ruby Hall Hinjawadi', dist: '4.4 km' }, { cat: 'School', name: 'Global Indian Intl', dist: '2.0 km' }],
+        bankApprovals: ['SBI', 'HDFC Bank', 'Axis Bank'],
+        builderSummary: 'Established township builder in Pune West with 11 delivered phases (Sample).'
+      },
+      {
+        id: 'p6', slug: 'cedar-villas-hinjawadi', name: 'Cedar Row Villas', builder: 'Solis Urban Developers',
+        city: 'Pune', locality: 'Hinjawadi', type: 'villa', status: 'under_construction', statusLabel: 'Under Construction (55%)',
+        possessionYear: 2028, possessionLabel: 'Mar 2028', reraStatus: 'registered', reraId: 'P52100051877 (Sample)',
+        litigation: false, minPrice: 18500000, maxPrice: 23500000, ppsf: 10200,
+        bhk: ['3 BHK', '4 BHK'], areaRange: '1,680 – 2,150 sq ft', landAcres: '5.1 acres', towers: 1, floors: 'G+2 Row Villas',
+        gradient: 'linear-gradient(135deg, #3A3342 0%, #635670 55%, #231E29 100%)',
+        pros: ['Private backyard garden + 2 covered car parks per villa', 'Low-density gated community (48 villas total)'],
+        cons: ['Higher ₹1.85 Cr entry ticket', 'Hinjawadi Phase 2 internal commute adds 15 mins to central Pune'],
+        units: [
+          { type: '3 BHK Row Villa', carpet: 1680, price: 18500000, ppsf: 10150 },
+          { type: '4 BHK Corner Villa', carpet: 2150, price: 23500000, ppsf: 10300 }
+        ],
+        amenities: ['Private terrace', 'Clubhouse', 'Pet friendly', 'EV charger per villa', 'Swimming pool'],
+        nearby: [{ cat: 'Metro', name: 'Hinjawadi Phase 2', dist: '2.1 km' }, { cat: 'IT Park', name: 'Infosys / Wipro Circle', dist: '2.5 km' }, { cat: 'Hospital', name: 'Ruby Hall Hinjawadi', dist: '3.1 km' }, { cat: 'School', name: 'Blue Ridge Public', dist: '2.4 km' }],
+        bankApprovals: ['SBI', 'HDFC Bank', 'ICICI Bank'],
+        builderSummary: '14 delivered residential projects across West Pune since 2011 (Sample).'
+      }
+    ];
+
+    const SAMPLE_BANKS = [
+      { name: 'State Bank of India', rate: 8.40, fee: 10000, asOf: '10 Dec 2026', stale: false, source: 'sbi.co.in (Sample)' },
+      { name: 'Bank of Baroda', rate: 8.45, fee: 12500, asOf: '08 Dec 2026', stale: false, source: 'bankofbaroda.in (Sample)' },
+      { name: 'HDFC Bank', rate: 8.65, fee: 15000, asOf: '14 Dec 2026', stale: false, source: 'hdfcbank.com (Sample)' },
+      { name: 'ICICI Bank', rate: 8.75, fee: 18000, asOf: '22 Oct 2026', stale: true, source: 'icicibank.com (Sample)' }
+    ];
+
+    /* ========================================================================
+       Application State (persists in memory for snappy prototype interaction)
+       ======================================================================== */
+    const state = {
+      route: 'home',
+      projectSlug: 'veridian-crest-baner',
+      detailTab: 'overview',
+      shortlistTab: 'picks',
+      accountTab: 'brief',
+      authMode: 'signup',
+      simState: 'default', // default | loading | empty | error | offline
+      isSignedIn: false,
+      user: { name: 'Ananya Kulkarni', phone: '9876543210', email: 'ananya.k@example.com', city: 'Pune' },
+      brief: {
+        hasCompleted: true,
+        city: 'Pune',
+        localities: ['Baner', 'Wakad', 'Balewadi'],
+        goal: 'self-use',
+        propertyTypes: ['apartment'],
+        bhks: ['3 BHK'],
+        budgetMinL: 90,
+        budgetMaxL: 165,
+        timeline: '1_to_2_years',
+        extras: ['Gated community', 'IT park proximity']
+      },
+      briefStep: 1,
+      filters: { q: '', bhk: '', budget: 'all', status: '', locality: '', sort: 'match' },
+      shortlistIds: ['p1', 'p2'],
+      compareIds: ['p1', 'p2'],
+      diffOnly: false,
+      finance: {
+        loanL: 85, tenureY: 20, incomeK: 220, existingEmiK: 15, savingsL: 35, age: 32, credit: '750+',
+        calcTab: 'emi', bankSort: 'cost7'
+      },
+      advisorMessages: [
+        { role: 'assistant', text: 'Hi! I am your Propcinity Pune Advisor. Below are verified sample insights — ask anything about localities, RERA checks, or total ownership cost.' }
+      ],
+      advisorRemaining: 5,
+      advisorContext: { projectName: 'Pune Shortlist', source: 'general' }
+    };
+
+    /* ========================================================================
+       Helpers: Currency, Match % Engine, Toast with Undo
+       ======================================================================== */
+    function formatINR(num) {
+      if (num >= 10000000) return '₹' + (num / 10000000).toFixed(2).replace(/\.00$/, '') + ' Cr';
+      if (num >= 100000) return '₹' + (num / 100000).toFixed(1).replace(/\.0$/, '') + ' L';
+      return '₹' + Math.round(num).toLocaleString('en-IN');
+    }
+
+    function calcEMI(principal, annualRate, years) {
+      const r = annualRate / 12 / 100;
+      const n = years * 12;
+      if (!r || !n) return 0;
+      return Math.round((principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+    }
+
+    function computeMatch(project) {
+      if (!state.brief.hasCompleted) return { score: 85, breakdown: [] };
+      const b = state.brief;
+      const minB = b.budgetMinL * 100000;
+      const maxB = b.budgetMaxL * 100000;
+      const budgetScore = project.minPrice <= maxB && project.minPrice >= minB * 0.8 ? 95
+        : project.minPrice <= maxB * 1.15 ? 78 : 54;
+      const locScore = b.localities.length === 0 || b.localities.includes(project.locality) ? 94 : 72;
+      const bhkScore = b.bhks.length === 0 || b.bhks.some(x => project.bhk.includes(x)) ? 96 : 62;
+      const typeScore = b.propertyTypes.length === 0 || b.propertyTypes.includes(project.type) ? 95 : 58;
+      const timelineScore = (b.timeline === 'under_1_year' && project.possessionYear <= 2027) ? 92
+        : (b.timeline === '1_to_2_years' && project.possessionYear <= 2028) ? 90 : 74;
+      const legalScore = project.litigation ? 66 : 96;
+      const score = Math.round(budgetScore * 0.28 + locScore * 0.24 + bhkScore * 0.20 + timelineScore * 0.13 + legalScore * 0.10 + typeScore * 0.05);
+      return {
+        score,
+        tier: score >= 88 ? { label: 'Strong', cls: 'badge-success' } : score >= 78 ? { label: 'Good', cls: 'badge-warning' } : { label: 'Partial', cls: 'badge-neutral' },
+        breakdown: [
+          { label: 'Budget alignment', val: budgetScore, note: `Starts ${formatINR(project.minPrice)} vs ₹${b.budgetMinL}L–₹${b.budgetMaxL}L brief` },
+          { label: 'Locality fit', val: locScore, note: `${project.locality}, ${project.city}` },
+          { label: 'Configuration & carpet', val: bhkScore, note: `${project.bhk.join(', ')} · ${project.areaRange}` },
+          { label: 'Possession window', val: timelineScore, note: `${project.possessionLabel} (${project.statusLabel})` },
+          { label: 'RERA & legal record', val: legalScore, note: project.litigation ? '1 open MahaRERA grievance — review Legal tab' : 'Registered · Zero reported litigation' }
+        ]
+      };
+    }
+
+    let toastTimer = null;
+    function showToast(message, actionLabel, onAction) {
+      const region = document.getElementById('toast-region');
+      if (toastTimer) clearTimeout(toastTimer);
+      region.innerHTML = `
+        <div class="toast">
+          <span>${message}</span>
+          ${actionLabel ? `<button type="button" class="toast-action" id="toast-act-btn">${actionLabel}</button>` : ''}
+        </div>
+      `;
+      if (actionLabel && onAction) {
+        document.getElementById('toast-act-btn').addEventListener('click', () => {
+          onAction();
+          region.innerHTML = '';
+        });
+      }
+      toastTimer = setTimeout(() => { region.innerHTML = ''; }, actionLabel ? 6000 : 3800);
+    }
+
+    function toggleShortlist(id) {
+      const proj = SAMPLE_PROJECTS.find(p => p.id === id);
+      const exists = state.shortlistIds.includes(id);
+      if (exists) {
+        state.shortlistIds = state.shortlistIds.filter(x => x !== id);
+        showToast(`Removed ${proj.name} from shortlist`, 'Undo', () => {
+          state.shortlistIds.push(id);
+          render();
+        });
+      } else {
+        state.shortlistIds.push(id);
+        showToast(`Saved ${proj.name} to shortlist`, 'View shortlist', () => navigate('shortlist'));
+      }
+      render();
+    }
+
+    function toggleCompare(id) {
+      const proj = SAMPLE_PROJECTS.find(p => p.id === id);
+      const exists = state.compareIds.includes(id);
+      if (exists) {
+        state.compareIds = state.compareIds.filter(x => x !== id);
+        showToast(`Removed ${proj.name} from compare`, 'Undo', () => {
+          if (state.compareIds.length < 4) state.compareIds.push(id);
+          render();
+        });
+      } else {
+        if (state.compareIds.length >= 4) {
+          showToast('Compare holds up to 4 projects side by side');
+          return;
+        }
+        state.compareIds.push(id);
+        showToast(`Added ${proj.name} to compare (${state.compareIds.length}/4)`);
+      }
+      render();
+    }
+
+    function shareUrl(title) {
+      const url = window.location.href;
+      if (navigator.share) {
+        navigator.share({ title, url }).catch(() => {
+          if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+          showToast('Link copied to clipboard');
+        });
+      } else {
+        if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+        showToast('Link copied to clipboard');
+      }
+    }
+
+    /* ========================================================================
+       Navigation & Modals
+       ======================================================================== */
+    function navigate(route, opts = {}) {
+      state.route = route;
+      if (opts.slug) state.projectSlug = opts.slug;
+      if (opts.tab) state.detailTab = opts.tab;
+      if (opts.budgetFilter) state.filters.budget = opts.budgetFilter;
+      window.location.hash = route === 'project' ? `project/${state.projectSlug}` : route;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      render();
+    }
+
+    function openAdvisorModal(projectName, source) {
+      state.advisorContext = { projectName: projectName || 'Pune Shortlist', source: source || 'general' };
+      renderAdvisorModalBody(false);
+      const modal = document.getElementById('advisor-modal');
+      modal.classList.add('open');
+      if (!modal.contains(document.activeElement)) {
+        document.getElementById('adv-name')?.focus();
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function renderAdvisorModalBody(isSuccess, slotLabel) {
+      const sub = document.getElementById('advisor-modal-sub');
+      const body = document.getElementById('advisor-modal-body');
+      sub.textContent = `For ${state.advisorContext.projectName} · Zero buyer brokerage`;
+
+      if (isSuccess) {
+        body.innerHTML = `
+          <div style="text-align:center; padding:24px 8px;" class="stack-sm">
+            <div style="margin:0 auto; width:52px; height:52px; border-radius:99px; background:var(--color-success-subtle); color:var(--color-success); display:flex; align-items:center; justify-content:center;">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <h3 style="font-size:20px;">Advisor call requested</h3>
+            <p class="secondary" style="font-size:14px;">
+              Your dedicated Pune channel partner will call during <strong>${slotLabel}</strong> regarding <strong>${state.advisorContext.projectName}</strong>. No third-party brokers will receive your number.
+            </p>
+            <button type="button" class="btn btn-primary btn-full" data-close-modal="advisor-modal">Done</button>
+          </div>
+        `;
+        bindModalClosers();
+        return;
+      }
+
+      const briefSummary = state.brief.hasCompleted
+        ? `${state.brief.bhks.join(', ') || 'Any BHK'} · ₹${state.brief.budgetMinL}L–₹${state.brief.budgetMaxL}L · ${state.brief.localities.slice(0,2).join(', ') || 'Pune'}`
+        : 'No brief set yet';
+
+      body.innerHTML = `
+        <form id="advisor-form" novalidate class="stack-sm">
+          <div style="background:var(--color-bg); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:10px 12px;">
+            <div class="row-between">
+              <div style="font-size:12px;">
+                <span class="muted">Prefilled from your brief:</span><br/>
+                <strong>${briefSummary}</strong>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="toggle-qual-extra" aria-expanded="false">Change details</button>
+            </div>
+            <div id="qual-extra-fields" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--color-border);" class="grid-2">
+              <div class="field">
+                <label class="field-label" for="adv-timeline">Purchase timeline</label>
+                <select id="adv-timeline" class="select">
+                  <option value="within_3_months">Within 3 months</option>
+                  <option value="3_6_months" selected>3–6 months</option>
+                  <option value="6_12_months">6–12 months</option>
+                  <option value="exploring">Just exploring</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="adv-finance">Funding plan</label>
+                <select id="adv-finance" class="select">
+                  <option value="loan_not_applied" selected>Home loan (planning)</option>
+                  <option value="loan_approved">Home loan (pre-approved)</option>
+                  <option value="self_funded">Self-funded</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="adv-name">Full name *</label>
+              <input id="adv-name" class="input" type="text" autocomplete="name" value="${state.user.name}" placeholder="Your full name" required />
+              <div id="adv-name-err" class="field-error" style="display:none;" role="alert"></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="adv-phone">Mobile number (+91) *</label>
+              <input id="adv-phone" class="input mono" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" value="${state.user.phone}" placeholder="9876543210" required />
+              <div id="adv-phone-err" class="field-error" style="display:none;" role="alert"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="slot-label">Preferred call slot</span>
+            <div role="group" aria-labelledby="slot-label" class="row wrap" style="gap:8px;">
+              <button type="button" class="chip adv-slot" data-slot="Morning (9 AM – 12 PM)" aria-pressed="true">Morning 9–12</button>
+              <button type="button" class="chip adv-slot" data-slot="Afternoon (12 PM – 4 PM)" aria-pressed="false">Afternoon 12–4</button>
+              <button type="button" class="chip adv-slot" data-slot="Evening (4 PM – 7 PM)" aria-pressed="false">Evening 4–7</button>
+            </div>
+          </div>
+
+          <label style="display:flex; align-items:flex-start; gap:10px; padding:12px; border-radius:var(--radius-sm); border:1px solid var(--color-border); background:var(--color-bg); cursor:pointer; font-size:12px; color:var(--color-text-secondary);">
+            <input type="checkbox" id="adv-finance-consent" style="width:18px; height:18px; margin-top:2px; accent-color:var(--color-primary); flex-shrink:0;" />
+            <span>Share a rounded summary of my finance plan (estimated loan ~₹${state.finance.loanL}L, EMI band, and credit band — never my exact income) with my Propcinity advisor.</span>
+          </label>
+
+          <p class="field-hint">Privacy promise: Builders only receive your contact details after you explicitly ask us to enquire on a specific project.</p>
+
+          <button type="submit" class="btn btn-primary btn-full" id="adv-submit-btn">Request advisor call</button>
+        </form>
+      `;
+
+      let selectedSlot = 'Morning (9 AM – 12 PM)';
+      body.querySelectorAll('.adv-slot').forEach(btn => {
+        btn.addEventListener('click', () => {
+          body.querySelectorAll('.adv-slot').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          btn.setAttribute('aria-pressed', 'true');
+          selectedSlot = btn.dataset.slot;
+        });
+      });
+
+      document.getElementById('toggle-qual-extra').addEventListener('click', (e) => {
+        const box = document.getElementById('qual-extra-fields');
+        const expanded = box.style.display === 'none';
+        box.style.display = expanded ? 'grid' : 'none';
+        e.currentTarget.setAttribute('aria-expanded', String(expanded));
+      });
+
+      document.getElementById('advisor-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameEl = document.getElementById('adv-name');
+        const phoneEl = document.getElementById('adv-phone');
+        const nameErr = document.getElementById('adv-name-err');
+        const phoneErr = document.getElementById('adv-phone-err');
+        let ok = true;
+
+        if (!nameEl.value.trim() || nameEl.value.trim().length < 2) {
+          nameEl.setAttribute('aria-invalid', 'true');
+          nameErr.textContent = 'Enter your full name (at least 2 characters).';
+          nameErr.style.display = 'flex';
+          ok = false;
+        } else {
+          nameEl.removeAttribute('aria-invalid');
+          nameErr.style.display = 'none';
+        }
+
+        const digits = phoneEl.value.replace(/\D/g, '');
+        if (!/^[6-9]\d{9}$/.test(digits)) {
+          phoneEl.setAttribute('aria-invalid', 'true');
+          phoneErr.textContent = 'Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.';
+          phoneErr.style.display = 'flex';
+          ok = false;
+        } else {
+          phoneEl.removeAttribute('aria-invalid');
+          phoneErr.style.display = 'none';
+        }
+
+        if (!ok) return;
+        state.user.name = nameEl.value.trim();
+        state.user.phone = digits;
+        const submitBtn = document.getElementById('adv-submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Requesting call...';
+        setTimeout(() => {
+          renderAdvisorModalBody(true, selectedSlot);
+          showToast('Advisor callback scheduled');
+        }, 350);
+      });
+    }
+
+    /* ========================================================================
+       Shared Card Renderer
+       ======================================================================== */
+    function renderProjectCard(project, opts = {}) {
+      const m = computeMatch(project);
+      const isShort = state.shortlistIds.includes(project.id);
+      const isCmp = state.compareIds.includes(project.id);
+      return `
+        <article class="card card-hover" style="display:flex; flex-direction:column;">
+          <div class="project-visual" style="background:${project.gradient};" data-open-project="${project.slug}">
+            <div class="project-visual-overlay"></div>
+            <div class="project-visual-top">
+              <div class="row wrap" style="gap:6px;">
+                <span class="rera-pill">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                  RERA verified
+                </span>
+                ${project.litigation ? `<span class="badge badge-warning" style="background:rgba(180,83,9,0.92); color:#FFF;">1 RERA flag</span>` : ''}
+              </div>
+              <button type="button" class="bookmark-btn" data-toggle-shortlist="${project.id}"
+                aria-pressed="${isShort}"
+                aria-label="${isShort ? `Remove ${project.name} from shortlist` : `Save ${project.name} to shortlist`}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="${isShort ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+              </button>
+            </div>
+            <div>
+              <h3 style="font-size:19px; font-weight:800; color:#FFF;">${project.name}</h3>
+              <p style="font-size:12px; color:rgba(255,255,255,0.88); margin-top:2px;">${project.locality}, ${project.city} · Sample</p>
+            </div>
+          </div>
+
+          <div class="row-between" style="padding:10px 16px; background:var(--color-bg); border-bottom:1px solid var(--color-border);">
+            <span class="badge ${m.tier.cls} mono">${m.score}% ${m.tier.label} fit</span>
+            <span class="muted" style="font-size:12px; font-weight:600;">${project.builder}</span>
+          </div>
+
+          <div style="padding:16px; display:flex; flex-direction:column; gap:12px; flex:1;">
+            <div class="row-between" style="align-items:flex-end;">
+              <div>
+                <p class="muted" style="font-size:12px;">Starting all-in</p>
+                <p class="mono" style="font-size:22px; font-weight:800; line-height:1.1;">${formatINR(project.minPrice)}</p>
+              </div>
+              <div style="text-align:right;">
+                <p class="muted" style="font-size:12px;">Rate / sq ft</p>
+                <p class="mono" style="font-size:14px; font-weight:700;">₹${project.ppsf.toLocaleString('en-IN')}</p>
+              </div>
+            </div>
+
+            <div class="row wrap" style="gap:8px; padding:10px 0; border-top:1px solid var(--color-border); border-bottom:1px solid var(--color-border); font-size:12px; color:var(--color-text-secondary);">
+              <strong>${project.bhk.join(', ')}</strong>
+              <span aria-hidden="true">·</span>
+              <span>${project.areaRange}</span>
+              <span aria-hidden="true">·</span>
+              <span>${project.possessionLabel}</span>
+            </div>
+
+            <div class="row-between" style="margin-top:auto;">
+              <button type="button" class="btn ${isCmp ? 'btn-primary' : 'btn-secondary'} btn-sm"
+                data-toggle-compare="${project.id}" aria-pressed="${isCmp}">
+                ${isCmp ? 'In compare' : 'Compare'}
+              </button>
+              <button type="button" class="btn btn-dark btn-sm" data-open-project="${project.slug}">
+                View dossier
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    /* ========================================================================
+       Simulated System States (Loading / Empty / Error)
+       ======================================================================== */
+    function renderSimulatedState(contextTitle) {
+      if (state.simState === 'loading') {
+        return `
+          <div class="container section stack-md" aria-busy="true" aria-label="Loading ${contextTitle}">
+            <div class="skeleton" style="height:36px; width:240px;"></div>
+            <div class="card-grid">
+              <div class="skeleton" style="height:360px;"></div>
+              <div class="skeleton" style="height:360px;"></div>
+              <div class="skeleton" style="height:360px;"></div>
+            </div>
+          </div>
+        `;
+      }
+      if (state.simState === 'error') {
+        return `
+          <div class="container section">
+            <div class="card card-strong card-pad stack-sm" style="max-width:460px; margin:24px auto; text-align:center;" role="alert">
+              <span class="badge badge-error" style="margin:0 auto;">Connection error</span>
+              <h1 style="font-size:22px;">We could not load ${contextTitle}</h1>
+              <p class="secondary" style="font-size:14px;">Your saved shortlist and local finance inputs are safe. Check your connection and try again.</p>
+              <button type="button" class="btn btn-primary" id="retry-sim-btn">Retry now</button>
+            </div>
+          </div>
+        `;
+      }
+      if (state.simState === 'empty') {
+        return `
+          <div class="container section">
+            <div class="card card-pad stack-sm" style="max-width:460px; margin:24px auto; text-align:center;">
+              <h1 style="font-size:22px;">Nothing here yet</h1>
+              <p class="secondary" style="font-size:14px;">Start a 60-second Buyer Brief or browse verified Pune projects to build your shortlist.</p>
+              <div class="row wrap" style="justify-content:center; margin-top:6px;">
+                <button type="button" class="btn btn-primary" id="exit-empty-explore">Explore projects</button>
+                <button type="button" class="btn btn-secondary" data-nav="brief">Start buyer brief</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      return null;
+    }
+
+    /* ========================================================================
+       Screen Renderers (All 10 Core Interactive Buyer Flows)
+       ======================================================================== */
+    function renderHome() {
+      const sample = SAMPLE_PROJECTS[0];
+      const m = computeMatch(sample);
+      return `
+        <section class="arch-grid section" style="border-bottom:1px solid var(--color-border);">
+          <div class="container split-hero">
+            <div class="stack-md">
+              <span class="badge badge-primary" style="width:fit-content;">Pune · Zero buyer brokerage</span>
+              <h1 style="font-size:clamp(30px, 5vw, 48px); font-weight:800;">
+                Choose the right home with verified facts, not listing noise.
+              </h1>
+              <p class="secondary" style="font-size:17px; max-width:560px;">
+                Score Pune residential projects against your budget, carpet area, and possession window in 60 seconds — with MahaRERA filings and private home-loan math, before you ever create an account.
+              </p>
+              <div class="row wrap" style="gap:12px;">
+                <button type="button" class="btn btn-primary" data-nav="brief">Build my shortlist (60s)</button>
+                <button type="button" class="btn btn-secondary" data-nav="explore">Explore all projects</button>
+              </div>
+              <p class="muted" style="font-size:13px;">No sign-up required to filter, score, or calculate loan eligibility.</p>
+            </div>
+
+            <aside class="card card-strong" aria-label="Illustrative Propcinity project dossier">
+              <div class="row-between" style="background:var(--color-surface-inverse); color:var(--color-text-inverse); padding:14px 18px;">
+                <div>
+                  <p style="font-size:11px; color:var(--color-text-inverse-muted);">Illustrative buyer dossier · Sample data</p>
+                  <p style="font-family:var(--font-display); font-weight:700; font-size:17px;">${sample.name} · 3 BHK</p>
+                </div>
+                <span class="badge badge-success mono">${m.score}% fit</span>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--color-border); background:var(--color-bg);">
+                <div style="padding:12px; border-right:1px solid var(--color-border);"><p class="muted" style="font-size:11px;">All-in est.</p><strong class="mono" style="font-size:14px;">₹1.22 Cr</strong></div>
+                <div style="padding:12px; border-right:1px solid var(--color-border);"><p class="muted" style="font-size:11px;">Rate / sq ft</p><strong class="mono" style="font-size:14px;">₹9,850</strong></div>
+                <div style="padding:12px;"><p class="muted" style="font-size:11px;">MahaRERA</p><strong style="font-size:13px; color:var(--color-success);">Verified</strong></div>
+              </div>
+              <div class="card-pad stack-sm">
+                ${m.breakdown.slice(0, 4).map(r => `
+                  <div class="stack-xs">
+                    <div class="row-between" style="font-size:12px;"><strong>${r.label}</strong><span class="mono secondary">${r.val}%</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${r.val}%;"></div></div>
+                  </div>
+                `).join('')}
+                <p class="muted" style="font-size:12px; padding-top:8px; border-top:1px solid var(--color-border);">
+                  Match % reflects preference fit. It is not legal certification or an investment return forecast.
+                </p>
+                <button type="button" class="btn btn-secondary btn-sm btn-full" data-open-project="${sample.slug}">Inspect full sample dossier</button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="section" style="background:var(--color-surface-inverse); color:var(--color-text-inverse);">
+          <div class="container stack-md">
+            <div class="row-between">
+              <h2 style="font-size:28px;">Builders pay us. Buyers pay ₹0.</h2>
+              <button type="button" class="btn btn-primary" data-nav="loans">Check loan eligibility</button>
+            </div>
+            <div class="card-grid">
+              <div style="padding:18px; border:1px solid rgba(128,128,128,0.28); border-radius:var(--radius-md);">
+                <span class="badge badge-primary mono">Step 1</span>
+                <h3 style="margin-top:10px; font-size:18px;">3-step buyer brief</h3>
+                <p style="font-size:14px; color:var(--color-text-inverse-muted); margin-top:6px;">Pick localities, BHK, and budget in under a minute. No forced sign-up or phone wall.</p>
+              </div>
+              <div style="padding:18px; border:1px solid rgba(128,128,128,0.28); border-radius:var(--radius-md);">
+                <span class="badge badge-primary mono">Step 2</span>
+                <h3 style="margin-top:10px; font-size:18px;">Inspect 5-tab dossiers</h3>
+                <p style="font-size:14px; color:var(--color-text-inverse-muted); margin-top:6px;">Pricing, EMI, floor plans, honest trade-offs, and MahaRERA filings in one structured view.</p>
+              </div>
+              <div style="padding:18px; border:1px solid rgba(128,128,128,0.28); border-radius:var(--radius-md);">
+                <span class="badge badge-primary mono">Step 3</span>
+                <h3 style="margin-top:10px; font-size:18px;">1 advisor, zero spam</h3>
+                <p style="font-size:14px; color:var(--color-text-inverse-muted); margin-top:6px;">Talk to one dedicated Pune channel partner when you are ready — never sold to cold callers.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderBrief() {
+      const s = state.briefStep;
+      const b = state.brief;
+      const matchingCount = SAMPLE_PROJECTS.filter(p => computeMatch(p).score >= 70).length;
+      const localities = ['Baner', 'Wakad', 'Kharadi', 'Balewadi', 'Hinjawadi', 'Mahalunge'];
+      const bhks = ['1 BHK', '2 BHK', '3 BHK', '4 BHK'];
+      const budgets = [
+        { label: 'Under ₹80L', min: 40, max: 80 },
+        { label: '₹80L – ₹1.2Cr', min: 80, max: 120 },
+        { label: '₹1Cr – ₹1.65Cr', min: 100, max: 165 },
+        { label: '₹1.5Cr – ₹2.5Cr', min: 150, max: 250 }
+      ];
+      const timelines = [
+        { id: 'under_1_year', label: 'Ready or under 1 year' },
+        { id: '1_to_2_years', label: '1 to 2 years (2027–2028)' },
+        { id: '3_to_5_years', label: '3+ years (new launches ok)' }
+      ];
+      const extras = ['Gated community', 'IT park proximity', 'Near school', 'Metro connectivity', 'Pet friendly', 'Co-working lounge'];
+      const budgetError = b.budgetMinL > b.budgetMaxL;
+
+      return `
+        <div class="arch-grid section">
+          <div class="container" style="max-width:620px;">
+            <div class="card card-strong card-pad stack-md">
+              <div class="row-between">
+                <div>
+                  <span class="mono" style="font-size:12px; font-weight:700; color:var(--color-primary);">STEP ${s} OF 3</span>
+                  <div class="bar-track" style="width:160px; margin-top:6px;"><div class="bar-fill" style="width:${Math.round((s/3)*100)}%;"></div></div>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-nav="explore">Skip to Explore</button>
+              </div>
+
+              ${s === 1 ? `
+                <div class="stack-md">
+                  <div>
+                    <h1 style="font-size:24px;">Where and why are you buying?</h1>
+                    <p class="secondary" style="font-size:14px; margin-top:4px;">We rank Pune projects around your chosen areas and goal. Saved locally — no sign-up needed.</p>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">City</span>
+                    <div class="row wrap"><button type="button" class="chip" aria-pressed="true">Pune</button></div>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">Preferred localities (select any)</span>
+                    <div class="row wrap">
+                      ${localities.map(loc => `
+                        <button type="button" class="chip" data-brief-loc="${loc}" aria-pressed="${b.localities.includes(loc)}">${loc}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">Primary goal</span>
+                    <div class="row wrap">
+                      ${[
+                        { id: 'self-use', label: 'Home for my family' },
+                        { id: 'investment', label: 'Investment / yield' },
+                        { id: 'both', label: 'Balanced (both)' }
+                      ].map(g => `
+                        <button type="button" class="chip" data-brief-goal="${g.id}" aria-pressed="${b.goal === g.id}">${g.label}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+              ` : s === 2 ? `
+                <div class="stack-md">
+                  <div>
+                    <h1 style="font-size:24px;">What home and budget fit you?</h1>
+                    <p class="secondary" style="font-size:14px; margin-top:4px;">We never hide projects slightly outside your budget — we simply rank better fits higher.</p>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">Property type</span>
+                    <div class="row wrap">
+                      ${['apartment', 'villa'].map(t => `
+                        <button type="button" class="chip" data-brief-type="${t}" aria-pressed="${b.propertyTypes.includes(t)}" style="text-transform:capitalize;">${t}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">Bedrooms</span>
+                    <div class="row wrap">
+                      ${bhks.map(k => `
+                        <button type="button" class="chip" data-brief-bhk="${k}" aria-pressed="${b.bhks.includes(k)}">${k}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="field">
+                    <span class="field-label">Quick budget range</span>
+                    <div class="row wrap">
+                      ${budgets.map(o => `
+                        <button type="button" class="chip mono" data-brief-budget="${o.min}-${o.max}" aria-pressed="${b.budgetMinL === o.min && b.budgetMaxL === o.max}">${o.label}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="grid-2">
+                    <div class="field">
+                      <label class="field-label" for="brief-min">Minimum (₹ Lakhs)</label>
+                      <input id="brief-min" type="number" inputmode="numeric" class="input mono" value="${b.budgetMinL}" aria-invalid="${budgetError}" />
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="brief-max">Maximum (₹ Lakhs)</label>
+                      <input id="brief-max" type="number" inputmode="numeric" class="input mono" value="${b.budgetMaxL}" aria-invalid="${budgetError}" />
+                    </div>
+                  </div>
+                  ${budgetError ? `<p class="field-error" role="alert">Minimum budget (₹${b.budgetMinL}L) must be less than or equal to maximum (₹${b.budgetMaxL}L).</p>` : ''}
+                </div>
+              ` : `
+                <div class="stack-md">
+                  <div>
+                    <h1 style="font-size:24px;">When do you plan to move?</h1>
+                    <p class="secondary" style="font-size:14px; margin-top:4px;">Timeline helps ready and near-ready projects rank above distant launches.</p>
+                  </div>
+                  <div class="stack-xs">
+                    ${timelines.map(t => `
+                      <button type="button" class="chip" style="justify-content:space-between; width:100%;" data-brief-time="${t.id}" aria-pressed="${b.timeline === t.id}">
+                        <span>${t.label}</span>
+                        ${b.timeline === t.id ? '<span class="mono">Selected</span>' : ''}
+                      </button>
+                    `).join('')}
+                  </div>
+                  <div class="field">
+                    <span class="field-label">Optional must-haves (bonus only)</span>
+                    <div class="row wrap">
+                      ${extras.map(ex => `
+                        <button type="button" class="chip" data-brief-extra="${ex}" aria-pressed="${b.extras.includes(ex)}">${ex}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+              `}
+
+              <div class="row-between" style="padding:12px 14px; background:var(--color-bg); border-radius:var(--radius-sm); border:1px solid var(--color-border);">
+                <span class="secondary" style="font-size:13px;">Live Pune preview</span>
+                <strong class="mono" style="font-size:14px; color:var(--color-primary);">${matchingCount} high-fit sample projects</strong>
+              </div>
+
+              <div class="row-between">
+                ${s > 1 ? `<button type="button" class="btn btn-secondary" id="brief-back">Back</button>` : `<span></span>`}
+                ${s < 3
+                  ? `<button type="button" class="btn btn-primary" id="brief-next" ${s === 2 && budgetError ? 'disabled' : ''}>Continue</button>`
+                  : `<button type="button" class="btn btn-primary" id="brief-finish">View ${matchingCount} scored matches</button>`
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function getFilteredProjects() {
+      const f = state.filters;
+      let list = SAMPLE_PROJECTS.filter(p => {
+        if (f.q) {
+          const q = f.q.toLowerCase();
+          if (!`${p.name} ${p.locality} ${p.builder}`.toLowerCase().includes(q)) return false;
+        }
+        if (f.bhk && !p.bhk.includes(f.bhk)) return false;
+        if (f.locality && p.locality !== f.locality) return false;
+        if (f.status && p.status !== f.status) return false;
+        if (f.budget === 'under-1cr' && p.minPrice >= 10000000) return false;
+        if (f.budget === '1cr-150' && (p.minPrice < 10000000 || p.minPrice > 15000000)) return false;
+        if (f.budget === '150-plus' && p.minPrice < 15000000) return false;
+        return true;
+      });
+      list.sort((a, b) => {
+        if (f.sort === 'price_asc') return a.minPrice - b.minPrice;
+        if (f.sort === 'ppsf_asc') return a.ppsf - b.ppsf;
+        if (f.sort === 'possession_asc') return a.possessionYear - b.possessionYear;
+        return computeMatch(b).score - computeMatch(a).score;
+      });
+      return list;
+    }
+
+    function renderExplore() {
+      const sim = renderSimulatedState('Pune projects');
+      if (sim) return sim;
+      const f = state.filters;
+      const list = getFilteredProjects();
+      const activeChips = [];
+      if (f.bhk) activeChips.push({ key: 'bhk', label: f.bhk });
+      if (f.locality) activeChips.push({ key: 'locality', label: f.locality });
+      if (f.budget !== 'all') activeChips.push({ key: 'budget', label: f.budget === 'under-1cr' ? 'Under ₹1Cr' : f.budget === '1cr-150' ? '₹1Cr–1.5Cr' : '₹1.5Cr+' });
+      if (f.status) activeChips.push({ key: 'status', label: f.status === 'ready_to_move' ? 'Ready to Move' : 'Under Construction' });
+
+      return `
+        <div style="background:var(--color-surface); border-bottom:1px solid var(--color-border); padding:20px 0;">
+          <div class="container stack-sm">
+            <div class="row-between">
+              <div>
+                <h1 style="font-size:24px;">Explore Pune projects</h1>
+                <p class="secondary" style="font-size:13px; margin-top:2px;">All filters and sorts unlocked · Scored live against your brief</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" data-nav="brief">
+                Brief: ${state.brief.bhks[0] || 'Any'} · ₹${state.brief.budgetMinL}–${state.brief.budgetMaxL}L (Edit)
+              </button>
+            </div>
+
+            <div class="row wrap" style="gap:8px;">
+              <input id="exp-search" class="input" style="flex:1; min-width:200px;" type="search" value="${f.q}" placeholder="Search project, locality, builder..." aria-label="Search Pune projects" />
+              <select id="exp-bhk" class="select" style="width:auto; min-width:110px;" aria-label="Filter by BHK">
+                <option value="">All BHK</option>
+                <option value="2 BHK" ${f.bhk==='2 BHK'?'selected':''}>2 BHK</option>
+                <option value="3 BHK" ${f.bhk==='3 BHK'?'selected':''}>3 BHK</option>
+                <option value="4 BHK" ${f.bhk==='4 BHK'?'selected':''}>4 BHK</option>
+              </select>
+              <select id="exp-budget" class="select" style="width:auto; min-width:130px;" aria-label="Filter by budget">
+                <option value="all" ${f.budget==='all'?'selected':''}>Any budget</option>
+                <option value="under-1cr" ${f.budget==='under-1cr'?'selected':''}>Under ₹1 Cr</option>
+                <option value="1cr-150" ${f.budget==='1cr-150'?'selected':''}>₹1 Cr – ₹1.5 Cr</option>
+                <option value="150-plus" ${f.budget==='150-plus'?'selected':''}>₹1.5 Cr+</option>
+              </select>
+              <select id="exp-loc" class="select" style="width:auto; min-width:128px;" aria-label="Filter by locality">
+                <option value="">All areas</option>
+                ${['Baner','Wakad','Kharadi','Balewadi','Hinjawadi','Mahalunge'].map(l => `<option value="${l}" ${f.locality===l?'selected':''}>${l}</option>`).join('')}
+              </select>
+              <select id="exp-sort" class="select" style="width:auto; min-width:155px;" aria-label="Sort projects">
+                <option value="match" ${f.sort==='match'?'selected':''}>Sort: Best Match</option>
+                <option value="price_asc" ${f.sort==='price_asc'?'selected':''}>Price: Low to High</option>
+                <option value="ppsf_asc" ${f.sort==='ppsf_asc'?'selected':''}>Rate/sq ft: Low to High</option>
+                <option value="possession_asc" ${f.sort==='possession_asc'?'selected':''}>Earliest Possession</option>
+              </select>
+            </div>
+
+            <div class="row-between">
+              <p class="muted" style="font-size:13px;" role="status" aria-live="polite">
+                Showing <strong>${list.length}</strong> sample Pune project${list.length===1?'':'s'}
+              </p>
+              ${activeChips.length ? `
+                <div class="row wrap" style="gap:6px;">
+                  ${activeChips.map(c => `
+                    <button type="button" class="chip" style="min-height:36px;" data-clear-filter="${c.key}" aria-label="Remove filter ${c.label}">
+                      ${c.label} <span aria-hidden="true">×</span>
+                    </button>
+                  `).join('')}
+                  <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-error);" id="exp-clear-all">Clear all</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="container section">
+          ${list.length === 0 ? `
+            <div class="card card-pad stack-sm" style="max-width:460px; margin:0 auto; text-align:center;">
+              <h2 style="font-size:20px;">No projects match these filters</h2>
+              <p class="secondary" style="font-size:14px;">Try widening your budget or clearing one filter to see scored Pune options.</p>
+              <button type="button" class="btn btn-primary" id="exp-empty-clear">Clear all filters</button>
+            </div>
+          ` : `
+            <div class="card-grid">${list.map(p => renderProjectCard(p)).join('')}</div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderProjectDetail() {
+      const sim = renderSimulatedState('project dossier');
+      if (sim) return sim;
+      const p = SAMPLE_PROJECTS.find(x => x.slug === state.projectSlug) || SAMPLE_PROJECTS[0];
+      const m = computeMatch(p);
+      const isShort = state.shortlistIds.includes(p.id);
+      const isCmp = state.compareIds.includes(p.id);
+      const tabs = [
+        { id: 'overview', label: 'Overview & Fit' },
+        { id: 'pricing', label: 'Pricing & Loan' },
+        { id: 'plans', label: 'Plans & Amenities' },
+        { id: 'location', label: 'Location' },
+        { id: 'rera', label: 'RERA & Builder' }
+      ];
+      const activeIdx = tabs.findIndex(t => t.id === state.detailTab);
+      const prevTab = activeIdx > 0 ? tabs[activeIdx - 1] : null;
+      const nextTab = activeIdx < tabs.length - 1 ? tabs[activeIdx + 1] : null;
+
+      const unit0 = p.units[0];
+      const loanAmt = Math.round(unit0.price * 0.75);
+      const estEmi = calcEMI(loanAmt, 8.5, 20);
+
+      let tabContent = '';
+      if (state.detailTab === 'overview') {
+        tabContent = `
+          <div class="stack-md">
+            <div>
+              <h2 style="font-size:20px;">Key Specifications</h2>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin-top:12px;">
+                ${[
+                  ['Land parcel', p.landAcres],
+                  ['Towers / Floors', `${p.towers} · ${p.floors}`],
+                  ['Configurations', p.bhk.join(', ')],
+                  ['Carpet area', p.areaRange],
+                  ['Possession', p.possessionLabel],
+                  ['Litigation', p.litigation ? '1 Flag (See RERA)' : 'None reported']
+                ].map(([k,v]) => `
+                  <div style="padding:12px; border-radius:var(--radius-xs); border:1px solid var(--color-border); background:var(--color-bg);">
+                    <p class="muted" style="font-size:12px;">${k}</p>
+                    <p style="font-size:14px; font-weight:700; margin-top:2px;">${v}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div style="padding:16px; border-radius:var(--radius-sm); border:1px solid var(--color-border); background:var(--color-bg);" class="stack-sm">
+              <div class="row-between">
+                <h3 style="font-size:17px;">Why this fits your brief</h3>
+                <span class="badge ${m.tier.cls} mono">${m.score}% ${m.tier.label}</span>
+              </div>
+              ${m.breakdown.map(r => `
+                <div class="stack-xs">
+                  <div class="row-between" style="font-size:13px;"><strong>${r.label}</strong><span class="mono">${r.val}%</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${r.val}%;"></div></div>
+                  <p class="muted" style="font-size:12px;">${r.note}</p>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="grid-2">
+              <div style="padding:16px; border-radius:var(--radius-sm); border:1px solid var(--color-success-border); background:var(--color-success-subtle);">
+                <h3 style="font-size:15px; color:var(--color-success);">What stands out (Pros)</h3>
+                <ul style="margin-top:8px; padding-left:18px; font-size:14px;" class="stack-xs">
+                  ${p.pros.map(x => `<li>${x}</li>`).join('')}
+                </ul>
+              </div>
+              <div style="padding:16px; border-radius:var(--radius-sm); border:1px solid var(--color-warning-border); background:var(--color-warning-subtle);">
+                <h3 style="font-size:15px; color:var(--color-warning);">Trade-offs to verify (Cons)</h3>
+                <ul style="margin-top:8px; padding-left:18px; font-size:14px;" class="stack-xs">
+                  ${p.cons.map(x => `<li>${x}</li>`).join('')}
+                </ul>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.detailTab === 'pricing') {
+        tabContent = `
+          <div class="stack-md">
+            <div>
+              <h2 style="font-size:20px;">Unit Pricing &amp; All-In Breakdown</h2>
+              <p class="secondary" style="font-size:13px; margin-top:2px;">Pricing and home-loan fit unified in one tab (solves AUD-07).</p>
+            </div>
+            <div class="table-wrap">
+              <table class="ledger">
+                <thead><tr><th>Configuration</th><th>Carpet Area</th><th>Est. All-In</th><th>Rate / sq ft</th></tr></thead>
+                <tbody>
+                  ${p.units.map(u => `
+                    <tr>
+                      <td><strong>${u.type}</strong></td>
+                      <td class="mono">${u.carpet.toLocaleString('en-IN')} sq ft</td>
+                      <td class="mono"><strong>${formatINR(u.price)}</strong></td>
+                      <td class="mono">₹${u.ppsf.toLocaleString('en-IN')}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div style="padding:16px; border-radius:var(--radius-sm); border:1px solid var(--color-border-strong); background:var(--color-bg);" class="stack-sm">
+              <div class="row-between">
+                <h3 style="font-size:16px;">Personal Home-Loan Snapshot (Private · Local)</h3>
+                <button type="button" class="btn btn-secondary btn-sm" data-nav="loans">Open Loans Hub</button>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <p class="muted" style="font-size:12px;">Indicative 75% Loan (${unit0.type})</p>
+                  <p class="mono" style="font-size:20px; font-weight:800;">${formatINR(loanAmt)}</p>
+                </div>
+                <div>
+                  <p class="muted" style="font-size:12px;">Est. EMI (8.5%, 20 yrs)</p>
+                  <p class="mono" style="font-size:20px; font-weight:800; color:var(--color-primary);">${formatINR(estEmi)} / mo</p>
+                </div>
+              </div>
+              <p class="muted" style="font-size:12px;">Approved banks on record: <strong>${p.bankApprovals.join(', ')}</strong>.</p>
+            </div>
+          </div>
+        `;
+      } else if (state.detailTab === 'plans') {
+        tabContent = `
+          <div class="stack-md">
+            <h2 style="font-size:20px;">Floor Plans &amp; Amenities</h2>
+            <div class="grid-2">
+              ${p.units.map(u => `
+                <div style="padding:16px; border-radius:var(--radius-sm); border:1px solid var(--color-border); background:var(--color-bg);" class="stack-xs">
+                  <div style="height:110px; border-radius:var(--radius-xs); border:1px dashed var(--color-border-strong); display:flex; align-items:center; justify-content:center; font-size:12px;" class="muted mono">
+                    [Illustrative ${u.type} Layout · ${u.carpet} sq ft]
+                  </div>
+                  <strong>${u.type}</strong>
+                  <span class="muted" style="font-size:12px;">Carpet ${u.carpet} sq ft · ${formatINR(u.price)}</span>
+                </div>
+              `).join('')}
+            </div>
+            <div>
+              <h3 style="font-size:16px; margin-bottom:10px;">Project Amenities</h3>
+              <div class="row wrap" style="gap:8px;">
+                ${p.amenities.map(a => `<span class="badge badge-neutral" style="padding:8px 12px;">${a}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.detailTab === 'location') {
+        tabContent = `
+          <div class="stack-md">
+            <h2 style="font-size:20px;">Location &amp; Nearby Essentials</h2>
+            <div class="arch-grid" style="height:170px; border-radius:var(--radius-sm); border:1px solid var(--color-border-strong); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:16px; text-align:center;">
+              <span class="badge badge-primary">${p.locality}, ${p.city}</span>
+              <p class="secondary" style="font-size:13px;">Interactive MapLibre pin centered on ${p.name}</p>
+            </div>
+            <div class="table-wrap">
+              <table class="ledger">
+                <thead><tr><th>Category</th><th>Landmark (Sample)</th><th>Distance</th></tr></thead>
+                <tbody>
+                  ${p.nearby.map(n => `<tr><td>${n.cat}</td><td><strong>${n.name}</strong></td><td class="mono">${n.dist}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else {
+        tabContent = `
+          <div class="stack-md">
+            <div class="row-between">
+              <h2 style="font-size:20px;">RERA Dossier, Legal &amp; Builder</h2>
+              <span class="badge ${p.litigation ? 'badge-warning' : 'badge-success'}">${p.litigation ? 'Caution: 1 open complaint' : 'RERA Clear'}</span>
+            </div>
+            <p class="secondary" style="font-size:13px;">MahaRERA statutory record, legal check, and builder history consolidated in one tab (solves AUD-07).</p>
+            <div class="grid-2">
+              <div style="padding:14px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-bg);">
+                <p class="muted" style="font-size:12px;">MahaRERA Registration</p>
+                <p class="mono" style="font-weight:700; margin-top:4px;">${p.reraId}</p>
+              </div>
+              <div style="padding:14px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-bg);">
+                <p class="muted" style="font-size:12px;">Construction Progress</p>
+                <p style="font-weight:700; margin-top:4px;">${p.statusLabel}</p>
+              </div>
+            </div>
+            <div style="padding:16px; border:1px solid var(--color-border); border-radius:var(--radius-sm);">
+              <h3 style="font-size:16px;">Builder Track Record: ${p.builder}</h3>
+              <p class="secondary" style="font-size:14px; margin-top:6px;">${p.builderSummary}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <!-- Contextual Mobile Project Header (Replaces global TopHeader on <768px — fixes AUD-08 & AUD-13!) -->
+        <div class="detail-mobile-bar">
+          <button type="button" class="btn-icon" data-nav="explore" aria-label="Back to Explore">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <span style="font-family:var(--font-display); font-weight:700; font-size:15px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</span>
+          <button type="button" class="btn-icon" id="mob-share-btn" aria-label="Share ${p.name}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          </button>
+          <button type="button" class="btn-icon" data-toggle-shortlist="${p.id}" aria-pressed="${isShort}" aria-label="${isShort ? 'Remove from shortlist' : 'Save to shortlist'}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="${isShort ? 'var(--color-primary)' : 'none'}" stroke="${isShort ? 'var(--color-primary)' : 'currentColor'}" stroke-width="2" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+          </button>
+        </div>
+
+        <div class="container" style="padding-top:20px;">
+          <nav aria-label="Breadcrumb" class="desktop-only" style="font-size:12px; color:var(--color-text-muted); margin-bottom:12px;">
+            <button type="button" class="btn-ghost" style="padding:2px 4px; min-height:24px; font-size:12px;" data-nav="explore">Explore</button>
+            <span> / ${p.city} / ${p.locality} / <strong style="color:var(--color-text-primary);">${p.name}</strong></span>
+          </nav>
+
+          <div class="project-visual" style="height:220px; border-radius:var(--radius-md); background:${p.gradient}; cursor:default; margin-bottom:18px;">
+            <div class="project-visual-overlay" style="border-radius:var(--radius-md);"></div>
+            <div class="project-visual-top">
+              <span class="rera-pill">MahaRERA Verified · ${p.statusLabel}</span>
+              <span class="rera-pill mono">Sample Gallery 1 / 6</span>
+            </div>
+            <div>
+              <h1 style="font-size:clamp(24px, 4vw, 34px); color:#FFF;">${p.name}</h1>
+              <p style="font-size:14px; color:rgba(255,255,255,0.9); margin-top:4px;">By ${p.builder} · ${p.locality}, ${p.city}</p>
+            </div>
+          </div>
+
+          <div class="row-between" style="margin-bottom:14px;">
+            <div>
+              <p class="mono" style="font-size:24px; font-weight:800;">${formatINR(p.minPrice)} – ${formatINR(p.maxPrice)} <span class="muted" style="font-size:13px; font-weight:500;">All-inclusive est.</span></p>
+            </div>
+            <span class="badge ${m.tier.cls} mono">${m.score}% ${m.tier.label} fit</span>
+          </div>
+
+          <!-- Sticky 5-Tab Bar (Consolidates 9 tabs + 2 hidden sections) -->
+          <div style="position:sticky; top:56px; z-index:var(--z-sticky); background:var(--color-bg); border-top:1px solid var(--color-border); border-bottom:1px solid var(--color-border); margin-bottom:20px;">
+            <div class="tabs-bar" role="tablist" aria-label="Project dossier sections">
+              ${tabs.map(t => `
+                <button type="button" class="tab-btn" role="tab" aria-selected="${state.detailTab === t.id}" data-detail-tab="${t.id}">
+                  ${t.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="detail-layout">
+            <div class="card">
+              <div class="card-pad">${tabContent}</div>
+              <div class="row-between" style="padding:12px 20px; border-top:1px solid var(--color-border); background:var(--color-surface-raised);">
+                ${prevTab ? `<button type="button" class="btn btn-ghost btn-sm" data-detail-tab="${prevTab.id}">← ${prevTab.label}</button>` : `<span></span>`}
+                <span class="mono muted" style="font-size:12px;">${activeIdx + 1} / ${tabs.length}</span>
+                ${nextTab ? `<button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-primary);" data-detail-tab="${nextTab.id}">${nextTab.label} →</button>` : `<span></span>`}
+              </div>
+            </div>
+
+            <!-- Desktop Sticky Advisor Sidebar -->
+            <aside class="desktop-only sticky-sidebar">
+              <div class="card card-strong card-pad stack-sm">
+                <div>
+                  <p class="muted" style="font-size:12px;">Starting all-in</p>
+                  <p class="mono" style="font-size:24px; font-weight:800;">${formatINR(p.minPrice)}</p>
+                </div>
+                <div class="badge badge-success" style="justify-content:center; padding:8px;">Zero buyer brokerage · Direct builder pricing</div>
+                <button type="button" class="btn btn-primary btn-full" data-open-advisor="${p.name}">Talk to advisor</button>
+                <button type="button" class="btn btn-secondary btn-full" data-nav="advisor">Ask AI about ${p.name}</button>
+                <div class="row" style="gap:8px;">
+                  <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" data-toggle-shortlist="${p.id}">${isShort ? 'Shortlisted' : 'Shortlist'}</button>
+                  <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" data-toggle-compare="${p.id}">${isCmp ? 'In compare' : 'Compare'}</button>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm btn-full" id="desk-share-btn">Copy share link</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- Mobile Unified Sticky Action Bar (Fixes AUD-08 & AUD-11: Talk to advisor stays Primary!) -->
+        <div class="detail-mobile-cta">
+          <button type="button" class="btn btn-primary" style="flex:1;" data-open-advisor="${p.name}">Talk to advisor</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="advisor">Ask AI</button>
+          <button type="button" class="btn ${isCmp ? 'btn-dark' : 'btn-secondary'} btn-sm" data-toggle-compare="${p.id}">${isCmp ? 'Cmp ✓' : 'Compare'}</button>
+        </div>
+      `;
+    }
+
+    function renderShortlist() {
+      const sim = renderSimulatedState('your shortlist');
+      if (sim) return sim;
+      const picks = SAMPLE_PROJECTS.filter(p => state.shortlistIds.includes(p.id));
+      const matched = [...SAMPLE_PROJECTS].sort((a,b) => computeMatch(b).score - computeMatch(a).score).slice(0, 4);
+      const shown = state.shortlistTab === 'picks' ? picks : matched;
+
+      return `
+        <div style="background:var(--color-surface); border-bottom:1px solid var(--color-border); padding:24px 0;">
+          <div class="container stack-sm">
+            <div class="row-between">
+              <div>
+                <h1 style="font-size:26px;">Your shortlist</h1>
+                <p class="secondary" style="font-size:14px; margin-top:2px;">One unified home for saved picks and preference-matched projects (replaces Dashboard &amp; Saved).</p>
+              </div>
+              <div class="row wrap" style="gap:8px;">
+                <button type="button" class="btn btn-secondary btn-sm" data-nav="account">Edit brief</button>
+                <button type="button" class="btn btn-primary btn-sm" data-nav="compare">Compare (${state.compareIds.length})</button>
+              </div>
+            </div>
+            <div class="row wrap" style="gap:8px; margin-top:6px;" role="tablist">
+              <button type="button" class="tab-btn" role="tab" aria-selected="${state.shortlistTab === 'picks'}" data-short-tab="picks">Your Picks (${picks.length})</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="${state.shortlistTab === 'matched'}" data-short-tab="matched">Matched for You (${matched.length})</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="container section">
+          ${shown.length === 0 ? `
+            <div class="card card-pad stack-sm" style="max-width:460px; margin:0 auto; text-align:center;">
+              <h2 style="font-size:20px;">No saved picks yet</h2>
+              <p class="secondary" style="font-size:14px;">Tap the bookmark icon on any project in Explore to keep it in Your Picks.</p>
+              <button type="button" class="btn btn-primary" data-nav="explore">Explore Pune projects</button>
+            </div>
+          ` : `
+            <div class="card-grid">${shown.map(p => renderProjectCard(p)).join('')}</div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderCompare() {
+      const sim = renderSimulatedState('project comparison');
+      if (sim) return sim;
+      const items = SAMPLE_PROJECTS.filter(p => state.compareIds.includes(p.id));
+
+      if (items.length < 2) {
+        return `
+          <div class="container section">
+            <div class="card card-pad stack-sm" style="max-width:480px; margin:0 auto; text-align:center;">
+              <h1 style="font-size:24px;">Pick 2 to 4 projects to compare</h1>
+              <p class="secondary" style="font-size:14px;">Compare all-in pricing, carpet area, MahaRERA record, possession timeline, and loan fit side by side.</p>
+              <div class="row wrap" style="justify-content:center; margin-top:8px;">
+                ${SAMPLE_PROJECTS.slice(0, 3).map(p => `
+                  <button type="button" class="chip" data-toggle-compare="${p.id}" aria-pressed="${state.compareIds.includes(p.id)}">+ ${p.name}</button>
+                `).join('')}
+              </div>
+              <button type="button" class="btn btn-primary" data-nav="explore" style="margin-top:8px;">Explore all projects</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const lowestPpsf = Math.min(...items.map(p => p.ppsf));
+      const bestMatch = Math.max(...items.map(p => computeMatch(p).score));
+      const rows = [
+        { label: 'Match % Fit', vals: items.map(p => { const s = computeMatch(p).score; return s === bestMatch ? `<span class="badge badge-success mono">${s}% · Best</span>` : `<span class="mono">${s}%</span>`; }), differs: new Set(items.map(p => computeMatch(p).score)).size > 1 },
+        { label: 'Starting Price', vals: items.map(p => `<strong class="mono">${formatINR(p.minPrice)}</strong>`), differs: new Set(items.map(p => p.minPrice)).size > 1 },
+        { label: 'Rate / sq ft', vals: items.map(p => p.ppsf === lowestPpsf ? `<span class="badge badge-success mono">₹${p.ppsf.toLocaleString('en-IN')} · Best</span>` : `<span class="mono">₹${p.ppsf.toLocaleString('en-IN')}</span>`), differs: new Set(items.map(p => p.ppsf)).size > 1 },
+        { label: 'Est. EMI (75%, 20y)', vals: items.map(p => `<span class="mono">${formatINR(calcEMI(p.minPrice*0.75, 8.5, 20))}/mo</span>`), differs: true },
+        { label: 'Locality', vals: items.map(p => `${p.locality}, ${p.city}`), differs: new Set(items.map(p => p.locality)).size > 1 },
+        { label: 'Configurations', vals: items.map(p => p.bhk.join(', ')), differs: new Set(items.map(p => p.bhk.join(','))).size > 1 },
+        { label: 'Possession', vals: items.map(p => `${p.possessionLabel} <div class="muted" style="font-size:12px;">${p.statusLabel}</div>`), differs: new Set(items.map(p => p.possessionLabel)).size > 1 },
+        { label: 'MahaRERA & Litigation', vals: items.map(p => p.litigation ? `<span class="badge badge-warning">1 open complaint</span>` : `<span class="badge badge-success">Verified · Clear</span>`), differs: new Set(items.map(p => p.litigation)).size > 1 },
+        { label: 'Builder', vals: items.map(p => p.builder), differs: new Set(items.map(p => p.builder)).size > 1 }
+      ];
+      const visibleRows = state.diffOnly ? rows.filter(r => r.differs) : rows;
+
+      return `
+        <div style="background:var(--color-surface); border-bottom:1px solid var(--color-border); padding:20px 0;">
+          <div class="container row-between">
+            <div>
+              <h1 style="font-size:24px;">Compare projects (${items.length}/4)</h1>
+              <p class="secondary" style="font-size:13px;">Consistent 4-project limit across compare bar, table, and shared links (fixes AUD-14).</p>
+            </div>
+            <div class="row wrap" style="gap:8px;">
+              <label class="chip" style="cursor:pointer;">
+                <input type="checkbox" id="cmp-diff-toggle" ${state.diffOnly ? 'checked' : ''} style="accent-color:var(--color-primary);" />
+                <span>Show differences only</span>
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" id="cmp-share-btn">Share link</button>
+              <button type="button" class="btn btn-danger btn-sm" id="cmp-clear-btn">Clear all</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="container section">
+          <div class="table-wrap" tabindex="0" aria-label="Side-by-side project comparison table">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th scope="col" class="sticky-col">Criterion</th>
+                  ${items.map(p => `
+                    <th scope="col" style="min-width:170px;">
+                      <div class="row-between" style="flex-wrap:nowrap;">
+                        <strong style="font-size:14px; color:var(--color-text-primary);">${p.name}</strong>
+                        <button type="button" class="btn-icon" style="width:32px; height:32px;" data-toggle-compare="${p.id}" aria-label="Remove ${p.name} from compare">×</button>
+                      </div>
+                    </th>
+                  `).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${visibleRows.map(r => `
+                  <tr>
+                    <th scope="row" class="sticky-col">${r.label}</th>
+                    ${r.vals.map(v => `<td>${v}</td>`).join('')}
+                  </tr>
+                `).join('')}
+                <tr>
+                  <th scope="row" class="sticky-col">Next step</th>
+                  ${items.map(p => `
+                    <td>
+                      <div class="stack-xs">
+                        <button type="button" class="btn btn-primary btn-sm btn-full" data-open-advisor="${p.name}">Talk to advisor</button>
+                        <button type="button" class="btn btn-secondary btn-sm btn-full" data-open-project="${p.slug}">View dossier</button>
+                      </div>
+                    </td>
+                  `).join('')}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLoans() {
+      const sim = renderSimulatedState('home loan tools');
+      if (sim) return sim;
+      const f = state.finance;
+      const loanPrincipal = f.loanL * 100000;
+      const emi = calcEMI(loanPrincipal, 8.40, f.tenureY);
+      const totalPay = emi * f.tenureY * 12;
+      const totalInt = Math.max(0, totalPay - loanPrincipal);
+      const disposableForEmi = Math.max(0, f.incomeK * 1000 * 0.50 - f.existingEmiK * 1000);
+      const r = 8.5 / 12 / 100;
+      const n = f.tenureY * 12;
+      const maxLoan = Math.round(disposableForEmi * (1 - Math.pow(1 + r, -n)) / r);
+      const maxHomePrice = Math.min(Math.round(maxLoan / 0.75), maxLoan + f.savingsL * 100000);
+      const budgetBucket = maxHomePrice < 10000000 ? 'under-1cr' : maxHomePrice <= 15000000 ? '1cr-150' : '150-plus';
+
+      const banks = SAMPLE_BANKS.map(b => {
+        const bEmi = calcEMI(loanPrincipal, b.rate, f.tenureY);
+        const cost7 = bEmi * 84 + b.fee;
+        return { ...b, bEmi, cost7 };
+      }).sort((a, b) => f.bankSort === 'rate' ? a.rate - b.rate : a.cost7 - b.cost7);
+
+      return `
+        <div class="arch-grid" style="border-bottom:1px solid var(--color-border); padding:24px 0;">
+          <div class="container stack-sm">
+            <span class="badge badge-success" style="width:fit-content;">Private by default · Stays on this device · Zero CIBIL pull</span>
+            <h1 style="font-size:28px;">Plan your home loan &amp; compare bank offers</h1>
+            <p class="secondary" style="font-size:14px; max-width:620px;">Now 1-tap accessible in Mobile Bottom Navigation (solves AUD-03). Compare 7-year total cost, not just headline interest rates.</p>
+          </div>
+        </div>
+
+        <div class="container section stack-md">
+          <div class="grid-2">
+            <div class="card card-strong card-pad stack-md">
+              <div class="row wrap" style="gap:8px;" role="tablist">
+                <button type="button" class="tab-btn" role="tab" aria-selected="${f.calcTab==='emi'}" data-loan-tab="emi">EMI Calculator</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="${f.calcTab==='affordability'}" data-loan-tab="affordability">Affordability Ceiling</button>
+              </div>
+
+              ${f.calcTab === 'emi' ? `
+                <div class="stack-sm">
+                  <div class="field">
+                    <div class="row-between"><label class="field-label" for="loan-amt-range">Loan amount</label><strong class="mono">₹${f.loanL} Lakhs</strong></div>
+                    <input id="loan-amt-range" type="range" min="20" max="200" step="5" value="${f.loanL}" style="width:100%; accent-color:var(--color-primary);" />
+                  </div>
+                  <div class="field">
+                    <div class="row-between"><label class="field-label" for="loan-ten-range">Tenure</label><strong class="mono">${f.tenureY} years</strong></div>
+                    <input id="loan-ten-range" type="range" min="10" max="30" step="1" value="${f.tenureY}" style="width:100%; accent-color:var(--color-primary);" />
+                  </div>
+                  <div class="row wrap" style="gap:8px;">
+                    ${[50, 75, 100, 125].map(v => `<button type="button" class="chip mono" data-loan-preset="${v}" aria-pressed="${f.loanL===v}">₹${v}L</button>`).join('')}
+                  </div>
+                </div>
+              ` : `
+                <div class="stack-sm">
+                  <div class="grid-2">
+                    <div class="field">
+                      <label class="field-label" for="fin-inc">Monthly net income (₹ thousands)</label>
+                      <input id="fin-inc" class="input mono" type="number" inputmode="numeric" value="${f.incomeK}" />
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="fin-emi">Existing EMIs (₹ thousands)</label>
+                      <input id="fin-emi" class="input mono" type="number" inputmode="numeric" value="${f.existingEmiK}" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="fin-sav">Down-payment savings (₹ Lakhs)</label>
+                    <input id="fin-sav" class="input mono" type="number" inputmode="numeric" value="${f.savingsL}" />
+                  </div>
+                </div>
+              `}
+            </div>
+
+            <div class="card card-strong card-pad stack-md" style="background:var(--color-bg);">
+              ${f.calcTab === 'emi' ? `
+                <div>
+                  <p class="muted" style="font-size:12px;">Estimated Monthly EMI (at 8.40%)</p>
+                  <p class="mono" style="font-size:32px; font-weight:800; color:var(--color-primary);">${formatINR(emi)} <span style="font-size:14px; color:var(--color-text-secondary);">/ month</span></p>
+                </div>
+                <div class="grid-2">
+                  <div><p class="muted" style="font-size:12px;">Principal</p><strong class="mono">${formatINR(loanPrincipal)}</strong></div>
+                  <div><p class="muted" style="font-size:12px;">Total Interest</p><strong class="mono">${formatINR(totalInt)}</strong></div>
+                </div>
+              ` : `
+                <div>
+                  <p class="muted" style="font-size:12px;">Estimated Safe Home Budget (FOIR + Savings)</p>
+                  <p class="mono" style="font-size:32px; font-weight:800; color:var(--color-success);">${formatINR(maxHomePrice)}</p>
+                </div>
+                <div class="grid-2">
+                  <div><p class="muted" style="font-size:12px;">Max Eligible Loan</p><strong class="mono">${formatINR(maxLoan)}</strong></div>
+                  <div><p class="muted" style="font-size:12px;">Comfortable EMI</p><strong class="mono">${formatINR(disposableForEmi)} / mo</strong></div>
+                </div>
+              `}
+              <div class="row wrap" style="gap:8px; margin-top:auto;">
+                <button type="button" class="btn btn-primary" id="loans-browse-budget" data-budget-bucket="${budgetBucket}">Browse homes in this budget</button>
+                <button type="button" class="btn btn-secondary" data-open-advisor="Home Loan Guidance">Talk to loan advisor</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bank Offers (Responsive Table on Desktop, Scannable Cards on Mobile) -->
+          <div class="stack-sm">
+            <div class="row-between">
+              <h2 style="font-size:20px;">Indicative Bank Offers (Sample)</h2>
+              <div class="row" style="gap:6px;">
+                <button type="button" class="chip" data-bank-sort="cost7" aria-pressed="${f.bankSort==='cost7'}">Lowest 7-yr cost</button>
+                <button type="button" class="chip" data-bank-sort="rate" aria-pressed="${f.bankSort==='rate'}">Lowest rate</button>
+              </div>
+            </div>
+
+            <div class="desktop-only table-wrap">
+              <table class="ledger">
+                <thead><tr><th>Bank</th><th>Rate</th><th>Est. EMI</th><th>7-Yr Outflow</th><th>Rate As Of</th></tr></thead>
+                <tbody>
+                  ${banks.map(b => `
+                    <tr>
+                      <td><strong>${b.name}</strong><div class="muted" style="font-size:11px;">${b.source}</div></td>
+                      <td class="mono"><strong>${b.rate.toFixed(2)}%</strong></td>
+                      <td class="mono">${formatINR(b.bEmi)}</td>
+                      <td class="mono"><strong>${formatINR(b.cost7)}</strong></td>
+                      <td>
+                        <span class="mono" style="font-size:12px;">${b.asOf}</span>
+                        ${b.stale ? `<div><span class="badge badge-warning" style="margin-top:4px;">Stale (>45d)</span></div>` : ''}
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="mobile-only stack-sm">
+              ${banks.map(b => `
+                <div class="card card-pad stack-xs">
+                  <div class="row-between">
+                    <strong>${b.name}</strong>
+                    <span class="badge badge-primary mono">${b.rate.toFixed(2)}%</span>
+                  </div>
+                  <div class="row-between" style="font-size:13px;">
+                    <span class="secondary">EMI: <strong class="mono">${formatINR(b.bEmi)}</strong></span>
+                    <span class="secondary">7-Yr: <strong class="mono">${formatINR(b.cost7)}</strong></span>
+                  </div>
+                  <div class="row-between" style="font-size:11px;">
+                    <span class="muted">As of ${b.asOf}</span>
+                    ${b.stale ? `<span class="badge badge-warning">Rate >45d old</span>` : `<span class="badge badge-success">Fresh rate</span>`}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdvisor() {
+      const sim = renderSimulatedState('AI Advisor');
+      if (sim) return sim;
+      const presets = [
+        'Compare Baner vs Wakad for a ₹1.3 Cr 3 BHK',
+        'What should I check on MahaRERA before booking?',
+        'Is ready-to-move better than 2027 possession?'
+      ];
+      return `
+        <div class="container section" style="max-width:780px;">
+          <div class="card card-strong">
+            <div class="row-between" style="padding:16px 20px; border-bottom:1px solid var(--color-border); background:var(--color-bg);">
+              <div>
+                <h1 style="font-size:20px;">Propcinity AI Advisor</h1>
+                <p class="muted" style="font-size:12px;">${state.advisorRemaining} of 5 daily questions left · Sample simulated answers</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" data-open-advisor="AI Chat Escalation">Talk to human advisor</button>
+            </div>
+
+            <div style="padding:20px; min-height:260px;" class="stack-sm" role="log" aria-live="polite">
+              ${state.advisorMessages.map(m => `
+                <div style="align-self:${m.role==='user'?'flex-end':'flex-start'}; max-width:85%; padding:12px 14px; border-radius:var(--radius-sm);
+                  background:${m.role==='user'?'var(--color-primary)':'var(--color-surface-raised)'};
+                  color:${m.role==='user'?'var(--color-on-primary)':'var(--color-text-primary)'}; font-size:14px;">
+                  ${m.text}
+                </div>
+              `).join('')}
+            </div>
+
+            <div style="padding:14px 20px; border-top:1px solid var(--color-border);" class="stack-sm">
+              <div class="row wrap" style="gap:6px;">
+                ${presets.map(q => `<button type="button" class="chip" style="font-size:12px;" data-ai-preset="${q}">${q}</button>`).join('')}
+              </div>
+              <form id="ai-form" class="row" style="gap:8px;">
+                <label for="ai-input" class="sr-only">Ask a Pune property question</label>
+                <input id="ai-input" class="input" type="text" placeholder="Ask about RERA, builders, or Pune localities..." ${state.advisorRemaining <= 0 ? 'disabled' : ''} />
+                <button type="submit" class="btn btn-primary" ${state.advisorRemaining <= 0 ? 'disabled' : ''}>Send</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAccount() {
+      const b = state.brief;
+      const goalCopy = b.goal === 'investment' ? 'Prioritizes rental yield & price/sq ft' : b.goal === 'both' ? 'Balanced lifestyle & appreciation' : 'Prioritizes family amenities & commute';
+      return `
+        <div class="container section" style="max-width:760px;">
+          <div class="stack-md">
+            <div class="row-between">
+              <div>
+                <h1 style="font-size:26px;">Account &amp; preferences</h1>
+                <p class="secondary" style="font-size:14px;">Inline editing fixes all broken /profile edit links (solves AUD-01 &amp; AUD-16).</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" data-nav="auth">${state.isSignedIn ? 'Signed in' : 'Sign up to sync'}</button>
+            </div>
+
+            <div class="row wrap" style="gap:8px;" role="tablist">
+              <button type="button" class="tab-btn" role="tab" aria-selected="${state.accountTab==='brief'}" data-acc-tab="brief">Buyer Brief</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="${state.accountTab==='personal'}" data-acc-tab="personal">Personal Info</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="${state.accountTab==='privacy'}" data-acc-tab="privacy">Privacy &amp; Theme</button>
+            </div>
+
+            ${state.accountTab === 'brief' ? `
+              <div class="card card-strong card-pad stack-md">
+                <div class="grid-2">
+                  <div><p class="muted" style="font-size:12px;">City &amp; Areas</p><strong>${b.city} · ${b.localities.join(', ') || 'All areas'}</strong></div>
+                  <div><p class="muted" style="font-size:12px;">Goal</p><strong>${b.goal}</strong><p class="muted" style="font-size:12px;">${goalCopy}</p></div>
+                  <div><p class="muted" style="font-size:12px;">Budget Range</p><strong class="mono">₹${b.budgetMinL}L – ₹${b.budgetMaxL}L</strong></div>
+                  <div><p class="muted" style="font-size:12px;">Configurations</p><strong>${b.bhks.join(', ') || 'Any'}</strong></div>
+                </div>
+                <div class="row wrap" style="gap:10px; padding-top:12px; border-top:1px solid var(--color-border);">
+                  <button type="button" class="btn btn-primary" data-nav="brief">Edit buyer brief</button>
+                  <button type="button" class="btn btn-danger" id="open-reset-modal">Reset brief</button>
+                </div>
+              </div>
+            ` : state.accountTab === 'personal' ? `
+              <form id="personal-form" class="card card-strong card-pad stack-sm">
+                <div class="field"><label class="field-label" for="acc-name">Full name</label><input id="acc-name" class="input" value="${state.user.name}" /></div>
+                <div class="field"><label class="field-label" for="acc-email">Email</label><input id="acc-email" class="input" type="email" value="${state.user.email}" /></div>
+                <div class="field"><label class="field-label" for="acc-phone">Mobile (+91, optional)</label><input id="acc-phone" class="input mono" type="tel" value="${state.user.phone}" /></div>
+                <button type="submit" class="btn btn-primary" style="width:fit-content;">Save personal info</button>
+              </form>
+            ` : `
+              <div class="card card-strong card-pad stack-md">
+                <div class="row-between">
+                  <div><strong>Appearance</strong><p class="muted" style="font-size:13px;">Switch between Architectural Light and Dark themes (fixes AUD-18).</p></div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="acc-theme-toggle">Toggle Light / Dark</button>
+                </div>
+                <div class="row-between" style="padding-top:12px; border-top:1px solid var(--color-border);">
+                  <div><strong>Cookie consent</strong><p class="muted" style="font-size:13px;">Manage analytics and functional cookies anytime.</p></div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="acc-cookie-btn">Manage cookies</button>
+                </div>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAuth() {
+      const isUp = state.authMode === 'signup';
+      return `
+        <div class="arch-grid section">
+          <div class="container" style="max-width:460px;">
+            <div class="card card-strong card-pad stack-md">
+              <div class="row" style="gap:8px;" role="tablist">
+                <button type="button" class="tab-btn" style="flex:1; justify-content:center;" role="tab" aria-selected="${isUp}" data-auth-mode="signup">Create account</button>
+                <button type="button" class="tab-btn" style="flex:1; justify-content:center;" role="tab" aria-selected="${!isUp}" data-auth-mode="signin">Sign in</button>
+              </div>
+              <div>
+                <h1 style="font-size:24px;">${isUp ? 'Save & sync your shortlist' : 'Welcome back'}</h1>
+                <p class="secondary" style="font-size:14px; margin-top:4px;">${isUp ? 'Phone number is optional — only asked if you book an advisor call (solves AUD-20).' : 'Sign in to access your synced Pune shortlist and AI Advisor.'}</p>
+              </div>
+              <form id="auth-form" class="stack-sm">
+                ${isUp ? `<div class="field"><label class="field-label" for="auth-name">Full name</label><input id="auth-name" class="input" required value="${state.user.name}" /></div>` : ''}
+                <div class="field"><label class="field-label" for="auth-email">Email address</label><input id="auth-email" class="input" type="email" required value="${state.user.email}" /></div>
+                <div class="field"><label class="field-label" for="auth-pass">Password</label><input id="auth-pass" class="input" type="password" minlength="8" required value="propcinity123" /></div>
+                <button type="submit" class="btn btn-primary btn-full">${isUp ? 'Create free account' : 'Sign in'}</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ========================================================================
+       Floating Compare Bar & Global Render Pipeline
+       ======================================================================== */
+    function renderCompareBar() {
+      const root = document.getElementById('compare-bar-root');
+      const hideOnRoutes = ['compare', 'brief', 'auth', 'project'];
+      if (state.compareIds.length === 0 || hideOnRoutes.includes(state.route)) {
+        root.style.display = 'none';
+        return;
+      }
+      const items = SAMPLE_PROJECTS.filter(p => state.compareIds.includes(p.id));
+      root.style.display = 'block';
+      root.innerHTML = `
+        <div class="compare-bar">
+          <div class="compare-chips">
+            <strong class="mono" style="font-size:12px;">Compare (${items.length}/4)</strong>
+            ${items.map(p => `
+              <span class="compare-mini">
+                <span>${p.name}</span>
+                <button type="button" style="background:none; border:none; cursor:pointer; padding:2px 4px; color:var(--color-text-muted);" data-toggle-compare="${p.id}" aria-label="Remove ${p.name}">×</button>
+              </span>
+            `).join('')}
+          </div>
+          <div class="row" style="gap:8px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="bar-clear-cmp">Clear</button>
+            <button type="button" class="btn btn-primary btn-sm" data-nav="compare" ${items.length < 2 ? 'disabled' : ''}>
+              ${items.length < 2 ? 'Add 1 more' : 'Compare now'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function syncChrome() {
+      document.body.classList.toggle('mobile-detail-active', state.route === 'project');
+      document.body.classList.toggle('hide-bottom-nav', state.route === 'project' || state.route === 'brief' || state.route === 'auth');
+      document.getElementById('offline-banner').style.display = state.simState === 'offline' ? 'block' : 'none';
+
+      document.getElementById('hdr-shortlist-count').textContent = state.shortlistIds.length;
+      document.getElementById('hdr-compare-count').textContent = state.compareIds.length;
+      document.getElementById('mob-shortlist-count').textContent = state.shortlistIds.length;
+      document.getElementById('mob-compare-count').textContent = state.compareIds.length;
+
+      document.querySelectorAll('[data-nav]').forEach(el => {
+        if (el.classList.contains('nav-link') || el.classList.contains('bnav-item')) {
+          if (el.dataset.nav === state.route) el.setAttribute('aria-current', 'page');
+          else el.removeAttribute('aria-current');
+        }
+      });
+    }
+
+    function render() {
+      syncChrome();
+      const main = document.getElementById('main-content');
+      const map = {
+        home: renderHome,
+        brief: renderBrief,
+        explore: renderExplore,
+        project: renderProjectDetail,
+        shortlist: renderShortlist,
+        compare: renderCompare,
+        loans: renderLoans,
+        advisor: renderAdvisor,
+        account: renderAccount,
+        auth: renderAuth
+      };
+      main.innerHTML = (map[state.route] || renderHome)();
+      renderCompareBar();
+      bindDynamicEvents();
+    }
+
+    function bindModalClosers() {
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.onclick = () => closeModal(btn.dataset.closeModal);
+      });
+    }
+
+    function bindDynamicEvents() {
+      document.querySelectorAll('[data-nav]').forEach(el => {
+        el.onclick = (e) => { e.preventDefault(); navigate(el.dataset.nav); };
+      });
+      document.querySelectorAll('[data-open-project]').forEach(el => {
+        el.onclick = (e) => {
+          if (e.target.closest('button[data-toggle-shortlist]')) return;
+          navigate('project', { slug: el.dataset.openProject, tab: 'overview' });
+        };
+      });
+      document.querySelectorAll('[data-toggle-shortlist]').forEach(el => {
+        el.onclick = (e) => { e.stopPropagation(); toggleShortlist(el.dataset.toggleShortlist); };
+      });
+      document.querySelectorAll('[data-toggle-compare]').forEach(el => {
+        el.onclick = (e) => { e.stopPropagation(); toggleCompare(el.dataset.toggleCompare); };
+      });
+      document.querySelectorAll('[data-open-advisor]').forEach(el => {
+        el.onclick = () => openAdvisorModal(el.dataset.openAdvisor, state.route);
+      });
+      document.querySelectorAll('[data-detail-tab]').forEach(el => {
+        el.onclick = () => { state.detailTab = el.dataset.detailTab; render(); };
+      });
+      document.querySelectorAll('[data-short-tab]').forEach(el => {
+        el.onclick = () => { state.shortlistTab = el.dataset.shortTab; render(); };
+      });
+      document.querySelectorAll('[data-acc-tab]').forEach(el => {
+        el.onclick = () => { state.accountTab = el.dataset.accTab; render(); };
+      });
+      document.querySelectorAll('[data-auth-mode]').forEach(el => {
+        el.onclick = () => { state.authMode = el.dataset.authMode; render(); };
+      });
+
+      // Brief interactions
+      document.querySelectorAll('[data-brief-loc]').forEach(el => {
+        el.onclick = () => {
+          const l = el.dataset.briefLoc;
+          state.brief.localities = state.brief.localities.includes(l) ? state.brief.localities.filter(x => x !== l) : [...state.brief.localities, l];
+          render();
+        };
+      });
+      document.querySelectorAll('[data-brief-goal]').forEach(el => {
+        el.onclick = () => { state.brief.goal = el.dataset.briefGoal; render(); };
+      });
+      document.querySelectorAll('[data-brief-type]').forEach(el => {
+        el.onclick = () => {
+          const t = el.dataset.briefType;
+          state.brief.propertyTypes = state.brief.propertyTypes.includes(t) ? state.brief.propertyTypes.filter(x => x !== t) : [...state.brief.propertyTypes, t];
+          render();
+        };
+      });
+      document.querySelectorAll('[data-brief-bhk]').forEach(el => {
+        el.onclick = () => {
+          const k = el.dataset.briefBhk;
+          state.brief.bhks = state.brief.bhks.includes(k) ? state.brief.bhks.filter(x => x !== k) : [...state.brief.bhks, k];
+          render();
+        };
+      });
+      document.querySelectorAll('[data-brief-budget]').forEach(el => {
+        el.onclick = () => {
+          const [min, max] = el.dataset.briefBudget.split('-').map(Number);
+          state.brief.budgetMinL = min; state.brief.budgetMaxL = max; render();
+        };
+      });
+      document.querySelectorAll('[data-brief-time]').forEach(el => {
+        el.onclick = () => { state.brief.timeline = el.dataset.briefTime; render(); };
+      });
+      document.querySelectorAll('[data-brief-extra]').forEach(el => {
+        el.onclick = () => {
+          const ex = el.dataset.briefExtra;
+          state.brief.extras = state.brief.extras.includes(ex) ? state.brief.extras.filter(x => x !== ex) : [...state.brief.extras, ex];
+          render();
+        };
+      });
+      const bMin = document.getElementById('brief-min');
+      if (bMin) bMin.oninput = (e) => { state.brief.budgetMinL = Number(e.target.value) || 0; render(); };
+      const bMax = document.getElementById('brief-max');
+      if (bMax) bMax.oninput = (e) => { state.brief.budgetMaxL = Number(e.target.value) || 0; render(); };
+      const bBack = document.getElementById('brief-back');
+      if (bBack) bBack.onclick = () => { state.briefStep = Math.max(1, state.briefStep - 1); render(); };
+      const bNext = document.getElementById('brief-next');
+      if (bNext) bNext.onclick = () => { state.briefStep = Math.min(3, state.briefStep + 1); render(); };
+      const bFin = document.getElementById('brief-finish');
+      if (bFin) bFin.onclick = () => {
+        state.brief.hasCompleted = true; state.briefStep = 1;
+        showToast('Brief saved — Pune projects ranked by Match %');
+        navigate('explore');
+      };
+
+      // Explore filters
+      const expSearch = document.getElementById('exp-search');
+      if (expSearch) expSearch.oninput = (e) => {
+        state.filters.q = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const el = document.getElementById('exp-search');
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      };
+      const bindSel = (id, key) => { const el = document.getElementById(id); if (el) el.onchange = (e) => { state.filters[key] = e.target.value; render(); }; };
+      bindSel('exp-bhk', 'bhk'); bindSel('exp-budget', 'budget'); bindSel('exp-loc', 'locality'); bindSel('exp-sort', 'sort');
+      document.querySelectorAll('[data-clear-filter]').forEach(el => {
+        el.onclick = () => {
+          const k = el.dataset.clearFilter;
+          state.filters[k] = k === 'budget' ? 'all' : '';
+          render();
+        };
+      });
+      const clearAllExplore = () => { state.filters = { q: '', bhk: '', budget: 'all', status: '', locality: '', sort: 'match' }; render(); };
+      if (document.getElementById('exp-clear-all')) document.getElementById('exp-clear-all').onclick = clearAllExplore;
+      if (document.getElementById('exp-empty-clear')) document.getElementById('exp-empty-clear').onclick = clearAllExplore;
+
+      // Detail share buttons (with clipboard fallback)
+      const pCur = SAMPLE_PROJECTS.find(x => x.slug === state.projectSlug) || SAMPLE_PROJECTS[0];
+      if (document.getElementById('mob-share-btn')) document.getElementById('mob-share-btn').onclick = () => shareUrl(pCur.name);
+      if (document.getElementById('desk-share-btn')) document.getElementById('desk-share-btn').onclick = () => shareUrl(pCur.name);
+
+      // Compare controls
+      const cmpDiff = document.getElementById('cmp-diff-toggle');
+      if (cmpDiff) cmpDiff.onchange = (e) => { state.diffOnly = e.target.checked; render(); };
+      if (document.getElementById('cmp-share-btn')) document.getElementById('cmp-share-btn').onclick = () => shareUrl('Propcinity Comparison');
+      const clearCompare = () => {
+        const prev = [...state.compareIds];
+        state.compareIds = [];
+        showToast('Cleared comparison list', 'Undo', () => { state.compareIds = prev; render(); });
+        render();
+      };
+      if (document.getElementById('cmp-clear-btn')) document.getElementById('cmp-clear-btn').onclick = clearCompare;
+      if (document.getElementById('bar-clear-cmp')) document.getElementById('bar-clear-cmp').onclick = clearCompare;
+
+      // Loans controls
+      document.querySelectorAll('[data-loan-tab]').forEach(el => { el.onclick = () => { state.finance.calcTab = el.dataset.loanTab; render(); }; });
+      document.querySelectorAll('[data-loan-preset]').forEach(el => { el.onclick = () => { state.finance.loanL = Number(el.dataset.loanPreset); render(); }; });
+      document.querySelectorAll('[data-bank-sort]').forEach(el => { el.onclick = () => { state.finance.bankSort = el.dataset.bankSort; render(); }; });
+      const lr = document.getElementById('loan-amt-range'); if (lr) lr.oninput = (e) => { state.finance.loanL = Number(e.target.value); render(); };
+      const tr = document.getElementById('loan-ten-range'); if (tr) tr.oninput = (e) => { state.finance.tenureY = Number(e.target.value); render(); };
+      const fi = document.getElementById('fin-inc'); if (fi) fi.onchange = (e) => { state.finance.incomeK = Number(e.target.value) || 0; render(); };
+      const fe = document.getElementById('fin-emi'); if (fe) fe.onchange = (e) => { state.finance.existingEmiK = Number(e.target.value) || 0; render(); };
+      const fs = document.getElementById('fin-sav'); if (fs) fs.onchange = (e) => { state.finance.savingsL = Number(e.target.value) || 0; render(); };
+      const lbb = document.getElementById('loans-browse-budget');
+      if (lbb) lbb.onclick = () => navigate('explore', { budgetFilter: lbb.dataset.budgetBucket });
+
+      // AI Advisor
+      const sendAi = (q) => {
+        if (!q.trim() || state.advisorRemaining <= 0) return;
+        state.advisorMessages.push({ role: 'user', text: q.trim() });
+        state.advisorRemaining -= 1;
+        state.advisorMessages.push({
+          role: 'assistant',
+          text: `Sample Advisor Insight: Based on your ₹${state.brief.budgetMinL}L–₹${state.brief.budgetMaxL}L Pune brief, Baner (Veridian Crest, ₹9,850/sq ft) offers newer 2027 stock while Wakad (Ashoka Meadows, Ready OC) avoids GST and rent+Pre-EMI overlap. Always verify MahaRERA filings before paying a booking token.`
+        });
+        render();
+      };
+      document.querySelectorAll('[data-ai-preset]').forEach(el => { el.onclick = () => sendAi(el.dataset.aiPreset); });
+      const aiForm = document.getElementById('ai-form');
+      if (aiForm) aiForm.onsubmit = (e) => { e.preventDefault(); sendAi(document.getElementById('ai-input').value); };
+
+      // Account & Auth
+      if (document.getElementById('open-reset-modal')) {
+        document.getElementById('open-reset-modal').onclick = () => document.getElementById('confirm-modal').classList.add('open');
+      }
+      const pForm = document.getElementById('personal-form');
+      if (pForm) pForm.onsubmit = (e) => {
+        e.preventDefault();
+        state.user.name = document.getElementById('acc-name').value.trim();
+        state.user.email = document.getElementById('acc-email').value.trim();
+        state.user.phone = document.getElementById('acc-phone').value.trim();
+        showToast('Personal details saved');
+      };
+      if (document.getElementById('acc-theme-toggle')) document.getElementById('acc-theme-toggle').onclick = toggleTheme;
+      if (document.getElementById('acc-cookie-btn')) document.getElementById('acc-cookie-btn').onclick = () => document.getElementById('cookie-modal').classList.add('open');
+      const authForm = document.getElementById('auth-form');
+      if (authForm) authForm.onsubmit = (e) => {
+        e.preventDefault();
+        state.isSignedIn = true;
+        showToast('Account synced — your shortlist and brief are saved');
+        navigate('shortlist');
+      };
+
+      // Simulated state recovery buttons
+      if (document.getElementById('retry-sim-btn')) {
+        document.getElementById('retry-sim-btn').onclick = () => {
+          state.simState = 'default'; document.getElementById('state-sim').value = 'default'; render();
+        };
+      }
+      if (document.getElementById('exit-empty-explore')) {
+        document.getElementById('exit-empty-explore').onclick = () => {
+          state.simState = 'default'; document.getElementById('state-sim').value = 'default'; navigate('explore');
+        };
+      }
+      bindModalClosers();
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      document.getElementById('theme-toggle-bar').textContent = `Theme: ${next === 'dark' ? 'Dark' : 'Light'}`;
+    }
+
+    // Global wiring
+    document.getElementById('theme-toggle-bar').addEventListener('click', toggleTheme);
+    document.getElementById('theme-toggle-hdr').addEventListener('click', toggleTheme);
+    document.getElementById('state-sim').addEventListener('change', (e) => { state.simState = e.target.value; render(); });
+    document.getElementById('cookie-trigger-bar').addEventListener('click', () => {
+      document.getElementById('cookie-banner').style.display = 'block';
+    });
+    document.getElementById('cookie-accept').addEventListener('click', () => {
+      document.getElementById('cookie-banner').style.display = 'none';
+      showToast('Cookie preferences saved (All enabled)');
+    });
+    document.getElementById('cookie-essential').addEventListener('click', () => {
+      document.getElementById('cookie-banner').style.display = 'none';
+      showToast('Cookie preferences saved (Essential only)');
+    });
+    document.getElementById('cookie-manage').addEventListener('click', () => {
+      document.getElementById('cookie-modal').classList.add('open');
+    });
+    document.getElementById('cookie-save').addEventListener('click', () => {
+      closeModal('cookie-modal');
+      document.getElementById('cookie-banner').style.display = 'none';
+      showToast('Custom cookie preferences saved');
+    });
+    document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+      state.brief = { hasCompleted: false, city: 'Pune', localities: [], goal: 'self-use', propertyTypes: ['apartment'], bhks: [], budgetMinL: 80, budgetMaxL: 150, timeline: '1_to_2_years', extras: [] };
+      closeModal('confirm-modal');
+      showToast('Buyer brief reset');
+      render();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['advisor-modal', 'confirm-modal', 'cookie-modal'].forEach(closeModal);
+      }
+    });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>

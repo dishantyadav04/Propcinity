@@ -3,6 +3,7 @@
 import { Lock } from 'lucide-react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
+import { AUTH_SIGNUP_HREF } from '@/lib/auth-links'
 
 interface GuestGateProps {
   children: React.ReactNode
@@ -10,14 +11,18 @@ interface GuestGateProps {
   label?: string
   blur?: boolean
   inline?: boolean
+  href?: string
+  ctaLabel?: string
 }
 
 export default function GuestGate({
   children,
   isGuest,
-  label = 'Complete your profile to unlock',
+  label = 'Create a free account to unlock',
   blur = true,
   inline = false,
+  href = AUTH_SIGNUP_HREF,
+  ctaLabel = 'Get started free',
 }: GuestGateProps) {
   if (!isGuest) return <>{children}</>
 
@@ -57,10 +62,10 @@ export default function GuestGate({
           {label}
         </p>
         <Link
-          href="/onboarding"
-          className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white shadow-[var(--shadow-sm)] transition-colors duration-150 hover:bg-[#AE2E00]"
+          href={href}
+          className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white shadow-[var(--shadow-sm)] transition-colors duration-150 hover:bg-[var(--primary-hover)]"
         >
-          Get started free
+          {ctaLabel}
         </Link>
       </motion.div>
     </div>

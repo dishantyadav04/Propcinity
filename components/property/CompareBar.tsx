@@ -9,8 +9,10 @@ import { formatINR } from "@/lib/finance-calculations";
 import { usePathname } from "next/navigation";
 
 import { storage, STORAGE_KEYS } from "@/lib/storage";
+import { MAX_COMPARE_PROJECTS } from "@/lib/guest-config";
+import { toast } from "sonner";
 
-const MAX_COMPARE = 5;
+const MAX_COMPARE = MAX_COMPARE_PROJECTS;
 const DESKTOP_QUERY = '(min-width: 768px)';
 
 export default function CompareBar() {
@@ -85,13 +87,28 @@ export default function CompareBar() {
   };
 
   const clearAll = () => {
+    const previous = [...compareItems];
     storage.set(STORAGE_KEYS.COMPARE_ITEMS, []);
     setCompareItems([]);
     window.dispatchEvent(new Event('compareUpdated'));
+    if (previous.length > 0) {
+      toast('Cleared comparison list', {
+        duration: 6000,
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            storage.set(STORAGE_KEYS.COMPARE_ITEMS, previous);
+            setCompareItems(previous);
+            window.dispatchEvent(new Event('compareUpdated'));
+          },
+        },
+      });
+    }
   };
 
   // Don't show on compare page itself
   if (pathname === '/compare') return null;
+  const isProjectDetail = /^\/projects\/[^/]+$/.test(pathname);
 
   const hasItems = compareItems.length > 0;
   const showPill = hasItems && !isExpanded;
@@ -114,7 +131,7 @@ export default function CompareBar() {
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {statusMessage}
       </p>
-      <div className="pointer-events-none fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-[60] flex justify-center px-2 pb-2 sm:px-4 md:bottom-0">
+      <div className={`pointer-events-none fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-[45] justify-center px-2 pb-2 sm:px-4 md:bottom-0 ${isProjectDetail ? 'hidden lg:flex' : 'flex'}`}>
         <div className="grid w-full max-w-3xl grid-cols-1">
             {/* Collapsed pill. `invisible` also removes it from tab order and the a11y tree. */}
             <button
@@ -208,10 +225,10 @@ export default function CompareBar() {
                             type="button"
                             onClick={() => removeItem(item.id)}
                             aria-label={`Remove ${item.name} from compare`}
-                            className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center
+                            className="absolute right-0.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center
                               rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--danger-light)] hover:text-[var(--danger)]"
                           >
-                            <X className="h-3 w-3" aria-hidden="true" />
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       );
@@ -239,7 +256,7 @@ export default function CompareBar() {
                   className={`flex w-full flex-shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-xs)]
                     px-4 py-2.5 text-sm font-semibold transition-colors duration-150 sm:w-auto ${
                     compareItems.length >= 2
-                      ? 'bg-[var(--primary-strong)] text-white shadow-[var(--shadow-primary)] hover:bg-[#AE2E00]'
+                      ? 'bg-[var(--primary-strong)] text-white shadow-[var(--shadow-primary)] hover:bg-[var(--primary-hover)]'
                       : 'pointer-events-none bg-[var(--surface-raised)] text-[var(--text-muted)]'
                   }`}
                 >

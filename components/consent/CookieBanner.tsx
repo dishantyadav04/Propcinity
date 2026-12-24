@@ -46,7 +46,7 @@ export default function CookieBanner({
   useEffect(() => {
     if (!showModal) return
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && hasExistingConsent) {
+      if (e.key === 'Escape') {
         onCloseModal()
         return
       }
@@ -73,7 +73,7 @@ export default function CookieBanner({
     <>
       {/* Banner */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-40 motion-safe:animate-slide-up"
+        className="fixed bottom-0 left-0 right-0 z-[70] motion-safe:animate-slide-up"
         role="dialog"
         aria-modal="false"
         aria-label="Cookie consent"
@@ -125,7 +125,7 @@ export default function CookieBanner({
       {/* Preferences Modal */}
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[75] flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Cookie preferences"
@@ -134,9 +134,7 @@ export default function CookieBanner({
             type="button"
             tabIndex={-1}
             aria-label="Close cookie preferences"
-            onClick={() => {
-              if (hasExistingConsent) onCloseModal()
-            }}
+            onClick={onCloseModal}
             className="fixed inset-0 cursor-default bg-black/65 backdrop-blur-sm"
           />
 
@@ -151,17 +149,15 @@ export default function CookieBanner({
               >
                 Cookie Preferences
               </h2>
-              {hasExistingConsent && (
-                <button
-                  type="button"
-                  onClick={onCloseModal}
-                  ref={firstFocusableRef}
-                  className="rounded-[var(--radius-xs)] p-1.5 text-[#C9C4B9] transition-colors duration-150 hover:bg-white/10 hover:text-white"
-                  aria-label="Close preferences"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={onCloseModal}
+                ref={firstFocusableRef}
+                className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-xs)] text-[#C9C4B9] transition-colors duration-150 hover:bg-white/10 hover:text-white"
+                aria-label="Close preferences"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
             </div>
             <p className="mb-5 text-sm leading-relaxed text-[#C9C4B9]">
               Control how Propcinity uses cookies on your device. Your choices are saved locally.
@@ -253,17 +249,14 @@ export default function CookieBanner({
               <button
                 type="button"
                 onClick={handleSave}
-                ref={!hasExistingConsent ? lastFocusableRef : undefined}
-                className="flex-1 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AE2E00]"
+                className="flex-1 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[var(--primary-hover)]"
               >
                 Save Preferences
               </button>
               <button
                 type="button"
-                ref={hasExistingConsent ? lastFocusableRef : undefined}
-                onClick={() => {
-                  if (hasExistingConsent) onCloseModal()
-                }}
+                ref={lastFocusableRef}
+                onClick={onCloseModal}
                 className="flex-1 rounded-[var(--radius-xs)] border border-white/20 py-2.5 text-sm font-semibold text-[#E8E4DC] transition-colors duration-150 hover:border-white/40 hover:text-white"
               >
                 Cancel

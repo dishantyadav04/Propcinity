@@ -66,50 +66,103 @@ function getInitialChatData(welcomeMsg: Message): AIChatCacheData {
   };
 }
 
-// ─── Guest Lock Screen UI ──────────────────────────────────────────────────────
-function GuestLockScreen({ isOnboardingPending }: { isOnboardingPending?: boolean }) {
+// ─── Guest Preview + Unlock Screen UI (shows sample Pune Q&As before sign-up) ──
+const GUEST_SAMPLE_QA = [
+  {
+    q: 'Compare Baner vs Wakad for a ₹1.2 Cr 3 BHK with under 20 min Hinjawadi commute',
+    a: 'Wakad offers more ready-to-move and near-possession 3 BHK stock around ₹8,800–₹9,400/sq ft (zero GST on OC projects), while Baner commands ₹9,800–₹11,200/sq ft with newer high-rise clubhouses. Always check carpet-area efficiency and MahaRERA expiry date before comparing headline prices.',
+  },
+  {
+    q: 'What should I verify on MahaRERA before paying a booking token?',
+    a: 'Inspect 4 records: (1) Registration validity & revised possession date, (2) Commencement Certificate (CC) up to your floor, (3) Separate 70% escrow bank account details, and (4) Any open buyer complaints or land litigation.',
+  },
+];
+
+function GuestLockScreen({
+  isOnboardingPending,
+  onTalkHuman,
+}: {
+  isOnboardingPending?: boolean;
+  onTalkHuman: () => void;
+}) {
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const sample = GUEST_SAMPLE_QA[selectedIdx];
+
   return (
-    <div className="flex flex-col items-center justify-center flex-1 px-6 py-12 text-center gap-5 my-auto">
-      <div className="w-14 h-14 rounded-[var(--radius)] bg-[var(--surface)] border border-[var(--border-strong)] flex items-center justify-center shadow-[var(--shadow-sm)]">
-        <Lock className="w-6 h-6 text-[var(--primary-strong)]" aria-hidden="true" />
-      </div>
-      <div className="space-y-2 max-w-sm">
-        <h2
-          className="text-2xl font-bold text-[var(--text-primary)]"
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
-          {isOnboardingPending ? 'Complete your profile first' : 'AI Advisor is for members'}
-        </h2>
-        <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-          {isOnboardingPending
-            ? 'Finish your quick onboarding so we can personalize your AI property advice based on your budget, location, and preferences.'
-            : 'Create a free account to unlock daily AI consultations with personalized Pune real estate advice backed by RERA data and zero brokerage.'}
-        </p>
-      </div>
-      <div className="flex flex-col sm:flex-row gap-3 w-full max-w-xs pt-2">
-        {isOnboardingPending ? (
-          <Link
-            href="/onboarding"
-            className="flex-1 py-3 bg-[var(--primary-strong)] text-white text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[#AE2E00] transition-colors duration-150 shadow-[var(--shadow-primary)] text-center"
+    <div className="flex flex-col flex-1 overflow-y-auto px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-2xl space-y-6 my-auto">
+        <div className="text-center space-y-2">
+          <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/25 bg-[var(--primary-light)] px-2.5 py-1 text-xs font-semibold text-[var(--primary-strong)]">
+            <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+            Propcinity AI Advisor · Sample preview
+          </span>
+          <h2
+            className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]"
+            style={{ fontFamily: 'var(--font-display)' }}
           >
-            Complete Onboarding
-          </Link>
-        ) : (
-          <>
+            {isOnboardingPending ? 'Finish your brief to personalize AI advice' : 'Ask RERA-backed Pune property questions'}
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)] max-w-lg mx-auto">
+            Preview how our AI Advisor breaks down localities, RERA checks, and total ownership trade-offs — then create a free account for 5 personalized questions per day.
+          </p>
+        </div>
+
+        {/* Interactive sample Q&A preview */}
+        <div className="rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-sm)] overflow-hidden">
+          <div className="flex flex-wrap gap-2 border-b border-[var(--border)] bg-[var(--background)] p-3">
+            {GUEST_SAMPLE_QA.map((item, i) => (
+              <button
+                key={item.q}
+                type="button"
+                aria-pressed={selectedIdx === i}
+                onClick={() => setSelectedIdx(i)}
+                className={`min-h-9 cursor-pointer rounded-[var(--radius-xs)] border px-3 py-1.5 text-left text-xs font-semibold transition-colors ${
+                  selectedIdx === i
+                    ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-[var(--text-inverse)]'
+                    : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Sample {i + 1}: {item.q.slice(0, 42)}...
+              </button>
+            ))}
+          </div>
+          <div className="space-y-3 p-4 sm:p-5 text-sm">
+            <div className="ml-auto max-w-[85%] rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-3.5 py-2.5 text-white font-medium">
+              {sample.q}
+            </div>
+            <div className="max-w-[92%] rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-[var(--text-primary)] leading-relaxed">
+              <p className="mb-1 text-[11px] font-semibold text-[var(--text-muted)]">Sample Advisor response</p>
+              {sample.a}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+          {isOnboardingPending ? (
             <Link
-              href="/auth/signup"
-              className="flex-1 py-3 bg-[var(--primary-strong)] text-white text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[#AE2E00] transition-colors duration-150 shadow-[var(--shadow-primary)] text-center"
+              href="/brief"
+              className="min-h-11 inline-flex items-center justify-center px-6 py-2.5 bg-[var(--primary-strong)] text-white text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[var(--primary-hover)] transition-colors shadow-[var(--shadow-primary)]"
             >
-              Get Started Free
+              Complete 60s Buyer Brief
             </Link>
-            <Link
-              href="/auth/signin"
-              className="flex-1 py-3 bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text-primary)] text-sm font-semibold rounded-[var(--radius-sm)] hover:border-[var(--text-primary)] transition-colors duration-150 text-center"
-            >
-              Sign In
-            </Link>
-          </>
-        )}
+          ) : (
+            <>
+              <Link
+                href="/auth/signup?next=/ai-chat"
+                className="min-h-11 inline-flex items-center justify-center px-6 py-2.5 bg-[var(--primary-strong)] text-white text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[var(--primary-hover)] transition-colors shadow-[var(--shadow-primary)]"
+              >
+                Create free account (5 questions/day)
+              </Link>
+              <button
+                type="button"
+                onClick={onTalkHuman}
+                className="min-h-11 inline-flex items-center justify-center px-5 py-2.5 bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text-primary)] text-sm font-semibold rounded-[var(--radius-sm)] hover:border-[var(--text-primary)] transition-colors"
+              >
+                Talk to a Pune human advisor
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -389,7 +442,10 @@ export default function AIChatPage() {
               </div>
             </SectionContainer>
           </div>
-          <GuestLockScreen isOnboardingPending={isOnboardingPending} />
+          <GuestLockScreen
+            isOnboardingPending={isOnboardingPending}
+            onTalkHuman={() => setShowCallbackSheet(true)}
+          />
         </div>
       ) : (
         <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden">

@@ -113,19 +113,24 @@ export default function LandingPage() {
               </p>
 
               {/* Primary + secondary actions */}
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link
-                  href="/auth/signup"
-                  className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-7 py-3 text-base font-semibold text-white shadow-[var(--shadow-primary)] transition-colors duration-150 hover:bg-[#AE2E00]"
-                >
-                  Find My Property
-                </Link>
-                <Link
-                  href="/explore"
-                  className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-7 py-3 text-base font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-primary)]"
-                >
-                  Explore Projects
-                </Link>
+              <div className="space-y-2.5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <Link
+                    href="/brief"
+                    className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-7 py-3 text-base font-semibold text-white shadow-[var(--shadow-primary)] transition-colors duration-150 hover:bg-[var(--primary-hover)]"
+                  >
+                    Build my shortlist (60s)
+                  </Link>
+                  <Link
+                    href="/explore"
+                    className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-7 py-3 text-base font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-primary)]"
+                  >
+                    Explore Projects
+                  </Link>
+                </div>
+                <p className="text-xs text-[var(--text-muted)]">
+                  No sign-up required to filter, score Match %, or check loan eligibility.
+                </p>
               </div>
 
               {/* Verified live platform stats strip */}
@@ -227,10 +232,10 @@ export default function LandingPage() {
               </p>
             </div>
             <Link
-              href="/auth/signup"
-              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-6 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AE2E00]"
+              href="/brief"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-6 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[var(--primary-hover)]"
             >
-              Start free profile
+              Build 60s brief
             </Link>
           </div>
         </div>
@@ -347,10 +352,10 @@ export default function LandingPage() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              href="/auth/signup"
-              className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-7 py-3 text-base font-semibold text-white shadow-[var(--shadow-primary)] transition-colors duration-150 hover:bg-[#AE2E00]"
+              href="/brief"
+              className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-7 py-3 text-base font-semibold text-white shadow-[var(--shadow-primary)] transition-colors duration-150 hover:bg-[var(--primary-hover)]"
             >
-              Find My Property
+              Build my shortlist
             </Link>
             <Link
               href="/loans"

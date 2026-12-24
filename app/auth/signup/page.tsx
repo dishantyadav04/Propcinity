@@ -199,7 +199,7 @@ function SignUpContent() {
 
               <div className="space-y-1">
                 <label htmlFor="signup-phone" className="block text-xs font-semibold text-[var(--text-secondary)]">
-                  Mobile number
+                  Mobile number <span className="font-normal text-[var(--text-muted)]">(optional)</span>
                 </label>
                 <div className="relative">
                   <span
@@ -214,14 +214,16 @@ function SignUpContent() {
                     autoComplete="tel-national"
                     value={form.phone}
                     onChange={e => set('phone', sanitizePhoneInput(e.target.value))}
-                    placeholder="10-digit mobile"
+                    placeholder="10-digit mobile (optional)"
                     type="tel"
                     inputMode="numeric"
-                    required
-                    pattern="[0-9]{10}"
+                    pattern="([0-9]{10})?"
                     className="w-full pl-12 pr-3.5 py-2.5 bg-[var(--background)]/70 border border-[var(--border-strong)] rounded-[var(--radius-sm)] font-mono text-sm text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:bg-[var(--surface)] focus:border-[var(--primary-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/20"
                   />
                 </div>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  We only need your number if you request an advisor call.
+                </p>
               </div>
 
               <div className="space-y-1">
