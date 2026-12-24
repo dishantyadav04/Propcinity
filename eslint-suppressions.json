@@ -60,17 +60,6 @@
       "count": 1
     }
   },
-  "app/ai-chat/page.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
-    "react-hooks/refs": {
-      "count": 4
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
   "app/api/admin/r2-orphans/route.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -84,11 +73,6 @@
   "app/api/admin/users/route.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
-    }
-  },
-  "app/api/ai/ask/route.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 7
     }
   },
   "app/api/leads/cold/route.ts": {
@@ -271,11 +255,6 @@
     },
     "react-hooks/set-state-in-effect": {
       "count": 3
-    }
-  },
-  "components/property/WhyThisFitsYou.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
     }
   },
   "hooks/useDashboardMembership.ts": {

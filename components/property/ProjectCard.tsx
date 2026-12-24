@@ -4,7 +4,7 @@ import { Project, UnitConfig } from "@/types/project";
 import PropertyFitBadge from "./PropertyFitBadge";
 import ProjectImage from "./ProjectImage";
 import { formatINR } from "@/lib/finance-calculations";
-import { MapPin, ShieldCheck, Bookmark, Building2, TriangleAlert } from "lucide-react";
+import { MapPin, ShieldCheck, Bookmark, Building2, TriangleAlert, Info } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { addToCompare } from "@/lib/utils";
@@ -35,26 +35,27 @@ function ConfigTooltip() {
   const tooltipId = useId();
 
   return (
-    <div className="relative">
+    <div className="relative inline-flex justify-end">
       <button
         type="button"
         aria-label="What does configuration mean?"
         aria-expanded={open}
         aria-controls={tooltipId}
-        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-xs)] py-0.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/30"
         onClick={(e) => { e.stopPropagation(); setOpen(v => !v); }}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
       >
-        ?
+        <span>Configurations</span>
+        <Info className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
       </button>
       {open && (
         <div
           id={tooltipId}
           role="tooltip"
-          className="absolute right-0 top-7 z-20 w-52 rounded-[var(--radius-sm)] bg-[var(--surface-dark)] px-3 py-2 text-xs leading-relaxed text-[var(--text-inverse)] shadow-[var(--shadow-lg)]"
+          className="absolute right-0 top-6 z-20 w-52 rounded-[var(--radius-sm)] bg-[var(--surface-dark)] px-3 py-2 text-left text-xs leading-relaxed text-[var(--text-inverse)] shadow-[var(--shadow-lg)]"
         >
           Unit layouts offered in this project, each with distinct carpet areas and pricing.
         </div>
@@ -290,10 +291,7 @@ export default function ProjectCard({
           </div>
 
           <div className="shrink-0 text-right">
-            <div className="mb-1 flex items-center justify-end gap-1.5">
-              <span className="text-xs font-medium text-[var(--text-muted)]">
-                Configurations
-              </span>
+            <div className="mb-1 flex items-center justify-end">
               <ConfigTooltip />
             </div>
             <div className="flex flex-wrap items-center justify-end gap-1">

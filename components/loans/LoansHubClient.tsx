@@ -36,7 +36,7 @@ import {
   type ProductQuote,
 } from '@/lib/finance-engine'
 import { COST_DEFAULTS, ltvForPrice } from '@/lib/cost-of-ownership'
-import { calculateEMI, formatINR } from '@/lib/finance-calculations'
+import { calculateEMI, formatINR, formatIndianNumber } from '@/lib/finance-calculations'
 import { exploreBudgetHref, oldestRateMeta } from '@/lib/loans-helpers'
 import { useFinanceProfile } from '@/hooks/useFinanceProfile'
 import CallbackRequestSheet from '@/components/conversion/CallbackRequestSheet'
@@ -318,7 +318,8 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
                   </span>
                   <input
                     inputMode="numeric"
-                    value={loanAmount ? String(loanAmount) : ''}
+                    value={formatIndianNumber(loanAmount)}
+                    placeholder="e.g. 50,00,000"
                     onChange={(e) =>
                       setLoanAmount(Math.min(200_000_000, Number(e.target.value.replace(/\D/g, '')) || 0))
                     }
@@ -350,8 +351,8 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
                   <span className="font-semibold text-[var(--text-primary)]">Monthly income (INR)</span>
                   <input
                     inputMode="numeric"
-                    placeholder="e.g. 150000"
-                    value={finance.monthlyIncome ? String(finance.monthlyIncome) : ''}
+                    placeholder="e.g. 1,50,000"
+                    value={formatIndianNumber(finance.monthlyIncome)}
                     onChange={(e) =>
                       update({ monthlyIncome: Number(e.target.value.replace(/\D/g, '')) || 0 })
                     }
@@ -444,7 +445,7 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
               <div className="flex flex-col gap-2 sm:flex-row">
                 <a
                   href="#live-bank-offers"
-                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#AE2E00]"
+                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[var(--primary-hover)]"
                 >
                   View Bank Offers
                 </a>
@@ -537,15 +538,15 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
           {/* Bank Offer Rows */}
           <div aria-live="polite" className="space-y-3">
             {loadingProducts ? (
-              <div className="flex items-center justify-center rounded-xl border border-[var(--border)] bg-white py-12 text-[var(--text-muted)]">
+              <div className="flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] py-12 text-[var(--text-muted)]">
                 <Loader2 className="h-6 w-6 animate-spin" />
               </div>
             ) : productsFailed ? (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+              <div className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger-light)] p-5 text-sm text-[var(--danger)]">
                 Bank rates could not be loaded right now. Try refreshing shortly, or use the calculators below with your own rate.
               </div>
             ) : visibleQuotes.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--border)] bg-white p-6 text-center">
+              <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-6 text-center">
                 <Landmark className="mx-auto h-7 w-7 text-[var(--text-muted)]" aria-hidden="true" />
                 <p className="mt-2 text-sm font-bold text-[var(--text-primary)]">
                   No bank offers match your current selection yet
@@ -840,30 +841,30 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
                       <span className="font-bold text-[var(--text-primary)]">Monthly income (INR)</span>
                       <input
                         inputMode="numeric"
-                        value={finance.monthlyIncome ? String(finance.monthlyIncome) : ''}
-                        placeholder="e.g. 150000"
+                        value={formatIndianNumber(finance.monthlyIncome)}
+                        placeholder="e.g. 1,50,000"
                         onChange={(e) => update({ monthlyIncome: Number(e.target.value.replace(/\D/g, '')) || 0 })}
-                        className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+                        className="w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
                       />
                     </label>
                     <label className="space-y-1 text-xs">
                       <span className="font-bold text-[var(--text-primary)]">Savings (INR)</span>
                       <input
                         inputMode="numeric"
-                        value={finance.savings ? String(finance.savings) : ''}
-                        placeholder="e.g. 2000000"
+                        value={formatIndianNumber(finance.savings)}
+                        placeholder="e.g. 20,00,000"
                         onChange={(e) => update({ savings: Number(e.target.value.replace(/\D/g, '')) || 0 })}
-                        className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+                        className="w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
                       />
                     </label>
                     <label className="space-y-1 text-xs">
                       <span className="font-bold text-[var(--text-primary)]">Existing EMIs (INR)</span>
                       <input
                         inputMode="numeric"
-                        value={finance.existingEmis ? String(finance.existingEmis) : ''}
-                        placeholder="0"
+                        value={formatIndianNumber(finance.existingEmis)}
+                        placeholder="e.g. 15,000"
                         onChange={(e) => update({ existingEmis: Number(e.target.value.replace(/\D/g, '')) || 0 })}
-                        className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+                        className="w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
                       />
                     </label>
                     <label className="space-y-1 text-xs">

@@ -180,8 +180,12 @@ export default function ReraSection({
 
   const selectTab = (id: ReraTabId) => {
     setActiveTab(id)
-    const el = tabsRef.current?.querySelector(`[data-rera-tab="${id}"]`)
-    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+    const container = tabsRef.current
+    const el = container?.querySelector<HTMLElement>(`[data-rera-tab="${id}"]`)
+    if (container && el) {
+      const targetLeft = el.offsetLeft - (container.clientWidth - el.offsetWidth) / 2
+      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
+    }
   }
 
   const copyReraId = (id: string) => {

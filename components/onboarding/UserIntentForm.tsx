@@ -371,7 +371,7 @@ export default function UserIntentForm() {
       <h1 className="sr-only">Build your buyer brief</h1>
 
       {/* Sticky compact progress bar */}
-      <div className="sticky top-0 z-10 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--border)] px-4 sm:px-6 py-3">
+      <div className="sticky top-0 z-10 bg-[var(--surface)] border-b border-[var(--border)] px-4 sm:px-6 py-3">
         <div className="max-w-xl mx-auto space-y-2">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">

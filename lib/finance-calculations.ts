@@ -27,3 +27,9 @@ export function formatINR(amount: number): string {
   if (amount >= 100000) return `₹${(amount / 100000).toFixed(2)} L`
   return `₹${amount.toLocaleString('en-IN')}`
 }
+
+/** Formats a positive rupee integer with Indian commas (e.g. 5000000 -> "50,00,000"). */
+export function formatIndianNumber(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) return ''
+  return Math.round(amount).toLocaleString('en-IN')
+}

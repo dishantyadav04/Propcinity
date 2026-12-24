@@ -2,6 +2,7 @@
 
 import type { CreditBand, EmploymentType } from '@/lib/finance-engine'
 import type { StoredFinance } from '@/lib/finance-profile'
+import { formatIndianNumber } from '@/lib/finance-calculations'
 
 const CREDIT: { value: CreditBand; label: string }[] = [
   { value: 'excellent', label: '750 and above' },
@@ -17,7 +18,7 @@ function Money({ label, value, onChange, hint }: { label: string; value: number;
       <span className="font-semibold text-[var(--text-primary)]">{label}</span>
       <input
         inputMode="numeric"
-        value={value ? String(value) : ''}
+        value={formatIndianNumber(value)}
         placeholder="0"
         onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, '')) || 0)}
         className="w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 font-mono text-sm text-[var(--text-primary)] focus-visible:border-[var(--primary-strong)] focus-visible:bg-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25"

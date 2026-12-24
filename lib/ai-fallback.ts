@@ -1,4 +1,6 @@
-import { askOpenAI } from '@/lib/openai'
+import { askOpenAI, streamOpenAI, type ChatTurn } from '@/lib/openai'
+
+export type { ChatTurn }
 
 const TIMEOUT_MS = 30000
 
@@ -14,11 +16,12 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
 
 export async function askAI(
   prompt: string,
-  systemPrompt: string
+  systemPrompt: string,
+  history?: ChatTurn[]
 ): Promise<{ answer: string; provider: 'openai' | 'none' }> {
   try {
     const answer = await withTimeout(
-      askOpenAI(prompt, systemPrompt),
+      askOpenAI(prompt, systemPrompt, history),
       TIMEOUT_MS,
       'OpenAI'
     )
@@ -31,4 +34,12 @@ export async function askAI(
     answer: 'Our AI assistant is temporarily unavailable. Please try again in a moment.',
     provider: 'none',
   }
+}
+
+export function streamAI(
+  prompt: string,
+  systemPrompt: string,
+  history?: ChatTurn[]
+): AsyncGenerator<string, void, unknown> {
+  return streamOpenAI(prompt, systemPrompt, history)
 }

@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Project, UnitConfig } from "@/types/project";
+import type { UserIntent } from "@/types/user";
 const GallerySlider = dynamic(() => import("@/components/property/GallerySlider"), {
   ssr: false,
   loading: () => <div className="aspect-[4/3] w-full shimmer rounded-[var(--radius)]" />,
@@ -67,21 +68,6 @@ const ALL_TABS: ProjectTabDef[] = [
   { id: 'location', label: 'Location', icon: MapPin },
   { id: 'builder', label: 'Legal & Builder', icon: Building2 },
 ];
-
-const PANEL_VARIANTS = {
-  enter: (direction: number) => ({
-    x: direction >= 0 ? 28 : -28,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-  },
-  exit: (direction: number) => ({
-    x: direction >= 0 ? -28 : 28,
-    opacity: 0,
-  }),
-};
 
 // ── PlanImageGallery component ────────────────────────────
 function PlanImageGallery({
@@ -229,7 +215,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState<UnitConfig | undefined>();
   const [activeTab, setActiveTab] = useState<ProjectTabId>('overview');
-  const [slideDirection, setSlideDirection] = useState(1);
+  const [visitedTabs, setVisitedTabs] = useState<ProjectTabId[]>(['overview']);
   const [expandedFloorPlan, setExpandedFloorPlan] = useState<{ src: string; label: string } | null>(null);
   const [activePricingType, setActivePricingType] = useState('');
   const [isComparing, setIsComparing] = useState(false);
@@ -320,7 +306,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   useEffect(() => {
     if (!project) return;
     setActiveTab('overview');
-    setSlideDirection(1);
+    setVisitedTabs(['overview']);
     setExpandedFloorPlan(null);
     setSelectedUnit(undefined);
     setIsQualificationOpen(false);
@@ -344,6 +330,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
       const raw = resolveProjectTabHash(window.location.hash);
       if (raw && visibleTabs.some((t) => t.id === raw)) {
         setActiveTab(raw);
+        setVisitedTabs((prev) => (prev.includes(raw) ? prev : [...prev, raw]));
       }
     };
     syncFromHash();
@@ -447,21 +434,31 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const handleTabClick = (tabId: ProjectTabId, options?: { scrollToPanel?: boolean }) => {
     const nextIndex = visibleTabs.findIndex((t) => t.id === tabId);
     if (nextIndex === -1) return;
-    const prevIndex = visibleTabs.findIndex((t) => t.id === activeTab);
-    if (nextIndex !== prevIndex) {
-      setSlideDirection(nextIndex >= prevIndex ? 1 : -1);
+    if (tabId !== activeTab) {
       setActiveTab(tabId);
+      setVisitedTabs((prev) => (prev.includes(tabId) ? prev : [...prev, tabId]));
     }
 
-    const tabEl = tabsRef.current?.querySelector(`[data-tab="${tabId}"]`);
-    tabEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    // Center the active tab strictly along the horizontal axis.
+    // Using scrollIntoView() on a sticky horizontal strip hijacks vertical scroll on mobile browsers.
+    const container = tabsRef.current;
+    const tabEl = container?.querySelector<HTMLElement>(`[data-tab="${tabId}"]`);
+    if (container && tabEl) {
+      const targetLeft = tabEl.offsetLeft - (container.clientWidth - tabEl.offsetWidth) / 2;
+      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
 
     if (panelRef.current) {
       const stickyOffset = window.innerWidth >= 1024 ? 136 : 116;
       const panelTop = panelRef.current.getBoundingClientRect().top;
-      if (options?.scrollToPanel || panelTop < stickyOffset - 16) {
+      if (options?.scrollToPanel) {
         const top = Math.max(0, panelTop + window.scrollY - stickyOffset);
         window.scrollTo({ top, behavior: 'smooth' });
+      } else if (panelTop < stickyOffset - 16) {
+        // Snap immediately when already scrolled inside a tab so smooth scroll does not
+        // collide with the tab height change on mobile and cause a visible bounce/flicker.
+        const top = Math.max(0, panelTop + window.scrollY - stickyOffset);
+        window.scrollTo({ top, behavior: 'auto' });
       }
     }
   };
@@ -559,7 +556,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
       />
 
       {/* ── Contextual Mobile Top Bar (replaces global TopHeader on < lg to reclaim 64px) ── */}
-      <div className="lg:hidden h-14 px-2 flex justify-between items-center border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md sticky top-0 z-40">
+      <div className="lg:hidden h-14 px-2 flex justify-between items-center border-b border-[var(--border)] bg-[var(--surface)] sticky top-0 z-40">
         <button
           type="button"
           onClick={() => router.back()}
@@ -670,7 +667,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
       </div>
 
       {/* ── Sticky Horizontal Section Selector (5 Unified Tabs + Quick Jumps) ── */}
-      <div className="sticky top-14 z-30 border-y border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md lg:top-16">
+      <div className="sticky top-14 z-30 border-y border-[var(--border)] bg-[var(--surface)] lg:top-16">
         <div className="relative mx-auto flex max-w-6xl items-center px-4 sm:px-6">
           {tabScrollState.left && (
             <button
@@ -705,7 +702,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => handleTabClick(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`relative inline-flex min-h-10 flex-shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${isActive
+                  className={`relative inline-flex min-h-10 flex-shrink-0 cursor-pointer touch-manipulation select-none items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 [-webkit-tap-highlight-color:transparent] ${isActive
                     ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-[var(--text-inverse)]'
                     : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                   } ${isLocked && !isActive ? 'opacity-75' : ''}`}
@@ -755,15 +752,15 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-10 items-start">
 
           {/* ── LEFT: Active horizontal section panel ──── */}
-          <div className="lg:col-span-2 min-w-0" ref={panelRef}>
+          <div className="lg:col-span-2 min-w-0" ref={panelRef} style={{ overflowAnchor: 'none' }}>
             {(() => {
               const activeIndex = Math.max(0, visibleTabs.findIndex((t) => t.id === activeTab));
               const resolvedTabId = visibleTabs[activeIndex]?.id ?? 'overview';
               const prevTab = activeIndex > 0 ? visibleTabs[activeIndex - 1] : null;
               const nextTab = activeIndex < visibleTabs.length - 1 ? visibleTabs[activeIndex + 1] : null;
 
-              const renderSectionContent = () => {
-                switch (resolvedTabId) {
+              const renderSectionContent = (tabId: ProjectTabId) => {
+                switch (tabId) {
                   case 'overview':
                     return (
                       <div id="section-overview" className="space-y-8">
@@ -821,7 +818,12 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                           </div>
                           {matchBreakdown ? (
                             <div className="space-y-5">
-                              <WhyThisFitsYou project={project} variant="detail" hideTitle />
+                              <WhyThisFitsYou
+                                project={project}
+                                variant="detail"
+                                hideTitle
+                                userIntent={userIntent as UserIntent | null}
+                              />
                               <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)]/40 p-4 sm:p-5">
                                 <MatchBreakdown breakdown={matchBreakdown} />
                               </div>
@@ -1203,26 +1205,32 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
               };
 
               return (
-                <div
-                  role="tabpanel"
-                  id={`tabpanel-${resolvedTabId}`}
-                  aria-labelledby={`tab-${resolvedTabId}`}
-                  className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-sm)] overflow-hidden"
-                >
+                <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-sm)] overflow-hidden">
                   <div className="p-5 sm:p-6 min-h-[260px]">
-                    <AnimatePresence mode="wait" initial={false} custom={slideDirection}>
-                      <motion.div
-                        key={resolvedTabId}
-                        custom={slideDirection}
-                        variants={PANEL_VARIANTS}
-                        initial="enter"
-                        animate="center"
-                        exit="exit"
-                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      >
-                        {renderSectionContent()}
-                      </motion.div>
-                    </AnimatePresence>
+                    {visibleTabs.map((tab) => {
+                      const isActive = tab.id === resolvedTabId;
+                      // Keep visited lightweight panels mounted (toggled via hidden) so switching
+                      // between Overview, Pricing, and Plans & Amenities is instantaneous with zero
+                      // height-collapse blank frame or image re-decode flicker on mobile.
+                      // Keep Location (MapLibre WebGL canvas) mounted only while active so it sizes cleanly.
+                      const shouldRender =
+                        tab.id === 'location'
+                          ? isActive
+                          : isActive || visitedTabs.includes(tab.id);
+                      if (!shouldRender) return null;
+                      return (
+                        <div
+                          key={tab.id}
+                          role="tabpanel"
+                          id={`tabpanel-${tab.id}`}
+                          aria-labelledby={`tab-${tab.id}`}
+                          hidden={!isActive}
+                          className={isActive ? 'block' : 'hidden'}
+                        >
+                          {renderSectionContent(tab.id)}
+                        </div>
+                      );
+                    })}
                   </div>
 
                   {/* Horizontal Prev / Next section bar */}
@@ -1478,7 +1486,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
       </section>
 
       {/* ── Unified Mobile Sticky Action Bar (zero overlap with BottomNav/CompareBar; Talk to Advisor stays primary) ── */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-strong)] bg-[var(--surface)]/95 px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md shadow-[var(--shadow-lg)]">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[var(--shadow-lg)]">
         <div className="flex items-center gap-2">
           <button
             type="button"

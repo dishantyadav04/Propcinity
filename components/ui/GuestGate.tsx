@@ -2,7 +2,6 @@
 
 import { Lock } from 'lucide-react'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
 import { AUTH_SIGNUP_HREF } from '@/lib/auth-links'
 
 interface GuestGateProps {
@@ -40,20 +39,12 @@ export default function GuestGate({
   return (
     <div className="relative">
       {blur && (
-        <motion.div
-          className="pointer-events-none select-none"
-          initial={{ filter: 'blur(0px)', opacity: 1 }}
-          animate={{ filter: 'blur(6px)', opacity: 0.35 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        >
+        <div className="pointer-events-none select-none blur-[6px] opacity-35" aria-hidden="true">
           {children}
-        </motion.div>
+        </div>
       )}
-      <motion.div
+      <div
         className={`${blur ? 'absolute inset-0' : ''} flex flex-col items-center justify-center gap-3 p-6 text-center`}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       >
         <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)]">
           <Lock className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
@@ -67,7 +58,7 @@ export default function GuestGate({
         >
           {ctaLabel}
         </Link>
-      </motion.div>
+      </div>
     </div>
   )
 }

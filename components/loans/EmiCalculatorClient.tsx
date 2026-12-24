@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { emiExact, simulatePrepayment } from '@/lib/finance-engine'
-import { formatINR } from '@/lib/finance-calculations'
+import { formatINR, formatIndianNumber } from '@/lib/finance-calculations'
 import { buildAmortisationSchedule } from '@/lib/loans-helpers'
 import { useFinanceProfile } from '@/hooks/useFinanceProfile'
 
@@ -47,7 +47,8 @@ export default function EmiCalculatorClient() {
             </span>
             <input
               inputMode="numeric"
-              value={loanAmount ? String(loanAmount) : ''}
+              value={formatIndianNumber(loanAmount)}
+              placeholder="e.g. 50,00,000"
               onChange={(e) => setLoanAmount(Math.min(200_000_000, Number(e.target.value.replace(/\D/g, '')) || 0))}
               className="w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 font-mono text-sm text-[var(--text-primary)] focus-visible:border-[var(--primary-strong)] focus-visible:bg-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25"
             />

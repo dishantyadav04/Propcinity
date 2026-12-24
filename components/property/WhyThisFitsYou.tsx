@@ -4,7 +4,6 @@ import { Project, UnitConfig } from "@/types/project";
 import { UserIntent } from "@/types/user";
 import { generateFitReasons } from "@/services/fit-analysis";
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import {
   BadgeCheck,
   Building,
@@ -40,17 +39,28 @@ interface WhyThisFitsYouProps {
   variant: 'card' | 'detail';
   /** Hide the internal heading when a parent section already renders one. */
   hideTitle?: boolean;
+  /** Optional pre-loaded buyer intent to avoid a blank first frame on mount. */
+  userIntent?: UserIntent | null;
 }
 
-export default function WhyThisFitsYou({ project, matchedUnit, variant, hideTitle = false }: WhyThisFitsYouProps) {
-  const [intent, setIntent] = useState<UserIntent | null>(null);
+export default function WhyThisFitsYou({
+  project,
+  matchedUnit,
+  variant,
+  hideTitle = false,
+  userIntent,
+}: WhyThisFitsYouProps) {
+  const [storedIntent, setStoredIntent] = useState<UserIntent | null>(null);
 
   useEffect(() => {
+    if (userIntent !== undefined) return;
     const savedIntent = storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null);
     if (savedIntent) {
-      setIntent(savedIntent);
+      void Promise.resolve().then(() => setStoredIntent(savedIntent));
     }
-  }, []);
+  }, [userIntent]);
+
+  const intent = userIntent !== undefined ? userIntent : storedIntent;
 
   if (!intent) return null;
 
@@ -86,18 +96,15 @@ export default function WhyThisFitsYou({ project, matchedUnit, variant, hideTitl
             'text-[var(--text-muted)]';
 
           return (
-            <motion.div 
+            <div
               key={i}
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
               className="flex items-center gap-3"
             >
               <div className={cn("p-1.5 rounded-[var(--radius-xs)] bg-[var(--background)] border border-[var(--border)]", colorClass)}>
                 <Icon className="w-4 h-4" aria-hidden="true" />
               </div>
               <span className="text-sm text-[var(--text-secondary)]">{reason.text}</span>
-            </motion.div>
+            </div>
           );
         })}
       </div>

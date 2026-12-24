@@ -130,8 +130,12 @@ export default function FinanceTab({ project }: { project: Project }) {
 
   const selectFinanceTab = (tabId: FinanceTabId) => {
     setActiveFinanceTab(tabId)
-    const tabEl = financeTabsRef.current?.querySelector(`[data-finance-tab="${tabId}"]`)
-    tabEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+    const container = financeTabsRef.current
+    const tabEl = container?.querySelector<HTMLElement>(`[data-finance-tab="${tabId}"]`)
+    if (container && tabEl) {
+      const targetLeft = tabEl.offsetLeft - (container.clientWidth - tabEl.offsetWidth) / 2
+      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
+    }
   }
 
   const handleFinanceTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {

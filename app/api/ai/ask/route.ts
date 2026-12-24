@@ -1,7 +1,7 @@
 ﻿// app/api/ai/ask/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { askAI } from '@/lib/ai-fallback'
+import { askAI, streamAI, type ChatTurn } from '@/lib/ai-fallback'
 import { buildSystemPrompt, buildGeneralSystemPrompt } from '@/lib/prompts'
 import { getProjectsByIds, getProjectsByLocation, getProjectsForIntent } from '@/services/projects'
 import { generateEmbedding } from '@/services/recommendations'
@@ -9,11 +9,24 @@ import { getChatCache, setChatCache, makeCacheKey } from '@/lib/chat-cache'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { aiAskLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
 import { getRedis } from '@/lib/redis'
+import type { Project } from '@/types/project'
+import type { ReferencedProjectCard } from '@/lib/ai-types'
 
 const schema = z.object({
   question: z.string().trim().min(1).max(500),
   projectId: z.string().uuid().optional(),
   compareProjectIds: z.array(z.string().uuid()).max(5).optional(),
+  shortlistProjectIds: z.array(z.string().uuid()).max(6).optional(),
+  stream: z.boolean().optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().trim().min(1).max(1200),
+      })
+    )
+    .max(6)
+    .optional(),
   userContext: z.object({
     location: z.string().max(200).optional(),
     budget: z.number().min(0).max(1000000000).optional(),
@@ -37,15 +50,64 @@ const LOCATION_KEYWORDS = [
 const hasWord = (text: string, word: string) =>
   new RegExp(`(^|[^a-z])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i').test(text)
 
-function formatProjectsForPrompt(projects: any[]): string {
+function formatProjectsForPrompt(projects: Project[]): string {
   return projects.map(p => {
-    const prices = p.unitConfigs?.map((u: any) => u.price).filter(Boolean) || []
+    const prices = p.unitConfigs?.map(u => u.price).filter(Boolean) || []
     const priceRange = prices.length
       ? `Rs.${Math.round(Math.min(...prices) / 100000)}L - Rs.${Math.round(Math.max(...prices) / 100000)}L`
       : 'Price on request'
-    const unitTypes = p.unitConfigs?.map((u: any) => u.type).join(', ') || 'N/A'
+    const unitTypes = p.unitConfigs?.map(u => u.type).join(', ') || 'N/A'
     return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${p.reraStatus}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName} (Score: ${p.builderScore}/100), Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
   }).join('\n')
+}
+
+function toReferencedCard(p: Project): ReferencedProjectCard {
+  const prices = (p.unitConfigs ?? []).map(u => u.price).filter((n): n is number => typeof n === 'number' && n > 0)
+  const bhkTypes = Array.from(
+    new Set(
+      (p.unitConfigs ?? [])
+        .map(u => (u.type || '').match(/(\d+(?:\.\d+)?\s*BHK)/i)?.[1]?.replace(/\s+/, ' ') || u.type)
+        .filter(Boolean)
+    )
+  )
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    location: p.location,
+    city: p.city,
+    minPrice: prices.length ? Math.min(...prices) : null,
+    maxPrice: prices.length ? Math.max(...prices) : null,
+    bhkSummary: bhkTypes.slice(0, 3).join(', ') || 'Multiple configs',
+    reraStatus: p.reraStatus ?? null,
+    possessionDate: p.possessionDate ?? null,
+    litigation: Boolean(p.litigation),
+    builderName: p.builderName,
+  }
+}
+
+function selectReferencedProjects(candidates: Project[], answer: string): ReferencedProjectCard[] {
+  if (!candidates.length) return []
+  const lowerAnswer = answer.toLowerCase()
+  const mentioned = candidates.filter(p => p.name && lowerAnswer.includes(p.name.toLowerCase()))
+  const chosen = mentioned.length > 0 ? mentioned : candidates.slice(0, 3)
+  return chosen.slice(0, 4).map(toReferencedCard)
+}
+
+function buildFollowUps(question: string, referenced: ReferencedProjectCard[]): string[] {
+  const followUps: string[] = []
+  if (referenced.length >= 2) {
+    followUps.push(`Compare ${referenced[0].name} vs ${referenced[1].name} on pros, cons & possession`)
+  }
+  if (referenced.length >= 1) {
+    followUps.push(`What RERA or builder risks should I verify for ${referenced[0].name}?`)
+  }
+  if (!/emi|loan|stamp|gst|cost/i.test(question)) {
+    followUps.push('Estimate all-in cost (GST, stamp duty & EMI) for these options')
+  } else {
+    followUps.push('Which of these has the strongest possession track record?')
+  }
+  return followUps.slice(0, 3)
 }
 
 const quotaKey = (userId: string) => `ai_chats:${userId}:${new Date().toISOString().slice(0, 10)}`
@@ -74,7 +136,7 @@ async function reserveChat(userId: string): Promise<{ ok: boolean; count: number
   }
   const key = quotaKey(userId)
   const count = await redis.incr(key)
-  await redis.expire(key, 25 * 60 * 60) // every time: a crash after INCR can no longer leak the key
+  await redis.expire(key, 25 * 60 * 60)
   if (count > DAILY_LIMIT) {
     await redis.decr(key)
     return { ok: false, count: DAILY_LIMIT }
@@ -120,7 +182,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
     }
 
-    const { question, projectId, compareProjectIds, userContext } = parsed.data
+    const {
+      question,
+      projectId,
+      compareProjectIds,
+      shortlistProjectIds,
+      userContext,
+      history,
+      stream: wantsStream,
+    } = parsed.data
 
     const supabase = await createServerSupabaseClient()
     if (!supabase) {
@@ -146,6 +216,7 @@ export async function POST(request: NextRequest) {
           error: `You've reached your ${DAILY_LIMIT} daily chat limit. Try again tomorrow.`,
           code: 'daily_limit',
           remainingToday: 0,
+          dailyLimit: DAILY_LIMIT,
         },
         { status: 429 }
       )
@@ -153,26 +224,40 @@ export async function POST(request: NextRequest) {
     reservedUserId = user.id
 
     const isGeneralChat = !projectId || projectId === '00000000-0000-0000-0000-000000000000'
+    const hasHistory = Boolean(history && history.length > 0)
+    const cacheKey = makeCacheKey(
+      question,
+      isGeneralChat ? 'general' : projectId!,
+      user.id,
+      { userContext, compareProjectIds, shortlistProjectIds }
+    )
 
-    // Check cache before hitting AI
-    const cacheKey = makeCacheKey(question, isGeneralChat ? 'general' : projectId!, user.id, { userContext, compareProjectIds })
-    const cached = await getChatCache(cacheKey)
-    if (cached) {
-      committed = true
-      return NextResponse.json({
-        answer: cached.answer,
-        provider: cached.provider,
-        cached: true,
-        remainingToday: Math.max(0, DAILY_LIMIT - reservation.count),
-      })
+    // Only use response cache for standalone first-turn questions without multi-turn history
+    if (!hasHistory && !wantsStream) {
+      const cached = await getChatCache(cacheKey)
+      if (cached) {
+        committed = true
+        return NextResponse.json({
+          answer: cached.answer,
+          provider: cached.provider,
+          cached: true,
+          remainingToday: Math.max(0, DAILY_LIMIT - reservation.count),
+          dailyLimit: DAILY_LIMIT,
+        })
+      }
     }
 
     let systemPrompt: string
+    let candidateProjects: Project[] = []
+
     if (isGeneralChat) {
       const questionLower = question.toLowerCase()
+      const searchPromises: Promise<Project[]>[] = []
 
-      // Run ALL search strategies in parallel for speed and reliability
-      const searchPromises: Promise<any[]>[] = []
+      // 0. Include user's shortlisted projects when provided so AI can reason over their picks
+      if (shortlistProjectIds && shortlistProjectIds.length > 0) {
+        searchPromises.push(getProjectsByIds(shortlistProjectIds))
+      }
 
       // 1. Location keyword search
       const matchedKeyword = LOCATION_KEYWORDS.find(kw => hasWord(questionLower, kw))
@@ -180,7 +265,7 @@ export async function POST(request: NextRequest) {
         searchPromises.push(getProjectsByLocation(matchedKeyword))
       }
 
-      // 2. Intent-based search from user onboarding
+      // 2. Intent-based search from user onboarding/brief
       if (userContext) {
         searchPromises.push(
           getProjectsForIntent({
@@ -191,7 +276,7 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      // 3. Vector similarity search (always run as parallel fallback)
+      // 3. Vector similarity search
       searchPromises.push(
         (async () => {
           try {
@@ -202,7 +287,7 @@ export async function POST(request: NextRequest) {
               match_count: 10,
             })
             if (!matches?.length) return []
-            return getProjectsByIds(matches.map((m: any) => m.id))
+            return getProjectsByIds(matches.map((m: { id: string }) => m.id))
           } catch (err) {
             console.warn('[ai/ask] Vector search failed:', err)
             return []
@@ -210,8 +295,7 @@ export async function POST(request: NextRequest) {
         })()
       )
 
-      // 4. Direct ILIKE search on name + location as catch-all
-      // strip PostgREST/ILIKE metacharacters so user text can't alter the filter
+      // 4. Direct ILIKE search on name + location
       const safeTerm = question.replace(/[%_\\,()*.:"'`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)
       if (safeTerm.length >= 3) {
         searchPromises.push(
@@ -224,7 +308,7 @@ export async function POST(request: NextRequest) {
                 .or(`name.ilike.%${safeTerm}%,location.ilike.%${safeTerm}%`)
                 .limit(5)
               if (!data?.length) return []
-              return getProjectsByIds(data.map((d: any) => d.id))
+              return getProjectsByIds(data.map((d: { id: string }) => d.id))
             } catch {
               return []
             }
@@ -232,10 +316,9 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      // Execute all searches in parallel and deduplicate by ID
       const results = await Promise.allSettled(searchPromises)
       const seenIds = new Set<string>()
-      const mergedProjects: any[] = []
+      const mergedProjects: Project[] = []
       for (const result of results) {
         if (result.status === 'fulfilled') {
           for (const p of result.value) {
@@ -247,10 +330,10 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      let nearbyProjects: string | undefined
-      if (mergedProjects.length > 0) {
-        nearbyProjects = formatProjectsForPrompt(mergedProjects.slice(0, 15))
-      }
+      candidateProjects = mergedProjects
+      const nearbyProjects = mergedProjects.length > 0
+        ? formatProjectsForPrompt(mergedProjects.slice(0, 15))
+        : undefined
 
       systemPrompt = buildGeneralSystemPrompt({
         ...userContext,
@@ -264,23 +347,128 @@ export async function POST(request: NextRequest) {
       const compareProjects = compareProjectIds?.length
         ? await getProjectsByIds(compareProjectIds)
         : undefined
+      candidateProjects = [project, ...(compareProjects ?? [])]
       systemPrompt = buildSystemPrompt(project, compareProjects)
     }
-    const { answer, provider } = await askAI(question, systemPrompt)
+
+    const remainingToday = Math.max(0, DAILY_LIMIT - reservation.count)
+
+    // ── Streaming NDJSON path for real-time token rendering in /ai-chat ──
+    if (wantsStream) {
+      const encoder = new TextEncoder()
+      const userId = user.id
+      const turnHistory: ChatTurn[] | undefined = history
+
+      // Mark committed once stream starts so finally() doesn't double-release;
+      // the stream catches its own errors and releases quota if 0 chars arrived.
+      committed = true
+
+      const readable = new ReadableStream({
+        async start(controller) {
+          const emit = (payload: Record<string, unknown>) => {
+            controller.enqueue(encoder.encode(`${JSON.stringify(payload)}\n`))
+          }
+
+          let fullAnswer = ''
+          try {
+            // Serve cached answer immediately as a stream if available (first turn only)
+            if (!hasHistory) {
+              const cached = await getChatCache(cacheKey)
+              if (cached) {
+                fullAnswer = cached.answer
+                emit({ type: 'delta', text: cached.answer })
+                const referenced = selectReferencedProjects(candidateProjects, fullAnswer)
+                emit({
+                  type: 'done',
+                  provider: cached.provider,
+                  remainingToday,
+                  dailyLimit: DAILY_LIMIT,
+                  referencedProjects: referenced,
+                  followUps: buildFollowUps(question, referenced),
+                })
+                controller.close()
+                return
+              }
+            }
+
+            for await (const delta of streamAI(question, systemPrompt, turnHistory)) {
+              fullAnswer += delta
+              emit({ type: 'delta', text: delta })
+            }
+
+            if (!fullAnswer.trim()) {
+              await releaseChat(userId)
+              emit({ type: 'error', error: 'The AI assistant is temporarily unavailable. Please try again shortly.' })
+              controller.close()
+              return
+            }
+
+            if (!hasHistory) {
+              await setChatCache(cacheKey, fullAnswer, 'openai')
+            }
+
+            const { error: historyError } = await supabase.from('ai_chat_messages').insert([
+              { user_id: userId, role: 'user', content: question },
+              { user_id: userId, role: 'assistant', content: fullAnswer },
+            ])
+            if (historyError) {
+              console.error('[ai_chat_messages] insert failed:', historyError)
+            }
+
+            const referenced = selectReferencedProjects(candidateProjects, fullAnswer)
+            emit({
+              type: 'done',
+              provider: 'openai',
+              remainingToday,
+              dailyLimit: DAILY_LIMIT,
+              referencedProjects: referenced,
+              followUps: buildFollowUps(question, referenced),
+            })
+            controller.close()
+          } catch (err) {
+            console.error('[api/ai/ask] stream failed:', err)
+            if (!fullAnswer.trim()) {
+              await releaseChat(userId)
+              emit({ type: 'error', error: 'The AI assistant is temporarily unavailable. Please try again shortly.' })
+            } else {
+              const referenced = selectReferencedProjects(candidateProjects, fullAnswer)
+              emit({
+                type: 'done',
+                provider: 'openai',
+                remainingToday,
+                dailyLimit: DAILY_LIMIT,
+                referencedProjects: referenced,
+                followUps: buildFollowUps(question, referenced),
+              })
+            }
+            controller.close()
+          }
+        },
+      })
+
+      return new Response(readable, {
+        headers: {
+          'Content-Type': 'application/x-ndjson; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+        },
+      })
+    }
+
+    // ── Standard JSON path (AskAIModal & non-streaming callers) ──
+    const { answer, provider } = await askAI(question, systemPrompt, history)
 
     if (provider === 'none') {
-      // AI down: nothing cached, nothing saved, quota not consumed
       return NextResponse.json(
         { error: 'The AI assistant is temporarily unavailable. Please try again shortly.' },
         { status: 503 }
       )
     }
 
-    const newCount = reservation.count
     committed = true
-    await setChatCache(cacheKey, answer, provider)
+    if (!hasHistory) {
+      await setChatCache(cacheKey, answer, provider)
+    }
 
-    // Persist to chat history â€” best-effort, never blocks the response.
     const { error: historyError } = await supabase.from('ai_chat_messages').insert([
       { user_id: user.id, role: 'user', content: question },
       { user_id: user.id, role: 'assistant', content: answer },
@@ -289,7 +477,17 @@ export async function POST(request: NextRequest) {
       console.error('[ai_chat_messages] insert failed:', historyError)
     }
 
-    return NextResponse.json({ answer, provider, remainingToday: Math.max(0, DAILY_LIMIT - newCount) })
+    const referencedProjects = selectReferencedProjects(candidateProjects, answer)
+    const followUps = buildFollowUps(question, referencedProjects)
+
+    return NextResponse.json({
+      answer,
+      provider,
+      remainingToday,
+      dailyLimit: DAILY_LIMIT,
+      referencedProjects,
+      followUps,
+    })
   } catch (err) {
     console.error('[api/ai/ask] POST failed:', err)
     return NextResponse.json({ error: 'AI chat temporarily unavailable' }, { status: 500 })
@@ -298,7 +496,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   const supabase = await createServerSupabaseClient()
   if (!supabase) {
     return NextResponse.json({ error: 'Service unavailable' }, { status: 503 })
@@ -319,14 +517,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to load chat history' }, { status: 500 })
   }
 
-  // Use Redis daily counter â€” same source as POST for consistency
   const userChatCount = await getUserChatCount(user.id)
   const remainingToday = Math.max(0, DAILY_LIMIT - userChatCount)
 
-  return NextResponse.json({ messages: data ?? [], remainingToday })
+  return NextResponse.json({ messages: data ?? [], remainingToday, dailyLimit: DAILY_LIMIT })
 }
 
-export async function DELETE(request: NextRequest) {
+export async function DELETE() {
   const supabase = await createServerSupabaseClient()
   if (!supabase) {
     return NextResponse.json({ error: 'Service unavailable' }, { status: 503 })
