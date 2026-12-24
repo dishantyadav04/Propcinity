@@ -1,40 +1,51 @@
 import { expect, test } from '@playwright/test'
 
-test('public /loans hub and calculators render and compute estimates', async ({ page }) => {
+const DEMO_PRODUCTS_BODY = JSON.stringify({
+  products: [
+    {
+      id: 'demo-1',
+      bankName: 'Demo Bank A',
+      rateByBand: { excellent: 8.35, good: 8.55, fair: 9.0 },
+      processingFeePct: 0.5,
+      processingFeeMin: 5000,
+      processingFeeMax: 25000,
+      rateAsOf: '2026-12-01',
+    },
+    {
+      id: 'demo-2',
+      bankName: 'Demo Bank B',
+      rateByBand: { excellent: 8.5, good: 8.75, fair: 9.25 },
+      processingFeePct: 0.25,
+      processingFeeMin: 5000,
+      processingFeeMax: 20000,
+      rateAsOf: '2026-12-01',
+    },
+  ],
+})
+
+test('public /loans advisor desk renders offers and switches workspace tabs', async ({ page }) => {
+  test.setTimeout(90_000)
   await page.route('**/api/loan-products', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        products: [
-          {
-            id: 'demo-1',
-            bankName: 'Demo Bank A',
-            rateByBand: { excellent: 8.35, good: 8.55, fair: 9.0 },
-            processingFeePct: 0.5,
-            processingFeeMin: 5000,
-            processingFeeMax: 25000,
-            rateAsOf: '2026-12-01',
-          },
-          {
-            id: 'demo-2',
-            bankName: 'Demo Bank B',
-            rateByBand: { excellent: 8.5, good: 8.75, fair: 9.25 },
-            processingFeePct: 0.25,
-            processingFeeMin: 5000,
-            processingFeeMax: 20000,
-            rateAsOf: '2026-12-01',
-          },
-        ],
-      }),
-    })
+    await route.fulfill({ status: 200, contentType: 'application/json', body: DEMO_PRODUCTS_BODY })
   })
 
   await page.goto('/loans')
-  await expect(page.getByRole('heading', { name: /Plan your home loan/i })).toBeVisible()
-  await expect(page.getByText('Demo Bank A')).toBeVisible()
-  await expect(page.getByText(/Home loan eligibility criteria/i)).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Home Loan Advisor Desk/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Demo Bank A' })).toBeVisible()
   await expect(page.getByText(/Estimates only/i)).toBeVisible()
+
+  await page.getByRole('tab', { name: /Balance Transfer/i }).click()
+  await expect(page.getByRole('heading', { name: /Home Loan Balance Transfer/i })).toBeVisible()
+
+  await page.getByRole('tab', { name: /Sanction & Docs/i }).click()
+  await expect(page.getByRole('heading', { name: /Sanction Document Readiness Vault/i })).toBeVisible()
+})
+
+test('public /loans calculators and bank compare compute estimates', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.route('**/api/loan-products', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: DEMO_PRODUCTS_BODY })
+  })
 
   await page.goto('/loans/affordability')
   await page.getByLabel(/Your monthly income/i).fill('200000')

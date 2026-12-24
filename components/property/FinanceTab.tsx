@@ -72,6 +72,44 @@ export default function FinanceTab({ project }: { project: Project }) {
   const [offerLimit, setOfferLimit] = useState<OfferLimit>(5)
   const offersScrollRef = useRef<HTMLDivElement>(null)
   const financeTabsRef = useRef<HTMLDivElement>(null)
+  const unitConfigsRef = useRef<HTMLDivElement>(null)
+  const [unitScrollState, setUnitScrollState] = useState({ left: false, right: false, overflows: false })
+  const [tabScrollState, setTabScrollState] = useState({ left: false, right: false, overflows: false })
+
+  useEffect(() => {
+    const syncScroll = (
+      el: HTMLDivElement | null,
+      setter: React.Dispatch<React.SetStateAction<{ left: boolean; right: boolean; overflows: boolean }>>,
+    ) => {
+      if (!el) return
+      const overflows = el.scrollWidth > el.clientWidth + 4
+      setter({
+        overflows,
+        left: el.scrollLeft > 4,
+        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+      })
+    }
+
+    const updateUnits = () => syncScroll(unitConfigsRef.current, setUnitScrollState)
+    const updateTabs = () => syncScroll(financeTabsRef.current, setTabScrollState)
+    const updateAll = () => {
+      updateUnits()
+      updateTabs()
+    }
+
+    const frame = window.requestAnimationFrame(updateAll)
+    const unitsEl = unitConfigsRef.current
+    const tabsEl = financeTabsRef.current
+    unitsEl?.addEventListener('scroll', updateUnits, { passive: true })
+    tabsEl?.addEventListener('scroll', updateTabs, { passive: true })
+    window.addEventListener('resize', updateAll)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      unitsEl?.removeEventListener('scroll', updateUnits)
+      tabsEl?.removeEventListener('scroll', updateTabs)
+      window.removeEventListener('resize', updateAll)
+    }
+  }, [project.unitConfigs.length, project.constructionStatus])
 
   useEffect(() => {
     let alive = true
@@ -165,6 +203,14 @@ export default function FinanceTab({ project }: { project: Project }) {
     offersScrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' })
   }
 
+  const scrollUnitsBy = (delta: number) => {
+    unitConfigsRef.current?.scrollBy({ left: delta, behavior: 'smooth' })
+  }
+
+  const scrollFinanceTabsBy = (delta: number) => {
+    financeTabsRef.current?.scrollBy({ left: delta, behavior: 'smooth' })
+  }
+
   return (
     <div className="space-y-5">
       {/* ── Project Configuration Selector (applies across all Finance sub-tabs) ── */}
@@ -181,71 +227,124 @@ export default function FinanceTab({ project }: { project: Project }) {
         </div>
 
         {project.unitConfigs.length > 1 && (
-          <div
-            role="group"
-            aria-label="Select project unit configuration"
-            className="flex items-center gap-2 overflow-x-auto pb-1"
-          >
-            {project.unitConfigs.map((u) => {
-              const selected = u.id === unit.id
-              return (
-                <button
-                  key={u.id}
-                  type="button"
-                  onClick={() => setUnitId(u.id)}
-                  aria-pressed={selected}
-                  className={`shrink-0 rounded-[var(--radius-sm)] border px-3 py-2 text-left transition-colors duration-150 ${
-                    selected
-                      ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white shadow-[var(--shadow-sm)]'
-                      : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-                  }`}
-                >
-                  <p className="text-xs font-bold leading-tight">{u.type}</p>
-                  <p className={`mt-0.5 flex items-center gap-1.5 font-mono text-[11px] font-medium ${selected ? 'text-white/85' : 'text-[var(--text-muted)]'}`}>
-                    <span>{u.area} sqft</span>
-                    <span>{formatINR(u.price)}</span>
-                  </p>
-                </button>
-              )
-            })}
+          <div className="flex items-center gap-2">
+            {unitScrollState.overflows && (
+              <button
+                type="button"
+                onClick={() => scrollUnitsBy(-260)}
+                disabled={!unitScrollState.left}
+                aria-label="Scroll configurations left"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+
+            <div
+              ref={unitConfigsRef}
+              role="group"
+              aria-label="Select project unit configuration"
+              className="flex flex-1 items-center gap-2 overflow-x-auto scrollbar-hide py-0.5"
+            >
+              {project.unitConfigs.map((u) => {
+                const selected = u.id === unit.id
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => setUnitId(u.id)}
+                    aria-pressed={selected}
+                    className={`shrink-0 cursor-pointer rounded-[var(--radius-sm)] border px-3 py-2 text-left transition-colors duration-150 ${
+                      selected
+                        ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white shadow-[var(--shadow-sm)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    <p className="text-xs font-bold leading-tight">{u.type}</p>
+                    <p className={`mt-0.5 flex items-center gap-1.5 font-mono text-[11px] font-medium ${selected ? 'text-white/85' : 'text-[var(--text-muted)]'}`}>
+                      <span>{u.area} sqft</span>
+                      <span>{formatINR(u.price)}</span>
+                    </p>
+                  </button>
+                )
+              })}
+            </div>
+
+            {unitScrollState.overflows && (
+              <button
+                type="button"
+                onClick={() => scrollUnitsBy(260)}
+                disabled={!unitScrollState.right}
+                aria-label="Scroll configurations right"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
         )}
       </div>
 
       {/* ── Horizontal Finance Sub-section Selector ── */}
       <div className="border-y border-[var(--border)] bg-[var(--background)] -mx-5 px-5 sm:-mx-6 sm:px-6">
-        <div
-          ref={financeTabsRef}
-          role="tablist"
-          aria-label="Finance sections"
-          className="flex items-center gap-1.5 overflow-x-auto py-2.5 scrollbar-hide"
-        >
-          {visibleFinanceTabs.map((tab, idx) => {
-            const Icon = tab.icon
-            const isActive = resolvedTab === tab.id
-            return (
-              <button
-                key={tab.id}
-                id={`finance-tab-${tab.id}`}
-                role="tab"
-                type="button"
-                data-finance-tab={tab.id}
-                aria-selected={isActive}
-                aria-controls={`finance-panel-${tab.id}`}
-                tabIndex={isActive ? 0 : -1}
-                onClick={() => selectFinanceTab(tab.id)}
-                onKeyDown={(e) => handleFinanceTabKeyDown(e, idx)}
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 ${
-                  isActive
-                    ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white shadow-[var(--shadow-sm)]'
-                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
-                <span>{tab.label}</span>
-              </button>
-            )
-          })}
+        <div className="flex items-center gap-2">
+          {tabScrollState.overflows && (
+            <button
+              type="button"
+              onClick={() => scrollFinanceTabsBy(-220)}
+              disabled={!tabScrollState.left}
+              aria-label="Scroll finance options left"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+
+          <div
+            ref={financeTabsRef}
+            role="tablist"
+            aria-label="Finance sections"
+            className="flex flex-1 items-center gap-1.5 overflow-x-auto py-2.5 scrollbar-hide"
+          >
+            {visibleFinanceTabs.map((tab, idx) => {
+              const Icon = tab.icon
+              const isActive = resolvedTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  id={`finance-tab-${tab.id}`}
+                  role="tab"
+                  type="button"
+                  data-finance-tab={tab.id}
+                  aria-selected={isActive}
+                  aria-controls={`finance-panel-${tab.id}`}
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => selectFinanceTab(tab.id)}
+                  onKeyDown={(e) => handleFinanceTabKeyDown(e, idx)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 ${
+                    isActive
+                      ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white shadow-[var(--shadow-sm)]'
+                      : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                  <span>{tab.label}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          {tabScrollState.overflows && (
+            <button
+              type="button"
+              onClick={() => scrollFinanceTabsBy(220)}
+              disabled={!tabScrollState.right}
+              aria-label="Scroll finance options right"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 

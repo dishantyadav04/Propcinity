@@ -1,0 +1,2184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, initial-scale=1" />
+  <title>Propcinity — Introduction Video</title>
+  <style>
+    /* ── Self-hosted Propcinity Typefaces (exact woff2 from app/fonts) ── */
+    @font-face {
+      font-family: 'Bricolage Grotesque';
+      src: url('assets/fonts/bricolage-grotesque-latin.woff2') format('woff2');
+      font-weight: 500 800;
+      font-style: normal;
+      font-display: block;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: 'Bricolage Grotesque';
+      src: url('assets/fonts/bricolage-grotesque-latin-ext.woff2') format('woff2');
+      font-weight: 500 800;
+      font-style: normal;
+      font-display: block;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: 'Hanken Grotesk';
+      src: url('assets/fonts/hanken-grotesk-latin.woff2') format('woff2');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: block;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: 'Hanken Grotesk';
+      src: url('assets/fonts/hanken-grotesk-latin-ext.woff2') format('woff2');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: block;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      src: url('assets/fonts/jetbrains-mono-latin.woff2') format('woff2');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: block;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      src: url('assets/fonts/jetbrains-mono-latin-ext.woff2') format('woff2');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: block;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
+    /* ── Propcinity Architectural Editorial Design Tokens (from app/globals.css) ── */
+    :root {
+      --background: #F7F5F0;
+      --surface: #FFFFFF;
+      --surface-raised: #EFECE4;
+      --surface-dark: #161513;
+      --border: rgba(22, 21, 19, 0.12);
+      --border-strong: rgba(22, 21, 19, 0.22);
+      --primary: #FF4500;
+      --primary-strong: #C93600;
+      --primary-hover: #A82C00;
+      --primary-pressed: #8F2500;
+      --primary-light: #FFF0EB;
+      --primary-soft-dark: #FF8C66;
+      --success: #15803D;
+      --success-light: #ECFDF5;
+      --success-dark: #86EFAC;
+      --warning: #B45309;
+      --warning-light: #FEF3C7;
+      --text-primary: #161513;
+      --text-secondary: #4A4742;
+      --text-muted: #5E5A53;
+      --text-inverse: #FAF9F6;
+      --text-inverse-muted: #C2BDB2;
+      --radius-xs: 6px;
+      --radius-sm: 10px;
+      --radius: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 2px 6px rgba(22, 21, 19, 0.06);
+      --shadow-md: 0 10px 28px rgba(22, 21, 19, 0.09), 0 2px 8px rgba(22, 21, 19, 0.04);
+      --shadow-lg: 0 24px 56px rgba(22, 21, 19, 0.13), 0 6px 16px rgba(22, 21, 19, 0.06);
+      --shadow-primary: 0 8px 24px rgba(201, 54, 0, 0.26);
+      --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+      --font-body: 'Hanken Grotesk', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: var(--surface-dark);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: var(--background);
+    }
+
+    /* Architectural grid textures */
+    .grid-light {
+      background-color: var(--background);
+      background-image:
+        linear-gradient(to right, rgba(22, 21, 19, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(22, 21, 19, 0.05) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .grid-dark {
+      background-color: var(--surface-dark);
+      background-image:
+        linear-gradient(to right, rgba(250, 249, 246, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(250, 249, 246, 0.045) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: none;
+      overflow: hidden;
+    }
+
+    /* Subtle audio-reactive ambient warm halo (zero strobing) */
+    .ambient-glow {
+      position: absolute;
+      pointer-events: none;
+      border-radius: 50%;
+      filter: blur(110px);
+      will-change: opacity, transform;
+    }
+
+    .display {
+      font-family: var(--font-display);
+      letter-spacing: -0.028em;
+    }
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Global subtle progress hairline at bottom */
+    #progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(22, 21, 19, 0.08);
+      z-index: 90;
+    }
+    #progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+    }
+
+    /* Subtle architectural top corner brand pill on working-app scenes */
+    .scene-topbar {
+      position: absolute;
+      top: 44px;
+      left: 96px;
+      right: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+    }
+    .scene-topbar .brand-mini {
+      height: 26px;
+      width: auto;
+      display: block;
+    }
+    .scene-step-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.85);
+    }
+    .scene-step-tag .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--primary);
+    }
+
+    /* Curtain transition overlay */
+    #wipe-curtain {
+      position: absolute;
+      inset: 0;
+      z-index: 80;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* ──────────────── SCENE 1: HOOK ──────────────── */
+    #scene-1 {
+      color: var(--text-inverse);
+      padding: 96px 128px;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .s1-wrap {
+      position: relative;
+      z-index: 5;
+      max-width: 1520px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .s1-kicker {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--primary-soft-dark);
+      margin-bottom: 32px;
+    }
+    .s1-pains {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 52px;
+    }
+    .pain-chip {
+      position: relative;
+      padding: 16px 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(250, 249, 246, 0.22);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 26px;
+      font-weight: 600;
+      color: #E7E3DA;
+      overflow: hidden;
+    }
+    .pain-strike {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 50%;
+      height: 3px;
+      background: var(--primary);
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+    .s1-thesis {
+      font-family: var(--font-display);
+      font-size: 80px;
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+      color: #FAF9F6;
+      max-width: 1440px;
+    }
+    .s1-thesis .accent {
+      color: #FF6A33;
+    }
+    .s1-rule {
+      margin-top: 40px;
+      height: 3px;
+      width: 180px;
+      background: var(--primary);
+      transform-origin: left center;
+    }
+
+    /* ──────────────── SCENE 2: BRAND REVEAL ──────────────── */
+    #scene-2 {
+      padding: 96px 128px;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .s2-wrap {
+      position: relative;
+      z-index: 5;
+      max-width: 1460px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .s2-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: var(--radius-xs);
+      border: 1px solid rgba(201, 54, 0, 0.25);
+      background: var(--primary-light);
+      color: var(--primary-strong);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 34px;
+    }
+    .s2-logo {
+      height: 82px;
+      width: auto;
+      display: block;
+      margin-bottom: 36px;
+    }
+    .s2-headline {
+      font-family: var(--font-display);
+      font-size: 64px;
+      font-weight: 700;
+      line-height: 1.07;
+      color: var(--text-primary);
+      max-width: 1260px;
+      margin-bottom: 24px;
+    }
+    .s2-sub {
+      font-size: 25px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      max-width: 1060px;
+      margin-bottom: 56px;
+    }
+    .s2-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border-strong);
+      border-bottom: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.72);
+    }
+    .s2-stat {
+      padding: 30px 36px;
+      border-right: 1px solid var(--border);
+    }
+    .s2-stat:last-child { border-right: none; }
+    .s2-stat-label {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .s2-stat-val {
+      font-family: var(--font-mono);
+      font-size: 40px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+    .s2-stat-val.accent { color: var(--primary-strong); }
+    .s2-stat-note {
+      font-size: 17px;
+      color: var(--text-secondary);
+    }
+
+    /* ──────────────── SHARED SPLIT LAYOUT (SCENES 3, 4, 6) ──────────────── */
+    .split-scene {
+      padding: 124px 96px 72px;
+      align-items: center;
+      justify-content: center;
+    }
+    .split-grid {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 1728px;
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 64px;
+      align-items: center;
+    }
+    .editorial-col {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .eyebrow-mono {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--primary-strong);
+    }
+    .scene-h2 {
+      font-family: var(--font-display);
+      font-size: 56px;
+      font-weight: 700;
+      line-height: 1.07;
+      color: var(--text-primary);
+    }
+    .scene-body {
+      font-size: 22px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+    .check-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 8px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+    .check-list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 19px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    .check-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--success-light);
+      border: 1px solid rgba(21, 128, 61, 0.28);
+      color: var(--success);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ──────────────── SCENE 3: 60s BUYER BRIEF ──────────────── */
+    .brief-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .brief-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 34px;
+      background: var(--surface-dark);
+      color: var(--text-inverse);
+    }
+    .brief-head-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brief-head-left img { height: 22px; width: auto; }
+    .brief-head-title {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 700;
+    }
+    .brief-step-pill {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: #86EFAC;
+      background: rgba(21, 128, 61, 0.24);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      padding: 6px 12px;
+      border-radius: var(--radius-xs);
+    }
+    .brief-progress {
+      height: 4px;
+      background: var(--surface-raised);
+    }
+    .brief-progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 33%;
+    }
+    .brief-body {
+      padding: 32px 34px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .brief-group-label {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      font-family: var(--font-mono);
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .ui-chip {
+      padding: 12px 20px;
+      border-radius: var(--radius-xs);
+      border: 1.5px solid var(--border-strong);
+      background: var(--background);
+      color: var(--text-primary);
+      font-size: 18px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ui-chip.active {
+      background: var(--surface-dark);
+      border-color: var(--surface-dark);
+      color: var(--text-inverse);
+    }
+    .ui-chip.active-orange {
+      background: var(--primary-light);
+      border-color: var(--primary-strong);
+      color: var(--primary-strong);
+    }
+    .brief-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .brief-cta {
+      padding: 15px 30px;
+      border-radius: var(--radius-xs);
+      background: var(--primary-strong);
+      color: #FFFFFF;
+      font-size: 19px;
+      font-weight: 700;
+      box-shadow: var(--shadow-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brief-cta.pressed {
+      background: var(--primary-pressed);
+      transform: translateY(2px) scale(0.985);
+    }
+    .brief-note {
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+    .brief-live-summary {
+      padding: 16px 20px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: var(--text-primary);
+    }
+    /* Simulated cursor */
+    #sim-cursor {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      z-index: 40;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 12px rgba(22, 21, 19, 0.35));
+    }
+    #click-ripple {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 3px solid var(--primary);
+      background: rgba(255, 69, 0, 0.16);
+      z-index: 35;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+    }
+
+    /* ──────────────── SCENE 4: BUYER DOSSIER (EXACT HOMEPAGE SPECIMEN) ──────────────── */
+    .dossier-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .dossier-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 26px 34px;
+      background: var(--surface-dark);
+      color: var(--text-inverse);
+      border-bottom: 1px solid var(--border);
+    }
+    .dossier-sub {
+      font-size: 15px;
+      color: #B8B3A8;
+      margin-bottom: 4px;
+    }
+    .dossier-title {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+    .match-pill {
+      padding: 10px 20px;
+      border-radius: var(--radius-xs);
+      border: 1.5px solid rgba(74, 222, 128, 0.42);
+      background: rgba(21, 128, 61, 0.28);
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: #86EFAC;
+    }
+    .dossier-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: rgba(247, 245, 240, 0.72);
+    }
+    .dossier-metric {
+      padding: 20px 28px;
+      border-right: 1px solid var(--border);
+    }
+    .dossier-metric:last-child { border-right: none; }
+    .dm-label {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .dm-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .dm-val.verified {
+      font-family: var(--font-body);
+      color: var(--success);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 20px;
+    }
+    .dossier-body {
+      padding: 28px 34px 26px;
+    }
+    .dossier-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .dossier-row-head span:first-child {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .dossier-row-head span:last-child {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-muted);
+      background: var(--surface-raised);
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+    .criteria-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .crit-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 7px;
+    }
+    .crit-name {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .crit-pct {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .crit-track {
+      height: 10px;
+      width: 100%;
+      background: var(--surface-raised);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+    .crit-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      border-radius: 3px;
+    }
+    .crit-note {
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+    .dossier-foot {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    /* ──────────────── SCENE 5: COMPARE & LOAN ENGINE ──────────────── */
+    #scene-5 {
+      padding: 112px 96px 64px;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .s5-wrap {
+      position: relative;
+      z-index: 5;
+      max-width: 1728px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .s5-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 34px;
+      gap: 40px;
+    }
+    .s5-title {
+      font-family: var(--font-display);
+      font-size: 48px;
+      font-weight: 700;
+      line-height: 1.08;
+      color: var(--text-primary);
+    }
+    .s5-sub {
+      font-size: 20px;
+      color: var(--text-secondary);
+      max-width: 600px;
+      text-align: right;
+    }
+    .s5-grid {
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 36px;
+      align-items: stretch;
+    }
+    .ledger-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .ledger-bar {
+      padding: 18px 26px;
+      background: var(--surface-dark);
+      color: var(--text-inverse);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .ledger-bar-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .ledger-bar-sub {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #B8B3A8;
+    }
+    table.cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      flex: 1;
+    }
+    table.cmp-table th, table.cmp-table td {
+      padding: 17px 20px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 16px;
+    }
+    table.cmp-table thead th {
+      background: var(--surface-raised);
+      font-weight: 700;
+      color: var(--text-primary);
+      font-size: 15px;
+    }
+    table.cmp-table td.row-label {
+      color: var(--text-muted);
+      font-weight: 600;
+      width: 24%;
+    }
+    table.cmp-table td {
+      border-left: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    table.cmp-table tr:last-child td { border-bottom: none; }
+    .best-tag {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--success-light);
+      color: var(--success);
+      border: 1px solid rgba(21, 128, 61, 0.3);
+      vertical-align: middle;
+    }
+    .pill-ok {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--success-light);
+      color: var(--success);
+      border: 1px solid rgba(21, 128, 61, 0.25);
+    }
+    .cost-body {
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      flex: 1;
+    }
+    .cost-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cost-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 16px;
+    }
+    .cost-row span:first-child { color: var(--text-secondary); }
+    .cost-row span:last-child { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+    .cost-row.total {
+      padding-top: 12px;
+      border-top: 1.5px solid var(--border-strong);
+      font-size: 19px;
+      font-weight: 700;
+    }
+    .cost-row.total span:first-child { color: var(--text-primary); }
+    .cost-boxes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .cost-box {
+      padding: 14px 16px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: var(--background);
+    }
+    .cost-box-l { font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
+    .cost-box-v { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--text-primary); }
+    .emi-hero {
+      padding: 16px 20px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--background);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .emi-hero-l { font-size: 15px; font-weight: 600; color: var(--text-secondary); }
+    .emi-hero-sub { font-size: 13px; color: var(--text-muted); }
+    .emi-hero-v { font-family: var(--font-mono); font-size: 28px; font-weight: 700; color: var(--primary-strong); }
+    .verdict-box {
+      padding: 16px 18px;
+      border-radius: var(--radius-xs);
+      border: 1.5px solid rgba(21, 128, 61, 0.35);
+      background: var(--success-light);
+      color: var(--success);
+    }
+    .verdict-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .verdict-sub { font-size: 14px; color: #166534; }
+
+    /* ──────────────── SCENE 6: AI ADVISOR + HUMAN PARTNER ──────────────── */
+    .chat-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .chat-head {
+      padding: 20px 28px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chat-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .chat-bot-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-xs);
+      background: var(--surface-dark);
+      color: var(--text-inverse);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .chat-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+    .chat-verified {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--success);
+      background: var(--success-light);
+      padding: 5px 12px;
+      border-radius: var(--radius-xs);
+      border: 1px solid rgba(21, 128, 61, 0.25);
+    }
+    .chat-ctx {
+      padding: 12px 28px;
+      background: var(--background);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+    .chat-body {
+      padding: 28px;
+      background: var(--background);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-height: 340px;
+    }
+    .chat-followups {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 2px;
+    }
+    .followup-chip {
+      padding: 8px 14px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .msg-user {
+      align-self: flex-end;
+      max-width: 84%;
+      background: var(--primary-strong);
+      color: #FFFFFF;
+      padding: 18px 22px;
+      border-radius: 14px 4px 14px 14px;
+      font-size: 19px;
+      font-weight: 500;
+      line-height: 1.45;
+      box-shadow: var(--shadow-sm);
+    }
+    .msg-ai {
+      align-self: flex-start;
+      max-width: 92%;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 22px 26px;
+      border-radius: 4px 14px 14px 14px;
+      font-size: 18px;
+      line-height: 1.58;
+      box-shadow: var(--shadow-sm);
+    }
+    .msg-ai-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary-strong);
+      margin-bottom: 8px;
+    }
+    .caret {
+      display: inline-block;
+      width: 2px;
+      height: 20px;
+      background: #FFFFFF;
+      margin-left: 3px;
+      vertical-align: text-bottom;
+    }
+    .partner-bar {
+      padding: 20px 28px;
+      background: var(--surface-dark);
+      color: var(--text-inverse);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .partner-bar-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 3px;
+    }
+    .partner-bar-sub {
+      font-size: 15px;
+      color: var(--text-inverse-muted);
+    }
+    .partner-fee-pill {
+      flex-shrink: 0;
+      padding: 10px 18px;
+      border-radius: var(--radius-xs);
+      background: rgba(255, 69, 0, 0.2);
+      border: 1px solid rgba(255, 106, 51, 0.55);
+      color: #FF8C66;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    /* ──────────────── SCENE 7: FOR INVESTORS & PARTNERS (DARK INK) ──────────────── */
+    #scene-7 {
+      color: var(--text-inverse);
+      padding: 108px 116px 84px;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .s7-wrap {
+      position: relative;
+      z-index: 5;
+      max-width: 1688px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .s7-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 42px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      margin-bottom: 52px;
+      gap: 48px;
+    }
+    .s7-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--primary-soft-dark);
+      margin-bottom: 18px;
+    }
+    .s7-headline {
+      font-family: var(--font-display);
+      font-size: 72px;
+      font-weight: 700;
+      line-height: 1.04;
+      color: #FFFFFF;
+    }
+    .s7-headline .accent { color: #FF6A33; }
+    .s7-sub {
+      max-width: 560px;
+      font-size: 22px;
+      line-height: 1.5;
+      color: var(--text-inverse-muted);
+    }
+    .s7-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .s7-pillar {
+      padding: 8px 44px 44px;
+      border-right: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .s7-pillar:first-child { padding-left: 0; }
+    .s7-pillar:last-child { border-right: none; padding-right: 0; }
+    .s7-num {
+      display: inline-flex;
+      width: 42px;
+      height: 42px;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-xs);
+      border: 1px solid rgba(255, 69, 0, 0.55);
+      background: rgba(255, 69, 0, 0.16);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary-soft-dark);
+    }
+    .s7-pillar-title {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+    .s7-pillar-body {
+      font-size: 20px;
+      line-height: 1.55;
+      color: var(--text-inverse-muted);
+    }
+    .s7-foot {
+      margin-top: 34px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .s7-foot img { height: 28px; width: auto; }
+    .s7-foot-tag {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: #86EFAC;
+    }
+
+    /* ──────────────── SCENE 8: OUTRO & DUAL CTA ──────────────── */
+    #scene-8 {
+      padding: 96px 128px;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .s8-wrap {
+      position: relative;
+      z-index: 5;
+      max-width: 1420px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .s8-logo {
+      height: 96px;
+      width: auto;
+      display: block;
+      margin-bottom: 36px;
+    }
+    .s8-tagline {
+      font-family: var(--font-display);
+      font-size: 56px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--text-primary);
+      max-width: 1120px;
+      margin-bottom: 58px;
+    }
+    .s8-ctas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      width: 100%;
+      max-width: 1160px;
+    }
+    .s8-card {
+      padding: 32px 38px;
+      border-radius: var(--radius);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .s8-card.buyer {
+      background: var(--surface);
+      border: 2px solid var(--primary-strong);
+      box-shadow: var(--shadow-lg);
+    }
+    .s8-card.investor {
+      background: var(--surface-dark);
+      border: 2px solid var(--surface-dark);
+      color: var(--text-inverse);
+      box-shadow: var(--shadow-lg);
+    }
+    .s8-card-kicker {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .s8-card.buyer .s8-card-kicker { color: var(--primary-strong); }
+    .s8-card.investor .s8-card-kicker { color: var(--primary-soft-dark); }
+    .s8-card-url {
+      font-family: var(--font-mono);
+      font-size: 30px;
+      font-weight: 700;
+    }
+    .s8-card.buyer .s8-card-url { color: var(--text-primary); }
+    .s8-card.investor .s8-card-url { color: #FFFFFF; }
+    .s8-card-desc {
+      font-size: 18px;
+    }
+    .s8-card.buyer .s8-card-desc { color: var(--text-secondary); }
+    .s8-card.investor .s8-card-desc { color: var(--text-inverse-muted); }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <!-- ═══ SCENE 1: HOOK (0.00s → 5.46s) ═══ -->
+    <section id="scene-1" class="scene grid-dark">
+      <div class="ambient-glow" id="s1-glow" style="width:760px;height:760px;right:-160px;top:-160px;background:rgba(255,69,0,0.16);"></div>
+      <div class="s1-wrap">
+        <div class="s1-kicker" id="s1-kicker">THE STATUS QUO IN HOMEBUYING</div>
+        <div class="s1-pains">
+          <div class="pain-chip" id="pain-1">Hundreds of duplicate listings<span class="pain-strike" id="strike-1"></span></div>
+          <div class="pain-chip" id="pain-2">Cold-calling brokers<span class="pain-strike" id="strike-2"></span></div>
+          <div class="pain-chip" id="pain-3">Opaque all-in pricing<span class="pain-strike" id="strike-3"></span></div>
+        </div>
+        <h1 class="s1-thesis" id="s1-thesis">
+          We don&rsquo;t show more properties &mdash;<br />
+          we help you choose <span class="accent">the right one.</span>
+        </h1>
+        <div class="s1-rule" id="s1-rule"></div>
+      </div>
+    </section>
+
+    <!-- ═══ SCENE 2: BRAND REVEAL (5.46s → 11.46s) ═══ -->
+    <section id="scene-2" class="scene grid-light">
+      <div class="ambient-glow" id="s2-glow" style="width:820px;height:820px;right:-120px;bottom:-220px;background:rgba(255,69,0,0.12);"></div>
+      <div class="s2-wrap">
+        <div class="s2-eyebrow" id="s2-eyebrow">Real Estate Decision Intelligence &middot; Pune</div>
+        <img src="assets/brand/logo.png" alt="Propcinity" class="s2-logo" id="s2-logo" />
+        <h1 class="s2-headline" id="s2-headline">
+          Choose the right property with verified facts, not listing noise.
+        </h1>
+        <p class="s2-sub" id="s2-sub">
+          AI-scored residential shortlists, MahaRERA verification, local-first home loan math, and one dedicated channel partner through possession.
+        </p>
+        <div class="s2-stats" id="s2-stats">
+          <div class="s2-stat" id="s2-stat-1">
+            <div class="s2-stat-label">Buyer Brokerage</div>
+            <div class="s2-stat-val accent">₹0</div>
+            <div class="s2-stat-note">Builders pay our channel commission</div>
+          </div>
+          <div class="s2-stat" id="s2-stat-2">
+            <div class="s2-stat-label">Compliance Layer</div>
+            <div class="s2-stat-val">MahaRERA</div>
+            <div class="s2-stat-note">Registration, dates &amp; litigation checks</div>
+          </div>
+          <div class="s2-stat" id="s2-stat-3">
+            <div class="s2-stat-label">Shortlist Logic</div>
+            <div class="s2-stat-val">Match %</div>
+            <div class="s2-stat-note">Ranked solely by your preference fit</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCENE 3: 60s BUYER BRIEF (11.46s → 20.19s) ═══ -->
+    <section id="scene-3" class="scene grid-light split-scene">
+      <div class="scene-topbar">
+        <img src="assets/brand/logo.png" alt="Propcinity" class="brand-mini" />
+        <div class="scene-step-tag"><span class="dot"></span>01 / 04 &middot; Buyer Brief (/brief)</div>
+      </div>
+      <div class="split-grid">
+        <div class="editorial-col" id="s3-left">
+          <div class="eyebrow-mono">Step 01 &mdash; Buyer Brief</div>
+          <h2 class="scene-h2">Build your buyer brief in 60 seconds.</h2>
+          <p class="scene-body">
+            Set your Pune localities, configuration, budget ceiling, and possession window. No sign-up required to filter, score Match %, or check loan eligibility.
+          </p>
+          <div class="brief-live-summary" id="s3-summary">
+            Brief: Pune &middot; Select criteria to score
+          </div>
+        </div>
+
+        <div class="brief-card" id="s3-card">
+          <div class="brief-head">
+            <div class="brief-head-left">
+              <span style="display:inline-flex;width:28px;height:28px;border-radius:6px;background:rgba(255,69,0,0.18);border:1px solid rgba(255,106,51,0.55);align-items:center;justify-content:center;font-family:var(--font-mono);font-size:13px;font-weight:700;color:#FF8C66;">01</span>
+              <div class="brief-head-title">Pune Homebuyer Brief</div>
+            </div>
+            <div class="brief-step-pill" id="s3-status-pill">No sign-up required</div>
+          </div>
+          <div class="brief-progress"><div class="brief-progress-fill" id="s3-pfill"></div></div>
+          <div class="brief-body">
+            <div>
+              <div class="brief-group-label">City &amp; Preferred Localities</div>
+              <div class="chip-row">
+                <div class="ui-chip active" id="chip-pune">Pune</div>
+                <div class="ui-chip" id="chip-baner">Baner</div>
+                <div class="ui-chip" id="chip-wakad">Wakad</div>
+                <div class="ui-chip">Kharadi</div>
+                <div class="ui-chip">Hinjawadi</div>
+              </div>
+            </div>
+            <div>
+              <div class="brief-group-label">Configuration &amp; Budget Range</div>
+              <div class="chip-row">
+                <div class="ui-chip">2 BHK</div>
+                <div class="ui-chip" id="chip-3bhk">3 BHK</div>
+                <div class="ui-chip">4 BHK</div>
+                <div class="ui-chip">₹50L &ndash; ₹1Cr</div>
+                <div class="ui-chip" id="chip-budget">₹1Cr &ndash; ₹2Cr</div>
+              </div>
+            </div>
+            <div>
+              <div class="brief-group-label">Possession Timeline</div>
+              <div class="chip-row">
+                <div class="ui-chip">Under 1 Year</div>
+                <div class="ui-chip" id="chip-timeline">1 to 2 Years</div>
+                <div class="ui-chip">3 to 5 Years</div>
+              </div>
+            </div>
+            <div class="brief-footer">
+              <div class="brief-note" id="s3-foot-note">7 weighted preference factors ready</div>
+              <div class="brief-cta" id="btn-shortlist">Build my shortlist &rarr;</div>
+            </div>
+          </div>
+
+          <!-- Simulated pointer cursor -->
+          <div id="click-ripple"></div>
+          <svg id="sim-cursor" viewBox="0 0 28 28" fill="none">
+            <path d="M4 3L23 13.5L14.2 15.8L10.8 24.5L4 3Z" fill="#161513" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCENE 4: SCORED BUYER DOSSIER (20.19s → 29.47s) ═══ -->
+    <section id="scene-4" class="scene grid-light split-scene">
+      <div class="ambient-glow" id="s4-glow" style="width:680px;height:680px;right:120px;top:160px;background:rgba(255,69,0,0.10);"></div>
+      <div class="scene-topbar">
+        <img src="assets/brand/logo.png" alt="Propcinity" class="brand-mini" />
+        <div class="scene-step-tag"><span class="dot"></span>02 / 04 &middot; Scored Buyer Dossier</div>
+      </div>
+      <div class="split-grid">
+        <div class="editorial-col" id="s4-left">
+          <div class="eyebrow-mono">Step 02 &mdash; Decision Intelligence</div>
+          <h2 class="scene-h2">5 to 10 high-fit picks. Every factor visible.</h2>
+          <p class="scene-body">
+            Open any project card to inspect exact preference weights, MahaRERA verification status, and honest project trade-offs before you book a site visit.
+          </p>
+          <ul class="check-list">
+            <li>
+              <span class="check-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
+              Personal Match % recalculated for every buyer
+            </li>
+            <li>
+              <span class="check-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
+              Public MahaRERA registration &amp; timeline checks
+            </li>
+            <li>
+              <span class="check-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
+              Zero sponsored slots or broker lead resale
+            </li>
+          </ul>
+        </div>
+
+        <div class="dossier-card" id="s4-dossier">
+          <div class="dossier-head">
+            <div>
+              <div class="dossier-sub">Illustrative buyer dossier</div>
+              <div class="dossier-title">Sample 3 BHK Evaluation</div>
+            </div>
+            <div class="match-pill" id="s4-match-pill">0% match</div>
+          </div>
+          <div class="dossier-metrics">
+            <div class="dossier-metric">
+              <div class="dm-label">All-in est.</div>
+              <div class="dm-val">₹1.22 Cr</div>
+            </div>
+            <div class="dossier-metric">
+              <div class="dm-label">Rate / sq ft</div>
+              <div class="dm-val">₹9,850</div>
+            </div>
+            <div class="dossier-metric">
+              <div class="dm-label">RERA status</div>
+              <div class="dm-val verified">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                Verified
+              </div>
+            </div>
+          </div>
+          <div class="dossier-body">
+            <div class="dossier-row-head">
+              <span>Preference fit breakdown</span>
+              <span>Sample data</span>
+            </div>
+            <ul class="criteria-list">
+              <li id="crit-0">
+                <div class="crit-top"><span class="crit-name">Budget alignment</span><span class="crit-pct" id="cpct-0">0%</span></div>
+                <div class="crit-track"><div class="crit-fill" id="cbar-0"></div></div>
+                <div class="crit-note">Fits ₹1.25 Cr ceiling</div>
+              </li>
+              <li id="crit-1">
+                <div class="crit-top"><span class="crit-name">Locality &amp; commute</span><span class="crit-pct" id="cpct-1">0%</span></div>
+                <div class="crit-track"><div class="crit-fill" id="cbar-1"></div></div>
+                <div class="crit-note">Baner &middot; 12 min to Hinjawadi</div>
+              </li>
+              <li id="crit-2">
+                <div class="crit-top"><span class="crit-name">Configuration &amp; carpet</span><span class="crit-pct" id="cpct-2">0%</span></div>
+                <div class="crit-track"><div class="crit-fill" id="cbar-2"></div></div>
+                <div class="crit-note">3 BHK &middot; 1,140 sq ft</div>
+              </li>
+              <li id="crit-3">
+                <div class="crit-top"><span class="crit-name">Possession timeline</span><span class="crit-pct" id="cpct-3">0%</span></div>
+                <div class="crit-track"><div class="crit-fill" id="cbar-3"></div></div>
+                <div class="crit-note">Dec 2027 (MahaRERA)</div>
+              </li>
+              <li id="crit-4">
+                <div class="crit-top"><span class="crit-name">RERA &amp; legal record</span><span class="crit-pct" id="cpct-4">0%</span></div>
+                <div class="crit-track"><div class="crit-fill" id="cbar-4"></div></div>
+                <div class="crit-note">Registered &middot; Zero litigation</div>
+              </li>
+            </ul>
+            <div class="dossier-foot">
+              Includes honest project trade-offs, MahaRERA filing history, and indicative bank EMI math before you visit the site.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCENE 5: COMPARE LEDGER & HOME LOAN ENGINE (29.47s → 38.20s) ═══ -->
+    <section id="scene-5" class="scene grid-light">
+      <div class="scene-topbar">
+        <img src="assets/brand/logo.png" alt="Propcinity" class="brand-mini" />
+        <div class="scene-step-tag"><span class="dot"></span>03 / 04 &middot; Compare &amp; Home Loan Engine</div>
+      </div>
+      <div class="s5-wrap">
+        <div class="s5-header" id="s5-head">
+          <div>
+            <div class="eyebrow-mono" style="margin-bottom:10px;">Step 03 &mdash; Compare &amp; Finance</div>
+            <h2 class="s5-title">Compare side by side. Verify total affordability.</h2>
+          </div>
+          <p class="s5-sub">
+            Structured comparison across pricing, MahaRERA status, and RBI LTV/FOIR loan math — computed locally on your device.
+          </p>
+        </div>
+
+        <div class="s5-grid">
+          <div class="ledger-card" id="s5-compare">
+            <div class="ledger-bar">
+              <div class="ledger-bar-title">Side-by-Side Comparison Ledger</div>
+              <div class="ledger-bar-sub">Illustrative Pune 3 BHK picks</div>
+            </div>
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>Sample Project A<br /><span style="font-weight:500;color:var(--text-muted);font-size:13px;">Baner</span></th>
+                  <th>Sample Project B<br /><span style="font-weight:500;color:var(--text-muted);font-size:13px;">Wakad</span></th>
+                  <th>Sample Project C<br /><span style="font-weight:500;color:var(--text-muted);font-size:13px;">Kharadi</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="row-label">Match %</td>
+                  <td style="color:var(--primary-strong);">90% <span class="best-tag" id="best-1">Best</span></td>
+                  <td>86%</td>
+                  <td>81%</td>
+                </tr>
+                <tr>
+                  <td class="row-label">All-in Est.</td>
+                  <td>₹1.22 Cr</td>
+                  <td>₹1.14 Cr <span class="best-tag" id="best-2">Best</span></td>
+                  <td>₹1.29 Cr</td>
+                </tr>
+                <tr>
+                  <td class="row-label">Rate / sq ft</td>
+                  <td>₹9,850</td>
+                  <td>₹9,100 <span class="best-tag" id="best-3">Best</span></td>
+                  <td>₹10,400</td>
+                </tr>
+                <tr>
+                  <td class="row-label">Carpet Area</td>
+                  <td>1,140 sq ft</td>
+                  <td>1,095 sq ft</td>
+                  <td>1,180 sq ft</td>
+                </tr>
+                <tr>
+                  <td class="row-label">MahaRERA</td>
+                  <td><span class="pill-ok">Registered</span></td>
+                  <td><span class="pill-ok">Registered</span></td>
+                  <td><span class="pill-ok">Registered</span></td>
+                </tr>
+                <tr>
+                  <td class="row-label">Loan Risk</td>
+                  <td><span class="pill-ok">Clear</span></td>
+                  <td><span class="pill-ok">Clear</span></td>
+                  <td><span class="pill-ok">Clear</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="ledger-card" id="s5-finance">
+            <div class="ledger-bar">
+              <div class="ledger-bar-title">Total Cost of Ownership</div>
+              <div class="ledger-bar-sub">Local-first engine</div>
+            </div>
+            <div class="cost-body">
+              <div class="cost-rows">
+                <div class="cost-row"><span>Base price (Sample 3 BHK)</span><span>₹1.08 Cr</span></div>
+                <div class="cost-row"><span>GST (5%)</span><span>₹5.40 L</span></div>
+                <div class="cost-row"><span>Stamp duty &amp; registration</span><span>₹7.86 L</span></div>
+                <div class="cost-row"><span>Legal &amp; 12m maintenance est.</span><span>₹1.10 L</span></div>
+                <div class="cost-row total"><span>All-in cost</span><span>₹1.22 Cr</span></div>
+              </div>
+              <div class="cost-boxes">
+                <div class="cost-box">
+                  <div class="cost-box-l">Home loan (75% RBI LTV)</div>
+                  <div class="cost-box-v">₹81.0 L</div>
+                </div>
+                <div class="cost-box">
+                  <div class="cost-box-l">Own contribution</div>
+                  <div class="cost-box-v">₹41.4 L</div>
+                </div>
+              </div>
+              <div class="emi-hero">
+                <div>
+                  <div class="emi-hero-l">Monthly EMI</div>
+                  <div class="emi-hero-sub">8.5% p.a. &middot; 20 years tenure</div>
+                </div>
+                <div class="emi-hero-v">₹70,294/mo</div>
+              </div>
+              <div class="verdict-box" id="s5-verdict">
+                <div class="verdict-title">Comfortable: this EMI fits well within your income.</div>
+                <div class="verdict-sub">Stays on your device &middot; Never sent to servers &middot; Zero CIBIL impact.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCENE 6: AI ADVISOR + HUMAN PARTNER (38.20s → 45.84s) ═══ -->
+    <section id="scene-6" class="scene grid-light split-scene">
+      <div class="scene-topbar">
+        <img src="assets/brand/logo.png" alt="Propcinity" class="brand-mini" />
+        <div class="scene-step-tag"><span class="dot"></span>04 / 04 &middot; AI + Human Advisory</div>
+      </div>
+      <div class="split-grid">
+        <div class="editorial-col" id="s6-left">
+          <div class="eyebrow-mono">Step 04 &mdash; AI + Human Closing</div>
+          <h2 class="scene-h2">RERA-grounded answers. One human partner.</h2>
+          <p class="scene-body">
+            Ask our AI Advisor about Pune localities, carpet-area efficiency, or MahaRERA checklists — with zero sales pitch. When you&rsquo;re ready to visit, one dedicated advisor negotiates directly with the developer.
+          </p>
+          <ul class="check-list">
+            <li>
+              <span class="check-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
+              Grounded in MahaRERA records &amp; your brief
+            </li>
+            <li>
+              <span class="check-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
+              No phone-number blast to competing brokers
+            </li>
+          </ul>
+        </div>
+
+        <div class="chat-card" id="s6-chat">
+          <div class="chat-head">
+            <div class="chat-head-left">
+              <div class="chat-bot-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="chat-title">Propcinity AI Advisor</div>
+            </div>
+            <div class="chat-verified">MahaRERA grounded</div>
+          </div>
+          <div class="chat-ctx">
+            <span>Brief: 3 BHK &middot; Up to ₹1.25 Cr &middot; Baner, Wakad</span>
+            <span>Shortlist context: ON</span>
+          </div>
+          <div class="chat-body">
+            <div class="msg-user" id="s6-user-msg"></div>
+            <div class="msg-ai" id="s6-ai-msg">
+              <div class="msg-ai-label">Propcinity Advisor &middot; Sample Preview</div>
+              <div id="s6-ai-text"></div>
+            </div>
+            <div class="chat-followups" id="s6-followups">
+              <span class="followup-chip">Check MahaRERA CC &amp; 70% escrow details &rarr;</span>
+              <span class="followup-chip">Compare carpet-area efficiency across shortlist &rarr;</span>
+            </div>
+          </div>
+          <div class="partner-bar" id="s6-partner">
+            <div>
+              <div class="partner-bar-title">One dedicated channel partner</div>
+              <div class="partner-bar-sub">Site visits, pricing negotiation &amp; support through possession</div>
+            </div>
+            <div class="partner-fee-pill">₹0 Buyer Brokerage</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCENE 7: FOR INVESTORS & PARTNERS (45.84s → 54.01s) ═══ -->
+    <section id="scene-7" class="scene grid-dark">
+      <div class="ambient-glow" id="s7-glow" style="width:900px;height:900px;left:-200px;bottom:-300px;background:rgba(255,69,0,0.14);"></div>
+      <div class="s7-wrap">
+        <div class="s7-top" id="s7-top">
+          <div>
+            <div class="s7-eyebrow">For Investors &amp; Partners &middot; Business Model</div>
+            <h2 class="s7-headline">Builders pay us.<br />Buyers pay <span class="accent">₹0.</span></h2>
+          </div>
+          <p class="s7-sub">
+            We earn standard channel-partner commission from developers on booking — turning unbiased buyer intelligence into a high-trust transaction engine.
+          </p>
+        </div>
+
+        <div class="s7-pillars">
+          <div class="s7-pillar" id="s7-p1">
+            <div class="s7-num">01</div>
+            <h3 class="s7-pillar-title">Aligned Economics</h3>
+            <p class="s7-pillar-body">
+              Monetized on closed transactions, not broker lead volume. Every shortlist is ranked strictly by preference fit — building compounding buyer referrals.
+            </p>
+          </div>
+          <div class="s7-pillar" id="s7-p2">
+            <div class="s7-num">02</div>
+            <h3 class="s7-pillar-title">Full-Funnel Moat</h3>
+            <p class="s7-pillar-body">
+              60-second buyer brief, weighted Match %, MahaRERA verification, local-first home loan engine, AI advisor, and human negotiation in one seamless stack.
+            </p>
+          </div>
+          <div class="s7-pillar" id="s7-p3">
+            <div class="s7-num">03</div>
+            <h3 class="s7-pillar-title">City-by-City Scale</h3>
+            <p class="s7-pillar-body">
+              Live across Pune, Maharashtra. Structured RERA datasets, bank rate sheets, and repeatable channel-partner ops architected to expand across Indian metros.
+            </p>
+          </div>
+        </div>
+
+        <div class="s7-foot" id="s7-foot">
+          <img src="assets/brand/logo-light.png" alt="Propcinity" />
+          <div class="s7-foot-tag">Decision intelligence &rarr; Verified trust &rarr; Developer closing</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCENE 8: OUTRO & DUAL CTA (54.01s → 60.00s) ═══ -->
+    <section id="scene-8" class="scene grid-light">
+      <div class="ambient-glow" id="s8-glow" style="width:920px;height:920px;left:500px;top:120px;background:rgba(255,69,0,0.11);"></div>
+      <div class="s8-wrap">
+        <img src="assets/brand/logo.png" alt="Propcinity" class="s8-logo" id="s8-logo" />
+        <h1 class="s8-tagline" id="s8-tagline">
+          Choose the right property with verified facts, not listing noise.
+        </h1>
+        <div class="s8-ctas" id="s8-ctas">
+          <div class="s8-card buyer">
+            <div class="s8-card-kicker">For New Homebuyers</div>
+            <div class="s8-card-url">propcinity.in/brief</div>
+            <div class="s8-card-desc">Build your 60-second Pune shortlist &middot; ₹0 buyer brokerage</div>
+          </div>
+          <div class="s8-card investor">
+            <div class="s8-card-kicker">For Investors &amp; Partners</div>
+            <div class="s8-card-url">hello@propcinity.in</div>
+            <div class="s8-card-desc">Real estate decision intelligence &middot; Pune, India</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean architectural wipe overlay -->
+    <div id="wipe-curtain"></div>
+
+    <!-- Bottom timeline progress hairline -->
+    <div id="progress-track"><div id="progress-bar"></div></div>
+  </div>
+
+  <script>
+    // ── Easing & math helpers (pure deterministic functions of t) ──
+    const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+    const norm = (t, t0, t1) => clamp((t - t0) / Math.max(0.0001, t1 - t0));
+    const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x), 3);
+    const easeOutQuint = (x) => 1 - Math.pow(1 - clamp(x), 5);
+    const easeInOutCubic = (x) => {
+      const c = clamp(x);
+      return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+    };
+    const lerp = (a, b, p) => a + (b - a) * p;
+
+    const DURATION = 60.0;
+
+    // Optional audio-reactive RMS envelope loaded from assets/audio-envelope.json
+    let AUDIO_RMS = null;
+    async function loadAudioEnvelope() {
+      try {
+        const r = await fetch('assets/audio-envelope.json');
+        if (r.ok) {
+          const d = await r.json();
+          AUDIO_RMS = d.rms || null;
+        }
+      } catch (e) {
+        AUDIO_RMS = null;
+      }
+    }
+    function sampleRMS(t) {
+      if (!AUDIO_RMS || !AUDIO_RMS.length) return 0.45;
+      const idx = clamp(Math.floor(t * 30), 0, AUDIO_RMS.length - 1);
+      return AUDIO_RMS[idx];
+    }
+
+    // Helper for clean entrance/exit fade + rise
+    function animIn(el, t, t0, dur = 0.45, dy = 26) {
+      const p = easeOutCubic(norm(t, t0, t0 + dur));
+      el.style.opacity = p.toFixed(4);
+      el.style.transform = `translate3d(0, ${(1 - p) * dy}px, 0)`;
+    }
+
+    function setSceneDisplay(activeId) {
+      for (let i = 1; i <= 8; i++) {
+        const el = document.getElementById(`scene-${i}`);
+        el.style.display = (i === activeId) ? 'flex' : 'none';
+      }
+    }
+
+    // Scene 4 criteria targets (verbatim from app/page.tsx)
+    const CRITERIA_TARGETS = [94, 88, 91, 82, 96];
+    const CRITERIA_STARTS = [23.46, 24.56, 25.65, 26.74, 27.83]; // beat-grid: every 2 beats
+
+    // Scene 6 chat text (grounded verbatim from app/ai-chat/page.tsx)
+    const USER_Q = 'Compare Baner vs Wakad for a ₹1.2 Cr 3 BHK with under 20 min Hinjawadi commute';
+    const AI_ANS = 'Wakad offers more ready-to-move and near-possession 3 BHK stock around ₹8,800–₹9,400/sq ft (zero GST on OC projects), while Baner commands ₹9,800–₹11,200/sq ft with newer high-rise clubhouses. Verify carpet-area efficiency and MahaRERA expiry date before paying a token.';
+
+    // Scene 3 simulated cursor waypoints (measured dynamically from real chip centers in initComposition)
+    let CURSOR_WAYPOINTS = [
+      { t: 11.90, x: 860, y: 520 },
+      { t: 12.95, x: 180, y: 175 },
+      { t: 13.35, x: 180, y: 175 },
+      { t: 14.05, x: 295, y: 175 },
+      { t: 14.45, x: 295, y: 175 },
+      { t: 15.12, x: 190, y: 280 },
+      { t: 15.52, x: 190, y: 280 },
+      { t: 16.20, x: 560, y: 280 },
+      { t: 16.60, x: 560, y: 280 },
+      { t: 17.30, x: 250, y: 390 },
+      { t: 17.70, x: 250, y: 390 },
+      { t: 18.42, x: 750, y: 485 },
+      { t: 20.19, x: 750, y: 485 },
+    ];
+    let CLICK_TIMES = [
+      { t: 13.11, x: 180, y: 175 },
+      { t: 14.20, x: 295, y: 175 },
+      { t: 15.29, x: 190, y: 280 },
+      { t: 16.38, x: 560, y: 280 },
+      { t: 17.47, x: 250, y: 390 },
+      { t: 18.56, x: 750, y: 485 },
+    ];
+
+    function measureBriefWaypoints() {
+      const s3 = document.getElementById('scene-3');
+      const card = document.getElementById('s3-card');
+      const prevDisplay = s3.style.display;
+      const prevOpacity = s3.style.opacity;
+      s3.style.display = 'flex';
+      s3.style.opacity = '1';
+      card.style.transform = 'none';
+      const cr = card.getBoundingClientRect();
+      const centerOf = (id) => {
+        const r = document.getElementById(id).getBoundingClientRect();
+        return { x: Math.round(r.left - cr.left + r.width * 0.52), y: Math.round(r.top - cr.top + r.height * 0.55) };
+      };
+      const pBaner = centerOf('chip-baner');
+      const pWakad = centerOf('chip-wakad');
+      const p3bhk = centerOf('chip-3bhk');
+      const pBudget = centerOf('chip-budget');
+      const pTime = centerOf('chip-timeline');
+      const pCta = centerOf('btn-shortlist');
+      CURSOR_WAYPOINTS = [
+        { t: 11.90, x: Math.round(cr.width * 0.85), y: Math.round(cr.height * 0.88) },
+        { t: 12.95, ...pBaner },
+        { t: 13.35, ...pBaner },
+        { t: 14.05, ...pWakad },
+        { t: 14.45, ...pWakad },
+        { t: 15.12, ...p3bhk },
+        { t: 15.52, ...p3bhk },
+        { t: 16.20, ...pBudget },
+        { t: 16.60, ...pBudget },
+        { t: 17.30, ...pTime },
+        { t: 17.70, ...pTime },
+        { t: 18.42, ...pCta },
+        { t: 20.19, ...pCta },
+      ];
+      CLICK_TIMES = [
+        { t: 13.11, ...pBaner },
+        { t: 14.20, ...pWakad },
+        { t: 15.29, ...p3bhk },
+        { t: 16.38, ...pBudget },
+        { t: 17.47, ...pTime },
+        { t: 18.56, ...pCta },
+      ];
+      s3.style.display = prevDisplay;
+      s3.style.opacity = prevOpacity;
+    }
+
+    function sampleCursor(t) {
+      if (t <= CURSOR_WAYPOINTS[0].t) return CURSOR_WAYPOINTS[0];
+      for (let i = 0; i < CURSOR_WAYPOINTS.length - 1; i++) {
+        const a = CURSOR_WAYPOINTS[i];
+        const b = CURSOR_WAYPOINTS[i + 1];
+        if (t >= a.t && t <= b.t) {
+          const p = easeInOutCubic(norm(t, a.t, b.t));
+          return { x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p) };
+        }
+      }
+      return CURSOR_WAYPOINTS[CURSOR_WAYPOINTS.length - 1];
+    }
+
+    // Subtle architectural curtain wipe between major tonal shifts (zero double exposure)
+    function renderCurtain(t) {
+      const curtain = document.getElementById('wipe-curtain');
+      // Wipe windows: [start, mid(full cover), end, color]
+      const wipes = [
+        [5.20, 5.46, 5.72, '#161513'],
+        [45.58, 45.84, 46.10, '#161513'],
+        [53.75, 54.01, 54.27, '#161513'],
+      ];
+      for (const [t0, tm, t1, color] of wipes) {
+        if (t >= t0 && t <= t1) {
+          curtain.style.display = 'block';
+          curtain.style.background = color;
+          if (t < tm) {
+            const p = easeInOutCubic(norm(t, t0, tm));
+            curtain.style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`;
+            curtain.style.borderRight = '4px solid #FF4500';
+          } else {
+            const p = easeInOutCubic(norm(t, tm, t1));
+            curtain.style.clipPath = `inset(0 0 0 ${p * 100}%)`;
+            curtain.style.borderRight = 'none';
+          }
+          return;
+        }
+      }
+      curtain.style.display = 'none';
+    }
+
+    // Clean fade-to-background dip between light-to-light working app scenes (no muddy double exposure)
+    function applySceneEnvelope(el, t, start, end, fadeIn = 0.24, fadeOut = 0.22) {
+      let op = 1;
+      if (fadeIn > 0 && t < start + fadeIn) op = easeOutCubic(norm(t, start, start + fadeIn));
+      if (fadeOut > 0 && t > end - fadeOut) op = 1 - easeOutCubic(norm(t, end - fadeOut, end));
+      el.style.opacity = clamp(op).toFixed(4);
+    }
+
+    window.renderFrame = function renderFrame(t) {
+      const rms = sampleRMS(t);
+      document.getElementById('progress-bar').style.width = `${clamp(t / DURATION) * 100}%`;
+      renderCurtain(t);
+
+      // ── SCENE 1: 0.00s → 5.46s ──
+      if (t < 5.46) {
+        setSceneDisplay(1);
+        const s1 = document.getElementById('scene-1');
+        s1.style.opacity = '1';
+        const glow = document.getElementById('s1-glow');
+        glow.style.opacity = (0.55 + rms * 0.45).toFixed(3);
+        glow.style.transform = `scale(${(0.96 + rms * 0.08).toFixed(4)})`;
+
+        animIn(document.getElementById('s1-kicker'), t, 0.10, 0.35, 16);
+
+        const painStarts = [0.56, 1.09, 1.64]; // beat-grid
+        painStarts.forEach((ps, i) => {
+          const chip = document.getElementById(`pain-${i + 1}`);
+          const strike = document.getElementById(`strike-${i + 1}`);
+          const pIn = easeOutCubic(norm(t, ps, ps + 0.32));
+          const pStrike = easeOutCubic(norm(t, 2.38 + i * 0.08, 2.66 + i * 0.08));
+          const dim = lerp(1.0, 0.42, pStrike);
+          chip.style.opacity = (pIn * dim).toFixed(4);
+          chip.style.transform = `translate3d(0, ${(1 - pIn) * 20}px, 0)`;
+          strike.style.transform = `scaleX(${pStrike.toFixed(4)})`;
+        });
+
+        // beat-locked: 2.73s thesis lock
+        animIn(document.getElementById('s1-thesis'), t, 2.70, 0.42, 34);
+        const pRule = easeOutQuint(norm(t, 3.05, 3.55));
+        document.getElementById('s1-rule').style.transform = `scaleX(${pRule.toFixed(4)})`;
+        return;
+      }
+
+      // ── SCENE 2: 5.46s → 11.46s ──
+      if (t < 11.46) {
+        setSceneDisplay(2);
+        const s2 = document.getElementById('scene-2');
+        applySceneEnvelope(s2, t, 5.46, 11.46, 0.0, 0.24);
+        const glow = document.getElementById('s2-glow');
+        glow.style.opacity = (0.5 + rms * 0.45).toFixed(3);
+
+        animIn(document.getElementById('s2-eyebrow'), t, 5.60, 0.36, 18);
+        animIn(document.getElementById('s2-logo'), t, 5.82, 0.44, 24);
+        animIn(document.getElementById('s2-headline'), t, 6.22, 0.48, 28);
+        animIn(document.getElementById('s2-sub'), t, 6.72, 0.48, 22);
+
+        // beat-locked: 8.74s strong cue for verified stats bar
+        animIn(document.getElementById('s2-stats'), t, 8.66, 0.44, 26);
+        for (let i = 1; i <= 3; i++) {
+          animIn(document.getElementById(`s2-stat-${i}`), t, 8.74 + (i - 1) * 0.14, 0.36, 16);
+        }
+        return;
+      }
+
+      // ── SCENE 3: 11.46s → 20.19s (60s Buyer Brief) ──
+      if (t < 20.19) {
+        setSceneDisplay(3);
+        const s3 = document.getElementById('scene-3');
+        applySceneEnvelope(s3, t, 11.46, 20.19, 0.24, 0.22);
+
+        animIn(document.getElementById('s3-left'), t, 11.55, 0.45, 24);
+        animIn(document.getElementById('s3-card'), t, 11.68, 0.50, 30);
+
+        // Chip active states synced to beat-grid clicks
+        const banerOn = t >= 13.11;
+        const wakadOn = t >= 14.20;
+        const bhkOn = t >= 15.29;
+        const budgetOn = t >= 16.38;
+        const timelineOn = t >= 17.47;
+        const submitted = t >= 18.56;
+
+        document.getElementById('chip-baner').className = 'ui-chip' + (banerOn ? ' active-orange' : '');
+        document.getElementById('chip-wakad').className = 'ui-chip' + (wakadOn ? ' active-orange' : '');
+        document.getElementById('chip-3bhk').className = 'ui-chip' + (bhkOn ? ' active' : '');
+        document.getElementById('chip-budget').className = 'ui-chip' + (budgetOn ? ' active' : '');
+        document.getElementById('chip-timeline').className = 'ui-chip' + (timelineOn ? ' active' : '');
+
+        // Progress bar inside card
+        let pct = 20;
+        if (banerOn) pct = 38;
+        if (wakadOn) pct = 52;
+        if (bhkOn) pct = 68;
+        if (budgetOn) pct = 84;
+        if (timelineOn) pct = 95;
+        if (submitted) pct = 100;
+        document.getElementById('s3-pfill').style.width = `${pct}%`;
+
+        // Live summary string
+        const parts = ['Pune'];
+        if (banerOn && wakadOn) parts.push('Baner, Wakad');
+        else if (banerOn) parts.push('Baner');
+        if (bhkOn) parts.push('3 BHK');
+        if (budgetOn) parts.push('₹1Cr – ₹2Cr');
+        if (timelineOn) parts.push('1–2 yrs');
+        document.getElementById('s3-summary').textContent = `Brief: ${parts.join(' · ')}`;
+
+        // CTA button pressed feedback
+        const btn = document.getElementById('btn-shortlist');
+        const pressing = t >= 18.52 && t < 18.78;
+        btn.className = 'brief-cta' + (pressing ? ' pressed' : '');
+        btn.textContent = submitted ? 'Shortlist ready (7 matches) →' : 'Build my shortlist →';
+        document.getElementById('s3-status-pill').textContent = submitted ? '7 high-fit matches scored' : 'No sign-up required';
+        document.getElementById('s3-foot-note').textContent = submitted
+          ? 'Ranked solely by preference fit · ₹0 brokerage'
+          : '7 weighted preference factors ready';
+
+        // Simulated cursor
+        const cur = document.getElementById('sim-cursor');
+        const pos = sampleCursor(t);
+        const curVis = easeOutCubic(norm(t, 12.10, 12.45));
+        let curScale = 1.0;
+        for (const c of CLICK_TIMES) {
+          if (t >= c.t - 0.06 && t < c.t + 0.14) curScale = 0.86;
+        }
+        cur.style.opacity = curVis.toFixed(3);
+        cur.style.left = `${pos.x}px`;
+        cur.style.top = `${pos.y}px`;
+        cur.style.transform = `scale(${curScale})`;
+
+        // Click ripple
+        const rip = document.getElementById('click-ripple');
+        let ripActive = false;
+        for (const c of CLICK_TIMES) {
+          if (t >= c.t && t < c.t + 0.36) {
+            const rp = easeOutCubic(norm(t, c.t, c.t + 0.36));
+            rip.style.left = `${c.x + 6}px`;
+            rip.style.top = `${c.y + 6}px`;
+            rip.style.opacity = (1 - rp).toFixed(3);
+            rip.style.transform = `translate(-50%, -50%) scale(${(0.3 + rp * 1.15).toFixed(3)})`;
+            ripActive = true;
+            break;
+          }
+        }
+        if (!ripActive) rip.style.opacity = '0';
+        return;
+      }
+
+      // ── SCENE 4: 20.19s → 29.47s (Buyer Dossier & Match %) ──
+      if (t < 29.47) {
+        setSceneDisplay(4);
+        const s4 = document.getElementById('scene-4');
+        applySceneEnvelope(s4, t, 20.19, 29.47, 0.24, 0.22);
+
+        const glow = document.getElementById('s4-glow');
+        glow.style.opacity = (0.45 + rms * 0.45).toFixed(3);
+
+        animIn(document.getElementById('s4-left'), t, 20.28, 0.44, 24);
+        const dos = document.getElementById('s4-dossier');
+        animIn(dos, t, 20.38, 0.48, 30);
+
+        // beat-locked: 22.93s strong cue for 90% match count-up lock
+        const pMatch = easeOutCubic(norm(t, 21.85, 22.93));
+        const matchVal = Math.round(90 * pMatch);
+        const pill = document.getElementById('s4-match-pill');
+        pill.textContent = `${matchVal}% match`;
+        const pop = t >= 22.90 && t < 23.35 ? 1 + 0.06 * Math.sin(norm(t, 22.90, 23.35) * Math.PI) : 1;
+        pill.style.transform = `scale(${pop.toFixed(4)})`;
+
+        // beat-grid: 5 preference bars animate cleanly on every other beat
+        CRITERIA_TARGETS.forEach((target, i) => {
+          const st = CRITERIA_STARTS[i];
+          const row = document.getElementById(`crit-${i}`);
+          const pRow = easeOutCubic(norm(t, st - 0.12, st + 0.24));
+          const pBar = easeOutQuint(norm(t, st, st + 0.52));
+          row.style.opacity = clamp(0.25 + pRow * 0.75).toFixed(3);
+          document.getElementById(`cbar-${i}`).style.width = `${(target * pBar).toFixed(2)}%`;
+          document.getElementById(`cpct-${i}`).textContent = `${Math.round(target * pBar)}%`;
+        });
+        return;
+      }
+
+      // ── SCENE 5: 29.47s → 38.20s (Compare & Loan Engine) ──
+      if (t < 38.20) {
+        setSceneDisplay(5);
+        const s5 = document.getElementById('scene-5');
+        applySceneEnvelope(s5, t, 29.47, 38.20, 0.24, 0.22);
+
+        animIn(document.getElementById('s5-head'), t, 29.55, 0.42, 20);
+        animIn(document.getElementById('s5-compare'), t, 29.75, 0.48, 28);
+        animIn(document.getElementById('s5-finance'), t, 31.65, 0.50, 32);
+
+        // beat-locked: 32.74s strong cue for Best badges
+        for (let i = 1; i <= 3; i++) {
+          const bt = document.getElementById(`best-${i}`);
+          const p = easeOutCubic(norm(t, 32.62 + (i - 1) * 0.10, 32.96 + (i - 1) * 0.10));
+          bt.style.opacity = p.toFixed(3);
+          bt.style.transform = `scale(${(0.8 + p * 0.2).toFixed(3)})`;
+        }
+
+        // beat-locked: 36.01s strong cue for Comfortable EMI verdict
+        animIn(document.getElementById('s5-verdict'), t, 35.88, 0.40, 18);
+        return;
+      }
+
+      // ── SCENE 6: 38.20s → 45.84s (AI Advisor + Human Partner) ──
+      if (t < 45.84) {
+        setSceneDisplay(6);
+        const s6 = document.getElementById('scene-6');
+        applySceneEnvelope(s6, t, 38.20, 45.84, 0.24, 0.0);
+
+        animIn(document.getElementById('s6-left'), t, 38.28, 0.44, 24);
+        animIn(document.getElementById('s6-chat'), t, 38.36, 0.48, 28);
+
+        // User message types out 38.75s → 40.92s
+        const userBox = document.getElementById('s6-user-msg');
+        const pType = norm(t, 38.75, 40.92);
+        const uChars = Math.floor(USER_Q.length * pType);
+        if (t < 38.72) {
+          userBox.style.opacity = '0';
+          userBox.textContent = '';
+        } else {
+          userBox.style.opacity = '1';
+          const showCaret = t < 41.05;
+          userBox.innerHTML = USER_Q.slice(0, uChars) + (showCaret ? '<span class="caret"></span>' : '');
+        }
+
+        // AI response streams in 41.45s → 43.30s
+        const aiBox = document.getElementById('s6-ai-msg');
+        const aiText = document.getElementById('s6-ai-text');
+        if (t < 41.38) {
+          aiBox.style.opacity = '0';
+          aiBox.style.transform = 'translate3d(0, 14px, 0)';
+          aiText.textContent = '';
+        } else {
+          const pAiIn = easeOutCubic(norm(t, 41.38, 41.66));
+          aiBox.style.opacity = pAiIn.toFixed(3);
+          aiBox.style.transform = `translate3d(0, ${(1 - pAiIn) * 14}px, 0)`;
+          const pStream = norm(t, 41.48, 43.25);
+          aiText.textContent = AI_ANS.slice(0, Math.floor(AI_ANS.length * pStream));
+        }
+
+        // Follow-up chips appear cleanly once AI answer settles
+        animIn(document.getElementById('s6-followups'), t, 43.15, 0.36, 12);
+
+        // beat-locked: 43.65s strong cue for Human Channel Partner highlight
+        const partner = document.getElementById('s6-partner');
+        const pPartner = easeOutCubic(norm(t, 43.52, 43.92));
+        partner.style.opacity = (0.35 + pPartner * 0.65).toFixed(3);
+        partner.style.boxShadow = pPartner > 0.5 ? `inset 0 3px 0 #FF4500` : 'none';
+        return;
+      }
+
+      // ── SCENE 7: 45.84s → 54.01s (For Investors & Partners — Dark Band) ──
+      if (t < 54.01) {
+        setSceneDisplay(7);
+        const s7 = document.getElementById('scene-7');
+        s7.style.opacity = '1';
+        const glow = document.getElementById('s7-glow');
+        glow.style.opacity = (0.5 + rms * 0.45).toFixed(3);
+
+        // beat-locked: 45.84s dark band entry
+        animIn(document.getElementById('s7-top'), t, 46.02, 0.48, 26);
+
+        // beat-locked: strong cues 48.02s, 49.11s, 50.20s for the 3 investor pillars
+        animIn(document.getElementById('s7-p1'), t, 47.94, 0.42, 24);
+        animIn(document.getElementById('s7-p2'), t, 49.03, 0.42, 24);
+        animIn(document.getElementById('s7-p3'), t, 50.12, 0.42, 24);
+        animIn(document.getElementById('s7-foot'), t, 50.80, 0.45, 16);
+        return;
+      }
+
+      // ── SCENE 8: 54.01s → 60.00s (Outro & Dual CTA) ──
+      setSceneDisplay(8);
+      const s8 = document.getElementById('scene-8');
+      s8.style.opacity = '1';
+      const glow = document.getElementById('s8-glow');
+      glow.style.opacity = (0.45 + rms * 0.40).toFixed(3);
+
+      const logo = document.getElementById('s8-logo');
+      const pLogo = easeOutCubic(norm(t, 54.24, 54.78));
+      logo.style.opacity = pLogo.toFixed(4);
+      logo.style.transform = `translate3d(0, ${(1 - pLogo) * 20}px, 0) scale(${lerp(0.95, 1.0, pLogo).toFixed(4)})`;
+
+      animIn(document.getElementById('s8-tagline'), t, 54.88, 0.48, 22);
+      // beat-locked: 56.19s dual CTA lock
+      animIn(document.getElementById('s8-ctas'), t, 56.08, 0.48, 26);
+    };
+
+    window.initComposition = async function initComposition() {
+      await loadAudioEnvelope();
+      await document.fonts.ready;
+      measureBriefWaypoints();
+      window.renderFrame(0);
+    };
+
+    // Auto-init if opened directly in a browser for preview
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const tParam = parseFloat(params.get('t') || '0');
+      window.initComposition().then(() => {
+        if (!Number.isNaN(tParam)) window.renderFrame(tParam);
+      });
+    });
+  </script>
+</body>
+</html>

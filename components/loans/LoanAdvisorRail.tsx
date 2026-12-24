@@ -127,7 +127,7 @@ export default function LoanAdvisorRail({
       <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] p-3.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
         <p className="flex items-center gap-1.5 font-semibold text-[var(--text-secondary)]">
           <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" aria-hidden="true" />
-          Independent Indicative Estimates
+          Estimates only · Independent Loan Advisor
         </p>
         <p className="mt-1">
           Interest rates, fees, and sanction eligibility are indicative estimates based on published lender sheets and RBI LTV/FOIR rules. Final sanction terms are decided solely by the lender.
