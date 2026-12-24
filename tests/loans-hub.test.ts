@@ -3,9 +3,12 @@ import type { Project, UnitConfig } from '@/types/project'
 import { buildOffers, planFunding, quoteProducts, type BankProduct, type FinanceProfile } from '@/lib/finance-engine'
 import {
   buildAmortisationSchedule,
+  classifyBankCategory,
+  computeConsultantDiagnosis,
   exploreBudgetHref,
   isLoanGuideBlog,
   oldestRateMeta,
+  simulateBalanceTransfer,
 } from '@/lib/loans-helpers'
 
 const unit: UnitConfig = {
@@ -118,5 +121,48 @@ describe('isLoanGuideBlog', () => {
     expect(isLoanGuideBlog({ category: 'Home Loans', tags: [] })).toBe(true)
     expect(isLoanGuideBlog({ category: 'Buying Guide', tags: ['pre-emi', 'home-loan'] })).toBe(true)
     expect(isLoanGuideBlog({ category: 'Neighborhoods', tags: ['baner', 'pune'] })).toBe(false)
+  })
+})
+
+describe('classifyBankCategory', () => {
+  it('separates PSU banks, Private banks, and HFCs', () => {
+    expect(classifyBankCategory('State Bank of India')).toBe('psu')
+    expect(classifyBankCategory('Bank of Baroda')).toBe('psu')
+    expect(classifyBankCategory('HDFC Bank')).toBe('private')
+    expect(classifyBankCategory('LIC Housing Finance')).toBe('hfc')
+    expect(classifyBankCategory('Bajaj Housing Finance')).toBe('hfc')
+  })
+})
+
+describe('simulateBalanceTransfer', () => {
+  it('computes net savings and break-even months when moving to a lower rate', () => {
+    const res = simulateBalanceTransfer({
+      outstandingLoan: 5_000_000,
+      currentRatePct: 9.5,
+      remainingYears: 15,
+      profile,
+      products: [demoProduct],
+    })
+    expect(res.currentEmi).toBeGreaterThan(0)
+    expect(res.quotes).toHaveLength(1)
+    expect(res.quotes[0].rateDropPct).toBeCloseTo(0.85, 2)
+    expect(res.quotes[0].monthlySaving).toBeGreaterThan(0)
+    expect(res.quotes[0].netSavings).toBeGreaterThan(0)
+    expect(res.quotes[0].breakEvenMonths).toBeGreaterThan(0)
+  })
+})
+
+describe('computeConsultantDiagnosis', () => {
+  it('flags income bottleneck and suggests boosters when target loan exceeds eligibility', () => {
+    const diag = computeConsultantDiagnosis({
+      profile: { ...profile, monthlyIncome: 100_000, existingEmis: 20_000 },
+      targetLoan: 8_000_000,
+      ratePct: 8.5,
+      tenureYears: 20,
+    })
+    expect(diag.tier).toBe('needs_action')
+    expect(diag.bottleneck).toBe('income')
+    expect(diag.boosters.some((b) => b.id === 'co_applicant')).toBe(true)
+    expect(diag.boosters.some((b) => b.id === 'close_emis')).toBe(true)
   })
 })

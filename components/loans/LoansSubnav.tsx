@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { BookOpen, Calculator, Landmark, Scale, Wallet } from 'lucide-react'
 
 const ITEMS = [
-  { href: '/loans', label: 'Loans hub', icon: Landmark },
+  { href: '/loans', label: 'Loan Advisor', icon: Landmark },
   { href: '/loans/affordability', label: 'Affordability', icon: Wallet },
   { href: '/loans/emi-calculator', label: 'EMI calculator', icon: Calculator },
   { href: '/loans/compare', label: 'Compare banks', icon: Scale },

@@ -210,6 +210,10 @@ export default function AIChatPage() {
       const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
       const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
       setShortlistIds(Array.from(new Set([...curated, ...saved])));
+      const queryPrompt = new URLSearchParams(window.location.search).get('q')?.trim();
+      if (queryPrompt) {
+        setInput((prev) => prev || queryPrompt);
+      }
     };
     void Promise.resolve().then(readContext);
     window.addEventListener('curatedUpdated', readContext);

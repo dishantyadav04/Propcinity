@@ -37,4 +37,5 @@ export const STORAGE_KEYS = {
   ONBOARDING_DONE:   'onboarding_complete',
   PICKS_UPDATED_AT:  'propcinity_picks_updated_at',
   FINANCE:           'financeProfile',
+  LOAN_DOCS_CHECKED: 'loanDocsChecked',
 } as const
