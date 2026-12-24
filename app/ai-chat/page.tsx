@@ -294,12 +294,19 @@ export default function AIChatPage() {
     shouldAutoScroll.current = distanceFromBottom < 150;
   }, []);
 
-  // Auto-grow textarea
+  // Auto-grow textarea cleanly without inner scrolling until max height is exceeded
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    if (!input) {
+      el.style.overflowY = 'hidden';
+      el.scrollTop = 0;
+      return;
+    }
+    const nextHeight = Math.min(el.scrollHeight, 120);
+    el.style.height = `${nextHeight}px`;
+    el.style.overflowY = el.scrollHeight > 120 ? 'auto' : 'hidden';
   }, [input]);
 
   // Focus trap for Clear confirmation dialog
@@ -886,11 +893,13 @@ export default function AIChatPage() {
                   }}
                   disabled={isLoading || isLimitReached}
                   placeholder={
-                    isLimitReached ? "Daily limit reached. Talk to a human advisor or come back tomorrow." : "Ask anything about Pune projects, RERA, or your shortlist..."
+                    isLimitReached
+                      ? "Daily limit reached — resets tomorrow"
+                      : "Ask about Pune projects or RERA..."
                   }
                   rows={1}
                   aria-label="Ask Propcinity AI a question"
-                  className="flex-1 min-w-0 resize-none overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-4 py-3 text-base sm:text-sm bg-[var(--background)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25 focus-visible:border-[var(--primary-strong)] focus:bg-[var(--surface)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150"
+                  className="flex-1 min-w-0 min-h-11 resize-none overflow-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden px-3.5 py-2.5 text-base sm:text-sm leading-snug bg-[var(--background)] border border-[var(--border-strong)] rounded-[var(--radius-sm)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/25 focus-visible:border-[var(--primary-strong)] focus:bg-[var(--surface)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150"
                   style={{ maxHeight: '120px' }}
                 />
                 <button
