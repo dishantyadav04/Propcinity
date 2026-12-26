@@ -6,26 +6,26 @@ import { Loader2 } from "lucide-react";
 export default function ProjectSkeleton() {
   return (
     <div className="min-h-screen bg-[var(--background)]">
-      {/* Top Banner / Analysis Status Indicator */}
+      {/* Mobile Top Header Bar Skeleton (matches ProjectDetailClient contextual header on < lg) */}
+      <div className="lg:hidden h-14 px-4 flex justify-between items-center border-b border-[var(--border)] bg-[var(--surface)] sticky top-0 z-40">
+        <div className="w-8 h-8 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] shimmer" />
+        <Skeleton className="h-5 w-40" />
+        <div className="flex gap-2">
+          <div className="w-8 h-8 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] shimmer" />
+          <div className="w-8 h-8 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] shimmer" />
+        </div>
+      </div>
+
+      {/* Analysis Status Indicator (always below header on both mobile & desktop) */}
       <div className="bg-[var(--surface)] border-b border-[var(--border)] py-2.5 px-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 text-xs font-semibold text-[var(--text-secondary)]">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none text-[var(--primary-strong)] shrink-0" aria-hidden="true" />
             <span className="truncate">Loading project records, RERA verification &amp; match scoring...</span>
           </div>
           <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)] shrink-0">
             Fetching live data
           </span>
-        </div>
-      </div>
-
-      {/* Mobile Top Header Bar Skeleton */}
-      <div className="lg:hidden px-4 py-3 flex justify-between items-center border-b border-[var(--border)] bg-[var(--surface)] sticky top-16 z-40">
-        <div className="w-8 h-8 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] shimmer" />
-        <Skeleton className="h-5 w-40" />
-        <div className="flex gap-2">
-          <div className="w-8 h-8 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] shimmer" />
-          <div className="w-8 h-8 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] shimmer" />
         </div>
       </div>
 
