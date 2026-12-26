@@ -26,18 +26,15 @@ export default function LazySection({
   minHeightClassName = 'min-h-[240px]',
 }: LazySectionProps) {
   const hostRef = useRef<HTMLDivElement>(null)
-  const [mounted, setMounted] = useState(forceMount)
+  const [observed, setObserved] = useState(false)
+  const isMounted = forceMount || observed
 
   useEffect(() => {
-    if (forceMount) {
-      setMounted(true)
-      return
-    }
-    if (mounted) return
+    if (isMounted) return
 
-    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
-      setMounted(true)
-      return
+    if (typeof IntersectionObserver === 'undefined') {
+      const frameId = window.requestAnimationFrame(() => setObserved(true))
+      return () => window.cancelAnimationFrame(frameId)
     }
 
     const node = hostRef.current
@@ -46,7 +43,7 @@ export default function LazySection({
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          setMounted(true)
+          setObserved(true)
           observer.disconnect()
         }
       },
@@ -55,9 +52,9 @@ export default function LazySection({
 
     observer.observe(node)
     return () => observer.disconnect()
-  }, [forceMount, mounted, rootMargin])
+  }, [isMounted, rootMargin])
 
-  if (mounted) return <>{children}</>
+  if (isMounted) return <>{children}</>
 
   return (
     <div ref={hostRef} className={minHeightClassName} aria-busy="true">
