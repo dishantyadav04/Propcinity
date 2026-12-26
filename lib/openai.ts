@@ -1,4 +1,5 @@
 import OpenAI from 'openai'
+import { sanitizeChatHistory } from '@/lib/ai-history'
 
 export interface ChatTurn {
   role: 'user' | 'assistant'
@@ -19,13 +20,10 @@ function buildMessages(
   systemPrompt: string,
   history?: ChatTurn[]
 ): OpenAI.Chat.ChatCompletionMessageParam[] {
-  const safeHistory = (history ?? [])
-    .slice(-6)
-    .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content.trim().length > 0)
-    .map((m) => ({
-      role: m.role,
-      content: m.content.trim().slice(0, 1200),
-    }))
+  const safeHistory = sanitizeChatHistory(history, 6).map((m) => ({
+    role: m.role,
+    content: m.content,
+  }))
 
   return [
     { role: 'system', content: systemPrompt },

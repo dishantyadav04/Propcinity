@@ -17,6 +17,7 @@ import AIMessageContent from "@/components/ai/AIMessageContent";
 import { formatINR } from "@/lib/finance-calculations";
 import type { ReferencedProjectCard } from "@/lib/ai-types";
 import type { UserIntent } from "@/types/user";
+import { mergeServerMessages, sanitizeChatHistory } from "@/lib/ai-history";
 import { toast } from "sonner";
 
 interface Message {
@@ -194,6 +195,11 @@ export default function AIChatPage() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const clearDialogRef = useRef<HTMLDivElement>(null);
   const shouldAutoScroll = useRef(true);
+  const dailyLimitRef = useRef(initialData.dailyLimit);
+  const messagesRef = useRef<Message[]>(initialData.messages);
+  const hasSyncedRef = useRef(false);
+  const hasLocalMutationRef = useRef(false);
+  const isSendingRef = useRef(false);
 
   useEffect(() => {
     if (!isChecking) {
@@ -226,27 +232,33 @@ export default function AIChatPage() {
   }, []);
 
   const updateCache = useCallback((msgs: Message[], rem: number, limit?: number) => {
+    const nextLimit = typeof limit === 'number' && limit > 0 ? limit : dailyLimitRef.current;
+    dailyLimitRef.current = nextLimit;
+    messagesRef.current = msgs;
     const hasStarted = msgs.length > 1;
     setMessages(msgs);
     setRemaining(rem);
-    if (typeof limit === 'number' && limit > 0) setDailyLimit(limit);
+    setDailyLimit(nextLimit);
     setHasStartedChat(hasStarted);
     const cacheData: AIChatCacheData = {
       messages: msgs.filter((m) => !m.isStreaming),
       remaining: rem,
-      dailyLimit: typeof limit === 'number' && limit > 0 ? limit : dailyLimit,
+      dailyLimit: nextLimit,
       hasStartedChat: hasStarted,
     };
     aiChatResourceCache.set(cacheData);
     storage.set(CHAT_STORAGE_KEY, cacheData);
-  }, [dailyLimit]);
+  }, []);
 
-  // Sync remaining count, dailyLimit & messages from server on mount
+  // Sync remaining count, dailyLimit & messages from server once after auth resolves
   useEffect(() => {
     if (isChecking || isGuest) {
       void Promise.resolve().then(() => setIsSyncing(false));
       return;
     }
+    if (hasSyncedRef.current) return;
+    hasSyncedRef.current = true;
+
     let cancelled = false;
 
     (async () => {
@@ -256,18 +268,23 @@ export default function AIChatPage() {
         if (cancelled) return;
 
         const serverLimit = typeof data.dailyLimit === 'number' ? data.dailyLimit : DEFAULT_DAILY_LIMIT;
+        dailyLimitRef.current = serverLimit;
         setDailyLimit(serverLimit);
         if (typeof data.remainingToday === 'number') {
           setRemaining(data.remainingToday);
         }
+
+        // Never clobber an active stream or newer user turns sent before initial sync returned
+        if (isSendingRef.current || hasLocalMutationRef.current) return;
 
         if (Array.isArray(data.messages) && data.messages.length > 0) {
           const serverMsgs: Message[] = data.messages.map((m: { role: 'user' | 'assistant'; content: string }) => ({
             role: m.role,
             content: m.content,
           }));
+          const mergedMsgs = mergeServerMessages(serverMsgs, messagesRef.current);
           updateCache(
-            serverMsgs,
+            mergedMsgs,
             typeof data.remainingToday === 'number' ? data.remainingToday : serverLimit,
             serverLimit
           );
@@ -402,6 +419,8 @@ export default function AIChatPage() {
   const isLimitReached = remaining <= 0;
 
   const requestAnswer = async (questionText: string, baseMsgs: Message[]) => {
+    hasLocalMutationRef.current = true;
+    isSendingRef.current = true;
     setIsLoading(true);
     shouldAutoScroll.current = true;
 
@@ -425,12 +444,15 @@ export default function AIChatPage() {
           }
         : undefined;
 
-      // Send last 4 clean conversation turns for multi-turn follow-up memory
-      const history = baseMsgs
-        .slice(0, -1) // exclude the user turn we're sending as `question`
-        .filter((m) => !m.error && m.content !== WELCOME_MESSAGE.content)
-        .slice(-4)
-        .map((m) => ({ role: m.role, content: m.content.slice(0, 1200) }));
+      // Send last 4 clean conversation turns — stripping refused turns so an earlier
+      // off-topic or security probe never poisons follow-up real estate questions.
+      const history = sanitizeChatHistory(
+        baseMsgs
+          .slice(0, -1) // exclude the user turn we're sending as `question`
+          .filter((m) => !m.error && m.content !== WELCOME_MESSAGE.content)
+          .map((m) => ({ role: m.role, content: m.content })),
+        4
+      );
 
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       const validShortlist = includeShortlist
@@ -458,10 +480,42 @@ export default function AIChatPage() {
         let buffer = '';
         let streamedText = '';
         let finalRemaining = remaining;
-        let finalLimit = dailyLimit;
+        let finalLimit = dailyLimitRef.current;
         let referencedProjects: ReferencedProjectCard[] | undefined;
         let followUps: string[] | undefined;
         let streamError: string | null = null;
+
+        const processLine = (line: string) => {
+          if (!line.trim()) return;
+          try {
+            const evt = JSON.parse(line) as {
+              type: 'delta' | 'done' | 'error';
+              text?: string;
+              error?: string;
+              remainingToday?: number;
+              dailyLimit?: number;
+              referencedProjects?: ReferencedProjectCard[];
+              followUps?: string[];
+            };
+
+            if (evt.type === 'delta' && evt.text) {
+              streamedText += evt.text;
+              setMessages([
+                ...baseMsgs,
+                { role: 'assistant', content: streamedText, isStreaming: true },
+              ]);
+            } else if (evt.type === 'done') {
+              if (typeof evt.remainingToday === 'number') finalRemaining = evt.remainingToday;
+              if (typeof evt.dailyLimit === 'number') finalLimit = evt.dailyLimit;
+              referencedProjects = evt.referencedProjects;
+              followUps = evt.followUps;
+            } else if (evt.type === 'error') {
+              streamError = evt.error || 'The AI assistant is temporarily unavailable.';
+            }
+          } catch {
+            // Ignore malformed partial chunk
+          }
+        };
 
         // Mount live streaming assistant bubble immediately
         setMessages([...baseMsgs, { role: 'assistant', content: '', isStreaming: true }]);
@@ -472,38 +526,13 @@ export default function AIChatPage() {
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split('\n');
           buffer = lines.pop() ?? '';
+          for (const line of lines) processLine(line);
+        }
 
-          for (const line of lines) {
-            if (!line.trim()) continue;
-            try {
-              const evt = JSON.parse(line) as {
-                type: 'delta' | 'done' | 'error';
-                text?: string;
-                error?: string;
-                remainingToday?: number;
-                dailyLimit?: number;
-                referencedProjects?: ReferencedProjectCard[];
-                followUps?: string[];
-              };
-
-              if (evt.type === 'delta' && evt.text) {
-                streamedText += evt.text;
-                setMessages([
-                  ...baseMsgs,
-                  { role: 'assistant', content: streamedText, isStreaming: true },
-                ]);
-              } else if (evt.type === 'done') {
-                if (typeof evt.remainingToday === 'number') finalRemaining = evt.remainingToday;
-                if (typeof evt.dailyLimit === 'number') finalLimit = evt.dailyLimit;
-                referencedProjects = evt.referencedProjects;
-                followUps = evt.followUps;
-              } else if (evt.type === 'error') {
-                streamError = evt.error || 'The AI assistant is temporarily unavailable.';
-              }
-            } catch {
-              // Ignore malformed partial chunk
-            }
-          }
+        // Flush any trailing UTF-8 bytes or final NDJSON line without trailing newline
+        buffer += decoder.decode();
+        if (buffer.trim()) {
+          for (const line of buffer.split('\n')) processLine(line);
         }
 
         if (streamError && !streamedText.trim()) {
@@ -539,7 +568,7 @@ export default function AIChatPage() {
           updateCache(
             [...baseMsgs, { role: 'assistant' as const, content: data.error }],
             0,
-            typeof data.dailyLimit === 'number' ? data.dailyLimit : dailyLimit
+            typeof data.dailyLimit === 'number' ? data.dailyLimit : dailyLimitRef.current
           );
         } else {
           fail("You've sent too many messages. Please wait a moment before asking again.");
@@ -565,10 +594,11 @@ export default function AIChatPage() {
         },
       ];
       const newRem = typeof data.remainingToday === 'number' ? data.remainingToday : remaining;
-      updateCache(finalMsgs, newRem, typeof data.dailyLimit === 'number' ? data.dailyLimit : dailyLimit);
+      updateCache(finalMsgs, newRem, typeof data.dailyLimit === 'number' ? data.dailyLimit : dailyLimitRef.current);
     } catch {
       fail("I'm having trouble connecting right now. Please try again in a moment.");
     } finally {
+      isSendingRef.current = false;
       setIsLoading(false);
     }
   };
@@ -593,6 +623,7 @@ export default function AIChatPage() {
   const handleClearChat = async () => {
     const previousMsgs = messages;
     setShowClearConfirm(false);
+    hasLocalMutationRef.current = true;
     try {
       const res = await fetch('/api/ai/ask', { method: 'DELETE' });
       if (!res.ok) throw new Error('delete failed');
