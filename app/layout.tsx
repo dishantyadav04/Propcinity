@@ -6,6 +6,7 @@ import './globals.css'
 import AppChrome from '@/components/layout/AppChrome'
 import PageTransition from '@/components/ui/PageTransition'
 import ClientLayoutExtras from '@/components/layout/ClientLayoutExtras'
+import SplashScreen from '@/components/layout/SplashScreen'
 import CookieConsentProvider from '@/components/consent/CookieConsentProvider'
 import ConsentGatedGoogle from '@/components/analytics/ConsentGatedGoogle'
 import InstallPromptProvider from '@/components/pwa/InstallPromptProvider'
@@ -164,9 +165,10 @@ export default function RootLayout({
         </a>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('propcinity_theme');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('propcinity_theme');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark');}var p=location.pathname;if(sessionStorage.getItem('propcinity_splash_seen')==='1'||p==='/admin'||p.indexOf('/admin/')===0||p==='/auth'||p.indexOf('/auth/')===0||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)){document.documentElement.setAttribute('data-splash','done');}}catch(e){}})();`,
           }}
         />
+        <SplashScreen />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
