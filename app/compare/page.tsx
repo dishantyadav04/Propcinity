@@ -467,11 +467,15 @@ function CompareContent() {
       },
       {
         label: 'Financial & Value',
+        optional: true,
         best: 'max' as const,
-        key: (p: Project) => scoreByProject.get(p.id)?.pillars.financial.score ?? null,
+        key: (p: Project) => {
+          const finPillar = scoreByProject.get(p.id)?.pillars.financial;
+          return finPillar?.active ? finPillar.score : null;
+        },
         render: (p: Project) => {
           const finPillar = scoreByProject.get(p.id)?.pillars.financial;
-          if (!finPillar) return muted('—');
+          if (!finPillar?.active) return muted('Not added');
           return (
             <div className="space-y-0.5">
               <p className="font-mono text-sm font-bold text-[var(--text-primary)]">{finPillar.score}%</p>
@@ -482,11 +486,15 @@ function CompareContent() {
       },
       {
         label: 'MahaRERA & Delivery',
+        optional: true,
         best: 'max' as const,
-        key: (p: Project) => scoreByProject.get(p.id)?.pillars.maharera.score ?? null,
+        key: (p: Project) => {
+          const reraPillar = scoreByProject.get(p.id)?.pillars.maharera;
+          return reraPillar?.active ? reraPillar.score : null;
+        },
         render: (p: Project) => {
           const reraPillar = scoreByProject.get(p.id)?.pillars.maharera;
-          if (!reraPillar) return muted('—');
+          if (!reraPillar?.active) return muted('Not added');
           return (
             <div className="space-y-0.5">
               <p className="font-mono text-sm font-bold text-[var(--text-primary)]">{reraPillar.score}%</p>

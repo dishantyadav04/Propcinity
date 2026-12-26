@@ -341,6 +341,20 @@ function scoreBankFinancing(
     reraStatusLower === 'expired' ||
     reraStatusLower === 'not_registered'
 
+  // If neither bank approvals nor payment plans have been added (and RERA isn't blocked),
+  // omit this factor rather than showing a placeholder score or penalising missing admin data.
+  if (approvalCount === 0 && !hasPlans && !isBlockedRera) {
+    return {
+      key: 'bankFinancing',
+      label: 'Bank approvals & liquidity',
+      score: 0,
+      weight: 0,
+      reason: 'Bank approvals not added',
+      specified: false,
+      source: 'market',
+    }
+  }
+
   let score: number
   let reason: string
 
@@ -356,17 +370,12 @@ function scoreBankFinancing(
   } else if (approvalCount === 1) {
     score = 70
     reason = `Approved by ${project.bankApprovals![0].bankName}${hasPlans ? ' + payment plans' : ''}`
-  } else if (reraStatusLower.includes('activ') || reraStatusLower.includes('complet') || reraStatusLower === 'registered') {
-    score = 58
-    reason = hasPlans
-      ? 'No bank approvals listed yet; payment plans available'
-      : 'No bank approvals listed yet — check per bank'
   } else {
-    score = 42
-    reason = 'No bank approvals listed and RERA status unconfirmed'
+    score = 75
+    reason = 'Flexible payment plans available'
   }
 
-  if (hasPlans && !isBlockedRera) {
+  if (hasPlans && approvalCount > 0 && !isBlockedRera) {
     score = Math.min(100, score + 5)
   }
 
@@ -442,6 +451,7 @@ function evaluateFinancialPillar(
   purpose: UserIntent['purpose'] | undefined,
   now: Date,
 ): {
+  active: boolean
   score: number
   summary: string
   factors: SubFactorScore[]
@@ -461,20 +471,24 @@ function evaluateFinancialPillar(
   if (!hasPersonal || !finance || !unit) {
     if (purpose === 'investment' && marketFactor.specified) {
       marketFactor.weight = 55
-      bankFactor.weight = 25
-      efficiencyFactor.weight = 20
+      if (bankFactor.specified) bankFactor.weight = 25
+      if (efficiencyFactor.specified) efficiencyFactor.weight = 20
     }
     const factors = normalizeFactorWeights([marketFactor, bankFactor, efficiencyFactor])
+    const hasAnyFactor = factors.some((f) => f.specified)
     const score = weightedAverage(factors, 55)
-    const summaryText = benchmark
-      ? benchmark.band === 'below'
-        ? `Priced below ${benchmark.scopeLabel} median; add finance profile for personal EMI fit`
-        : benchmark.band === 'above'
-          ? `Priced above ${benchmark.scopeLabel} median; add finance profile for personal EMI fit`
-          : `Fair market pricing; add finance profile for personal affordability`
-      : 'Based on bank approvals & statutory cost structure; add finance profile for EMI fit'
+    const summaryText = !hasAnyFactor
+      ? 'Pricing & financial data not added yet'
+      : benchmark
+        ? benchmark.band === 'below'
+          ? `Priced below ${benchmark.scopeLabel} median; add finance profile for personal EMI fit`
+          : benchmark.band === 'above'
+            ? `Priced above ${benchmark.scopeLabel} median; add finance profile for personal EMI fit`
+            : `Fair market pricing; add finance profile for personal affordability`
+        : 'Based on statutory cost structure; add finance profile for personal EMI fit'
 
     return {
+      active: hasAnyFactor,
       score,
       summary: summaryText,
       factors,
@@ -625,7 +639,7 @@ function evaluateFinancialPillar(
   }
 
   marketFactor.weight = marketFactor.specified ? (purpose === 'investment' ? 23 : 15) : 0
-  bankFactor.weight = 8
+  bankFactor.weight = bankFactor.specified ? 8 : 0
   efficiencyFactor.weight = efficiencyFactor.specified ? 7 : 0
 
   const factors = normalizeFactorWeights([
@@ -648,6 +662,7 @@ function evaluateFinancialPillar(
           : 'Not eligible for required loan under current profile'
 
   return {
+    active: true,
     score,
     summary: summaryText,
     factors,
@@ -664,6 +679,7 @@ function evaluateMahaReraPillar(
   summary: ReraDossierSummary | null,
   now: Date,
 ): {
+  active: boolean
   score: number
   summary: string
   factors: SubFactorScore[]
@@ -674,64 +690,87 @@ function evaluateMahaReraPillar(
   const caps: SafetyCap[] = []
   const source: FactorSource = hasDossier ? 'maharera' : 'project'
 
+  const hasExplicitNegativeRera =
+    project.reraStatus === 'not_registered' ||
+    project.reraStatus === 'expired' ||
+    project.reraStatus === 'pending'
+  const hasExplicitLitigation = project.litigation === true
+
+  // When no MahaRERA dossier has been added for this project and there are no explicit
+  // RERA/litigation red flags on the project record, omit the MahaRERA pillar cleanly
+  // rather than rendering placeholder scores or penalising un-captured projects.
+  if (!hasDossier && !hasExplicitNegativeRera && !hasExplicitLitigation) {
+    return {
+      active: false,
+      score: 0,
+      summary: 'MahaRERA dossier not added for this project yet.',
+      factors: [],
+      caps: [],
+      hasDossier: false,
+    }
+  }
+
   // ── 1. Registration & Statutory Standing ─────────────────────────────────
   const rawStatus = (summary?.status ?? project.reraStatus ?? '').toLowerCase().trim()
-  let standingScore: number
-  let standingReason: string
+  const standingSpecified = hasDossier || hasExplicitNegativeRera
+  let standingScore = 0
+  let standingReason = 'RERA registration status not verified yet'
 
-  if (rawStatus === 'completed') {
-    standingScore = 100
-    standingReason = 'MahaRERA status: Completed'
-  } else if (rawStatus === 'active' || rawStatus === 'registered') {
-    standingScore = hasDossier ? 92 : 86
-    standingReason = hasDossier
-      ? `MahaRERA Active (${summary!.reraId})`
-      : project.reraId
-        ? `RERA registered (${project.reraId})`
-        : 'RERA registered'
-  } else if (rawStatus === 'pending') {
-    standingScore = 55
-    standingReason = 'RERA registration is pending'
-  } else if (!rawStatus) {
-    standingScore = 52
-    standingReason = 'RERA registration status not verified yet'
-  } else if (rawStatus.includes('abeyance')) {
-    standingScore = 15
-    standingReason = 'MahaRERA status: Under Abeyance'
-    caps.push({
-      code: 'rera_lapsed_or_abeyance',
-      severity: 'critical',
-      cap: 45,
-      pillar: 'maharera',
-      label: 'MahaRERA under abeyance',
-      detail: 'Project registration is placed under abeyance on MahaRERA.',
-    })
-  } else if (rawStatus.includes('laps') || rawStatus === 'expired') {
-    standingScore = 18
-    standingReason = hasDossier ? 'MahaRERA registration has Lapsed' : 'RERA registration has expired'
-    caps.push({
-      code: 'rera_lapsed_or_abeyance',
-      severity: 'critical',
-      cap: 45,
-      pillar: 'maharera',
-      label: 'RERA registration lapsed',
-      detail: 'Registration has expired/lapsed on MahaRERA; verify renewal before booking.',
-    })
-  } else {
-    // Revoked / De-Registered / not_registered
-    standingScore = 5
-    standingReason =
-      rawStatus === 'not_registered'
-        ? 'Not registered with RERA'
-        : `MahaRERA status: ${summary?.status ?? project.reraStatus}`
-    caps.push({
-      code: 'rera_revoked_or_unregistered',
-      severity: 'critical',
-      cap: 35,
-      pillar: 'maharera',
-      label: rawStatus === 'not_registered' ? 'Unregistered with RERA' : 'MahaRERA revoked/de-registered',
-      detail: 'Projects without valid RERA registration carry severe legal and bank-funding risk.',
-    })
+  if (standingSpecified) {
+    if (rawStatus === 'completed') {
+      standingScore = 100
+      standingReason = 'MahaRERA status: Completed'
+    } else if (rawStatus === 'active' || rawStatus === 'registered') {
+      standingScore = hasDossier ? 92 : 86
+      standingReason = hasDossier
+        ? `MahaRERA Active (${summary!.reraId})`
+        : project.reraId
+          ? `RERA registered (${project.reraId})`
+          : 'RERA registered'
+    } else if (rawStatus === 'pending') {
+      standingScore = 55
+      standingReason = 'RERA registration is pending'
+    } else if (!rawStatus) {
+      standingScore = 52
+      standingReason = 'RERA registration status not verified yet'
+    } else if (rawStatus.includes('abeyance')) {
+      standingScore = 15
+      standingReason = 'MahaRERA status: Under Abeyance'
+      caps.push({
+        code: 'rera_lapsed_or_abeyance',
+        severity: 'critical',
+        cap: 45,
+        pillar: 'maharera',
+        label: 'MahaRERA under abeyance',
+        detail: 'Project registration is placed under abeyance on MahaRERA.',
+      })
+    } else if (rawStatus.includes('laps') || rawStatus === 'expired') {
+      standingScore = 18
+      standingReason = hasDossier ? 'MahaRERA registration has Lapsed' : 'RERA registration has expired'
+      caps.push({
+        code: 'rera_lapsed_or_abeyance',
+        severity: 'critical',
+        cap: 45,
+        pillar: 'maharera',
+        label: 'RERA registration lapsed',
+        detail: 'Registration has expired/lapsed on MahaRERA; verify renewal before booking.',
+      })
+    } else {
+      // Revoked / De-Registered / not_registered
+      standingScore = 5
+      standingReason =
+        rawStatus === 'not_registered'
+          ? 'Not registered with RERA'
+          : `MahaRERA status: ${summary?.status ?? project.reraStatus}`
+      caps.push({
+        code: 'rera_revoked_or_unregistered',
+        severity: 'critical',
+        cap: 35,
+        pillar: 'maharera',
+        label: rawStatus === 'not_registered' ? 'Unregistered with RERA' : 'MahaRERA revoked/de-registered',
+        detail: 'Projects without valid RERA registration carry severe legal and bank-funding risk.',
+      })
+    }
   }
 
   // Statutory certificate & expiry adjustments
@@ -741,7 +780,7 @@ function evaluateMahaReraPillar(
     parseDate(project.possessionDate)
   const reraExpiry = parseDate(project.reraExpiry)
 
-  if (standingScore >= 50) {
+  if (standingSpecified && standingScore >= 50) {
     if (reraExpiry && effectivePossession && reraExpiry < effectivePossession) {
       standingScore -= 12
       standingReason += '; RERA expiry precedes possession'
@@ -764,99 +803,114 @@ function evaluateMahaReraPillar(
     key: 'reraStanding',
     label: 'RERA standing & approvals',
     score: clamp(standingScore),
-    weight: 28,
+    weight: standingSpecified ? 28 : 0,
     reason: standingReason,
-    specified: true,
+    specified: standingSpecified,
     source,
   }
 
-  // ── 2. Schedule & Construction Velocity ──────────────────────────────────
+  // ── 2. Schedule & Construction Velocity (only when MahaRERA dossier has schedule/progress data)
   const reraPossDate = parseDate(project.reraPossessionDate)
   const builderPossDate = parseDate(project.possessionDate)
   const builderSlipMonths =
     reraPossDate && builderPossDate ? Math.max(0, monthsBetween(reraPossDate, builderPossDate)) : 0
   const extensionMonths = Math.max(summary?.extensionMonths ?? 0, builderSlipMonths)
-  const constructionPct = summary?.constructionPct ?? project.constructionPercent
+  // Treat project.constructionPercent === 0 as unset fallback; honor explicit MahaRERA constructionPct.
+  const constructionPct =
+    summary?.constructionPct != null
+      ? summary.constructionPct
+      : typeof project.constructionPercent === 'number' && project.constructionPercent > 0
+        ? project.constructionPercent
+        : null
 
-  let deliveryScore: number
-  let deliveryReason: string
+  const hasDeliveryData =
+    hasDossier &&
+    Boolean(
+      summary?.originalCompletionDate ||
+        summary?.revisedCompletionDate ||
+        constructionPct != null ||
+        project.constructionStatus === 'ready_to_move',
+    )
 
-  if (extensionMonths === 0) {
-    deliveryScore = hasDossier && summary?.originalCompletionDate ? 94 : 84
-    deliveryReason =
-      hasDossier && summary?.originalCompletionDate
+  let deliveryScore = 0
+  let deliveryReason = 'Schedule data not available'
+
+  if (hasDeliveryData) {
+    if (extensionMonths === 0) {
+      deliveryScore = summary?.originalCompletionDate ? 94 : 84
+      deliveryReason = summary?.originalCompletionDate
         ? 'On original MahaRERA schedule (no extensions)'
         : 'No RERA deadline extensions recorded'
-  } else if (extensionMonths <= 6) {
-    deliveryScore = 76
-    deliveryReason = `Completion date extended by ${extensionMonths} mo`
-  } else if (extensionMonths <= 12) {
-    deliveryScore = 60
-    deliveryReason = `Completion date extended by ${extensionMonths} mo`
-  } else if (extensionMonths <= 24) {
-    deliveryScore = 42
-    deliveryReason = `Extended by ${extensionMonths} mo on MahaRERA`
-  } else {
-    deliveryScore = 22
-    deliveryReason = `Extended by ${extensionMonths} mo on MahaRERA`
-    caps.push({
-      code: 'severe_delay_risk',
-      severity: 'warning',
-      cap: 62,
-      pillar: 'maharera',
-      label: 'Major timeline extension',
-      detail: `MahaRERA completion date has been pushed back by ${extensionMonths} months.`,
-    })
-  }
-
-  if (project.constructionStatus === 'ready_to_move' || (constructionPct != null && constructionPct >= 95)) {
-    deliveryScore = extensionMonths > 12 ? Math.max(deliveryScore, 74) : Math.max(deliveryScore, 95)
-    deliveryReason =
-      project.constructionStatus === 'ready_to_move'
-        ? 'Ready to move — construction delivery risk eliminated'
-        : `${Math.round(constructionPct!)}% construction reported complete`
-  } else if (constructionPct != null && effectivePossession) {
-    const monthsLeft = monthsBetween(now, effectivePossession)
-    if (monthsLeft >= 0 && monthsLeft <= 12 && constructionPct < 60) {
-      deliveryScore -= 32
-      deliveryReason = `${Math.round(constructionPct)}% built with ${monthsLeft} mo left — high delay risk`
-      if (!caps.some((c) => c.code === 'severe_delay_risk')) {
-        caps.push({
-          code: 'severe_delay_risk',
-          severity: 'warning',
-          cap: 62,
-          pillar: 'maharera',
-          label: 'High delivery delay risk',
-          detail: `Only ${Math.round(constructionPct)}% constructed with ${monthsLeft} month(s) remaining to possession.`,
-        })
-      }
-    } else if (monthsLeft >= 0 && monthsLeft <= 18 && constructionPct < 40) {
-      deliveryScore -= 24
-      deliveryReason = `${Math.round(constructionPct)}% built with ${monthsLeft} mo left — behind pace`
+    } else if (extensionMonths <= 6) {
+      deliveryScore = 76
+      deliveryReason = `Completion date extended by ${extensionMonths} mo`
+    } else if (extensionMonths <= 12) {
+      deliveryScore = 60
+      deliveryReason = `Completion date extended by ${extensionMonths} mo`
+    } else if (extensionMonths <= 24) {
+      deliveryScore = 42
+      deliveryReason = `Extended by ${extensionMonths} mo on MahaRERA`
     } else {
-      // Compare elapsed time vs reported construction % when registration date is available
-      const regDate = parseDate(summary?.registrationDate)
-      if (regDate && effectivePossession > regDate) {
-        const totalDuration = monthsBetween(regDate, effectivePossession)
-        const elapsed = monthsBetween(regDate, now)
-        if (totalDuration >= 12 && elapsed > 0) {
-          const expectedPct = clamp((elapsed / totalDuration) * 100)
-          const lag = expectedPct - constructionPct
-          if (lag <= 10) {
-            deliveryScore = Math.min(100, deliveryScore + 4)
-            deliveryReason += ` · ${Math.round(constructionPct)}% built (on pace)`
-          } else if (lag <= 25) {
-            deliveryScore -= 10
-            deliveryReason += ` · ${Math.round(constructionPct)}% built (slightly behind pace)`
+      deliveryScore = 22
+      deliveryReason = `Extended by ${extensionMonths} mo on MahaRERA`
+      caps.push({
+        code: 'severe_delay_risk',
+        severity: 'warning',
+        cap: 62,
+        pillar: 'maharera',
+        label: 'Major timeline extension',
+        detail: `MahaRERA completion date has been pushed back by ${extensionMonths} months.`,
+      })
+    }
+
+    if (project.constructionStatus === 'ready_to_move' || (constructionPct != null && constructionPct >= 95)) {
+      deliveryScore = extensionMonths > 12 ? Math.max(deliveryScore, 74) : Math.max(deliveryScore, 95)
+      deliveryReason =
+        project.constructionStatus === 'ready_to_move'
+          ? 'Ready to move — construction delivery risk eliminated'
+          : `${Math.round(constructionPct!)}% construction reported complete`
+    } else if (constructionPct != null && effectivePossession) {
+      const monthsLeft = monthsBetween(now, effectivePossession)
+      if (monthsLeft >= 0 && monthsLeft <= 12 && constructionPct < 60) {
+        deliveryScore -= 32
+        deliveryReason = `${Math.round(constructionPct)}% built with ${monthsLeft} mo left — high delay risk`
+        if (!caps.some((c) => c.code === 'severe_delay_risk')) {
+          caps.push({
+            code: 'severe_delay_risk',
+            severity: 'warning',
+            cap: 62,
+            pillar: 'maharera',
+            label: 'High delivery delay risk',
+            detail: `Only ${Math.round(constructionPct)}% constructed with ${monthsLeft} month(s) remaining to possession.`,
+          })
+        }
+      } else if (monthsLeft >= 0 && monthsLeft <= 18 && constructionPct < 40) {
+        deliveryScore -= 24
+        deliveryReason = `${Math.round(constructionPct)}% built with ${monthsLeft} mo left — behind pace`
+      } else {
+        const regDate = parseDate(summary?.registrationDate)
+        if (regDate && effectivePossession > regDate) {
+          const totalDuration = monthsBetween(regDate, effectivePossession)
+          const elapsed = monthsBetween(regDate, now)
+          if (totalDuration >= 12 && elapsed > 0) {
+            const expectedPct = clamp((elapsed / totalDuration) * 100)
+            const lag = expectedPct - constructionPct
+            if (lag <= 10) {
+              deliveryScore = Math.min(100, deliveryScore + 4)
+              deliveryReason += ` · ${Math.round(constructionPct)}% built (on pace)`
+            } else if (lag <= 25) {
+              deliveryScore -= 10
+              deliveryReason += ` · ${Math.round(constructionPct)}% built (slightly behind pace)`
+            } else {
+              deliveryScore -= 20
+              deliveryReason += ` · ${Math.round(constructionPct)}% built (lagging expected pace)`
+            }
           } else {
-            deliveryScore -= 20
-            deliveryReason += ` · ${Math.round(constructionPct)}% built (lagging expected pace)`
+            deliveryReason += ` · ${Math.round(constructionPct)}% built`
           }
         } else {
           deliveryReason += ` · ${Math.round(constructionPct)}% built`
         }
-      } else {
-        deliveryReason += ` · ${Math.round(constructionPct)}% built`
       }
     }
   }
@@ -865,9 +919,9 @@ function evaluateMahaReraPillar(
     key: 'deliveryHealth',
     label: 'Schedule & construction pace',
     score: clamp(deliveryScore),
-    weight: 26,
+    weight: hasDeliveryData ? 26 : 0,
     reason: deliveryReason,
-    specified: true,
+    specified: hasDeliveryData,
     source,
   }
 
@@ -878,73 +932,79 @@ function evaluateMahaReraPillar(
   const escalatedCount = summary?.escalatedComplaintsCount ?? 0
   const criticalEvents = summary?.criticalChangelogCount ?? 0
 
-  let legalScore = hasDossier && summary?.fieldCompleteness === 'full' ? 98 : 86
+  const hasLegalData =
+    (hasDossier && summary?.fieldCompleteness === 'full') ||
+    litigationsCount > 0 ||
+    complaintsCount > 0
+
+  let legalScore = 0
   const legalNotes: string[] = []
 
-  if (hasInjunction) {
-    legalScore = 12
-    legalNotes.push('Court injunction recorded on MahaRERA')
-    caps.push({
-      code: 'active_injunction',
-      severity: 'critical',
-      cap: 42,
-      pillar: 'maharera',
-      label: 'Court injunction active',
-      detail: 'MahaRERA litigation records indicate an injunction has been passed on this project.',
-    })
-  } else {
-    if (litigationsCount > 0) {
-      const litPenalty = Math.min(44, 24 + (litigationsCount - 1) * 8)
-      legalScore -= litPenalty
-      legalNotes.push(`${litigationsCount} court litigation${litigationsCount === 1 ? '' : 's'}`)
-    }
+  if (hasLegalData) {
+    legalScore = hasDossier && summary?.fieldCompleteness === 'full' ? 98 : 86
 
-    if (complaintsCount > 0) {
-      // Scale regular complaint penalty by project unit size for fair comparison of large townships
-      const totalUnits = summary?.totalUnits ?? null
-      const effectiveCount =
-        totalUnits && totalUnits >= 100
-          ? (complaintsCount / totalUnits) * 100
-          : complaintsCount
-      legalScore -= Math.min(24, Math.round(effectiveCount * 6))
-      legalNotes.push(`${complaintsCount} MahaRERA complaint${complaintsCount === 1 ? '' : 's'}`)
-    }
-
-    if (escalatedCount > 0) {
-      legalScore -= Math.min(36, escalatedCount * 14)
-      legalNotes.push(`${escalatedCount} escalated/non-compliance order${escalatedCount === 1 ? '' : 's'}`)
-      if (escalatedCount >= 2) {
-        caps.push({
-          code: 'escalated_complaints',
-          severity: 'warning',
-          cap: 65,
-          pillar: 'maharera',
-          label: 'Escalated RERA complaints',
-          detail: `${escalatedCount} non-compliance or execution complaints recorded on MahaRERA.`,
-        })
+    if (hasInjunction) {
+      legalScore = 12
+      legalNotes.push('Court injunction recorded on MahaRERA')
+      caps.push({
+        code: 'active_injunction',
+        severity: 'critical',
+        cap: 42,
+        pillar: 'maharera',
+        label: 'Court injunction active',
+        detail: 'MahaRERA litigation records indicate an injunction has been passed on this project.',
+      })
+    } else {
+      if (litigationsCount > 0) {
+        const litPenalty = Math.min(44, 24 + (litigationsCount - 1) * 8)
+        legalScore -= litPenalty
+        legalNotes.push(`${litigationsCount} court litigation${litigationsCount === 1 ? '' : 's'}`)
       }
-    }
 
-    if (criticalEvents > 0) {
-      legalScore -= Math.min(16, criticalEvents * 8)
-      legalNotes.push(`${criticalEvents} critical filing change${criticalEvents === 1 ? '' : 's'}`)
+      if (complaintsCount > 0) {
+        const totalUnits = summary?.totalUnits ?? null
+        const effectiveCount =
+          totalUnits && totalUnits >= 100
+            ? (complaintsCount / totalUnits) * 100
+            : complaintsCount
+        legalScore -= Math.min(24, Math.round(effectiveCount * 6))
+        legalNotes.push(`${complaintsCount} MahaRERA complaint${complaintsCount === 1 ? '' : 's'}`)
+      }
+
+      if (escalatedCount > 0) {
+        legalScore -= Math.min(36, escalatedCount * 14)
+        legalNotes.push(`${escalatedCount} escalated/non-compliance order${escalatedCount === 1 ? '' : 's'}`)
+        if (escalatedCount >= 2) {
+          caps.push({
+            code: 'escalated_complaints',
+            severity: 'warning',
+            cap: 65,
+            pillar: 'maharera',
+            label: 'Escalated RERA complaints',
+            detail: `${escalatedCount} non-compliance or execution complaints recorded on MahaRERA.`,
+          })
+        }
+      }
+
+      if (criticalEvents > 0) {
+        legalScore -= Math.min(16, criticalEvents * 8)
+        legalNotes.push(`${criticalEvents} critical filing change${criticalEvents === 1 ? '' : 's'}`)
+      }
     }
   }
 
   const legalReason =
     legalNotes.length > 0
       ? legalNotes.join(' · ')
-      : hasDossier && summary?.fieldCompleteness === 'full'
-        ? 'Zero litigations and zero complaints on MahaRERA'
-        : 'No litigation flagged (full MahaRERA tab capture pending)'
+      : 'Zero litigations and zero complaints on MahaRERA'
 
   const legalFactor: SubFactorScore = {
     key: 'legalRecord',
     label: 'Legal & complaint record',
     score: clamp(legalScore),
-    weight: 26,
+    weight: hasLegalData ? 26 : 0,
     reason: legalReason,
-    specified: true,
+    specified: hasLegalData,
     source,
   }
 
@@ -990,11 +1050,11 @@ function evaluateMahaReraPillar(
     }
   }
 
-  // Builder track record (always useful, and primary fallback when deep RERA financials aren't captured yet)
   if (
-    project.builderScore != null ||
-    project.builderCompletedProjects != null ||
-    project.builderYearsExperience != null
+    hasDossier &&
+    (project.builderScore != null ||
+      project.builderCompletedProjects != null ||
+      project.builderYearsExperience != null)
   ) {
     let bScore = 70
     if (typeof project.builderScore === 'number' && Number.isFinite(project.builderScore) && project.builderScore > 0) {
@@ -1026,17 +1086,18 @@ function evaluateMahaReraPillar(
     }
   }
 
-  const executionScore = trustSignals.length
+  const hasExecutionData = trustSignals.length > 0
+  const executionScore = hasExecutionData
     ? Math.round(trustSignals.reduce((a, b) => a + b, 0) / trustSignals.length)
-    : 65
+    : 0
 
   const executionFactor: SubFactorScore = {
     key: 'executionTrust',
     label: 'Sales velocity & execution',
     score: clamp(executionScore),
-    weight: 20,
-    reason: trustParts.length ? trustParts.slice(0, 2).join(' · ') : 'Awaiting MahaRERA sales & financial filing data',
-    specified: true,
+    weight: hasExecutionData ? 20 : 0,
+    reason: trustParts.slice(0, 2).join(' · '),
+    specified: hasExecutionData,
     source: summary?.salesPct != null || summary?.costIncurredRatio != null ? 'maharera' : 'project',
   }
 
@@ -1052,14 +1113,12 @@ function evaluateMahaReraPillar(
     caps.some((c) => c.severity === 'critical')
       ? caps.find((c) => c.severity === 'critical')!.label
       : score >= 82
-        ? hasDossier
-          ? 'Strong MahaRERA compliance, schedule & legal record'
-          : 'Clean RERA & legal basics'
+        ? 'Strong MahaRERA compliance, schedule & legal record'
         : score >= 62
           ? 'Acceptable compliance with minor watchpoints'
           : 'Material compliance or delivery risks flagged'
 
-  return { score, summary: summaryText, factors, caps, hasDossier }
+  return { active: true, score, summary: summaryText, factors, caps, hasDossier }
 }
 
 // ─── Unified Adaptive Scorer ─────────────────────────────────────────────────
@@ -1071,6 +1130,8 @@ function evaluateMahaReraPillar(
  * - Finance only: Financial Fit (Personal Finance + Market Value + MahaRERA Health)
  * - Brief + Finance: Full 3-Pillar Match (Brief + Personal Finance + MahaRERA Health)
  *
+ * Pillars or sub-factors without data (e.g. un-added bank approvals or un-synced MahaRERA)
+ * are omitted rather than scored with placeholders, and weights renormalize over active pillars.
  * Severe MahaRERA or financial red flags enforce transparent safety caps.
  */
 export function scoreProperty(
@@ -1111,16 +1172,47 @@ export function scoreProperty(
           ? 'finance_only'
           : 'universal'
 
-  const weights =
+  const baseWeights =
     (ctx.intent?.purpose === 'investment' && INVESTMENT_MODE_WEIGHTS[mode]) ||
     BASE_MODE_WEIGHTS[mode]
+
+  // Renormalize weights strictly across pillars that actually have data for this project.
+  const rawActive: Record<PillarKey, number> = {
+    preferences: pref.active ? baseWeights.preferences : 0,
+    financial: fin.active ? baseWeights.financial : 0,
+    maharera: rera.active ? baseWeights.maharera : 0,
+  }
+  const activeWeightSum = rawActive.preferences + rawActive.financial + rawActive.maharera
+
+  const effectiveWeights: Record<PillarKey, number> =
+    activeWeightSum > 0
+      ? {
+          preferences: Math.round((rawActive.preferences / activeWeightSum) * 100),
+          financial: Math.round((rawActive.financial / activeWeightSum) * 100),
+          maharera: Math.round((rawActive.maharera / activeWeightSum) * 100),
+        }
+      : { preferences: 0, financial: 0, maharera: 0 }
+
+  // Fix rounding drift so displayed active weights always sum to 100.
+  if (activeWeightSum > 0) {
+    const roundedSum =
+      effectiveWeights.preferences + effectiveWeights.financial + effectiveWeights.maharera
+    const diff = 100 - roundedSum
+    if (diff !== 0) {
+      const largestKey = (['preferences', 'financial', 'maharera'] as PillarKey[]).reduce(
+        (best, k) => (rawActive[k] > rawActive[best] ? k : best),
+        'preferences',
+      )
+      effectiveWeights[largestKey] += diff
+    }
+  }
 
   const pillars: Record<PillarKey, PillarBreakdown> = {
     preferences: {
       key: 'preferences',
       label: PILLAR_LABELS.preferences,
       score: pref.score,
-      weight: weights.preferences,
+      weight: effectiveWeights.preferences,
       active: pref.active,
       summary: pref.summary,
       factors: pref.factors,
@@ -1129,8 +1221,8 @@ export function scoreProperty(
       key: 'financial',
       label: PILLAR_LABELS.financial,
       score: fin.score,
-      weight: weights.financial,
-      active: true,
+      weight: effectiveWeights.financial,
+      active: fin.active,
       summary: fin.summary,
       factors: fin.factors,
     },
@@ -1138,8 +1230,8 @@ export function scoreProperty(
       key: 'maharera',
       label: PILLAR_LABELS.maharera,
       score: rera.score,
-      weight: weights.maharera,
-      active: true,
+      weight: effectiveWeights.maharera,
+      active: rera.active,
       summary: rera.summary,
       factors: rera.factors,
     },
@@ -1170,14 +1262,17 @@ export function scoreProperty(
     }
   }
 
-  const uncappedScore = Math.round(
-    clamp(
-      (pillars.preferences.score * pillars.preferences.weight +
-        pillars.financial.score * pillars.financial.weight +
-        pillars.maharera.score * pillars.maharera.weight) /
-        100,
-    ),
-  )
+  const uncappedScore =
+    activeWeightSum > 0
+      ? Math.round(
+          clamp(
+            (pillars.preferences.score * rawActive.preferences +
+              pillars.financial.score * rawActive.financial +
+              pillars.maharera.score * rawActive.maharera) /
+              activeWeightSum,
+          ),
+        )
+      : 50
 
   const strictestCap = safetyCaps[0] ?? null
   const totalScore = strictestCap ? Math.min(uncappedScore, strictestCap.cap) : uncappedScore

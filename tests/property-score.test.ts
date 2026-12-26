@@ -606,3 +606,89 @@ describe('Ranking & per-unit scoring across users', () => {
     expect(s4.breakdown.appliedCap).not.toBeNull()
   })
 })
+
+describe('Missing data omission (un-added bank approvals and un-added MahaRERA)', () => {
+  it('omits Bank approvals & liquidity when no bank approvals or payment plans are added', () => {
+    const project = mkProject({
+      bankApprovals: [],
+      paymentPlans: [],
+      reraSummary: null,
+    })
+
+    const res = scoreProperty(project, { intent: mkIntent(), now: NOW })
+    const bankFactor = res.pillars.financial.factors.find((f) => f.key === 'bankFinancing')
+
+    expect(bankFactor?.specified).toBe(false)
+    expect(bankFactor?.weight).toBe(0)
+    // Remaining financial factors renormalize to 100%
+    const finWeightSum = res.pillars.financial.factors.reduce((s, f) => s + f.weight, 0)
+    expect(Math.round(finWeightSum)).toBe(100)
+  })
+
+  it('omits the MahaRERA pillar and renormalizes weights when no MahaRERA dossier is added', () => {
+    const project = mkProject({
+      reraSummary: null,
+      reraStatus: 'registered',
+      litigation: false,
+      bankApprovals: [],
+      paymentPlans: [],
+    })
+
+    const briefRes = scoreProperty(project, { intent: mkIntent(), now: NOW })
+    expect(briefRes.pillars.maharera.active).toBe(false)
+    expect(briefRes.pillars.maharera.weight).toBe(0)
+    expect(briefRes.pillars.maharera.factors).toEqual([])
+    expect(briefRes.pillars.preferences.weight).toBe(80)
+    expect(briefRes.pillars.financial.weight).toBe(20)
+
+    const guestRes = scoreProperty(project, { now: NOW })
+    expect(guestRes.pillars.maharera.active).toBe(false)
+    expect(guestRes.pillars.financial.active).toBe(true)
+    expect(guestRes.pillars.financial.weight).toBe(100)
+  })
+
+  it('still flags explicit RERA/litigation red flags without fabricating placeholder rows', () => {
+    const project = mkProject({
+      reraSummary: null,
+      reraStatus: 'not_registered',
+      litigation: true,
+      constructionPercent: 0,
+      builderCompletedProjects: undefined,
+      builderYearsExperience: undefined,
+    })
+
+    const res = scoreProperty(project, { intent: mkIntent(), now: NOW })
+    expect(res.pillars.maharera.active).toBe(true)
+    expect(res.totalScore).toBeLessThanOrEqual(35)
+    expect(res.appliedCap?.code).toBe('rera_revoked_or_unregistered')
+
+    const specifiedKeys = res.pillars.maharera.factors
+      .filter((f) => f.specified)
+      .map((f) => f.key)
+    expect(specifiedKeys).toEqual(['reraStanding', 'legalRecord'])
+  })
+
+  it('omits Sales velocity & execution when a partial MahaRERA dossier lacks sales/financial/builder data', () => {
+    const partial = mkProject({
+      builderCompletedProjects: undefined,
+      builderYearsExperience: undefined,
+      builderScore: undefined,
+      reraSummary: mkSummary({
+        fieldCompleteness: 'partial',
+        salesPct: null,
+        soldUnits: null,
+        totalUnits: null,
+        costIncurredRatio: null,
+        financialWorkDonePct: null,
+        statutoryDocCategories: 0,
+        encumbranceCount: 0,
+      }),
+    })
+
+    const res = scoreProperty(partial, { intent: mkIntent(), now: NOW })
+    const execFactor = res.pillars.maharera.factors.find((f) => f.key === 'executionTrust')
+    expect(execFactor?.specified).toBe(false)
+    expect(execFactor?.weight).toBe(0)
+  })
+})
+

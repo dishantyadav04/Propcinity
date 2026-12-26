@@ -32,7 +32,6 @@ import {
   PILLAR_ORDER,
   type PillarKey,
   type PropertyScoreBreakdown,
-  type ScoringMode,
   type SubFactorScore,
 } from '@/lib/property-score'
 
@@ -65,13 +64,6 @@ const FACTOR_ICONS: Record<string, LucideIcon> = {
   deliveryHealth: Clock,
   legalRecord: ShieldAlert,
   executionTrust: Building2,
-}
-
-const MODE_BADGE_TEXT: Record<ScoringMode, string> = {
-  personalized_full: 'Brief + Finance + MahaRERA',
-  personalized_brief: 'Brief + Market + MahaRERA',
-  finance_only: 'Finance + MahaRERA',
-  universal: 'MahaRERA + Market Value',
 }
 
 export function isPropertyScoreBreakdown(
@@ -143,6 +135,18 @@ function FactorRow({ factor }: { factor: SubFactorScore }) {
   )
 }
 
+function modeBadgeText(breakdown: PropertyScoreBreakdown): string {
+  const parts: string[] = []
+  if (breakdown.pillars.preferences.active) parts.push('Brief')
+  if (breakdown.pillars.financial.active) {
+    parts.push(breakdown.dataCoverage.hasFinance ? 'Finance' : 'Market Value')
+  }
+  if (breakdown.pillars.maharera.active) {
+    parts.push(breakdown.dataCoverage.hasReraDossier ? 'MahaRERA' : 'RERA Flag')
+  }
+  return parts.length > 0 ? parts.join(' + ') : 'Basic Listing'
+}
+
 function UnifiedBreakdown({ breakdown }: { breakdown: PropertyScoreBreakdown }) {
   const activePillars = PILLAR_ORDER.map((k) => breakdown.pillars[k]).filter((p) => p.active)
 
@@ -151,7 +155,7 @@ function UnifiedBreakdown({ breakdown }: { breakdown: PropertyScoreBreakdown }) 
       {/* Scoring Mode Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-secondary)]">
-          {MODE_BADGE_TEXT[breakdown.mode]}
+          {modeBadgeText(breakdown)}
         </span>
         {breakdown.dataCoverage.hasReraDossier && (
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--success)]">
@@ -197,13 +201,18 @@ function UnifiedBreakdown({ breakdown }: { breakdown: PropertyScoreBreakdown }) 
         </div>
       )}
 
-      {/* 3-Pillar Overview Cards */}
-      <div
-        className={cn(
-          'grid gap-2',
-          activePillars.length === 3 ? 'grid-cols-3' : 'grid-cols-2',
-        )}
-      >
+      {/* Active Pillar Overview Cards */}
+      {activePillars.length > 0 && (
+        <div
+          className={cn(
+            'grid gap-2',
+            activePillars.length === 3
+              ? 'grid-cols-3'
+              : activePillars.length === 2
+                ? 'grid-cols-2'
+                : 'grid-cols-1',
+          )}
+        >
         {activePillars.map((pillar) => {
           const PillarIcon = PILLAR_ICONS[pillar.key]
           return (
@@ -232,7 +241,8 @@ function UnifiedBreakdown({ breakdown }: { breakdown: PropertyScoreBreakdown }) 
             </div>
           )
         })}
-      </div>
+        </div>
+      )}
 
       {/* Detailed Pillar Sections */}
       <div className="space-y-4">
