@@ -22,20 +22,20 @@ function tierOf(score: number) {
   if (score >= TIER_GREAT) {
     return {
       word: 'Strong fit',
-      className: 'text-[var(--success)] bg-[var(--success-light)] border-[var(--success)]/30',
+      className: 'text-[var(--success)] bg-[var(--success-light)] border-[var(--success)]',
       barClass: 'bg-[var(--success)]',
     }
   }
   if (score >= TIER_GOOD) {
     return {
       word: 'Good fit',
-      className: 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]/30',
+      className: 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]',
       barClass: 'bg-[var(--warning)]',
     }
   }
   return {
     word: score >= TIER_FAIR ? 'Partial fit' : 'Low fit',
-    className: 'text-[var(--text-secondary)] bg-[var(--surface-raised)] border-[var(--border-strong)]',
+    className: 'text-[var(--text-secondary)] bg-[var(--surface-raised)] border-[var(--text-muted)]',
     barClass: 'bg-[var(--text-muted)]',
   }
 }
@@ -54,7 +54,7 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
     breakdown && Object.values(breakdown.criteria).every(c => c.reason === 'Different city')
   )
   const badgeClass = differentCity
-    ? 'text-[var(--text-muted)] bg-[var(--surface-raised)] border-[var(--border-strong)]'
+    ? 'text-[var(--text-muted)] bg-[var(--surface-raised)] border-[var(--text-muted)]'
     : tier.className
 
   useEffect(() => {
@@ -197,13 +197,13 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
         className={cn(
           'inline-flex min-h-8 items-center gap-2 rounded-[var(--radius-xs)] border px-2.5 py-1 text-xs font-semibold transition-colors duration-150',
           badgeClass,
-          breakdown && 'cursor-pointer hover:border-[var(--text-primary)]/40'
+          breakdown && 'cursor-pointer hover:border-[var(--text-primary)]'
         )}
       >
         {!differentCity && (
           <span
             aria-hidden="true"
-            className="h-1.5 w-7 overflow-hidden rounded-[2px] bg-black/10"
+            className="h-1.5 w-7 overflow-hidden rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface)]"
           >
             <span
               className={cn('block h-full', tier.barClass)}

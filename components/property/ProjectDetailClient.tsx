@@ -69,6 +69,11 @@ const ALL_TABS: ProjectTabDef[] = [
   { id: 'builder', label: 'Legal & Builder', icon: Building2 },
 ];
 
+const TAB_ACTIVE_CLASS =
+  'border-[var(--primary-strong)] bg-[var(--primary-light)] text-[var(--primary-strong)]';
+const TAB_INACTIVE_CLASS =
+  'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]';
+
 // ── PlanImageGallery component ────────────────────────────
 function PlanImageGallery({
   images,
@@ -215,6 +220,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState<UnitConfig | undefined>();
   const [activeTab, setActiveTab] = useState<ProjectTabId>('overview');
+  const [activeJumpSection, setActiveJumpSection] = useState<'finance' | 'rera' | null>(null);
   const [visitedTabs, setVisitedTabs] = useState<ProjectTabId[]>(['overview']);
   const [expandedFloorPlan, setExpandedFloorPlan] = useState<{ src: string; label: string } | null>(null);
   const [activePricingType, setActivePricingType] = useState('');
@@ -227,16 +233,44 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const panelRef = useRef<HTMLDivElement>(null);
   const financeSectionRef = useRef<HTMLElement>(null);
   const reraSectionRef = useRef<HTMLElement>(null);
+  const scrollSpyPausedRef = useRef(false);
+  const scrollSpyTimerRef = useRef<number | null>(null);
+
+  const pauseScrollSpy = () => {
+    scrollSpyPausedRef.current = true;
+    if (scrollSpyTimerRef.current !== null) {
+      window.clearTimeout(scrollSpyTimerRef.current);
+    }
+    scrollSpyTimerRef.current = window.setTimeout(() => {
+      scrollSpyPausedRef.current = false;
+      scrollSpyTimerRef.current = null;
+    }, 700);
+  };
+
+  const centerTabButton = (key: string) => {
+    const container = tabsRef.current;
+    const tabEl = container?.querySelector<HTMLElement>(`[data-tab="${key}"]`);
+    if (container && tabEl) {
+      const targetLeft = tabEl.offsetLeft - (container.clientWidth - tabEl.offsetWidth) / 2;
+      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
+  };
 
   const scrollToFinanceSection = () => {
     const el = financeSectionRef.current ?? document.getElementById('section-finance');
     if (!el) return;
+    setActiveJumpSection('finance');
+    pauseScrollSpy();
+    centerTabButton('finance');
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const scrollToReraSection = () => {
     const el = reraSectionRef.current ?? document.getElementById('section-rera');
     if (!el) return;
+    setActiveJumpSection('rera');
+    pauseScrollSpy();
+    centerTabButton('rera');
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -306,6 +340,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   useEffect(() => {
     if (!project) return;
     setActiveTab('overview');
+    setActiveJumpSection(null);
     setVisitedTabs(['overview']);
     setExpandedFloorPlan(null);
     setSelectedUnit(undefined);
@@ -318,17 +353,22 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   useEffect(() => {
     const syncFromHash = () => {
       if (isFinanceSectionHash(window.location.hash)) {
+        setActiveJumpSection('finance');
+        pauseScrollSpy();
         const el = financeSectionRef.current ?? document.getElementById('section-finance');
         el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
       if (isReraSectionHash(window.location.hash)) {
+        setActiveJumpSection('rera');
+        pauseScrollSpy();
         const el = reraSectionRef.current ?? document.getElementById('section-rera');
         el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
       const raw = resolveProjectTabHash(window.location.hash);
       if (raw && visibleTabs.some((t) => t.id === raw)) {
+        setActiveJumpSection(null);
         setActiveTab(raw);
         setVisitedTabs((prev) => (prev.includes(raw) ? prev : [...prev, raw]));
       }
@@ -337,6 +377,37 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     window.addEventListener('hashchange', syncFromHash);
     return () => window.removeEventListener('hashchange', syncFromHash);
   }, [visibleTabs]);
+
+  // Highlight Loan & EMI or RERA Dossier when scrolled into those standalone sections
+  useEffect(() => {
+    let rafId = 0;
+    const syncScrollSection = () => {
+      rafId = 0;
+      if (scrollSpyPausedRef.current) return;
+      const threshold = window.innerWidth >= 1024 ? 180 : 160;
+      const reraTop = reraSectionRef.current?.getBoundingClientRect().top ?? Infinity;
+      const financeTop = financeSectionRef.current?.getBoundingClientRect().top ?? Infinity;
+      if (reraTop <= threshold) {
+        setActiveJumpSection((prev) => (prev === 'rera' ? prev : 'rera'));
+      } else if (financeTop <= threshold) {
+        setActiveJumpSection((prev) => (prev === 'finance' ? prev : 'finance'));
+      } else {
+        setActiveJumpSection((prev) => (prev === null ? prev : null));
+      }
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(syncScrollSection);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (scrollSpyTimerRef.current !== null) {
+        window.clearTimeout(scrollSpyTimerRef.current);
+        scrollSpyTimerRef.current = null;
+      }
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
 
   // Track horizontal scrollability of the tab bar so desktop scroll arrows show only when needed
   useEffect(() => {
@@ -434,6 +505,8 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const handleTabClick = (tabId: ProjectTabId, options?: { scrollToPanel?: boolean }) => {
     const nextIndex = visibleTabs.findIndex((t) => t.id === tabId);
     if (nextIndex === -1) return;
+    setActiveJumpSection(null);
+    pauseScrollSpy();
     if (tabId !== activeTab) {
       setActiveTab(tabId);
       setVisitedTabs((prev) => (prev.includes(tabId) ? prev : [...prev, tabId]));
@@ -441,12 +514,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
 
     // Center the active tab strictly along the horizontal axis.
     // Using scrollIntoView() on a sticky horizontal strip hijacks vertical scroll on mobile browsers.
-    const container = tabsRef.current;
-    const tabEl = container?.querySelector<HTMLElement>(`[data-tab="${tabId}"]`);
-    if (container && tabEl) {
-      const targetLeft = tabEl.offsetLeft - (container.clientWidth - tabEl.offsetWidth) / 2;
-      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
-    }
+    centerTabButton(tabId);
 
     if (panelRef.current) {
       const stickyOffset = window.innerWidth >= 1024 ? 136 : 116;
@@ -514,12 +582,12 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const matchBreakdown = userIntent ? getWeightedMatchDetails(project, userIntent) : null;
   const matchTier = matchBreakdown
     ? matchBreakdown.totalScore >= TIER_GREAT
-      ? { word: 'Strong', className: 'text-[var(--success)] bg-[var(--success-light)] border-[var(--success)]/30' }
+      ? { word: 'Strong', className: 'text-[var(--success)] bg-[var(--success-light)] border-[var(--success)]' }
       : matchBreakdown.totalScore >= TIER_GOOD
-        ? { word: 'Good', className: 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]/30' }
+        ? { word: 'Good', className: 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]' }
         : {
             word: matchBreakdown.totalScore >= TIER_FAIR ? 'Partial' : 'Low',
-            className: 'text-[var(--text-secondary)] bg-[var(--surface-raised)] border-[var(--border-strong)]',
+            className: 'text-[var(--text-secondary)] bg-[var(--surface-raised)] border-[var(--text-muted)]',
           }
     : null;
   const preferencesHref = '/brief';
@@ -689,6 +757,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
             {visibleTabs.map((tab, idx) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
+              const isHighlighted = activeJumpSection === null && isActive;
               const isLocked = isGuest && GUEST_LIMITS.project.lockedTabs.includes(tab.id);
               return (
                 <button
@@ -702,10 +771,9 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => handleTabClick(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`relative inline-flex min-h-10 flex-shrink-0 cursor-pointer touch-manipulation select-none items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 [-webkit-tap-highlight-color:transparent] ${isActive
-                    ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-[var(--text-inverse)]'
-                    : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                  } ${isLocked && !isActive ? 'opacity-75' : ''}`}
+                  className={`relative inline-flex min-h-10 flex-shrink-0 cursor-pointer touch-manipulation select-none items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 [-webkit-tap-highlight-color:transparent] ${
+                    isHighlighted ? TAB_ACTIVE_CLASS : TAB_INACTIVE_CLASS
+                  } ${isLocked && !isHighlighted ? 'opacity-75' : ''}`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
                   <span>{tab.label}</span>
@@ -718,16 +786,24 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
             <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-[var(--border-strong)]" />
             <button
               type="button"
+              data-tab="finance"
+              aria-current={activeJumpSection === 'finance' ? 'location' : undefined}
               onClick={scrollToFinanceSection}
-              className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/30 bg-[var(--primary-light)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)] transition-colors hover:bg-[var(--primary-strong)] hover:text-white"
+              className={`inline-flex min-h-10 shrink-0 cursor-pointer touch-manipulation select-none items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 [-webkit-tap-highlight-color:transparent] ${
+                activeJumpSection === 'finance' ? TAB_ACTIVE_CLASS : TAB_INACTIVE_CLASS
+              }`}
             >
               <Landmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Loan &amp; EMI</span>
             </button>
             <button
               type="button"
+              data-tab="rera"
+              aria-current={activeJumpSection === 'rera' ? 'location' : undefined}
               onClick={scrollToReraSection}
-              className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+              className={`inline-flex min-h-10 shrink-0 cursor-pointer touch-manipulation select-none items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-xs)] border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 [-webkit-tap-highlight-color:transparent] ${
+                activeJumpSection === 'rera' ? TAB_ACTIVE_CLASS : TAB_INACTIVE_CLASS
+              }`}
             >
               <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>RERA Dossier</span>
