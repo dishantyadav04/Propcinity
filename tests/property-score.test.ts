@@ -297,6 +297,19 @@ describe('Strict safety caps (MahaRERA and Financial red flags)', () => {
     expect(moderateShort.appliedCap?.code).toBe('moderate_cash_shortfall')
   })
 
+  it('omits upfront cash shortfall cap when savings has not been entered (savings = 0)', () => {
+    const noSavings = scoreProperty(mkProject(), {
+      intent: mkIntent(),
+      finance: mkFinance({ savings: 0 }),
+      now: NOW,
+    })
+    expect(noSavings.appliedCap).toBeNull()
+    expect(noSavings.totalScore).toBeGreaterThan(55)
+    const fundingFactor = noSavings.pillars.financial.factors.find((f) => f.key === 'fundingReadiness')
+    expect(fundingFactor?.specified).toBe(false)
+    expect(fundingFactor?.weight).toBe(0)
+  })
+
   it('caps score at 62% for severe delivery delay risk', () => {
     const delayed = scoreProperty(
       mkProject({

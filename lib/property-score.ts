@@ -531,18 +531,37 @@ function evaluateFinancialPillar(
   }
 
   const plan = planFunding(project, unit, finance, { ratePct, tenureYears })
+  const hasSavings = finance.savings > 0
 
   // 1. Cash & Loan Funding Readiness
   let fundingScore: number
   let fundingReason: string
-  if (plan.verdict === 'ready') {
+  let fundingSpecified = true
+  if (plan.verdict === 'not_eligible') {
+    fundingScore = 10
+    fundingReason = 'Current income, age, or credit band does not qualify for the required loan'
+    caps.push({
+      code: 'loan_not_eligible',
+      severity: 'critical',
+      cap: 45,
+      pillar: 'financial',
+      label: 'Loan not eligible',
+      detail: 'Your finance profile does not currently qualify for a home loan on this configuration.',
+    })
+  } else if (!hasSavings && plan.verdict === 'short') {
+    // Savings not entered yet (default 0) — omit upfront cash shortfall check so
+    // buyers who only entered income/age are not falsely capped at 55% on every project.
+    fundingSpecified = false
+    fundingScore = 70
+    fundingReason = 'Add savings in your finance profile to check upfront cash readiness'
+  } else if (plan.verdict === 'ready') {
     const bufferPct = plan.cost.allIn > 0 ? plan.surplus / plan.cost.allIn : 0
     fundingScore = bufferPct >= 0.1 ? 100 : 92
     fundingReason = `Funded comfortably — ${formatINR(plan.surplus)} savings buffer after all-in cash needed`
   } else if (plan.verdict === 'tight') {
     fundingScore = 72
     fundingReason = `Fundable on ${unit.type}, but cash buffer or EMI ratio is tight`
-  } else if (plan.verdict === 'short') {
+  } else {
     const shortfall = Math.abs(plan.surplus)
     const shortfallRatio = plan.cashNeeded > 0 ? shortfall / plan.cashNeeded : 1
     fundingScore = Math.max(15, Math.round(56 - shortfallRatio * 75))
@@ -567,17 +586,6 @@ function evaluateFinancialPillar(
         detail: `Current savings are short by ${formatINR(shortfall)} for down payment & statutory taxes.`,
       })
     }
-  } else {
-    fundingScore = 10
-    fundingReason = 'Current income, age, or credit band does not qualify for the required loan'
-    caps.push({
-      code: 'loan_not_eligible',
-      severity: 'critical',
-      cap: 45,
-      pillar: 'financial',
-      label: 'Loan not eligible',
-      detail: 'Your finance profile does not currently qualify for a home loan on this configuration.',
-    })
   }
 
   // 2. EMI Comfort (FOIR)
@@ -654,9 +662,9 @@ function evaluateFinancialPillar(
     key: 'fundingReadiness',
     label: 'Cash & loan readiness',
     score: clamp(fundingScore),
-    weight: purpose === 'investment' ? 30 : 35,
+    weight: fundingSpecified ? (purpose === 'investment' ? 30 : 35) : 0,
     reason: fundingReason,
-    specified: true,
+    specified: fundingSpecified,
     source: 'finance',
   }
 
@@ -685,13 +693,15 @@ function evaluateFinancialPillar(
   const score = weightedAverage(factors, 50)
 
   const summaryText =
-    plan.verdict === 'ready'
-      ? `Fits your finances comfortably (${formatINR(plan.emi)}/mo EMI)`
-      : plan.verdict === 'tight'
-        ? `Fundable, with a tight monthly or cash buffer (${formatINR(plan.emi)}/mo EMI)`
-        : plan.verdict === 'short'
-          ? `Short by ${formatINR(Math.abs(plan.surplus))} on upfront cash needed`
-          : 'Not eligible for required loan under current profile'
+    plan.verdict === 'not_eligible'
+      ? 'Not eligible for required loan under current profile'
+      : !hasSavings && plan.verdict === 'short'
+        ? `Loan-eligible (${formatINR(plan.emi)}/mo EMI); add savings to check upfront cash`
+        : plan.verdict === 'ready'
+          ? `Fits your finances comfortably (${formatINR(plan.emi)}/mo EMI)`
+          : plan.verdict === 'tight'
+            ? `Fundable, with a tight monthly or cash buffer (${formatINR(plan.emi)}/mo EMI)`
+            : `Short by ${formatINR(Math.abs(plan.surplus))} on upfront cash needed`
 
   return {
     active: true,
