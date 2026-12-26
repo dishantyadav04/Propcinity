@@ -15,14 +15,22 @@ import { DASHBOARD_EVENT } from '@/lib/dashboard-list'
  *   while hydrating (the Dashboard is a skeleton until the auth check finishes).
  *   Pages that render server HTML from these ids (Explore) keep the default.
  */
+function readShortlistedIds(): string[] {
+  const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, [])
+  const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, [])
+  return Array.from(new Set([...curated, ...saved]))
+}
+
 export function useDashboardSelection(eager = false) {
   const canRead = eager && typeof window !== 'undefined'
   const [curatedIds, setCuratedIds] = useState<string[]>(() => (canRead ? storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []) : []))
+  const [shortlistedIds, setShortlistedIds] = useState<string[]>(() => (canRead ? readShortlistedIds() : []))
   const [rejectedIds, setRejectedIds] = useState<string[]>(() => (canRead ? storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, []) : []))
   const [ready, setReady] = useState(canRead)
 
   const refresh = useCallback(() => {
     setCuratedIds(storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []))
+    setShortlistedIds(readShortlistedIds())
     setRejectedIds(storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, []))
     setReady(true)
   }, [])
@@ -31,7 +39,14 @@ export function useDashboardSelection(eager = false) {
     refresh()
 
     const onStorage = (e: StorageEvent) => {
-      if (e.key === null || e.key === STORAGE_KEYS.CURATED_IDS || e.key === STORAGE_KEYS.REJECTED_IDS) refresh()
+      if (
+        e.key === null ||
+        e.key === STORAGE_KEYS.CURATED_IDS ||
+        e.key === STORAGE_KEYS.SAVED_IDS ||
+        e.key === STORAGE_KEYS.REJECTED_IDS
+      ) {
+        refresh()
+      }
     }
     const onVisible = () => {
       if (document.visibilityState === 'visible') refresh()
@@ -49,5 +64,5 @@ export function useDashboardSelection(eager = false) {
     }
   }, [refresh])
 
-  return { curatedIds, rejectedIds, ready, refresh }
+  return { curatedIds, shortlistedIds, rejectedIds, ready, refresh }
 }

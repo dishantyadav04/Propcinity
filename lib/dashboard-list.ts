@@ -160,6 +160,11 @@ export function removeFromDashboard(id: string, wasAutoMatched: boolean): void {
     storage.set(STORAGE_KEYS.CURATED_IDS, curated.filter((c) => c !== id))
   }
 
+  const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, [])
+  if (saved.includes(id)) {
+    storage.set(STORAGE_KEYS.SAVED_IDS, saved.filter((s) => s !== id))
+  }
+
   if (wasAutoMatched) {
     const rejected = storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, [])
     if (!rejected.includes(id)) storage.set(STORAGE_KEYS.REJECTED_IDS, [...rejected, id])

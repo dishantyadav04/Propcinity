@@ -188,18 +188,27 @@ export default function RootLayout({
             <ClientLayoutExtras />
             <Toaster
               position="bottom-center"
-              mobileOffset={{ bottom: 'calc(7.5rem + env(safe-area-inset-bottom, 0px))' }}
+              offset={{ bottom: '20px' }}
+              mobileOffset={{
+                bottom: 'calc(4.75rem + env(safe-area-inset-bottom, 0px))',
+                left: '16px',
+                right: '16px',
+              }}
               closeButton={true}
-              duration={4000}
+              duration={3000}
               toastOptions={{
                 style: {
-                  borderRadius: 'var(--radius)',
+                  background: 'var(--surface)',
+                  color: 'var(--text-primary)',
+                  border: '1px solid var(--border-strong)',
+                  boxShadow: 'var(--shadow-md)',
+                  borderRadius: 'var(--radius-sm)',
                   fontSize: '13px',
                   fontWeight: '600',
-                  padding: '12px 16px',
+                  padding: '10px 14px',
                 },
                 classNames: {
-                  closeButton: 'bg-transparent border-none text-current opacity-60 hover:opacity-100',
+                  closeButton: 'bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text-secondary)] opacity-80 hover:opacity-100',
                 },
               }}
             />

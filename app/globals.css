@@ -287,13 +287,39 @@ svg.lucide {
   animation: slide-up 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Subtle content-visible entrances — never hides elements at opacity 0 if JS/CSS stalls */
+/* Smooth content-visible page entrances — default fill-mode avoids leaving a transform containing block */
 @keyframes page-enter {
-  from { opacity: 0.96; }
-  to { opacity: 1; }
+  from {
+    opacity: 0.25;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 .page-enter {
-  animation: page-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-enter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Top route-transition progress bar */
+@keyframes nav-progress-loading {
+  0% { transform: scaleX(0.08); opacity: 1; }
+  45% { transform: scaleX(0.62); opacity: 1; }
+  100% { transform: scaleX(0.86); opacity: 1; }
+}
+@keyframes nav-progress-finish {
+  0% { transform: scaleX(0.86); opacity: 1; }
+  60% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+.nav-progress-loading {
+  transform-origin: left center;
+  animation: nav-progress-loading 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.nav-progress-finish {
+  transform-origin: left center;
+  animation: nav-progress-finish 220ms ease-out forwards;
 }
 
 @keyframes tab-in {

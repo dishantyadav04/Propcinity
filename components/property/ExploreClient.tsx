@@ -33,7 +33,7 @@ import { addToCompare } from '@/lib/utils';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useScrollHidden } from '@/hooks/useScrollHidden';
-import { rankProjectsUnified, getDashboardIds, addToDashboard, removeFromDashboard } from '@/lib/dashboard-list';
+import { addToDashboard, removeFromDashboard } from '@/lib/dashboard-list';
 import { useDashboardSelection } from '@/hooks/useDashboardSelection';
 import { projectsCache } from '@/lib/projects-client-cache';
 import { INTENT_EVENT } from '@/lib/cloud-sync';
@@ -202,8 +202,8 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   }, [initialProjects]);
 
   // All localStorage state — loaded in useEffect only
-  // Shared with /dashboard — curated + rejected ids stay in sync across pages and tabs
-  const { curatedIds, rejectedIds } = useDashboardSelection();
+  // Shared with /shortlist and nav badges — strictly tracks projects the user explicitly bookmarked
+  const { shortlistedIds } = useDashboardSelection();
   const { finance, ready: financeReady } = useFinanceProfile();
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -222,20 +222,11 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     [projects, userIntent, finance, financeReady]
   );
 
-  // Exactly the list /dashboard renders: auto-matched Top N + manually added.
-  // This is what decides whether a card shows "+" or "✓".
-  const dashboard = useMemo(() => {
-    const ranked = rankProjectsUnified(projects, {
-      intent: userIntent,
-      finance: financeReady ? finance : null,
-      precomputed: breakdownMap,
-    });
-    return getDashboardIds(projects, ranked, curatedIds, rejectedIds);
-  }, [projects, userIntent, finance, financeReady, breakdownMap, curatedIds, rejectedIds]);
+  const shortlistedSet = useMemo(() => new Set(shortlistedIds), [shortlistedIds]);
 
-  const isOnDashboard = useCallback(
-    (id: string) => dashboard.idSet.has(id),
-    [dashboard]
+  const isShortlisted = useCallback(
+    (id: string) => shortlistedSet.has(id),
+    [shortlistedSet]
   );
 
   const sortRef = useRef<HTMLDivElement>(null);
@@ -469,11 +460,11 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     setVisibleCount(PROJECT_PAGE_SIZE);
   }, [debouncedSearchQuery, sortBy, typeFilter, budgetFilter, statusFilter, bhkFilter, cityFilter, showAllProjects]);
 
-  const toggleCurated = (id: string, e: React.MouseEvent) => {
+  const toggleCurated = (id: string, e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault(); e.stopPropagation();
-    const isAuto = dashboard.autoIds.includes(id);
-    if (isOnDashboard(id)) {
-      removeFromDashboard(id, isAuto);
+    e.currentTarget.blur();
+    if (isShortlisted(id)) {
+      removeFromDashboard(id, false);
       toast('Removed from shortlist', {
         action: {
           label: 'Undo',
@@ -1149,15 +1140,15 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                 <button
                   type="button"
                   onClick={e => toggleCurated(project.id, e)}
-                  aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from shortlist` : `Save ${project.name} to shortlist`}
-                  aria-pressed={isOnDashboard(project.id)}
-                  title={isOnDashboard(project.id) ? 'Remove from shortlist' : 'Save to shortlist'}
-                  className={`absolute right-3 top-3 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border transition-colors duration-150 ${isOnDashboard(project.id)
+                  aria-label={isShortlisted(project.id) ? `Remove ${project.name} from shortlist` : `Save ${project.name} to shortlist`}
+                  aria-pressed={isShortlisted(project.id)}
+                  title={isShortlisted(project.id) ? 'Remove from shortlist' : 'Save to shortlist'}
+                  className={`absolute right-3 top-3 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border transition-colors duration-150 ${isShortlisted(project.id)
                     ? 'border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white'
-                    : 'border-white/20 bg-[#161513]/75 text-white hover:bg-[var(--primary-strong)]'
+                    : 'border-white/20 bg-[#161513]/75 text-white [@media(hover:hover)]:hover:bg-[var(--primary-strong)]'
                   }`}
                 >
-                  <Bookmark className={`h-4 w-4 ${isOnDashboard(project.id) ? 'fill-current' : ''}`} aria-hidden="true" />
+                  <Bookmark className={`h-4 w-4 ${isShortlisted(project.id) ? 'fill-current' : ''}`} aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -1244,16 +1235,16 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                     <button
                       type="button"
                       onClick={e => toggleCurated(project.id, e)}
-                      aria-label={isOnDashboard(project.id) ? `Remove ${project.name} from shortlist` : `Save ${project.name} to shortlist`}
-                      aria-pressed={isOnDashboard(project.id)}
-                      className={`flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${isOnDashboard(project.id)
+                      aria-label={isShortlisted(project.id) ? `Remove ${project.name} from shortlist` : `Save ${project.name} to shortlist`}
+                      aria-pressed={isShortlisted(project.id)}
+                      className={`flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${isShortlisted(project.id)
                         ? 'border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white'
-                        : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]'
+                        : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] [@media(hover:hover)]:hover:border-[var(--primary-strong)] [@media(hover:hover)]:hover:text-[var(--primary-strong)]'
                       }`}
                     >
-                      <Bookmark className={`h-3.5 w-3.5 ${isOnDashboard(project.id) ? 'fill-current' : ''}`} aria-hidden="true" />
+                      <Bookmark className={`h-3.5 w-3.5 ${isShortlisted(project.id) ? 'fill-current' : ''}`} aria-hidden="true" />
                       <span className="hidden whitespace-nowrap sm:inline">
-                        {isOnDashboard(project.id) ? 'Shortlisted' : 'Shortlist'}
+                        {isShortlisted(project.id) ? 'Shortlisted' : 'Shortlist'}
                       </span>
                     </button>
                   </div>
