@@ -127,7 +127,8 @@ export default function ProjectCard({
     };
     const checkCurated = () => {
       const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
-      setIsCurated(curated.includes(project.id));
+      const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
+      setIsCurated(curated.includes(project.id) || saved.includes(project.id));
     };
     checkCompare();
     checkCurated();
@@ -155,15 +156,20 @@ export default function ProjectCard({
     addToCompare(project);
   };
 
-  const toggleCurated = (e: React.MouseEvent) => {
+  const toggleCurated = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    e.currentTarget.blur();
     const curated = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
-    const exists = curated.includes(project.id);
+    const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
+    const exists = curated.includes(project.id) || saved.includes(project.id);
     const updated = exists
       ? curated.filter((id: string) => id !== project.id)
       : [...curated, project.id];
     storage.set(STORAGE_KEYS.CURATED_IDS, updated);
+    if (exists && saved.includes(project.id)) {
+      storage.set(STORAGE_KEYS.SAVED_IDS, saved.filter((id: string) => id !== project.id));
+    }
     setIsCurated(!exists);
     window.dispatchEvent(new Event('curatedUpdated'));
     if (!exists && isGuest) {
@@ -202,7 +208,7 @@ export default function ProjectCard({
           className={`absolute right-3 top-3 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border transition-colors duration-150 ${
             isCurated
               ? 'border-[var(--primary-strong)] bg-[var(--primary-strong)] text-white'
-              : 'border-white/20 bg-[#161513]/75 text-white hover:bg-[var(--primary-strong)]'
+              : 'border-white/20 bg-[#161513]/75 text-white [@media(hover:hover)]:hover:bg-[var(--primary-strong)]'
           }`}
         >
           <Bookmark className={`h-4 w-4 ${isCurated ? 'fill-current' : ''}`} aria-hidden="true" />

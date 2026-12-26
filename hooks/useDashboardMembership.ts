@@ -20,7 +20,7 @@ import {
  * using the exact same rule as /dashboard and /explore.
  */
 export function useDashboardMembership() {
-  const { curatedIds, rejectedIds, ready: selectionReady } = useDashboardSelection()
+  const { curatedIds, shortlistedIds, rejectedIds, ready: selectionReady } = useDashboardSelection()
   const { finance, ready: financeReady } = useFinanceProfile()
   const [projects, setProjects] = useState<Project[]>([])
   const [intent, setIntent] = useState<any>(null)
@@ -65,6 +65,13 @@ export function useDashboardMembership() {
 
   const ready = selectionReady && projects.length > 0
 
+  const shortlistedSet = useMemo(() => new Set(shortlistedIds), [shortlistedIds])
+
+  const isShortlisted = useCallback(
+    (id: string) => shortlistedSet.has(id),
+    [shortlistedSet]
+  )
+
   const isOnDashboard = useCallback(
     // until the project list has loaded, fall back to the manual list so the button never flickers wrong
     (id: string) => (ready ? dashboard.idSet.has(id) : curatedIds.includes(id)),
@@ -84,5 +91,18 @@ export function useDashboardMembership() {
     [isOnDashboard, dashboard]
   )
 
-  return { dashboard, isOnDashboard, toggle, ready }
+  /** Toggles explicit user bookmark/shortlist status without rejecting auto-matches. */
+  const toggleShortlist = useCallback(
+    (id: string): boolean => {
+      if (isShortlisted(id)) {
+        removeFromDashboard(id, false)
+        return false
+      }
+      addToDashboard(id)
+      return true
+    },
+    [isShortlisted]
+  )
+
+  return { dashboard, isOnDashboard, isShortlisted, toggle, toggleShortlist, ready }
 }

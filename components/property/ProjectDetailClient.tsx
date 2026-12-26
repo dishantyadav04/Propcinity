@@ -237,8 +237,8 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const [isComparing, setIsComparing] = useState(false);
   const [userIntent, setUserIntent] = useState<UserIntent | null>(null);
   const { finance, ready: financeReady } = useFinanceProfile();
-  const { isOnDashboard, toggle: toggleDashboard } = useDashboardMembership();
-  const addedToDashboard = isOnDashboard(project.id);
+  const { isShortlisted, toggleShortlist: toggleDashboard } = useDashboardMembership();
+  const addedToDashboard = isShortlisted(project.id);
   const [forceMountFinance, setForceMountFinance] = useState(false);
   const [forceMountRera, setForceMountRera] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -669,14 +669,17 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
           </button>
           <button
             type="button"
-            onClick={handleAddToDashboard}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              handleAddToDashboard();
+            }}
             aria-pressed={addedToDashboard}
             aria-label={addedToDashboard ? `Remove ${project.name} from shortlist` : `Save ${project.name} to shortlist`}
             title={addedToDashboard ? 'Remove from shortlist' : 'Save to shortlist'}
             className={`flex h-11 w-11 items-center justify-center rounded-[var(--radius-xs)] transition-colors ${
               addedToDashboard
                 ? 'bg-[var(--primary-light)] text-[var(--primary-strong)]'
-                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] [@media(hover:hover)]:hover:bg-[var(--surface-raised)] [@media(hover:hover)]:hover:text-[var(--text-primary)]'
             }`}
           >
             <Bookmark className={`w-5 h-5 ${addedToDashboard ? 'fill-current' : ''}`} aria-hidden="true" />
@@ -1443,11 +1446,14 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={handleAddToDashboard}
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      handleAddToDashboard();
+                    }}
                     aria-pressed={addedToDashboard}
                     className={`flex-1 min-h-11 flex items-center justify-center gap-2 py-2.5 border rounded-[var(--radius-xs)] text-sm font-semibold transition-colors ${addedToDashboard
                       ? 'bg-[var(--primary-light)] border-[var(--primary-strong)]/40 text-[var(--primary-strong)]'
-                      : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]'
+                      : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] [@media(hover:hover)]:hover:border-[var(--primary-strong)] [@media(hover:hover)]:hover:text-[var(--primary-strong)]'
                     }`}
                   >
                     <Bookmark className={`w-4 h-4 ${addedToDashboard ? 'fill-current' : ''}`} aria-hidden="true" />
