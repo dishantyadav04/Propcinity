@@ -111,6 +111,38 @@ export interface RankedProperty {
 }
 
 export { TIER_FAIR, TIER_GOOD, TIER_GREAT }
+export const TIER_PRIME = 85
+
+export type ScoreTone = 'success' | 'warning' | 'neutral' | 'danger'
+
+export interface PropertyScoreTier {
+  label:
+    | 'Prime Pick'
+    | 'Smart Pick'
+    | 'Solid Option'
+    | 'Trade-off'
+    | 'Low Priority'
+    | 'Review Flag'
+    | 'Risk Alert'
+  tone: ScoreTone
+}
+
+/** Shared tier scale for cards, breakdown headers, and project detail pages. */
+export function getPropertyScoreTier(
+  score: number,
+  hasAppliedCap = false,
+): PropertyScoreTier {
+  if (hasAppliedCap) {
+    return score < TIER_GOOD
+      ? { label: 'Risk Alert', tone: 'danger' }
+      : { label: 'Review Flag', tone: 'warning' }
+  }
+  if (score >= TIER_PRIME) return { label: 'Prime Pick', tone: 'success' }
+  if (score >= TIER_GREAT) return { label: 'Smart Pick', tone: 'success' }
+  if (score >= TIER_GOOD) return { label: 'Solid Option', tone: 'warning' }
+  if (score >= TIER_FAIR) return { label: 'Trade-off', tone: 'neutral' }
+  return { label: 'Low Priority', tone: 'danger' }
+}
 
 // ─── Mode Weights ────────────────────────────────────────────────────────────
 
