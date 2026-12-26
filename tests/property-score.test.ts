@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  getPropertyScoreTier,
   rankProperties,
   scoreProjectCatalog,
   scoreProperty,
@@ -691,4 +692,21 @@ describe('Missing data omission (un-added bank approvals and un-added MahaRERA)'
     expect(execFactor?.weight).toBe(0)
   })
 })
+
+describe('getPropertyScoreTier', () => {
+  it('maps score bands to distinctive tier labels', () => {
+    expect(getPropertyScoreTier(98)).toEqual({ label: 'Prime Pick', tone: 'success' })
+    expect(getPropertyScoreTier(85)).toEqual({ label: 'Prime Pick', tone: 'success' })
+    expect(getPropertyScoreTier(78)).toEqual({ label: 'Smart Pick', tone: 'success' })
+    expect(getPropertyScoreTier(62)).toEqual({ label: 'Solid Option', tone: 'warning' })
+    expect(getPropertyScoreTier(40)).toEqual({ label: 'Trade-off', tone: 'neutral' })
+    expect(getPropertyScoreTier(20)).toEqual({ label: 'Low Priority', tone: 'danger' })
+  })
+
+  it('uses Risk Alert and Review Flag when a safety cap is applied', () => {
+    expect(getPropertyScoreTier(35, true)).toEqual({ label: 'Risk Alert', tone: 'danger' })
+    expect(getPropertyScoreTier(55, true)).toEqual({ label: 'Review Flag', tone: 'warning' })
+  })
+})
+
 

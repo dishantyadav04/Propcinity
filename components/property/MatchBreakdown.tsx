@@ -116,13 +116,13 @@ function FactorRow({ factor }: { factor: SubFactorScore }) {
         </div>
       </div>
       <div className="mt-1.5 flex items-center gap-2">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-raised)]">
+        <div className="h-2 flex-1 overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--surface)] p-[1px]">
           <div
             className={cn('h-full w-full origin-left rounded-full transition-transform duration-200', barColor)}
             style={{ transform: `scaleX(${inactive ? 0 : Math.min(100, factor.score) / 100})` }}
           />
         </div>
-        <span className="w-9 text-right font-mono text-xs font-semibold text-[var(--text-primary)]">
+        <span className="inline-flex min-w-[2.75rem] items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-[var(--text-primary)] tabular-nums">
           {inactive ? '-' : `${factor.score}%`}
         </span>
         {factor.weight > 0 && (
@@ -224,15 +224,15 @@ function UnifiedBreakdown({ breakdown }: { breakdown: PropertyScoreBreakdown }) 
                 <PillarIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span className="truncate">{pillar.label}</span>
               </div>
-              <div className="mt-1 flex items-baseline justify-between gap-1">
-                <span className="font-mono text-sm font-bold text-[var(--text-primary)]">
+              <div className="mt-1.5 flex items-center justify-between gap-1">
+                <span className="inline-flex items-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-xs font-bold leading-none text-[var(--text-primary)] tabular-nums">
                   {pillar.score}%
                 </span>
                 <span className="font-mono text-[10px] text-[var(--text-muted)]">
                   {pillar.weight}% wt
                 </span>
               </div>
-              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[var(--surface-raised)]">
+              <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--surface)] p-[1px]">
                 <div
                   className={cn('h-full rounded-full', barColorOf(pillar.score, false))}
                   style={{ width: `${Math.min(100, pillar.score)}%` }}

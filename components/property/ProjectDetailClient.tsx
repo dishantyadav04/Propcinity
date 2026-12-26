@@ -47,8 +47,7 @@ import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { INTENT_EVENT } from "@/lib/cloud-sync";
 import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
-import { TIER_FAIR, TIER_GOOD, TIER_GREAT } from "@/lib/match-score";
-import { scoreProperty } from "@/lib/property-score";
+import { getPropertyScoreTier, scoreProperty } from "@/lib/property-score";
 import { useFinanceProfile } from "@/hooks/useFinanceProfile";
 import MatchBreakdown from "@/components/property/MatchBreakdown";
 import WhyThisFitsYou from "@/components/property/WhyThisFitsYou";
@@ -519,22 +518,21 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     finance: financeReady ? finance : null,
     benchmark: benchmark ?? null,
   });
-  const matchTier = matchBreakdown.appliedCap
-    ? {
-        word: matchBreakdown.totalScore < TIER_GOOD ? 'Capped' : 'Flagged',
-        className:
-          matchBreakdown.totalScore < TIER_GOOD
+  const scoreTier = getPropertyScoreTier(
+    matchBreakdown.totalScore,
+    Boolean(matchBreakdown.appliedCap),
+  );
+  const matchTier = {
+    word: scoreTier.label,
+    className:
+      scoreTier.tone === 'success'
+        ? 'text-[var(--success)] bg-[var(--success-light)] border-[var(--success)]/35'
+        : scoreTier.tone === 'warning'
+          ? 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]/35'
+          : scoreTier.tone === 'danger'
             ? 'text-[var(--danger)] bg-[var(--danger-light)] border-[var(--danger)]/35'
-            : 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]/35',
-      }
-    : matchBreakdown.totalScore >= TIER_GREAT
-      ? { word: 'Strong', className: 'text-[var(--success)] bg-[var(--success-light)] border-[var(--success)]/30' }
-      : matchBreakdown.totalScore >= TIER_GOOD
-        ? { word: 'Good', className: 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]/30' }
-        : {
-            word: matchBreakdown.totalScore >= TIER_FAIR ? 'Partial' : 'Low',
-            className: 'text-[var(--text-secondary)] bg-[var(--surface-raised)] border-[var(--border-strong)]',
-          };
+            : 'text-[var(--text-secondary)] bg-[var(--surface-raised)] border-[var(--border-strong)]',
+  };
 
   const formatReraStatus = (status?: string | null) =>
     status ? status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Not provided';
@@ -822,8 +820,11 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                             <h3 className="text-base font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
                               {userIntent ? 'Why This Fits You' : 'Property Score & Verification'}
                             </h3>
-                            <Badge className={`shrink-0 ${matchTier.className}`}>
-                              {matchBreakdown.scoreLabel} {matchBreakdown.totalScore}% · {matchTier.word}
+                            <Badge className={`shrink-0 inline-flex items-center gap-1.5 ${matchTier.className}`}>
+                              <span className="inline-flex items-center rounded-[4px] border border-current/40 bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none tabular-nums">
+                                {matchBreakdown.totalScore}%
+                              </span>
+                              <span>{matchTier.word}</span>
                             </Badge>
                           </div>
                           <div className="space-y-5">
