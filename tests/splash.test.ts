@@ -1,5 +1,8 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  IOS_STARTUP_IMAGES,
   SPLASH_EXIT_MS,
   SPLASH_HOLD_MS,
   SPLASH_STORAGE_KEY,
@@ -28,5 +31,13 @@ describe('splash screen config', () => {
     expect(SPLASH_HOLD_MS).toBeLessThanOrEqual(2000)
     expect(SPLASH_EXIT_MS).toBeGreaterThanOrEqual(200)
     expect(SPLASH_EXIT_MS).toBeLessThanOrEqual(600)
+  })
+
+  it('references existing light and dark iOS PWA startup splash PNGs', () => {
+    expect(IOS_STARTUP_IMAGES.length).toBeGreaterThan(10)
+    for (const entry of IOS_STARTUP_IMAGES) {
+      const diskPath = join(process.cwd(), 'public', entry.url.replace(/^\//, ''))
+      expect(existsSync(diskPath), `Missing startup image: ${entry.url}`).toBe(true)
+    }
   })
 })
