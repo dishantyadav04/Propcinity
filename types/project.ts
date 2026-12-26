@@ -47,6 +47,30 @@ export interface ReraRegistration {
   description?: string    // e.g. "Tower 1-2", "Phase 1"
 }
 
+export interface ReraDossierSummary {
+  reraId: string
+  status: string | null
+  registrationDate?: string | null
+  originalCompletionDate?: string | null
+  revisedCompletionDate?: string | null
+  extensionMonths: number
+  totalUnits: number | null
+  soldUnits: number | null
+  salesPct: number | null
+  constructionPct: number | null
+  complaintsCount: number
+  escalatedComplaintsCount: number
+  litigationsCount: number
+  hasInjunction: boolean
+  encumbranceCount: number
+  costIncurredRatio: number | null
+  financialWorkDonePct: number | null
+  statutoryDocCategories: number
+  criticalChangelogCount: number
+  fieldCompleteness: 'full' | 'partial'
+  lastSyncedAt?: string | null
+}
+
 export interface Project {
   id: string
   slug: string
@@ -75,6 +99,7 @@ export interface Project {
   reraId: string
   reraExpiry?: string
   reraLink?: string
+  reraSummary?: ReraDossierSummary | null
 
   // Dates
   possessionDate: string        // Target possession

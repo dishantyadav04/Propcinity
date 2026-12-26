@@ -47,7 +47,9 @@ import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { INTENT_EVENT } from "@/lib/cloud-sync";
 import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
-import { getWeightedMatchDetails, TIER_FAIR, TIER_GOOD, TIER_GREAT } from "@/lib/match-score";
+import { TIER_FAIR, TIER_GOOD, TIER_GREAT } from "@/lib/match-score";
+import { scoreProperty } from "@/lib/property-score";
+import { useFinanceProfile } from "@/hooks/useFinanceProfile";
 import MatchBreakdown from "@/components/property/MatchBreakdown";
 import WhyThisFitsYou from "@/components/property/WhyThisFitsYou";
 import Badge from "@/components/ui/Badge";
@@ -219,7 +221,8 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const [expandedFloorPlan, setExpandedFloorPlan] = useState<{ src: string; label: string } | null>(null);
   const [activePricingType, setActivePricingType] = useState('');
   const [isComparing, setIsComparing] = useState(false);
-  const [userIntent, setUserIntent] = useState<Record<string, unknown> | null>(null);
+  const [userIntent, setUserIntent] = useState<UserIntent | null>(null);
+  const { finance, ready: financeReady } = useFinanceProfile();
   const { isOnDashboard, toggle: toggleDashboard } = useDashboardMembership();
   const addedToDashboard = isOnDashboard(project.id);
   const [tabScrollState, setTabScrollState] = useState({ left: false, right: false });
@@ -295,7 +298,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   // Buyer preferences live in localStorage and can change on another device.
   useEffect(() => {
     const load = () => {
-      setUserIntent(storage.get<Record<string, unknown> | null>(STORAGE_KEYS.USER_INTENT, null));
+      setUserIntent(storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null));
     };
     load();
     window.addEventListener(INTENT_EVENT, load);
@@ -511,18 +514,27 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const areaMin = project.unitConfigs?.length ? Math.min(...project.unitConfigs.map(u => u.area)) : 0;
   const areaMax = project.unitConfigs?.length ? Math.max(...project.unitConfigs.map(u => u.area)) : 0;
 
-  const matchBreakdown = userIntent ? getWeightedMatchDetails(project, userIntent) : null;
-  const matchTier = matchBreakdown
-    ? matchBreakdown.totalScore >= TIER_GREAT
+  const matchBreakdown = scoreProperty(project, {
+    intent: userIntent as UserIntent | null,
+    finance: financeReady ? finance : null,
+    benchmark: benchmark ?? null,
+  });
+  const matchTier = matchBreakdown.appliedCap
+    ? {
+        word: matchBreakdown.totalScore < TIER_GOOD ? 'Capped' : 'Flagged',
+        className:
+          matchBreakdown.totalScore < TIER_GOOD
+            ? 'text-[var(--danger)] bg-[var(--danger-light)] border-[var(--danger)]/35'
+            : 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]/35',
+      }
+    : matchBreakdown.totalScore >= TIER_GREAT
       ? { word: 'Strong', className: 'text-[var(--success)] bg-[var(--success-light)] border-[var(--success)]/30' }
       : matchBreakdown.totalScore >= TIER_GOOD
         ? { word: 'Good', className: 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]/30' }
         : {
             word: matchBreakdown.totalScore >= TIER_FAIR ? 'Partial' : 'Low',
             className: 'text-[var(--text-secondary)] bg-[var(--surface-raised)] border-[var(--border-strong)]',
-          }
-    : null;
-  const preferencesHref = '/brief';
+          };
 
   const formatReraStatus = (status?: string | null) =>
     status ? status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Not provided';
@@ -804,40 +816,29 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                           </div>
                         </div>
 
-                        {/* Unified Why This Fits You section */}
+                        {/* Unified Property Score & Fit section */}
                         <div id="section-why-fits" className="pt-6 border-t border-[var(--border)]">
                           <div className="flex items-center justify-between gap-3 mb-4">
                             <h3 className="text-base font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
-                              Why This Fits You
+                              {userIntent ? 'Why This Fits You' : 'Property Score & Verification'}
                             </h3>
-                            {matchBreakdown && matchTier && (
-                              <Badge className={`shrink-0 ${matchTier.className}`}>
-                                Match {matchBreakdown.totalScore}% · {matchTier.word}
-                              </Badge>
-                            )}
+                            <Badge className={`shrink-0 ${matchTier.className}`}>
+                              {matchBreakdown.scoreLabel} {matchBreakdown.totalScore}% · {matchTier.word}
+                            </Badge>
                           </div>
-                          {matchBreakdown ? (
-                            <div className="space-y-5">
+                          <div className="space-y-5">
+                            {userIntent && (
                               <WhyThisFitsYou
                                 project={project}
                                 variant="detail"
                                 hideTitle
                                 userIntent={userIntent as UserIntent | null}
                               />
-                              <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)]/40 p-4 sm:p-5">
-                                <MatchBreakdown breakdown={matchBreakdown} />
-                              </div>
-                            </div>
-                          ) : (
+                            )}
                             <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)]/40 p-4 sm:p-5">
-                              <p className="text-sm text-[var(--text-secondary)]">
-                                Set your 60-second buyer brief to see your personal Match % breakdown.{' '}
-                                <Link href={preferencesHref} className="font-bold text-[var(--primary-strong)] underline">
-                                  Build buyer brief (no sign-up needed)
-                                </Link>
-                              </p>
+                              <MatchBreakdown breakdown={matchBreakdown} />
                             </div>
-                          )}
+                          </div>
                         </div>
 
                         {/* Unified Honest Pros & Cons section */}

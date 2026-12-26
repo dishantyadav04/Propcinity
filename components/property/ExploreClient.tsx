@@ -7,13 +7,15 @@ import { formatINR } from '@/lib/finance-calculations';
 import Skeleton from '@/components/ui/Skeleton';
 import Button from '@/components/ui/Button';
 import ProjectCard from '@/components/property/ProjectCard';
+import PropertyFitBadge from '@/components/property/PropertyFitBadge';
 import { useGuestMode } from '@/hooks/useGuestMode';
+import { useFinanceProfile } from '@/hooks/useFinanceProfile';
 import { GUEST_LIMITS, MAX_COMPARE_PROJECTS } from '@/lib/guest-config';
 import { AUTH_SIGNUP_HREF } from '@/lib/auth-links';
 import GuestGate from '@/components/ui/GuestGate';
-import { getWeightedMatchDetails, getWeightedMatchPercent, TIER_FAIR } from '@/lib/match-score';
+import { TIER_FAIR } from '@/lib/match-score';
+import { scoreProjectCatalog } from '@/lib/property-score';
 import { displayCity, sameCity } from '@/lib/cities';
-import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
 import { compareBy, minUnitPrice, medianPricePerSqft, possessionTime } from '@/lib/project-metrics';
 import {
   Search, SlidersHorizontal, X, LayoutGrid, List,
@@ -31,7 +33,7 @@ import { addToCompare } from '@/lib/utils';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useScrollHidden } from '@/hooks/useScrollHidden';
-import { rankProjectsByIntent, getDashboardIds, addToDashboard, removeFromDashboard } from '@/lib/dashboard-list';
+import { rankProjectsUnified, getDashboardIds, addToDashboard, removeFromDashboard } from '@/lib/dashboard-list';
 import { useDashboardSelection } from '@/hooks/useDashboardSelection';
 import { projectsCache } from '@/lib/projects-client-cache';
 import { INTENT_EVENT } from '@/lib/cloud-sync';
@@ -202,6 +204,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   // All localStorage state — loaded in useEffect only
   // Shared with /dashboard — curated + rejected ids stay in sync across pages and tabs
   const { curatedIds, rejectedIds } = useDashboardSelection();
+  const { finance, ready: financeReady } = useFinanceProfile();
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [userIntent, setUserIntent] = useState<any>(null);
@@ -209,25 +212,26 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const [prefsReady, setPrefsReady] = useState(false);
   const [showAllProjects, setShowAllProjects] = useState(false);
 
-  // Weighted score maps — computed from projects + user intent
-  const { scoreMap, breakdownMap } = useMemo(() => {
-    if (!userIntent) return { scoreMap: new Map<string, number>(), breakdownMap: new Map<string, WeightedMatchBreakdown>() };
-    const sm = new Map<string, number>();
-    const bm = new Map<string, WeightedMatchBreakdown>();
-    projects.forEach(p => {
-      const breakdown = getWeightedMatchDetails(p, userIntent);
-      sm.set(p.id, breakdown.totalScore);
-      bm.set(p.id, breakdown);
-    });
-    return { scoreMap: sm, breakdownMap: bm };
-  }, [projects, userIntent]);
+  // Adaptive 3-pillar scores — computed for ALL users (Brief + Finance + MahaRERA)
+  const { scoreMap, breakdownMap } = useMemo(
+    () =>
+      scoreProjectCatalog(projects, {
+        intent: userIntent,
+        finance: financeReady ? finance : null,
+      }),
+    [projects, userIntent, finance, financeReady]
+  );
 
   // Exactly the list /dashboard renders: auto-matched Top N + manually added.
   // This is what decides whether a card shows "+" or "✓".
   const dashboard = useMemo(() => {
-    const ranked = rankProjectsByIntent(projects, userIntent, breakdownMap); // reuse scores computed above
+    const ranked = rankProjectsUnified(projects, {
+      intent: userIntent,
+      finance: financeReady ? finance : null,
+      precomputed: breakdownMap,
+    });
     return getDashboardIds(projects, ranked, curatedIds, rejectedIds);
-  }, [projects, userIntent, breakdownMap, curatedIds, rejectedIds]);
+  }, [projects, userIntent, finance, financeReady, breakdownMap, curatedIds, rejectedIds]);
 
   const isOnDashboard = useCallback(
     (id: string) => dashboard.idSet.has(id),
@@ -428,10 +432,20 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
       result = result.filter(p => (scoreMap.get(p.id) ?? 0) >= TIER_FAIR);
     }
 
-    // Sorting. "Best Match" now also works in "show all" mode.
+    // Sorting. "Best Match" now works for ALL users (Brief + Finance + MahaRERA, or Universal Score for guests).
     switch (sortBy) {
       case 'relevance':
-        if (userIntent) result.sort((a, b) => (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0));
+        result.sort((a, b) => {
+          const sa = scoreMap.get(a.id) ?? 0;
+          const sb = scoreMap.get(b.id) ?? 0;
+          if (sb !== sa) return sb - sa;
+          const ra = breakdownMap.get(a.id)?.pillars.maharera.score ?? 0;
+          const rb = breakdownMap.get(b.id)?.pillars.maharera.score ?? 0;
+          if (rb !== ra) return rb - ra;
+          const fa = breakdownMap.get(a.id)?.pillars.financial.score ?? 0;
+          const fb = breakdownMap.get(b.id)?.pillars.financial.score ?? 0;
+          return fb - fa;
+        });
         break;
       case 'price_asc':      result.sort(compareBy(minUnitPrice, 'asc')); break;
       case 'price_desc':     result.sort(compareBy(minUnitPrice, 'desc')); break;
@@ -443,7 +457,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
 
     return result;
   }, [projects, debouncedSearchQuery, sortBy, typeFilter, budgetFilter, statusFilter, bhkFilter, cityFilter,
-    userIntent, showAllProjects, scoreMap]);
+    userIntent, showAllProjects, scoreMap, breakdownMap]);
 
   useEffect(() => {
     if (filtered.length > 0 && !filtered.some(p => p.id === selectedProject?.id)) {
@@ -1094,8 +1108,8 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   index={index}
                   hideCuratedButton={true}
                   priority={index === 0}
-                  matchScore={userIntent ? (scoreMap.get(project.id) ?? getWeightedMatchPercent(project, userIntent)) : undefined}
-                  matchBreakdown={userIntent ? (breakdownMap.get(project.id) ?? null) : null}
+                  matchScore={scoreMap.get(project.id)}
+                  matchBreakdown={breakdownMap.get(project.id) ?? null}
                   isComparing={compareIds.includes(project.id)}
                   onCompare={() => {
                     const before = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
@@ -1147,6 +1161,8 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               const minPrice = project.unitConfigs?.length
                 ? Math.min(...project.unitConfigs.map(u => u.price)) : 0;
               const configs = Array.from(new Set((project.unitConfigs || []).map(u => u.type || 'Unit')));
+              const listScore = scoreMap.get(project.id);
+              const listBreakdown = breakdownMap.get(project.id) ?? null;
               return (
                 <div key={project.id}
                   className="relative bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)]
@@ -1162,7 +1178,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                       }
                     </div>
                     <div className="flex-1 min-w-0 space-y-2">
-                      <div className="flex items-start gap-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
                           <h3 className="font-bold text-[var(--text-primary)] line-clamp-1"
                             style={{ fontFamily: 'var(--font-display)' }}>
@@ -1173,6 +1189,9 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                             {project.location}, {project.city}
                           </p>
                         </div>
+                        {typeof listScore === 'number' && (
+                          <PropertyFitBadge score={listScore} breakdown={listBreakdown} />
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span

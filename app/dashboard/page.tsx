@@ -11,15 +11,15 @@ import Skeleton from '@/components/ui/Skeleton';
 import { toast } from 'sonner';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { fadeIn } from '@/lib/motion';
-import { getWeightedMatchPercent } from '@/lib/match-score';
 import { bhkMatchLevel } from '@/lib/matched-units';
-import { WeightedMatchBreakdown } from '@/lib/weight-calculator';
+import { scoreProjectCatalog, type PropertyScoreBreakdown } from '@/lib/property-score';
+import { useFinanceProfile } from '@/hooks/useFinanceProfile';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { useGuestMode } from '@/hooks/useGuestMode';
 import { fetchIntentFromSupabase } from '@/lib/intent-sync';
 import { INTENT_EVENT } from '@/lib/cloud-sync';
 import { projectsCache } from '@/lib/projects-client-cache';
-import { rankProjectsByIntent, getDashboardIds, addToDashboard, removeFromDashboard, restoreRemovedMatches } from '@/lib/dashboard-list';
+import { rankProjectsUnified, getDashboardIds, addToDashboard, removeFromDashboard, restoreRemovedMatches } from '@/lib/dashboard-list';
 import { useDashboardSelection } from '@/hooks/useDashboardSelection';
 import { AUTH_SIGNUP_HREF } from '@/lib/auth-links';
 
@@ -55,6 +55,7 @@ let lastSavedPullAt = 0;
 
 export default function DashboardPage() {
   const { isGuest, isChecking } = useGuestMode();
+  const { finance, ready: financeReady } = useFinanceProfile();
 
   const [projects, setProjects] = useState<Project[]>(() => projectsCache.getStale()?.data ?? []);
   const [userIntent, setUserIntent] = useState<UserIntent | null>(
@@ -72,19 +73,22 @@ export default function DashboardPage() {
   );
 
   const { aiScoreMap, scoreBreakdownMap, rankedList } = useMemo(() => {
-    if (!userIntent) {
-      return {
-        aiScoreMap: new Map<string, number>(),
-        scoreBreakdownMap: new Map<string, WeightedMatchBreakdown>(),
-        rankedList: [] as ReturnType<typeof rankProjectsByIntent>,
-      };
-    }
-    const weighted = rankProjectsByIntent(projects, userIntent);
-    const scoreMap = new Map<string, number>();
-    const breakdownMap = new Map<string, WeightedMatchBreakdown>();
-    weighted.forEach(s => { scoreMap.set(s.id, s.percent); breakdownMap.set(s.id, s.breakdown); });
-    return { aiScoreMap: scoreMap, scoreBreakdownMap: breakdownMap, rankedList: weighted };
-  }, [projects, userIntent]);
+    const activeFinance = financeReady ? finance : null;
+    const { scoreMap, breakdownMap } = scoreProjectCatalog(projects, {
+      intent: userIntent,
+      finance: activeFinance,
+    });
+    const ranked = rankProjectsUnified(projects, {
+      intent: userIntent,
+      finance: activeFinance,
+      precomputed: breakdownMap,
+    });
+    return {
+      aiScoreMap: scoreMap,
+      scoreBreakdownMap: breakdownMap as Map<string, PropertyScoreBreakdown>,
+      rankedList: ranked,
+    };
+  }, [projects, userIntent, finance, financeReady]);
 
   const loadProjects = useCallback((force = false) => {
     const cached = projectsCache.getStale();
@@ -466,8 +470,8 @@ export default function DashboardPage() {
                         hideRiskBadge={false}
                         hideCuratedButton={true}
                         priority={index === 0}
-                        matchScore={userIntent ? (aiScoreMap.get(project.id) ?? getWeightedMatchPercent(project, userIntent)) : undefined}
-                        matchBreakdown={userIntent ? (scoreBreakdownMap.get(project.id) ?? null) : null}
+                        matchScore={aiScoreMap.get(project.id)}
+                        matchBreakdown={scoreBreakdownMap.get(project.id) ?? null}
                       />
 
                       {userIntent && (() => {

@@ -2,13 +2,19 @@ import { after } from 'next/server'
 import { cache } from 'react'
 import { createAdminSupabaseClient, createServerSupabaseClient, createStaticSupabaseClient } from '@/lib/supabase-server'
 import { cached } from '@/lib/server-cache'
-import { Project, UnitConfig, BuilderProject } from '@/types/project'
+import { Project, UnitConfig, BuilderProject, ReraDossierSummary } from '@/types/project'
 import type { ProjectAnalytics } from '@/types/project'
 import { fillDailyViews } from '@/lib/project-view'
 import { bhkMatchLevel } from '@/lib/matched-units'
 import { MOCK_PROJECTS } from '@/lib/mock-data'
 import { deleteFromR2, cleanupRemovedR2Files } from '@/lib/r2'
 import { SANITIZE_CONFIG } from '@/lib/sanitize'
+import {
+  aggregateReraSummaries,
+  collectProjectReraIds,
+  summarizeReraDbRow,
+  type ReraDossierDbRow,
+} from '@/lib/rera/summary'
 import sanitizeHtml from 'sanitize-html'
 import * as Sentry from '@sentry/nextjs'
 
@@ -190,6 +196,50 @@ async function fetchUnitConfigsByProjectIds(
   return grouped
 }
 
+/**
+ * Batch-fetches compact MahaRERA dossier summaries for a list of projects in one query.
+ * Cookie-free (public RLS read) and fail-soft so missing migrations or transient RERA read errors
+ * never block project listings.
+ */
+async function attachReraSummaries(projects: Project[]): Promise<Project[]> {
+  if (!projects.length) return projects
+
+  const idsPerProject = projects.map((p) => collectProjectReraIds(p))
+  const allReraIds = Array.from(new Set(idsPerProject.flat()))
+  if (!allReraIds.length) return projects
+
+  const supabase = createStaticSupabaseClient()
+  if (!supabase) return projects
+
+  try {
+    const { data, error } = await supabase
+      .from('rera_dossiers')
+      .select(
+        'rera_id, status, registration_date, original_completion_date, revised_completion_date, total_units, sold_units, complaints_count, litigations_count, construction_pct, captured_at, dossier, changelog',
+      )
+      .in('rera_id', allReraIds)
+
+    if (error || !data?.length) return projects
+
+    const byId = new Map<string, ReraDossierSummary>()
+    for (const row of data as ReraDossierDbRow[]) {
+      const summary = summarizeReraDbRow(row)
+      byId.set(summary.reraId, summary)
+    }
+
+    return projects.map((project, idx) => {
+      const summaries = idsPerProject[idx]
+        .map((id) => byId.get(id))
+        .filter((s): s is ReraDossierSummary => Boolean(s))
+      if (!summaries.length) return project
+      return { ...project, reraSummary: aggregateReraSummaries(summaries) }
+    })
+  } catch (err) {
+    console.warn('[attachReraSummaries] failed to load MahaRERA summaries:', err)
+    return projects
+  }
+}
+
 export async function getPublishedProjects(filters?: {
   budgetMin?: number
   budgetMax?: number
@@ -248,7 +298,7 @@ export async function getPublishedProjects(filters?: {
     results.push(mapProject(project, unitConfigs))
   }
 
-  return results
+  return attachReraSummaries(results)
 }
 
 // Build-time-safe variant for generateStaticParams. Fetches only slugs,
@@ -377,7 +427,8 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
     mapped.builderDescription = sanitizeHtml(mapped.builderDescription, SANITIZE_CONFIG)
   }
 
-  return mapped
+  const [withRera] = await attachReraSummaries([mapped])
+  return withRera ?? mapped
 }
 
 export async function getProjectsByIds(ids: string[]): Promise<Project[]> {
@@ -399,9 +450,11 @@ export async function getProjectsByIds(ids: string[]): Promise<Project[]> {
     (projects as SupabaseProjectRow[]).map((project) => project.id)
   )
 
-  return (projects as SupabaseProjectRow[]).map((project) =>
+  const mapped = (projects as SupabaseProjectRow[]).map((project) =>
     mapProject(project, unitConfigMap.get(project.id) || [])
   )
+
+  return attachReraSummaries(mapped)
 }
 
 /** Cheap slug lookup so DELETE/PATCH routes can revalidate the exact static page without a full project fetch. */
