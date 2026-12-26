@@ -3,41 +3,40 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Drawer } from 'vaul'
-import { ChevronDown, ChevronUp, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, ShieldAlert, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import MatchBreakdown from '@/components/property/MatchBreakdown'
+import MatchBreakdown, { isPropertyScoreBreakdown } from '@/components/property/MatchBreakdown'
 import {
-  TIER_FAIR,
-  TIER_GOOD,
-  TIER_GREAT,
   type WeightedMatchBreakdown,
 } from '@/lib/match-score'
+import {
+  getPropertyScoreTier,
+  type PropertyScoreBreakdown,
+  type ScoreTone,
+} from '@/lib/property-score'
 
 interface PropertyFitBadgeProps {
   score: number
-  breakdown?: WeightedMatchBreakdown | null
+  breakdown?: PropertyScoreBreakdown | WeightedMatchBreakdown | null
 }
 
-function tierOf(score: number) {
-  if (score >= TIER_GREAT) {
-    return {
-      word: 'Strong fit',
-      className: 'text-[var(--success)] bg-[var(--success-light)] border-[var(--success)]',
-      barClass: 'bg-[var(--success)]',
-    }
-  }
-  if (score >= TIER_GOOD) {
-    return {
-      word: 'Good fit',
-      className: 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]',
-      barClass: 'bg-[var(--warning)]',
-    }
-  }
-  return {
-    word: score >= TIER_FAIR ? 'Partial fit' : 'Low fit',
+const TONE_STYLES: Record<ScoreTone, { className: string; barClass: string }> = {
+  success: {
+    className: 'text-[var(--success)] bg-[var(--success-light)] border-[var(--success)]',
+    barClass: 'bg-[var(--success)]',
+  },
+  warning: {
+    className: 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]',
+    barClass: 'bg-[var(--warning)]',
+  },
+  neutral: {
     className: 'text-[var(--text-secondary)] bg-[var(--surface-raised)] border-[var(--text-muted)]',
     barClass: 'bg-[var(--text-muted)]',
-  }
+  },
+  danger: {
+    className: 'text-[var(--danger)] bg-[var(--danger-light)] border-[var(--danger)]',
+    barClass: 'bg-[var(--danger)]',
+  },
 }
 
 export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeProps) {
@@ -48,11 +47,19 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
   const buttonRef = useRef<HTMLButtonElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  const tier = tierOf(score)
 
-  const differentCity = Boolean(
-    breakdown && Object.values(breakdown.criteria).every(c => c.reason === 'Different city')
-  )
+  const unified = isPropertyScoreBreakdown(breakdown) ? breakdown : null
+  const hasAppliedCap = Boolean(unified?.appliedCap)
+  const scoreLabel = unified?.scoreLabel ?? 'Score'
+  const tierMeta = getPropertyScoreTier(score, hasAppliedCap)
+  const tier = {
+    word: tierMeta.label,
+    ...TONE_STYLES[tierMeta.tone],
+  }
+
+  const differentCity = isPropertyScoreBreakdown(breakdown)
+    ? breakdown.differentCity
+    : Boolean(breakdown && Object.values(breakdown.criteria).every(c => c.reason === 'Different city'))
   const badgeClass = differentCity
     ? 'text-[var(--text-muted)] bg-[var(--surface-raised)] border-[var(--text-muted)]'
     : tier.className
@@ -96,7 +103,7 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
       const rect = buttonRef.current?.getBoundingClientRect()
       if (!rect) return
 
-      const width = Math.min(340, window.innerWidth - 32)
+      const width = Math.min(380, window.innerWidth - 32)
       const left = Math.max(16, Math.min(rect.left, window.innerWidth - width - 16))
       const spaceBelow = window.innerHeight - rect.bottom - 16
       const spaceAbove = rect.top - 16
@@ -157,13 +164,18 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
             }}
           >
             <div className="mb-3 flex items-start justify-between gap-3 border-b border-[var(--border)] pb-2.5">
-              <h2 className="text-sm font-bold text-[var(--text-primary)]">
-                {differentCity ? 'Different city' : `Match breakdown (${clampedScore}%)`}
-              </h2>
+              <div>
+                <h2 className="text-sm font-bold text-[var(--text-primary)]">
+                  {differentCity ? 'Different city' : `Propcinity ${scoreLabel} (${clampedScore}%)`}
+                </h2>
+                {!differentCity && (
+                  <p className="text-xs font-medium text-[var(--text-muted)]">{tier.word}</p>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={closeAndFocus}
-                aria-label="Close Match % explanation"
+                aria-label="Close score explanation"
                 className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -186,7 +198,7 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
           breakdown
             ? differentCity
               ? `Different city from your preferences. ${open ? 'Hide' : 'Show'} explanation`
-              : `Match ${clampedScore} percent, ${tier.word}. ${open ? 'Hide' : 'Show'} breakdown`
+              : `Propcinity ${scoreLabel} ${clampedScore} percent, ${tier.word}. ${open ? 'Hide' : 'Show'} breakdown`
             : undefined
         }
         onClick={(event) => {
@@ -195,32 +207,34 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
           if (breakdown) setOpen((current) => !current)
         }}
         className={cn(
-          'inline-flex min-h-8 items-center gap-2 rounded-[var(--radius-xs)] border px-2.5 py-1 text-xs font-semibold transition-colors duration-150',
+          'inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-xs)] border px-2 py-1 text-xs font-semibold transition-colors duration-150',
           badgeClass,
           breakdown && 'cursor-pointer hover:border-[var(--text-primary)]'
         )}
       >
-        {!differentCity && (
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-7 overflow-hidden rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface)]"
-          >
-            <span
-              className={cn('block h-full', tier.barClass)}
-              style={{ width: `${clampedScore}%` }}
-            />
-          </span>
+        {!differentCity ? (
+          <>
+            <span className="inline-flex items-center rounded-[4px] border border-current bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none tabular-nums">
+              {clampedScore}%
+            </span>
+            {hasAppliedCap ? (
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="h-2 w-8 shrink-0 overflow-hidden rounded-full border border-current bg-[var(--surface)] p-[1px]"
+              >
+                <span
+                  className={cn('block h-full rounded-full', tier.barClass)}
+                  style={{ width: `${clampedScore}%` }}
+                />
+              </span>
+            )}
+            <span className="whitespace-nowrap tracking-tight">{tier.word}</span>
+          </>
+        ) : (
+          <span>Different city</span>
         )}
-        <span className="inline-flex items-baseline gap-1.5">
-          {differentCity ? (
-            'Different city'
-          ) : (
-            <>
-              <span className="font-mono font-semibold">{clampedScore}%</span>
-              <span>{tier.word}</span>
-            </>
-          )}
-        </span>
         {breakdown &&
           (open ? (
             <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -245,16 +259,21 @@ export default function PropertyFitBadge({ score, breakdown }: PropertyFitBadgeP
             <Drawer.Content className="fixed bottom-0 left-0 right-0 z-[101] flex max-h-[90vh] flex-col rounded-t-[var(--radius-lg)] border-t border-[var(--border)] bg-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]">
               <div className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-[var(--border-strong)]" />
               <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-5 pb-3 pt-4">
-                <Drawer.Title className="text-base font-bold text-[var(--text-primary)]">
-                  {differentCity ? 'Different city' : `Match breakdown (${clampedScore}%)`}
-                </Drawer.Title>
+                <div>
+                  <Drawer.Title className="text-base font-bold text-[var(--text-primary)]">
+                    {differentCity ? 'Different city' : `Propcinity ${scoreLabel} (${clampedScore}%)`}
+                  </Drawer.Title>
+                  {!differentCity && (
+                    <p className="text-xs font-medium text-[var(--text-muted)]">{tier.word}</p>
+                  )}
+                </div>
                 <Drawer.Description className="sr-only">
-                  Match % breakdown by preference.
+                  Property score breakdown across preferences, finance, and MahaRERA compliance.
                 </Drawer.Description>
                 <button
                   type="button"
                   onClick={closeAndFocus}
-                  aria-label="Close Match % explanation"
+                  aria-label="Close score explanation"
                   className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />

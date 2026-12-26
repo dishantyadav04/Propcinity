@@ -5,9 +5,10 @@ import { Project } from '@/types/project'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { projectsCache } from '@/lib/projects-client-cache'
 import { useDashboardSelection } from '@/hooks/useDashboardSelection'
+import { useFinanceProfile } from '@/hooks/useFinanceProfile'
 import { INTENT_EVENT } from '@/lib/cloud-sync'
 import {
-  rankProjectsByIntent,
+  rankProjectsUnified,
   getDashboardIds,
   addToDashboard,
   removeFromDashboard,
@@ -15,11 +16,12 @@ import {
 
 /**
  * For pages that only know about ONE project (project detail, lead sheet):
- * loads the project list + intent, then answers "is this on the Dashboard?"
+ * loads the project list + intent + finance profile, then answers "is this on the Dashboard?"
  * using the exact same rule as /dashboard and /explore.
  */
 export function useDashboardMembership() {
   const { curatedIds, rejectedIds, ready: selectionReady } = useDashboardSelection()
+  const { finance, ready: financeReady } = useFinanceProfile()
   const [projects, setProjects] = useState<Project[]>([])
   const [intent, setIntent] = useState<any>(null)
 
@@ -51,8 +53,14 @@ export function useDashboardMembership() {
   }, [])
 
   const dashboard = useMemo(
-    () => getDashboardIds(projects, rankProjectsByIntent(projects, intent), curatedIds, rejectedIds),
-    [projects, intent, curatedIds, rejectedIds]
+    () =>
+      getDashboardIds(
+        projects,
+        rankProjectsUnified(projects, { intent, finance: financeReady ? finance : null }),
+        curatedIds,
+        rejectedIds
+      ),
+    [projects, intent, finance, financeReady, curatedIds, rejectedIds]
   )
 
   const ready = selectionReady && projects.length > 0

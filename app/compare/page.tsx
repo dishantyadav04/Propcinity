@@ -13,6 +13,7 @@ import { useFinanceProfile } from "@/hooks/useFinanceProfile";
 import FinanceProfileForm from "@/components/finance/FinanceProfileForm";
 import { getRepresentativeUnit } from "@/lib/matched-units";
 import { formatPossession, matchesPreference, scoreMatchedUnit } from "@/lib/match-score";
+import { scoreProperty, scorePropertyUnit, type PropertyScoreBreakdown } from "@/lib/property-score";
 import { isLocationMatch } from "@/services/fit-analysis";
 import { formatDistance, parseDistanceM } from "@/lib/distance";
 import { stripAmenityPrefix } from "@/lib/amenity-icons";
@@ -379,12 +380,19 @@ function CompareContent() {
   const unitFor = (p: Project): UnitConfig | null | undefined =>
     selectedBhks.length ? getRepresentativeUnit(p, selectedBhks[0]) : p.unitConfigs?.[0];
 
-  const matchPercentFor = (p: Project): number | null => {
-    if (!intent) return null;
+  const peerCatalog = projectsCache.getStale()?.data ?? projects;
+  const scoreByProject = new Map<string, PropertyScoreBreakdown>();
+  for (const p of projects) {
     const unit = unitFor(p);
-    if (!unit) return null;
-    return scoreMatchedUnit(p, unit, intent).percent;
-  };
+    const activeFinance = financeReady ? finance : null;
+    const breakdown = unit
+      ? scorePropertyUnit(p, unit, { intent, finance: activeFinance, allProjects: peerCatalog }).breakdown
+      : scoreProperty(p, { intent, finance: activeFinance, allProjects: peerCatalog });
+    scoreByProject.set(p.id, breakdown);
+  }
+
+  const matchPercentFor = (p: Project): number | null =>
+    scoreByProject.get(p.id)?.totalScore ?? null;
 
   const priceFrom = (p: Project): number | null =>
     p.unitConfigs?.length ? Math.min(...p.unitConfigs.map(u => u.price)) : null;
@@ -436,17 +444,65 @@ function CompareContent() {
   };
 
   const rows: Row[] = [
-    // ── Your match (only when the user has saved preferences) ──
-    ...section('Your match', [
-      ...(hasIntent ? [{
-        label: 'Match %',
+    // ── Overall Score & Match (shown for ALL users: 3-pillar adaptive score) ──
+    ...section(hasIntent ? 'Your match & score' : 'Propcinity score', [
+      {
+        label: hasIntent ? 'Overall Match %' : 'Property Score %',
+        best: 'max' as const,
         key: matchPercentFor,
         render: (p: Project) => {
-          const percent = matchPercentFor(p);
-          if (percent === null) return <span className="text-xs text-[var(--text-muted)]">Not enough data</span>;
-          return <span className="font-bold text-[var(--primary-strong)]">{percent}%</span>;
+          const b = scoreByProject.get(p.id);
+          if (!b) return <span className="text-xs text-[var(--text-muted)]">Not enough data</span>;
+          return (
+            <div className="space-y-0.5">
+              <p className="font-mono text-sm font-bold text-[var(--primary-strong)]">{b.totalScore}%</p>
+              {b.appliedCap && (
+                <p className="text-[11px] font-semibold text-[var(--danger)]">
+                  Capped: {b.appliedCap.label}
+                </p>
+              )}
+            </div>
+          );
         },
-      }] : []),
+      },
+      {
+        label: 'Financial & Value',
+        optional: true,
+        best: 'max' as const,
+        key: (p: Project) => {
+          const finPillar = scoreByProject.get(p.id)?.pillars.financial;
+          return finPillar?.active ? finPillar.score : null;
+        },
+        render: (p: Project) => {
+          const finPillar = scoreByProject.get(p.id)?.pillars.financial;
+          if (!finPillar?.active) return muted('Not added');
+          return (
+            <div className="space-y-0.5">
+              <p className="font-mono text-sm font-bold text-[var(--text-primary)]">{finPillar.score}%</p>
+              <p className="text-[11px] text-[var(--text-muted)]">{finPillar.weight}% weight</p>
+            </div>
+          );
+        },
+      },
+      {
+        label: 'MahaRERA & Delivery',
+        optional: true,
+        best: 'max' as const,
+        key: (p: Project) => {
+          const reraPillar = scoreByProject.get(p.id)?.pillars.maharera;
+          return reraPillar?.active ? reraPillar.score : null;
+        },
+        render: (p: Project) => {
+          const reraPillar = scoreByProject.get(p.id)?.pillars.maharera;
+          if (!reraPillar?.active) return muted('Not added');
+          return (
+            <div className="space-y-0.5">
+              <p className="font-mono text-sm font-bold text-[var(--text-primary)]">{reraPillar.score}%</p>
+              <p className="text-[11px] text-[var(--text-muted)]">{reraPillar.weight}% weight</p>
+            </div>
+          );
+        },
+      },
       ...bhkRows,
       ...(hasIntent ? [{
         label: 'Location Match',
