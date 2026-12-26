@@ -46,7 +46,8 @@ export default function ProjectImage({ src, alt, priority = false, sizes, fit = 
       className={fit === 'contain' ? 'object-contain' : 'object-cover'}
       onError={() => setHasError(true)}
       priority={priority}
-      loading={priority ? 'eager' : undefined}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
       sizes={sizes}
     />
   );
