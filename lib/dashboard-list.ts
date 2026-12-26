@@ -8,6 +8,11 @@
 import { Project } from '@/types/project'
 import { getWeightedMatchDetails, TIER_FAIR } from '@/lib/match-score'
 import type { WeightedMatchBreakdown } from '@/lib/weight-calculator'
+import {
+  rankProperties,
+  type PropertyScoreBreakdown,
+  type PropertyScoreContext,
+} from '@/lib/property-score'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { touchPicks, schedulePicksPush } from '@/lib/cloud-sync'
 
@@ -16,7 +21,7 @@ export const DASHBOARD_TOP_N = 10
 export interface RankedProject {
   id: string
   percent: number
-  breakdown: WeightedMatchBreakdown
+  breakdown: WeightedMatchBreakdown | PropertyScoreBreakdown
   project: Project
 }
 
@@ -42,6 +47,21 @@ export function rankProjectsByIntent(
       const bPrice = b.project.unitConfigs?.[0]?.price ?? Infinity
       return aPrice - bPrice
     })
+}
+
+/**
+ * Rank projects for ALL users using the Adaptive 3-Pillar Property Score
+ * (Buyer Brief + Financial Readiness/Value + MahaRERA Health).
+ * Applies TIER_FAIR floor when the buyer has a brief, and ranks all eligible projects for guests.
+ */
+export function rankProjectsUnified(
+  projects: Project[],
+  ctx: Omit<PropertyScoreContext, 'allProjects' | 'benchmark' | 'unit'> & {
+    precomputed?: Map<string, PropertyScoreBreakdown>
+  } = {},
+): RankedProject[] {
+  const minScore = ctx.intent ? TIER_FAIR : 0
+  return rankProperties(projects, { ...ctx, minScore })
 }
 
 /** The auto-matched Top N ids (rejected projects are skipped, so the next best fills the gap). */

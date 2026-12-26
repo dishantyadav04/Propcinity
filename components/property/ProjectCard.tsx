@@ -16,6 +16,7 @@ import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
 import { MAX_COMPARE_PROJECTS } from "@/lib/guest-config";
 
 import { formatPossession, type WeightedMatchBreakdown } from "@/lib/match-score";
+import type { PropertyScoreBreakdown } from "@/lib/property-score";
 
 interface ProjectCardProps {
   project: Project;
@@ -25,7 +26,7 @@ interface ProjectCardProps {
   hideCuratedButton?: boolean;
   priority?: boolean;
   matchScore?: number;
-  matchBreakdown?: WeightedMatchBreakdown | null;
+  matchBreakdown?: PropertyScoreBreakdown | WeightedMatchBreakdown | null;
   isComparing?: boolean;
   onCompare?: () => void;
 }
