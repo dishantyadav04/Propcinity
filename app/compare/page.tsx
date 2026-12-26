@@ -29,6 +29,7 @@ import { INTENT_EVENT } from "@/lib/cloud-sync";
 import ShareComparisonButton from "@/components/property/ShareComparisonButton";
 import AskAIModal from "@/components/ai/AskAIModal";
 import { safeInternalPath } from "@/lib/safe-redirect";
+import { clampScrollLeft } from "@/lib/scroll-strip";
 
 type Row = {
   label: string;
@@ -251,7 +252,10 @@ function CompareContent() {
   }, [projects]);
 
   const scrollByAmount = (amount: number) => {
-    scrollRef.current?.scrollBy({ left: amount, behavior: 'smooth' });
+    const el = scrollRef.current;
+    if (!el) return;
+    const nextLeft = clampScrollLeft(el.scrollLeft + amount, el.scrollWidth, el.clientWidth);
+    el.scrollTo({ left: nextLeft, behavior: 'smooth' });
   };
 
   const removeProject = (id: string) => {

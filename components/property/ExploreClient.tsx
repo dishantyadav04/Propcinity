@@ -533,6 +533,26 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const hasMoreProjects = filtered.length > effectiveVisibleCount;
   const hasGuestLockedProjects = isGuest && filtered.length > guestVisibleLimit;
   const canLoadMoreProjects = hasMoreProjects && !hasGuestLockedProjects;
+  const loadMoreSentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!canLoadMoreProjects) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const node = loadMoreSentinelRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((count) => Math.min(count + PROJECT_PAGE_SIZE, filtered.length));
+        }
+      },
+      { rootMargin: '400px 0px' },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [canLoadMoreProjects, filtered.length, visibleCount]);
 
   // Replay the eased entrance whenever the result set changes. "Load more"
   // is intentionally excluded so appending cards does not re-animate the page.
@@ -1171,7 +1191,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   <Link href={`/projects/${project.slug}`} className="flex gap-4 p-4 pr-28">
                     <div className="w-24 h-24 sm:w-32 sm:h-24 flex-shrink-0 rounded-[var(--radius-xs)] overflow-hidden bg-[var(--surface-raised)]">
                       {project.images?.[0]
-                        ? <div className="relative w-24 h-24 sm:w-32 sm:h-24"><Image src={project.images[0]} alt={project.name} fill className="object-cover" sizes="128px" /></div>
+                        ? <div className="relative w-24 h-24 sm:w-32 sm:h-24"><Image src={project.images[0]} alt={project.name} fill loading="lazy" decoding="async" className="object-cover" sizes="128px" /></div>
                         : <div className="w-full h-full flex items-center justify-center">
                           <Building2 className="w-6 h-6 text-[var(--text-muted)]" />
                         </div>
@@ -1244,7 +1264,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
         )}
         </div>
         {canLoadMoreProjects && (
-          <div className="flex justify-center pt-6">
+          <div ref={loadMoreSentinelRef} className="flex justify-center pt-6">
             <Button
               onClick={() => setVisibleCount(count => Math.min(count + PROJECT_PAGE_SIZE, filtered.length))}
             >

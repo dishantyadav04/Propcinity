@@ -48,16 +48,26 @@ export default function GallerySlider({
   }, [images.length]);
 
   /*
-   * Preload gallery images.
+   * Lazy-preload only the current slide and its immediate neighbors instead of
+   * downloading the entire gallery upfront.
    */
   useEffect(() => {
-    if (!images.length) return;
+    if (images.length <= 1) return;
 
-    images.forEach((src) => {
+    const toPreload = new Set<number>([
+      index,
+      (index + 1) % images.length,
+      (index - 1 + images.length) % images.length,
+    ]);
+
+    toPreload.forEach((i) => {
+      const src = images[i];
+      if (!src) return;
       const img = new window.Image();
+      img.decoding = "async";
       img.src = src;
     });
-  }, [images]);
+  }, [images, index]);
 
   /*
    * Lock background scrolling while fullscreen preview is open.

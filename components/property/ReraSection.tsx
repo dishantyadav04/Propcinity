@@ -37,6 +37,7 @@ import {
 } from '@/lib/rera/format'
 import { normalizeReraId } from '@/lib/rera/capture-format'
 import { deriveRiskFlags } from '@/lib/finance-engine'
+import { centerItemInScrollStrip } from '@/lib/scroll-strip'
 import RiskFlags from '@/components/property/RiskFlags'
 
 interface ReraRegistrationEntry {
@@ -182,10 +183,7 @@ export default function ReraSection({
     setActiveTab(id)
     const container = tabsRef.current
     const el = container?.querySelector<HTMLElement>(`[data-rera-tab="${id}"]`)
-    if (container && el) {
-      const targetLeft = el.offsetLeft - (container.clientWidth - el.offsetWidth) / 2
-      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
-    }
+    centerItemInScrollStrip(container, el)
   }
 
   const copyReraId = (id: string) => {
@@ -414,43 +412,67 @@ export default function ReraSection({
 
       {/* Horizontal Sub-Tabs (shown when dossier is loaded) */}
       {dossier && (
-        <div
-          ref={tabsRef}
-          role="tablist"
-          aria-label="RERA dossier sections"
-          className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide"
-        >
-          {tabs.map((tab) => {
-            const Icon = tab.icon
-            const active = resolvedTab === tab.id
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                data-rera-tab={tab.id}
-                aria-selected={active}
-                onClick={() => selectTab(tab.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-xs)] border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 ${
-                  active
-                    ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white shadow-[var(--shadow-sm)]'
-                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
-                <span>{tab.label}</span>
-                {tab.badge != null && tab.badge > 0 && (
-                  <span
-                    className={`rounded-[var(--radius-xs)] px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none ${
-                      active ? 'bg-white/20 text-white' : 'bg-[var(--background)] text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            )
-          })}
+        <div className="flex items-center gap-2">
+          {tabs.length > 1 && (
+            <button
+              type="button"
+              onClick={() => prevTab && selectTab(prevTab.id)}
+              disabled={!prevTab}
+              aria-label={prevTab ? `Switch to ${prevTab.label}` : 'Previous RERA section'}
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+          <div
+            ref={tabsRef}
+            role="tablist"
+            aria-label="RERA dossier sections"
+            className="flex flex-1 gap-1.5 overflow-x-auto pb-1 scrollbar-hide"
+          >
+            {tabs.map((tab) => {
+              const Icon = tab.icon
+              const active = resolvedTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  data-rera-tab={tab.id}
+                  aria-selected={active}
+                  onClick={() => selectTab(tab.id)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 ${
+                    active
+                      ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white shadow-[var(--shadow-sm)]'
+                      : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+                  <span>{tab.label}</span>
+                  {tab.badge != null && tab.badge > 0 && (
+                    <span
+                      className={`rounded-[var(--radius-xs)] px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none ${
+                        active ? 'bg-white/20 text-white' : 'bg-[var(--background)] text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          {tabs.length > 1 && (
+            <button
+              type="button"
+              onClick={() => nextTab && selectTab(nextTab.id)}
+              disabled={!nextTab}
+              aria-label={nextTab ? `Switch to ${nextTab.label}` : 'Next RERA section'}
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
 

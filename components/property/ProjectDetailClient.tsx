@@ -15,14 +15,23 @@ const FinanceTab = dynamic(() => import("@/components/property/FinanceTab"), {
 const ReraSection = dynamic(() => import("@/components/property/ReraSection"), {
   loading: () => <div className="h-64 w-full shimmer rounded-[var(--radius)]" />,
 });
+const LocationSection = dynamic(() => import("@/components/map/LocationSection"), {
+  ssr: false,
+  loading: () => <div className="h-72 w-full shimmer rounded-[var(--radius)]" />,
+});
+const LeadQualificationSheet = dynamic(() => import("@/components/conversion/LeadQualificationSheet"), {
+  ssr: false,
+});
+const AskAIModal = dynamic(() => import("@/components/ai/AskAIModal"), {
+  ssr: false,
+});
 import { isFinanceSectionHash, isReraSectionHash, resolveProjectTabHash, type ProjectTabId } from "@/lib/project-tabs";
 import InsightsPanel from "@/components/property/InsightsPanel";
 import AmenityGrid from "@/components/property/AmenityGrid";
-import LocationSection from "@/components/map/LocationSection";
 import UnitConfigCard from "@/components/property/UnitConfigCard";
 import ConsultationCTA from "@/components/conversion/ConsultationCTA";
-import LeadQualificationSheet from "@/components/conversion/LeadQualificationSheet";
-import AskAIModal from "@/components/ai/AskAIModal";
+import LazySection from "@/components/ui/LazySection";
+import { centerItemInScrollStrip } from "@/lib/scroll-strip";
 import BenchmarkBadge from "@/components/property/BenchmarkBadge";
 import type { PriceBenchmark } from "@/lib/price-benchmark";
 import PageLoader from "@/components/ui/PageLoader";
@@ -230,7 +239,8 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const { finance, ready: financeReady } = useFinanceProfile();
   const { isOnDashboard, toggle: toggleDashboard } = useDashboardMembership();
   const addedToDashboard = isOnDashboard(project.id);
-  const [tabScrollState, setTabScrollState] = useState({ left: false, right: false });
+  const [forceMountFinance, setForceMountFinance] = useState(false);
+  const [forceMountRera, setForceMountRera] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const financeSectionRef = useRef<HTMLElement>(null);
@@ -252,13 +262,11 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const centerTabButton = (key: string) => {
     const container = tabsRef.current;
     const tabEl = container?.querySelector<HTMLElement>(`[data-tab="${key}"]`);
-    if (container && tabEl) {
-      const targetLeft = tabEl.offsetLeft - (container.clientWidth - tabEl.offsetWidth) / 2;
-      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
-    }
+    centerItemInScrollStrip(container, tabEl);
   };
 
   const scrollToFinanceSection = () => {
+    setForceMountFinance(true);
     const el = financeSectionRef.current ?? document.getElementById('section-finance');
     if (!el) return;
     setActiveJumpSection('finance');
@@ -268,6 +276,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   };
 
   const scrollToReraSection = () => {
+    setForceMountRera(true);
     const el = reraSectionRef.current ?? document.getElementById('section-rera');
     if (!el) return;
     setActiveJumpSection('rera');
@@ -355,6 +364,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   useEffect(() => {
     const syncFromHash = () => {
       if (isFinanceSectionHash(window.location.hash)) {
+        setForceMountFinance(true);
         setActiveJumpSection('finance');
         pauseScrollSpy();
         const el = financeSectionRef.current ?? document.getElementById('section-finance');
@@ -362,6 +372,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
         return;
       }
       if (isReraSectionHash(window.location.hash)) {
+        setForceMountRera(true);
         setActiveJumpSection('rera');
         pauseScrollSpy();
         const el = reraSectionRef.current ?? document.getElementById('section-rera');
@@ -410,25 +421,6 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
       window.removeEventListener('scroll', onScroll);
     };
   }, []);
-
-  // Track horizontal scrollability of the tab bar so desktop scroll arrows show only when needed
-  useEffect(() => {
-    const el = tabsRef.current;
-    if (!el) return;
-    const update = () => {
-      setTabScrollState({
-        left: el.scrollLeft > 8,
-        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 8,
-      });
-    };
-    update();
-    el.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      el.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, [visibleTabs]);
 
   // Lock background scroll while a unit plan is enlarged. Deferring the body
   // change with rAF keeps it out of the same frame as the fixed overlay mount,
@@ -552,8 +544,28 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     nextButton?.focus();
   };
 
-  const scrollTabBar = (delta: number) => {
-    tabsRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  const stickyNavOrder: Array<ProjectTabId | 'finance' | 'rera'> = [
+    ...visibleTabs.map((t) => t.id),
+    'finance',
+    'rera',
+  ];
+  const currentStickyKey: ProjectTabId | 'finance' | 'rera' =
+    activeJumpSection ?? activeTab;
+  const currentStickyIndex = Math.max(0, stickyNavOrder.indexOf(currentStickyKey));
+  const canStepStickyPrev = currentStickyIndex > 0;
+  const canStepStickyNext = currentStickyIndex < stickyNavOrder.length - 1;
+
+  const stepStickySection = (delta: -1 | 1) => {
+    const nextIdx = currentStickyIndex + delta;
+    if (nextIdx < 0 || nextIdx >= stickyNavOrder.length) return;
+    const target = stickyNavOrder[nextIdx];
+    if (target === 'finance') {
+      scrollToFinanceSection();
+    } else if (target === 'rera') {
+      scrollToReraSection();
+    } else {
+      handleTabClick(target, { scrollToPanel: activeJumpSection !== null });
+    }
   };
 
   const pricingTypeGroups = React.useMemo(() => {
@@ -747,16 +759,15 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
       {/* ── Sticky Horizontal Section Selector (5 Unified Tabs + Quick Jumps) ── */}
       <div className="sticky top-14 z-30 border-y border-[var(--border)] bg-[var(--surface)] lg:top-16">
         <div className="relative mx-auto flex max-w-6xl items-center px-4 sm:px-6">
-          {tabScrollState.left && (
-            <button
-              type="button"
-              onClick={() => scrollTabBar(-220)}
-              aria-label="Scroll sections left"
-              className="mr-2 hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:flex"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => stepStickySection(-1)}
+            disabled={!canStepStickyPrev}
+            aria-label="Previous section"
+            className="mr-2 hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-35 sm:flex"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
 
           <div
             ref={tabsRef}
@@ -820,16 +831,15 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
             </button>
           </div>
 
-          {tabScrollState.right && (
-            <button
-              type="button"
-              onClick={() => scrollTabBar(220)}
-              aria-label="Scroll sections right"
-              className="ml-2 hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:flex"
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => stepStickySection(1)}
+            disabled={!canStepStickyNext}
+            aria-label="Next section"
+            className="ml-2 hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-35 sm:flex"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
@@ -1515,9 +1525,11 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
           </div>
 
           <div className="p-5 sm:p-6">
-            <GuestGate isGuest={isGuest && GUEST_LIMITS.project.emiLocked} label="Sign up to see your personal finance plan" blur={true}>
-              <FinanceTab project={project} />
-            </GuestGate>
+            <LazySection forceMount={forceMountFinance} minHeightClassName="min-h-[320px]">
+              <GuestGate isGuest={isGuest && GUEST_LIMITS.project.emiLocked} label="Sign up to see your personal finance plan" blur={true}>
+                <FinanceTab project={project} />
+              </GuestGate>
+            </LazySection>
           </div>
         </div>
       </section>
@@ -1558,7 +1570,9 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
           </div>
 
           <div className="p-5 sm:p-6">
-            <ReraSection project={project} onOpenFinance={scrollToFinanceSection} />
+            <LazySection forceMount={forceMountRera} minHeightClassName="min-h-[260px]">
+              <ReraSection project={project} onOpenFinance={scrollToFinanceSection} />
+            </LazySection>
           </div>
         </div>
       </section>

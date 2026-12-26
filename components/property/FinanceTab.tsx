@@ -31,6 +31,7 @@ import { useFinanceProfile } from '@/hooks/useFinanceProfile'
 import FinanceProfileForm from '@/components/finance/FinanceProfileForm'
 import CostOfOwnershipPanel from '@/components/property/CostOfOwnershipPanel'
 import RiskFlags from '@/components/property/RiskFlags'
+import { centerItemInScrollStrip, stepIndex } from '@/lib/scroll-strip'
 
 const VERDICT: Record<FundingVerdict, { title: string; cls: string }> = {
   ready: { title: 'This fits your finances comfortably.', cls: 'border-[var(--success)]/30 bg-[var(--success-light)] text-[var(--success)]' },
@@ -70,46 +71,10 @@ export default function FinanceTab({ project }: { project: Project }) {
   const [products, setProducts] = useState<BankProduct[]>([])
   const [productsFailed, setProductsFailed] = useState(false)
   const [offerLimit, setOfferLimit] = useState<OfferLimit>(5)
+  const [activeOfferIndex, setActiveOfferIndex] = useState(0)
   const offersScrollRef = useRef<HTMLDivElement>(null)
   const financeTabsRef = useRef<HTMLDivElement>(null)
   const unitConfigsRef = useRef<HTMLDivElement>(null)
-  const [unitScrollState, setUnitScrollState] = useState({ left: false, right: false, overflows: false })
-  const [tabScrollState, setTabScrollState] = useState({ left: false, right: false, overflows: false })
-
-  useEffect(() => {
-    const syncScroll = (
-      el: HTMLDivElement | null,
-      setter: React.Dispatch<React.SetStateAction<{ left: boolean; right: boolean; overflows: boolean }>>,
-    ) => {
-      if (!el) return
-      const overflows = el.scrollWidth > el.clientWidth + 4
-      setter({
-        overflows,
-        left: el.scrollLeft > 4,
-        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
-      })
-    }
-
-    const updateUnits = () => syncScroll(unitConfigsRef.current, setUnitScrollState)
-    const updateTabs = () => syncScroll(financeTabsRef.current, setTabScrollState)
-    const updateAll = () => {
-      updateUnits()
-      updateTabs()
-    }
-
-    const frame = window.requestAnimationFrame(updateAll)
-    const unitsEl = unitConfigsRef.current
-    const tabsEl = financeTabsRef.current
-    unitsEl?.addEventListener('scroll', updateUnits, { passive: true })
-    tabsEl?.addEventListener('scroll', updateTabs, { passive: true })
-    window.addEventListener('resize', updateAll)
-    return () => {
-      window.cancelAnimationFrame(frame)
-      unitsEl?.removeEventListener('scroll', updateUnits)
-      tabsEl?.removeEventListener('scroll', updateTabs)
-      window.removeEventListener('resize', updateAll)
-    }
-  }, [project.unitConfigs.length, project.constructionStatus])
 
   useEffect(() => {
     let alive = true
@@ -158,6 +123,23 @@ export default function FinanceTab({ project }: { project: Project }) {
     )
   }
 
+  const activeUnitIndex = Math.max(
+    0,
+    project.unitConfigs.findIndex((u) => u.id === unit.id),
+  )
+  const prevUnit = activeUnitIndex > 0 ? project.unitConfigs[activeUnitIndex - 1] : null
+  const nextUnit =
+    activeUnitIndex < project.unitConfigs.length - 1
+      ? project.unitConfigs[activeUnitIndex + 1]
+      : null
+
+  const selectUnit = (nextUnitId: string) => {
+    setUnitId(nextUnitId)
+    const container = unitConfigsRef.current
+    const chipEl = container?.querySelector<HTMLElement>(`[data-unit-id="${CSS.escape(nextUnitId)}"]`)
+    centerItemInScrollStrip(container, chipEl)
+  }
+
   const activeIndex = Math.max(
     0,
     visibleFinanceTabs.findIndex((t) => t.id === activeFinanceTab),
@@ -170,10 +152,7 @@ export default function FinanceTab({ project }: { project: Project }) {
     setActiveFinanceTab(tabId)
     const container = financeTabsRef.current
     const tabEl = container?.querySelector<HTMLElement>(`[data-finance-tab="${tabId}"]`)
-    if (container && tabEl) {
-      const targetLeft = tabEl.offsetLeft - (container.clientWidth - tabEl.offsetWidth) / 2
-      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
-    }
+    centerItemInScrollStrip(container, tabEl)
   }
 
   const handleFinanceTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
@@ -198,17 +177,14 @@ export default function FinanceTab({ project }: { project: Project }) {
       : offers.offers.slice(0, offerLimit)
     : []
   const bestCost = offers?.offers[0]?.totalCostOverHolding ?? 0
+  const clampedOfferIndex = Math.min(activeOfferIndex, Math.max(0, visibleOffers.length - 1))
 
-  const scrollOffersBy = (delta: number) => {
-    offersScrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' })
-  }
-
-  const scrollUnitsBy = (delta: number) => {
-    unitConfigsRef.current?.scrollBy({ left: delta, behavior: 'smooth' })
-  }
-
-  const scrollFinanceTabsBy = (delta: number) => {
-    financeTabsRef.current?.scrollBy({ left: delta, behavior: 'smooth' })
+  const stepOffer = (delta: -1 | 1) => {
+    if (visibleOffers.length <= 1) return
+    const nextIdx = stepIndex(clampedOfferIndex, delta, visibleOffers.length)
+    setActiveOfferIndex(nextIdx)
+    const cardEl = offersScrollRef.current?.querySelector<HTMLElement>(`[data-offer-index="${nextIdx}"]`)
+    centerItemInScrollStrip(offersScrollRef.current, cardEl)
   }
 
   return (
@@ -228,17 +204,15 @@ export default function FinanceTab({ project }: { project: Project }) {
 
         {project.unitConfigs.length > 1 && (
           <div className="flex items-center gap-2">
-            {unitScrollState.overflows && (
-              <button
-                type="button"
-                onClick={() => scrollUnitsBy(-260)}
-                disabled={!unitScrollState.left}
-                aria-label="Scroll configurations left"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => prevUnit && selectUnit(prevUnit.id)}
+              disabled={!prevUnit}
+              aria-label={prevUnit ? `Switch to ${prevUnit.type}` : 'Previous configuration'}
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
 
             <div
               ref={unitConfigsRef}
@@ -252,7 +226,8 @@ export default function FinanceTab({ project }: { project: Project }) {
                   <button
                     key={u.id}
                     type="button"
-                    onClick={() => setUnitId(u.id)}
+                    data-unit-id={u.id}
+                    onClick={() => selectUnit(u.id)}
                     aria-pressed={selected}
                     className={`shrink-0 cursor-pointer rounded-[var(--radius-sm)] border px-3 py-2 text-left transition-colors duration-150 ${
                       selected
@@ -270,17 +245,15 @@ export default function FinanceTab({ project }: { project: Project }) {
               })}
             </div>
 
-            {unitScrollState.overflows && (
-              <button
-                type="button"
-                onClick={() => scrollUnitsBy(260)}
-                disabled={!unitScrollState.right}
-                aria-label="Scroll configurations right"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => nextUnit && selectUnit(nextUnit.id)}
+              disabled={!nextUnit}
+              aria-label={nextUnit ? `Switch to ${nextUnit.type}` : 'Next configuration'}
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         )}
       </div>
@@ -288,17 +261,15 @@ export default function FinanceTab({ project }: { project: Project }) {
       {/* ── Horizontal Finance Sub-section Selector ── */}
       <div className="border-y border-[var(--border)] bg-[var(--background)] -mx-5 px-5 sm:-mx-6 sm:px-6">
         <div className="flex items-center gap-2">
-          {tabScrollState.overflows && (
-            <button
-              type="button"
-              onClick={() => scrollFinanceTabsBy(-220)}
-              disabled={!tabScrollState.left}
-              aria-label="Scroll finance options left"
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => prevTab && selectFinanceTab(prevTab.id)}
+            disabled={!prevTab}
+            aria-label={prevTab ? `Switch to ${prevTab.label}` : 'Previous finance section'}
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
 
           <div
             ref={financeTabsRef}
@@ -334,17 +305,15 @@ export default function FinanceTab({ project }: { project: Project }) {
             })}
           </div>
 
-          {tabScrollState.overflows && (
-            <button
-              type="button"
-              onClick={() => scrollFinanceTabsBy(220)}
-              disabled={!tabScrollState.right}
-              aria-label="Scroll finance options right"
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => nextTab && selectFinanceTab(nextTab.id)}
+            disabled={!nextTab}
+            aria-label={nextTab ? `Switch to ${nextTab.label}` : 'Next finance section'}
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
@@ -537,17 +506,19 @@ export default function FinanceTab({ project }: { project: Project }) {
                         <div className="hidden items-center gap-1 sm:flex">
                           <button
                             type="button"
-                            onClick={() => scrollOffersBy(-280)}
-                            aria-label="Scroll loan options left"
-                            className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors duration-150"
+                            onClick={() => stepOffer(-1)}
+                            disabled={clampedOfferIndex <= 0}
+                            aria-label="Previous loan option"
+                            className="cursor-pointer rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-35"
                           >
                             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
-                            onClick={() => scrollOffersBy(280)}
-                            aria-label="Scroll loan options right"
-                            className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors duration-150"
+                            onClick={() => stepOffer(1)}
+                            disabled={clampedOfferIndex >= visibleOffers.length - 1}
+                            aria-label="Next loan option"
+                            className="cursor-pointer rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-35"
                           >
                             <ChevronRight className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -577,6 +548,7 @@ export default function FinanceTab({ project }: { project: Project }) {
                         return (
                           <article
                             key={o.productId}
+                            data-offer-index={idx}
                             className={`flex w-64 shrink-0 snap-start flex-col justify-between rounded-[var(--radius)] border p-3.5 ${
                               isTopPick
                                 ? 'border-[var(--primary-strong)]/60 bg-[var(--surface)] shadow-[var(--shadow-sm)]'
