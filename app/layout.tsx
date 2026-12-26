@@ -13,6 +13,7 @@ import InstallPromptProvider from '@/components/pwa/InstallPromptProvider'
 import PostHogProvider from '@/components/analytics/PostHogProvider'
 import PostHogPageView from '@/components/analytics/PostHogPageView'
 import { canonicalUrl } from '@/lib/seo'
+import { IOS_STARTUP_IMAGES } from '@/lib/splash'
 
 // Fonts are self-hosted (variable woff2) so `next build` never calls Google
 // Fonts (see vercel/next.js#99114). Each family is split into latin and
@@ -83,7 +84,10 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   interactiveWidget: 'resizes-content',
-  themeColor: '#FF4500',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F7F5F0' },
+    { media: '(prefers-color-scheme: dark)', color: '#121110' },
+  ],
 }
 
 export const metadata: Metadata = {
@@ -101,6 +105,7 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: 'default',
     title: 'Propcinity',
+    startupImage: IOS_STARTUP_IMAGES,
   },
   openGraph: {
     siteName: 'Propcinity',
@@ -165,7 +170,7 @@ export default function RootLayout({
         </a>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('propcinity_theme');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark');}var p=location.pathname;if(sessionStorage.getItem('propcinity_splash_seen')==='1'||p==='/admin'||p.indexOf('/admin/')===0||p==='/auth'||p.indexOf('/auth/')===0||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)){document.documentElement.setAttribute('data-splash','done');}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('propcinity_theme');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark');}var p=location.pathname;if(sessionStorage.getItem('propcinity_splash_seen')==='1'||p==='/admin'||p.indexOf('/admin/')===0||p==='/auth'||p.indexOf('/auth/')===0){document.documentElement.setAttribute('data-splash','done');}}catch(e){}})();`,
           }}
         />
         <SplashScreen />
