@@ -92,11 +92,11 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'Propcinity — Find the Right Property',
+    default: 'Propcinity — From Shortlist to Keys in Pune',
     template: '%s | Propcinity',
   },
-  description: 'AI-curated real estate. Zero brokerage. Free for buyers. Match % scoring, RERA verification, and a dedicated channel partner.',
-  keywords: ['real estate', 'property', 'zero brokerage', 'buy home'],
+  description: 'Advisor-led home buying in Pune. Choose an apartment, arrange your home loan, book, and reach possession with one advisor beside you. Buyers pay ₹0.',
+  keywords: ['pune real estate', 'home buying advisor pune', 'zero brokerage', 'maharera verified flats'],
   authors: [{ name: 'Propcinity' }],
   creator: 'Propcinity',
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://propcinity.in'),
@@ -109,8 +109,8 @@ export const metadata: Metadata = {
   },
   openGraph: {
     siteName: 'Propcinity',
-    title: 'Propcinity — Find the Right Property',
-    description: 'AI-curated real estate. Zero brokerage. Match % scoring. Your dedicated channel partner.',
+    title: 'Propcinity — From Shortlist to Keys in Pune',
+    description: 'Choose an apartment, arrange your home loan, book, and reach possession in Pune with one advisor beside you. Buyers pay ₹0.',
     type: 'website',
     locale: 'en_IN',
     images: [
@@ -118,13 +118,13 @@ export const metadata: Metadata = {
         url: '/opengraph-image',
         width: 1200,
         height: 630,
-        alt: 'Propcinity — Find the Right Property',
+        alt: 'Propcinity — From shortlist to keys, with one advisor beside you',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Propcinity — Find the Right Property',
+    title: 'Propcinity — From Shortlist to Keys in Pune',
     images: ['/opengraph-image'],
   },
 }
@@ -139,7 +139,7 @@ export default function RootLayout({
     "@type": "Organization",
     "name": "Propcinity",
     "url": canonicalUrl('/'),
-    "description": "Propcinity is a real estate channel partner platform that uses AI to curate property matches for buyers in Pune and negotiates with developers on the buyer's behalf, at no cost to buyers.",
+    "description": "Propcinity is an advisor-led home buying platform for Pune. One dedicated advisor helps buyers choose an apartment, arrange a home loan, book with the developer, and reach possession — at zero cost to buyers.",
     "areaServed": { "@type": "City", "name": "Pune" },
     "contactPoint": {
       "@type": "ContactPoint",

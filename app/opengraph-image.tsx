@@ -4,7 +4,7 @@ import { ImageResponse } from 'next/og'
 
 export const runtime = 'nodejs'
 
-export const alt = 'Propcinity: Find the Right Property'
+export const alt = 'Propcinity: From shortlist to keys, with one advisor beside you'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
@@ -23,9 +23,9 @@ async function loadGoogleFont(family: string, weight: number, text: string) {
 }
 
 export default async function Image() {
-  const displayText = 'Choose the right property with verified facts.'
+  const displayText = 'From shortlist to keys, with one advisor beside you.'
   const bodyText =
-    'Match % scoring, MahaRERA verification, home loan math, and zero buyer brokerage across Pune.'
+    'Choose an apartment, arrange your home loan, book, and reach possession in Pune. Buyers pay ₹0.'
 
   const logoBase64 = readFileSync(join(process.cwd(), 'public', 'logo.png')).toString('base64')
   const logoDataUri = `data:image/png;base64,${logoBase64}`
@@ -33,7 +33,7 @@ export default async function Image() {
   const [bricolageBold, hankenMedium, hankenSemibold] = await Promise.all([
     loadGoogleFont('Bricolage Grotesque', 700, displayText),
     loadGoogleFont('Hanken Grotesk', 500, bodyText),
-    loadGoogleFont('Hanken Grotesk', 600, 'Zero Brokerage MahaRERA Verified Match % Scoring'),
+    loadGoogleFont('Hanken Grotesk', 600, 'Buyers Pay Zero MahaRERA Checked One Dedicated Advisor'),
   ])
 
   return new ImageResponse(
@@ -91,7 +91,7 @@ export default async function Image() {
 
         {/* Bottom specification tags */}
         <div style={{ display: 'flex', gap: 16 }}>
-          {['Zero Brokerage', 'MahaRERA Verified', 'Match % Scoring'].map((item) => (
+          {['Buyers Pay Zero', 'MahaRERA Checked', 'One Dedicated Advisor'].map((item) => (
             <div
               key={item}
               style={{

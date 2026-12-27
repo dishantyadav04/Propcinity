@@ -82,7 +82,7 @@ export default function PreferencesPage() {
             Preferences
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Criteria used to calculate your Match % across projects.
+            Criteria used to check fit and order recommendations across projects.
           </p>
         </div>
 

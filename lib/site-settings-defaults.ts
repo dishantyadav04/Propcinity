@@ -91,12 +91,12 @@ export const DEFAULT_GENERAL_FAQS: SiteFaqItem[] = [
   {
     question: 'How is Propcinity different from sites like 99acres or Housing.com?',
     answer:
-      'Most property portals show hundreds of listings and connect you to multiple brokers immediately. Propcinity curates a shortlist based on your stated preferences, shows a Match % for each property, and negotiates on your behalf as your channel partner instead of leaving you to deal with multiple brokers alone.',
+      'Most property portals show hundreds of listings and share your number with multiple brokers. Propcinity checks projects against your brief with plain facts, lets you plan your home loan, and assigns one dedicated advisor to support you from shortlist through booking and possession.',
   },
   {
-    question: 'What does "Match %" mean?',
+    question: 'How do fit checks and project ordering work?',
     answer:
-      'Match % is a personal fit score for each property, based on how closely it matches your stated budget, location, BHK preference, property type, and RERA status. It updates based on your own criteria; it is not a rating of builder reliability or project quality.',
+      'When you set a buyer brief, each project displays plain factual checks against your budget, preferred area, BHK needs, possession target, and MahaRERA status. Projects are ordered for your brief and compliance records—never by developer commission or paid placement.',
   },
   {
     question: 'Does Propcinity verify RERA registration?',
@@ -172,17 +172,17 @@ export const DEFAULT_LOAN_DOC_CHECKLIST: SiteLoanDocChecklist = {
 }
 
 export const DEFAULT_LEGAL_PAGES: SiteLegalPages = {
-  aboutHtml: `<h2>We're not a listings site. We're your channel partner.</h2>
-<p>Propcinity is a real estate decision intelligence platform built for one job: helping homebuyers in Pune choose the right property, and then negotiating on their behalf to get it.</p>
-<p>Most property portals make money by showing you as many listings as possible and connecting you to multiple brokers who call within minutes. We do the opposite. We ask what you actually need (budget, location, priorities) and use AI to narrow thousands of options down to a curated shortlist with a clear Match % score. Then, as your channel partner, we negotiate directly with the developer on pricing, terms, and unit selection on your behalf.</p>
+  aboutHtml: `<h2>From shortlist to keys, with one advisor beside you.</h2>
+<p>Propcinity is an advisor-led home buying platform for Pune. We help homebuyers choose an apartment, arrange a home loan, book with the developer, and reach possession—with one dedicated advisor alongside.</p>
+<p>Most property portals make money by selling your phone number to multiple brokers. We do the opposite. You browse Pune projects with plain factual checks against your budget, preferred area, BHK needs, possession timeline, and MahaRERA status, plan your loan privately, and request one advisor when you are ready to visit or negotiate.</p>
 <h2>Why we're free for buyers</h2>
-<p>Propcinity is compensated by the developer when a transaction is completed through our platform, never by you. We disclose this openly because it's the only honest way to describe how a free-for-buyers service stays in business. Our incentive is to get you into the right property on the best terms we can negotiate, because a buyer who trusts us refers other buyers.</p>
-<h2>What Match % actually means</h2>
-<p>Every property you view carries a Match % score: a calculation based on how closely it fits your stated budget, location, BHK preference, and RERA status. It is not a builder-reliability or project-quality rating; it's a personal fit score, recalculated for every buyer's own criteria.</p>
+<p>Propcinity is compensated by the developer when a purchase is completed through our platform, never by you. We disclose this openly because it is the only honest way to explain how a ₹0-for-buyers service operates. Project ordering never uses commission.</p>
+<h2>How brief fit checks work</h2>
+<p>When you set a buyer brief, every project shows straightforward checks against the preferences you entered—whether it fits, does not fit, or whether a detail is not listed—alongside MahaRERA status and litigation notes. We never invent ratings or hide missing data.</p>
 <h2>RERA verification</h2>
 <p>We display RERA registration status for projects where available, sourced from MahaRERA's public portal. We recommend every buyer independently verify a project's RERA status on the MahaRERA portal before paying any advance.</p>
 <h2>Where we operate</h2>
-<p>Propcinity currently covers Pune, Maharashtra, with plans to expand to additional cities as our verification and negotiation process scales.</p>
+<p>Propcinity currently covers Pune, Maharashtra, with plans to expand to additional cities as our advisor-led process scales.</p>
 <h2>Get in touch</h2>
 <p>Questions, partnership inquiries, or feedback: contact us at hello@propcinity.in.</p>`,
 
@@ -197,8 +197,8 @@ export const DEFAULT_LEGAL_PAGES: SiteLegalPages = {
 <p>Buyers pay zero brokerage, consultation fee, or advisory fee through Propcinity. We earn a referral commission from the developer when a transaction is completed through our platform. Email hello@propcinity.in if you have questions.</p>
 <h2>5. Lead submission and developer contact</h2>
 <p>When you submit an enquiry for a project, you consent to Propcinity sharing your name, phone number, and email with that developer. You may request removal by emailing hello@propcinity.in.</p>
-<h2>6. AI recommendations and Match %</h2>
-<p>Match % is an informational tool based on your stated preferences and public RERA/project data. It is not legal, structural, or financial advice, nor a guarantee of any outcome.</p>
+<h2>6. AI recommendations and brief fit checks</h2>
+<p>Brief fit checks and recommended project ordering are informational tools based on your stated preferences and public RERA/project data. They are not legal, structural, or financial advice, nor a guarantee of any outcome.</p>
 <h2>7. RERA and legal compliance</h2>
 <p>We display RERA numbers sourced from MahaRERA where available. Verify RERA status directly on the MahaRERA portal before paying any advance.</p>
 <h2>8. User conduct &amp; Intellectual property</h2>

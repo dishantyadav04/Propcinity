@@ -34,7 +34,7 @@ function purposeMeta(purpose?: string) {
   if (purpose === 'self-use') {
     return { title: 'Home for Family', desc: 'Prioritizes locality, commute & family amenities' };
   }
-  return { title: 'Not set', desc: 'Set your goal to refine Match % scoring' };
+  return { title: 'Not set', desc: 'Set your goal to tailor project recommendations' };
 }
 
 export default function ProfilePage() {
@@ -198,7 +198,7 @@ export default function ProfilePage() {
       icon: Bookmark,
       label: 'My Shortlist',
       href: '/shortlist',
-      desc: curatedCount > 0 ? `${curatedCount} saved picks & ranked matches` : 'Your saved picks and matched projects',
+      desc: curatedCount > 0 ? `${curatedCount} saved picks & recommended projects` : 'Your saved picks and recommended projects',
     },
     { icon: Scale, label: 'Compare Projects', href: '/compare', desc: 'Side-by-side analysis (up to 4 projects)' },
     { icon: Landmark, label: 'Home Loans Hub', href: '/loans', desc: 'Private affordability, EMI & bank offers' },
@@ -387,7 +387,7 @@ export default function ProfilePage() {
                   <p className="font-semibold text-[var(--text-primary)] capitalize">
                     {intent?.timeline?.replace(/_/g, ' ') || 'Not set'}
                   </p>
-                  <p className="text-xs text-[var(--text-secondary)] mt-1">Purchase window &amp; Match % priorities</p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1">Purchase window &amp; recommendation priorities</p>
                 </div>
               </div>
             </div>
@@ -552,7 +552,7 @@ export default function ProfilePage() {
               Reset your buyer brief?
             </h2>
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-              This clears your saved city, localities, budget, and Match % preferences on this device{!isGuest ? ' and across your synced account' : ''}. You can set a new brief anytime in 60 seconds.
+              This clears your saved city, localities, budget, and brief preferences on this device{!isGuest ? ' and across your synced account' : ''}. You can set a new brief anytime in 60 seconds.
             </p>
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <button

@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import { canonicalUrl } from '@/lib/seo'
 
 export const metadata: Metadata = {
-  title: 'Explore Properties — AI-Curated Shortlist',
-  description: 'Share your budget and preferences to get AI-curated properties with Match % scores and RERA verification.',
+  title: 'Explore Projects in Pune',
+  description: 'Browse verified Pune residential projects with plain brief fit checks, all-in pricing, and MahaRERA status.',
   alternates: {
     canonical: canonicalUrl('/explore'),
   },

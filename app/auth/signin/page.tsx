@@ -75,7 +75,7 @@ function SignInContent() {
                 className="text-2xl font-bold leading-snug text-[var(--text-inverse)]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                Your property shortlist, scored with clarity.
+                Your Pune home shortlist, checked with clarity.
               </h2>
               <p className="text-sm text-[var(--text-inverse)]/75 leading-relaxed">
                 Pick up where you left off with synced shortlists, side-by-side comparisons, and RERA-verified project records.
@@ -85,9 +85,9 @@ function SignInContent() {
 
           <dl className="space-y-4 border-t border-white/15 pt-6 text-xs">
             <div>
-              <dt className="font-semibold text-[var(--text-inverse)]">Transparent Match %</dt>
+              <dt className="font-semibold text-[var(--text-inverse)]">Plain brief fit checks</dt>
               <dd className="text-[var(--text-inverse)]/70 mt-0.5">
-                Every score breaks down by location, budget, size, and possession window.
+                Every project shows clear facts against your budget, preferred area, BHK needs, and possession window.
               </dd>
             </div>
             <div className="border-t border-white/10 pt-4">
@@ -117,7 +117,7 @@ function SignInContent() {
                 Sign in to your account
               </h1>
               <p className="text-sm text-[var(--text-secondary)]">
-                Access your saved matches and search preferences.
+                Access your saved shortlist and buyer brief.
               </p>
             </div>
 

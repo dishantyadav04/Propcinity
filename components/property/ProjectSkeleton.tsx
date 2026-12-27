@@ -95,7 +95,7 @@ export default function ProjectSkeleton() {
           {/* Main Left Content */}
           <div className="lg:col-span-2 space-y-6">
             
-            {/* Why This Fits You / Match Score Card */}
+            {/* Brief Fit Checks Card */}
             <div className="bg-[var(--surface-raised)] border border-[var(--border)] rounded-[var(--radius)] p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <Skeleton className="h-6 w-44" />

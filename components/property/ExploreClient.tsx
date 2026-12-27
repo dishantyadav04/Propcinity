@@ -46,7 +46,7 @@ type ViewMode = 'grid' | 'list';
 const PROJECT_PAGE_SIZE = 12;
 
 const SORT_OPTIONS: { value: SortOption; label: string; icon: LucideIcon }[] = [
-  { value: 'relevance', label: 'Best Match', icon: Star },
+  { value: 'relevance', label: 'Recommended for you', icon: Star },
   { value: 'price_asc', label: 'Price: Low → High', icon: ArrowUp },
   { value: 'price_desc', label: 'Price: High → Low', icon: ArrowDown },
   { value: 'ppsf_asc', label: 'Price per sq ft: Low → High', icon: Ruler },
@@ -423,7 +423,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
       result = result.filter(p => (scoreMap.get(p.id) ?? 0) >= TIER_FAIR);
     }
 
-    // Sorting. "Best Match" now works for ALL users (Brief + Finance + MahaRERA, or Universal Score for guests).
+    // Sorting. "Recommended for you" uses internal preference + MahaRERA ordering.
     switch (sortBy) {
       case 'relevance':
         result.sort((a, b) => {
@@ -744,14 +744,14 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               Explore projects{cityFilter ? ` in ${displayCity(cityFilter)}` : ''}
             </h1>
             <p className="mt-1 hidden max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)] sm:block">
-              Filter verified projects by budget, locality, BHK, and possession window. Each listing pairs Match % scoring with MahaRERA status and honest trade-offs.
+              Filter verified projects by budget, locality, BHK, and possession window. Each listing pairs plain brief fit checks with MahaRERA status and honest trade-offs.
             </p>
           </div>
           <Link
             href="/brief"
             className="inline-flex min-h-10 shrink-0 items-center justify-center self-start rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] sm:self-auto"
           >
-            {hasPreferences ? 'Edit buyer brief' : 'Set 60s brief for Match %'}
+            {hasPreferences ? 'Edit buyer brief' : 'Set your brief to check fit'}
           </Link>
         </div>
       </div>
@@ -1119,8 +1119,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   index={index}
                   hideCuratedButton={true}
                   priority={index === 0}
-                  matchScore={scoreMap.get(project.id)}
-                  matchBreakdown={breakdownMap.get(project.id) ?? null}
+                  userIntent={userIntent}
                   isComparing={compareIds.includes(project.id)}
                   onCompare={() => {
                     const before = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
@@ -1172,8 +1171,6 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
               const minPrice = project.unitConfigs?.length
                 ? Math.min(...project.unitConfigs.map(u => u.price)) : 0;
               const configs = Array.from(new Set((project.unitConfigs || []).map(u => u.type || 'Unit')));
-              const listScore = scoreMap.get(project.id);
-              const listBreakdown = breakdownMap.get(project.id) ?? null;
               return (
                 <div key={project.id}
                   className="relative bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius)]
@@ -1200,9 +1197,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                             {project.location}, {project.city}
                           </p>
                         </div>
-                        {typeof listScore === 'number' && (
-                          <PropertyFitBadge score={listScore} breakdown={listBreakdown} />
-                        )}
+                        <PropertyFitBadge project={project} intent={userIntent} compact />
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span

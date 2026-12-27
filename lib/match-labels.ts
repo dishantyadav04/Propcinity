@@ -1,6 +1,6 @@
 import type { CriterionKey } from '@/lib/match-score'
 
-/** Human labels for the factors the weighted Match % scorer uses. */
+/** Human labels for the factors the internal preference ranker uses. */
 export const CRITERIA_LABELS: Record<CriterionKey, string> = {
   location: 'Location',
   budget: 'Budget',

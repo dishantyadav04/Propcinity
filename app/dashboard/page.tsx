@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { fadeIn } from '@/lib/motion';
 import { bhkMatchLevel } from '@/lib/matched-units';
-import { scoreProjectCatalog, type PropertyScoreBreakdown } from '@/lib/property-score';
+import { scoreProjectCatalog } from '@/lib/property-score';
 import { useFinanceProfile } from '@/hooks/useFinanceProfile';
 import { storage, STORAGE_KEYS } from '@/lib/storage';
 import { useGuestMode } from '@/hooks/useGuestMode';
@@ -72,9 +72,9 @@ export default function DashboardPage() {
     () => (typeof window === 'undefined' ? '' : ((storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null)?.name)?.split(' ')[0] || ''))
   );
 
-  const { aiScoreMap, scoreBreakdownMap, rankedList } = useMemo(() => {
+  const { rankedList } = useMemo(() => {
     const activeFinance = financeReady ? finance : null;
-    const { scoreMap, breakdownMap } = scoreProjectCatalog(projects, {
+    const { breakdownMap } = scoreProjectCatalog(projects, {
       intent: userIntent,
       finance: activeFinance,
     });
@@ -84,8 +84,6 @@ export default function DashboardPage() {
       precomputed: breakdownMap,
     });
     return {
-      aiScoreMap: scoreMap,
-      scoreBreakdownMap: breakdownMap as Map<string, PropertyScoreBreakdown>,
       rankedList: ranked,
     };
   }, [projects, userIntent, finance, financeReady]);
@@ -348,7 +346,7 @@ export default function DashboardPage() {
           {isGuest && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-xs">
               <span className="text-[var(--text-secondary)]">
-                Your shortlist and Match % brief are saved locally on this device.
+                Your shortlist and buyer brief are saved locally on this device.
               </span>
               <Link
                 href={AUTH_SIGNUP_HREF}
@@ -364,7 +362,7 @@ export default function DashboardPage() {
             {[
               { id: 'all' as const, label: `All (${allProjects.length})` },
               { id: 'picks' as const, label: `Your Picks (${pickProjects.length})` },
-              { id: 'matched' as const, label: `Matched for You (${dashboard.autoIds.length})` },
+              { id: 'matched' as const, label: `Recommended for you (${dashboard.autoIds.length})` },
             ].map(tab => (
               <button
                 key={tab.id}
@@ -429,7 +427,7 @@ export default function DashboardPage() {
                   <p className="text-sm text-[var(--text-secondary)]">
                     {activeTab === 'picks'
                       ? 'Tap the bookmark icon on any project card in Explore to keep it in Your Picks.'
-                      : 'Add projects from Explore or set your 60-second buyer brief to generate scored matches.'}
+                      : 'Add projects from Explore or set your buyer brief to see recommended projects.'}
                   </p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-2.5">
@@ -470,8 +468,7 @@ export default function DashboardPage() {
                         hideRiskBadge={false}
                         hideCuratedButton={true}
                         priority={index === 0}
-                        matchScore={aiScoreMap.get(project.id)}
-                        matchBreakdown={scoreBreakdownMap.get(project.id) ?? null}
+                        userIntent={userIntent}
                       />
 
                       {userIntent && (() => {

@@ -394,7 +394,7 @@ export default function AIChatPage() {
     }
 
     prompts.push(
-      { icon: Building2, text: 'Which builders in Pune have the strongest on-time possession track record?' },
+      { icon: Building2, text: 'Which Pune projects have MahaRERA registration and clear possession timelines?' },
       { icon: ShieldCheck, text: 'What MahaRERA checks should I verify before paying a booking token?' },
       { icon: Compass, text: 'Compare Baner vs Wakad vs Kharadi for livability and long-term appreciation' },
     );

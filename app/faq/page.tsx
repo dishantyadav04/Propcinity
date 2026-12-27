@@ -8,7 +8,7 @@ export const revalidate = 300
 
 export const metadata: Metadata = {
   title: 'Frequently Asked Questions | Propcinity',
-  description: 'Answers about Propcinity, zero buyer brokerage, Match %, and RERA verification.',
+  description: 'Answers about Propcinity, zero buyer brokerage, advisors, loans, booking, possession, and RERA verification.',
   alternates: { canonical: canonicalUrl('/faq') },
 }
 

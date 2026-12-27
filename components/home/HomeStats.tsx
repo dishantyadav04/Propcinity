@@ -45,7 +45,7 @@ export function DesktopStats() {
     <dl className="grid grid-cols-2 gap-6 border-t border-[var(--border)] pt-6 sm:grid-cols-3">
       {projectCount !== 0 && (
         <div>
-          <dt className="text-xs font-medium text-[var(--text-muted)]">Scored projects</dt>
+          <dt className="text-xs font-medium text-[var(--text-muted)]">Listed projects</dt>
           <dd
             className="mt-1 font-mono text-2xl font-semibold text-[var(--text-primary)]"
           >

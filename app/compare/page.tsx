@@ -13,11 +13,11 @@ import { useFinanceProfile } from "@/hooks/useFinanceProfile";
 import FinanceProfileForm from "@/components/finance/FinanceProfileForm";
 import { getRepresentativeUnit } from "@/lib/matched-units";
 import { formatPossession, matchesPreference, scoreMatchedUnit } from "@/lib/match-score";
-import { scoreProperty, scorePropertyUnit, type PropertyScoreBreakdown } from "@/lib/property-score";
+import { evaluateProjectFit } from "@/lib/fit-checks";
 import { isLocationMatch } from "@/services/fit-analysis";
 import { formatDistance, parseDistanceM } from "@/lib/distance";
 import { stripAmenityPrefix } from "@/lib/amenity-icons";
-import { CheckCircle2, XCircle, ArrowLeft, Plus, Loader2, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, X, Scale, MapPin, TrendingDown, TrendingUp } from "lucide-react";
+import { CheckCircle2, HelpCircle, XCircle, ArrowLeft, Plus, Loader2, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, X, Scale, MapPin, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useGuestMode } from "@/hooks/useGuestMode";
@@ -335,7 +335,7 @@ function CompareContent() {
           Compare properties side by side
         </h1>
         <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
-          Inspect shortlisted projects on Match % score, all-in pricing, home loan fit, MahaRERA verification, construction progress, and amenities in one structured ledger.
+          Inspect shortlisted projects on brief fit checks, all-in pricing, home loan estimates, MahaRERA verification, construction progress, and amenities in one structured ledger.
         </p>
       </div>
     </div>
@@ -381,22 +381,34 @@ function CompareContent() {
   const selectedBhks = intent?.bhkType?.length ? intent.bhkType : [];
   const hasIntent = !!intent;
 
-  const unitFor = (p: Project): UnitConfig | null | undefined =>
-    selectedBhks.length ? getRepresentativeUnit(p, selectedBhks[0]) : p.unitConfigs?.[0];
+  const fitByProject = new Map(projects.map((p) => [p.id, evaluateProjectFit(p, intent, { now: nowDate })]));
 
-  const peerCatalog = projectsCache.getStale()?.data ?? projects;
-  const scoreByProject = new Map<string, PropertyScoreBreakdown>();
-  for (const p of projects) {
-    const unit = unitFor(p);
-    const activeFinance = financeReady ? finance : null;
-    const breakdown = unit
-      ? scorePropertyUnit(p, unit, { intent, finance: activeFinance, allProjects: peerCatalog }).breakdown
-      : scoreProperty(p, { intent, finance: activeFinance, allProjects: peerCatalog });
-    scoreByProject.set(p.id, breakdown);
-  }
-
-  const matchPercentFor = (p: Project): number | null =>
-    scoreByProject.get(p.id)?.totalScore ?? null;
+  const renderFitCell = (p: Project, key: 'budget' | 'location' | 'timeline') => {
+    const check = fitByProject.get(p.id)?.checks.find((c) => c.key === key);
+    if (!check) return muted('Not set in brief');
+    if (check.status === 'fits') {
+      return (
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--success)]">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{check.text}</span>
+        </span>
+      );
+    }
+    if (check.status === 'does_not_fit') {
+      return (
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--danger)]">
+          <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{check.text}</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-muted)]">
+        <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{check.text}</span>
+      </span>
+    );
+  };
 
   const priceFrom = (p: Project): number | null =>
     p.unitConfigs?.length ? Math.min(...p.unitConfigs.map(u => u.price)) : null;
@@ -448,91 +460,57 @@ function CompareContent() {
   };
 
   const rows: Row[] = [
-    // ── Overall Score & Match (shown for ALL users: 3-pillar adaptive score) ──
-    ...section(hasIntent ? 'Your match & score' : 'Propcinity score', [
-      {
-        label: hasIntent ? 'Overall Match %' : 'Property Score %',
-        best: 'max' as const,
-        key: matchPercentFor,
-        render: (p: Project) => {
-          const b = scoreByProject.get(p.id);
-          if (!b) return <span className="text-xs text-[var(--text-muted)]">Not enough data</span>;
-          return (
-            <div className="space-y-0.5">
-              <p className="font-mono text-sm font-bold text-[var(--primary-strong)]">{b.totalScore}%</p>
-              {b.appliedCap && (
-                <p className="text-[11px] font-semibold text-[var(--danger)]">
-                  Capped: {b.appliedCap.label}
-                </p>
-              )}
-            </div>
-          );
-        },
-      },
-      {
-        label: 'Financial & Value',
-        optional: true,
-        best: 'max' as const,
-        key: (p: Project) => {
-          const finPillar = scoreByProject.get(p.id)?.pillars.financial;
-          return finPillar?.active ? finPillar.score : null;
-        },
-        render: (p: Project) => {
-          const finPillar = scoreByProject.get(p.id)?.pillars.financial;
-          if (!finPillar?.active) return muted('Not added');
-          return (
-            <div className="space-y-0.5">
-              <p className="font-mono text-sm font-bold text-[var(--text-primary)]">{finPillar.score}%</p>
-              <p className="text-[11px] text-[var(--text-muted)]">{finPillar.weight}% weight</p>
-            </div>
-          );
-        },
-      },
-      {
-        label: 'MahaRERA & Delivery',
-        optional: true,
-        best: 'max' as const,
-        key: (p: Project) => {
-          const reraPillar = scoreByProject.get(p.id)?.pillars.maharera;
-          return reraPillar?.active ? reraPillar.score : null;
-        },
-        render: (p: Project) => {
-          const reraPillar = scoreByProject.get(p.id)?.pillars.maharera;
-          if (!reraPillar?.active) return muted('Not added');
-          return (
-            <div className="space-y-0.5">
-              <p className="font-mono text-sm font-bold text-[var(--text-primary)]">{reraPillar.score}%</p>
-              <p className="text-[11px] text-[var(--text-muted)]">{reraPillar.weight}% weight</p>
-            </div>
-          );
-        },
-      },
-      ...bhkRows,
-      ...(hasIntent ? [{
-        label: 'Location Match',
-        key: (p: Project) => (intent && isLocationMatch(p, intent) ? 1 : 0),
-        render: (p: Project) => (intent && isLocationMatch(p, intent) ? yes() : no()),
-      }] : []),
-      ...(hasIntent && intent!.preferences?.length ? [{
-        label: 'Your Preferences',
-        key: (p: Project) => intent!.preferences.filter(pref => matchesPreference(p, pref)).length,
-        render: (p: Project) => (
-          <div className="flex flex-wrap gap-1 justify-center max-w-[180px]">
-            {intent!.preferences.map(pref => {
-              const matched = matchesPreference(p, pref);
-              return (
-                <span key={pref} className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${matched
-                    ? 'bg-[var(--success)]/10 text-[var(--success)]'
-                    : 'bg-[var(--surface-raised)] text-[var(--text-muted)]'
-                  }`}>
-                  {stripAmenityPrefix(pref)}
-                  <span className="sr-only">{matched ? ' — matched' : ' — not matched'}</span>
-                </span>
-              );
-            })}
+    // ── Brief Fit Checks (plain facts only — zero percentages or scores) ──
+    ...section('Brief fit checks', [
+      ...(!hasIntent ? [{
+        label: 'Buyer brief',
+        fullRow: (
+          <div className="flex flex-wrap items-center justify-between gap-2 py-1 text-xs text-[var(--text-secondary)]">
+            <span>Set your brief to check budget, preferred area, BHK availability, and possession date across these projects.</span>
+            <Link href="/brief" className="font-semibold text-[var(--primary-strong)] hover:underline">
+              Set your brief to check fit
+            </Link>
           </div>
         ),
-      }] : []),
+        render: () => muted('Set your brief to check fit'),
+      }] : [
+        ...((intent?.budget?.max || intent?.budget?.min || intent?.budget?.isOpenMax) ? [{
+          label: 'Budget fit',
+          key: (p: Project) => fitByProject.get(p.id)?.checks.find((c) => c.key === 'budget')?.text ?? null,
+          render: (p: Project) => renderFitCell(p, 'budget'),
+        }] : []),
+        ...(intent?.subLocations?.length ? [{
+          label: 'Preferred area',
+          key: (p: Project) => (intent && isLocationMatch(p, intent) ? 1 : 0),
+          render: (p: Project) => renderFitCell(p, 'location'),
+        }] : []),
+        ...(intent?.timeline ? [{
+          label: 'Possession target',
+          key: (p: Project) => fitByProject.get(p.id)?.checks.find((c) => c.key === 'timeline')?.text ?? null,
+          render: (p: Project) => renderFitCell(p, 'timeline'),
+        }] : []),
+        ...bhkRows,
+        ...(intent?.preferences?.length ? [{
+          label: 'Your preferences',
+          key: (p: Project) => intent!.preferences.filter(pref => matchesPreference(p, pref)).length,
+          render: (p: Project) => (
+            <div className="flex flex-wrap gap-1 justify-center max-w-[180px]">
+              {intent!.preferences.map(pref => {
+                const matched = matchesPreference(p, pref);
+                return (
+                  <span key={pref} className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${matched
+                      ? 'bg-[var(--success)]/10 text-[var(--success)]'
+                      : 'bg-[var(--surface-raised)] text-[var(--text-muted)]'
+                    }`}>
+                    {stripAmenityPrefix(pref)}
+                    <span className="sr-only">{matched ? ' — fits' : ' — not listed'}</span>
+                  </span>
+                );
+              })}
+            </div>
+          ),
+        }] : []),
+      ]),
     ]),
 
     // ── Key facts (first 4 rows = what guests can see) ──
@@ -879,8 +857,8 @@ function CompareContent() {
       },
     ]),
 
-    // ── Builder track record ──
-    ...section('Builder track record', [
+    // ── Builder overview ──
+    ...section('Builder details', [
       {
         label: 'Builder Experience',
         optional: true,
@@ -1209,11 +1187,18 @@ function CompareContent() {
             <ul className="mt-3 space-y-2.5">
               {projects.map(p => {
                 const price = priceFrom(p);
-                const percent = matchPercentFor(p);
+                const reraLabel =
+                  p.reraStatus === 'registered'
+                    ? 'RERA registered'
+                    : p.reraStatus === 'expired'
+                      ? 'RERA expired'
+                      : p.reraStatus === 'not_registered'
+                        ? 'RERA not registered'
+                        : null;
                 return (
                   <li
                     key={p.id}
-                    className="grid grid-cols-[56px_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white p-3"
+                    className="grid grid-cols-[56px_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-3"
                   >
                     {/* thumbnail spans all three rows */}
                     <div className="row-span-3 flex items-center self-center">
@@ -1237,16 +1222,22 @@ function CompareContent() {
                       <span className="truncate">{p.location}</span>
                     </p>
 
-                    {/* row 3: price (bottom-left) + match (bottom-right corner) */}
+                    {/* row 3: price (bottom-left) + RERA status (bottom-right) */}
                     <div className="col-span-2 col-start-2 row-start-3 flex items-center justify-between gap-2">
                       {price !== null ? (
                         <span className="whitespace-nowrap rounded-full bg-[var(--primary-light)] px-2 py-0.5 text-[11px] font-bold text-[var(--primary-strong)]">
                           From {formatINR(price)}
                         </span>
                       ) : <span />}
-                      {percent !== null && (
-                        <span className="whitespace-nowrap rounded-full bg-[var(--success-light)] px-2 py-0.5 text-[11px] font-bold text-[var(--success)]">
-                          {percent}% match
+                      {reraLabel && (
+                        <span
+                          className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                            p.reraStatus === 'registered'
+                              ? 'bg-[var(--success-light)] text-[var(--success)]'
+                              : 'bg-[var(--danger-light)] text-[var(--danger)]'
+                          }`}
+                        >
+                          {reraLabel}
                         </span>
                       )}
                     </div>

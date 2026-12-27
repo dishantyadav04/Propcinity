@@ -1,10 +1,11 @@
 'use client';
 
 import { Project, UnitConfig } from "@/types/project";
+import type { UserIntent } from "@/types/user";
 import PropertyFitBadge from "./PropertyFitBadge";
 import ProjectImage from "./ProjectImage";
 import { formatINR } from "@/lib/finance-calculations";
-import { MapPin, ShieldCheck, Bookmark, Building2, TriangleAlert, Info } from "lucide-react";
+import { MapPin, ShieldAlert, ShieldCheck, Bookmark, Building2, TriangleAlert, Info } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { addToCompare } from "@/lib/utils";
@@ -15,8 +16,7 @@ import { useRouter } from "next/navigation";
 import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
 import { MAX_COMPARE_PROJECTS } from "@/lib/guest-config";
 
-import { formatPossession, type WeightedMatchBreakdown } from "@/lib/match-score";
-import type { PropertyScoreBreakdown } from "@/lib/property-score";
+import { formatPossession } from "@/lib/match-score";
 
 interface ProjectCardProps {
   project: Project;
@@ -25,8 +25,7 @@ interface ProjectCardProps {
   hideRiskBadge?: boolean;
   hideCuratedButton?: boolean;
   priority?: boolean;
-  matchScore?: number;
-  matchBreakdown?: PropertyScoreBreakdown | WeightedMatchBreakdown | null;
+  userIntent?: UserIntent | null;
   isComparing?: boolean;
   onCompare?: () => void;
 }
@@ -66,7 +65,7 @@ function ConfigTooltip() {
 }
 
 export default function ProjectCard({
-  project, hideRiskBadge = false, hideCuratedButton, priority = false, matchScore, matchBreakdown, isComparing: isComparingProp, onCompare
+  project, hideRiskBadge = false, hideCuratedButton, priority = false, userIntent, isComparing: isComparingProp, onCompare
 }: ProjectCardProps) {
   const prices = project.unitConfigs.map(u => u.price).filter((n): n is number => typeof n === 'number' && n > 0);
   const minPrice = prices.length ? Math.min(...prices) : null;
@@ -236,6 +235,12 @@ export default function ProjectCard({
                 <span>RERA registered</span>
               </div>
             )}
+            {(project.reraStatus === 'expired' || project.reraStatus === 'not_registered') && (
+              <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--danger)] px-2.5 py-1 text-xs font-semibold text-white">
+                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{project.reraStatus === 'expired' ? 'RERA expired' : 'RERA not registered'}</span>
+              </div>
+            )}
             {!hideRiskBadge && project.litigation && (
               <div className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--warning)] px-2 py-1 text-xs font-semibold text-white">
                 <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
@@ -260,24 +265,22 @@ export default function ProjectCard({
         </div>
       </Link>
 
-      {/* Match + Builder row */}
-      {(typeof matchScore === 'number' && matchScore >= 0) || project.builderName ? (
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--background)]/60 px-4 py-2.5">
-          {typeof matchScore === 'number' && matchScore >= 0 ? (
-            <PropertyFitBadge score={matchScore} breakdown={matchBreakdown} />
-          ) : (
-            <span className="text-xs font-medium text-[var(--text-muted)]">Project dossier</span>
-          )}
-          {project.builderName && (
-            <div className="flex min-w-0 items-center gap-1.5 text-[var(--text-secondary)]">
-              <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-              <span className="max-w-[130px] truncate text-xs font-medium">
-                {project.builderName}
-              </span>
-            </div>
-          )}
+      {/* Builder row */}
+      {project.builderName && (
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--background)]/60 px-4 py-2">
+          <div className="flex min-w-0 items-center gap-1.5 text-[var(--text-secondary)]">
+            <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+            <span className="truncate text-xs font-medium">
+              {project.builderName}
+            </span>
+          </div>
         </div>
-      ) : null}
+      )}
+
+      {/* Brief fit checks (up to 4 plain facts, or "Set your brief to check fit") */}
+      <div className="border-b border-[var(--border)] px-4 py-2.5">
+        <PropertyFitBadge project={project} intent={userIntent} />
+      </div>
 
       {/* Spec Body */}
       <div className="flex flex-1 flex-col space-y-3.5 px-4 pb-4 pt-3.5">

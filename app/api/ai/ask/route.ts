@@ -118,7 +118,7 @@ function buildFollowUps(question: string, referenced: ReferencedProjectCard[], a
   if (!/emi|loan|stamp|gst|cost/i.test(question)) {
     followUps.push('Estimate all-in cost (GST, stamp duty & EMI) for these options')
   } else {
-    followUps.push('Which of these has the strongest possession track record?')
+    followUps.push('Compare MahaRERA possession dates and litigation status across these options')
   }
   return followUps.slice(0, 3)
 }

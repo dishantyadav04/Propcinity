@@ -55,11 +55,8 @@ import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { INTENT_EVENT } from "@/lib/cloud-sync";
 import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
-import { getPropertyScoreTier, scoreProperty } from "@/lib/property-score";
-import { useFinanceProfile } from "@/hooks/useFinanceProfile";
+import { evaluateProjectFit } from "@/lib/fit-checks";
 import MatchBreakdown from "@/components/property/MatchBreakdown";
-import WhyThisFitsYou from "@/components/property/WhyThisFitsYou";
-import Badge from "@/components/ui/Badge";
 import { useDashboardMembership } from "@/hooks/useDashboardMembership";
 import TimelineSection from "@/components/property/TimelineSection";
 
@@ -235,7 +232,6 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const [activePricingType, setActivePricingType] = useState('');
   const [isComparing, setIsComparing] = useState(false);
   const [userIntent, setUserIntent] = useState<UserIntent | null>(null);
-  const { finance, ready: financeReady } = useFinanceProfile();
   const { isShortlisted, toggleShortlist: toggleDashboard } = useDashboardMembership();
   const addedToDashboard = isShortlisted(project.id);
   const [forceMountFinance, setForceMountFinance] = useState(false);
@@ -592,26 +588,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const areaMin = project.unitConfigs?.length ? Math.min(...project.unitConfigs.map(u => u.area)) : 0;
   const areaMax = project.unitConfigs?.length ? Math.max(...project.unitConfigs.map(u => u.area)) : 0;
 
-  const matchBreakdown = scoreProperty(project, {
-    intent: userIntent as UserIntent | null,
-    finance: financeReady ? finance : null,
-    benchmark: benchmark ?? null,
-  });
-  const scoreTier = getPropertyScoreTier(
-    matchBreakdown.totalScore,
-    Boolean(matchBreakdown.appliedCap),
-  );
-  const matchTier = {
-    word: scoreTier.label,
-    className:
-      scoreTier.tone === 'success'
-        ? 'text-[var(--success)] bg-[var(--success-light)] border-[var(--success)]'
-        : scoreTier.tone === 'warning'
-          ? 'text-[var(--warning)] bg-[var(--warning-light)] border-[var(--warning)]'
-          : scoreTier.tone === 'danger'
-            ? 'text-[var(--danger)] bg-[var(--danger-light)] border-[var(--danger)]'
-            : 'text-[var(--text-secondary)] bg-[var(--surface-raised)] border-[var(--text-muted)]',
-  };
+  const fitSummary = evaluateProjectFit(project, userIntent as UserIntent | null);
 
   const formatReraStatus = (status?: string | null) =>
     status ? status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Not provided';
@@ -741,18 +718,11 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
             <button
               type="button"
               onClick={() => handleTabClick('overview', { scrollToPanel: true })}
-              className="inline-flex items-center gap-2 text-left"
-              aria-label="See why this project fits you"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1 text-left text-xs font-bold text-[var(--primary-strong)] hover:underline"
+              aria-label="See how this project fits your brief"
             >
-              {matchBreakdown && matchTier ? (
-                <Badge className={`shrink-0 ${matchTier.className}`}>
-                  Match {matchBreakdown.totalScore}% · {matchTier.word}
-                </Badge>
-              ) : null}
-              <span className="inline-flex items-center gap-0.5 text-xs font-bold text-[var(--primary-strong)] hover:underline">
-                Why this fits you
-                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </span>
+              <span>{fitSummary.hasBrief ? 'Check brief fit' : 'Set your brief to check fit'}</span>
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -902,31 +872,15 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                           </div>
                         </div>
 
-                        {/* Unified Property Score & Fit section */}
+                        {/* Brief Fit Checks & Compliance Warnings */}
                         <div id="section-why-fits" className="pt-6 border-t border-[var(--border)]">
-                          <div className="flex items-center justify-between gap-3 mb-4">
+                          <div className="mb-4 flex items-center justify-between gap-3">
                             <h3 className="text-base font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
-                              {userIntent ? 'Why This Fits You' : 'Property Score & Verification'}
+                              {fitSummary.hasBrief ? 'How this fits your brief' : 'Brief fit & MahaRERA checks'}
                             </h3>
-                            <Badge className={`shrink-0 inline-flex items-center gap-1.5 ${matchTier.className}`}>
-                              <span className="inline-flex items-center rounded-[4px] border border-current/40 bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none tabular-nums">
-                                {matchBreakdown.totalScore}%
-                              </span>
-                              <span>{matchTier.word}</span>
-                            </Badge>
                           </div>
-                          <div className="space-y-5">
-                            {userIntent && (
-                              <WhyThisFitsYou
-                                project={project}
-                                variant="detail"
-                                hideTitle
-                                userIntent={userIntent as UserIntent | null}
-                              />
-                            )}
-                            <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)]/40 p-4 sm:p-5">
-                              <MatchBreakdown breakdown={matchBreakdown} />
-                            </div>
+                          <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+                            <MatchBreakdown fitSummary={fitSummary} />
                           </div>
                         </div>
 

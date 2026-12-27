@@ -3,7 +3,7 @@ import UserIntentForm from '@/components/onboarding/UserIntentForm'
 
 export const metadata: Metadata = {
   title: 'Buyer Brief',
-  description: 'Build your 60-second Pune homebuyer brief to score residential projects by Match % without signing up first.',
+  description: 'Build your Pune homebuyer brief to check budget, preferred area, BHK availability, and possession fit without signing up first.',
   robots: { index: false, follow: true },
 }
 

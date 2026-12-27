@@ -3,10 +3,10 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Propcinity — Find the Right Property in Pune',
+    name: 'Propcinity — Advisor-Led Home Buying in Pune',
     short_name: 'Propcinity',
     description:
-      'AI-curated real estate in Pune. Zero brokerage. Free for buyers. AI Match % scoring, RERA verification, and a dedicated channel partner.',
+      'Advisor-led home buying in Pune: choose an apartment, arrange your home loan, book, and reach possession with one advisor beside you. Buyers pay ₹0.',
     start_url: '/',
     scope: '/',
     display: 'standalone',

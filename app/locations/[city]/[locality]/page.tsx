@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: `Flats in ${where}: Prices, Builders & RERA | Propcinity`,
     description: stats.count
-      ? `${stats.count} projects in ${where}${stats.minPrice ? ` from ${formatINR(stats.minPrice)}` : ''}. Compare prices, possession dates and builder track records.`
+      ? `${stats.count} projects in ${where}${stats.minPrice ? ` from ${formatINR(stats.minPrice)}` : ''}. Compare prices, possession dates, and MahaRERA details.`
       : `Explore new projects in ${where}.`,
     alternates: { canonical: `/locations/${city}/${locality}` },
     robots: isLocalityIndexable(stats.count) ? undefined : { index: false, follow: true }, // thin pages stay out of search
