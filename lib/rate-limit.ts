@@ -22,6 +22,12 @@ export const adminLoginLimiter = createLimiter(5, '15 m') // 5 login attempts/15
 export const contactLimiter = createLimiter(5, '1 h') // 5 contact submissions/hour/IP
 export const publicReadLimiter = createLimiter(120, '1 m') // 120 catalog reads/min/IP
 export const projectViewLimiter = createLimiter(60, '1 h') // 60 first-party project view beacons/hour/IP
+export const loanMatchLimiter = createLimiter(30, '10 m') // 30 lender match checks/10min/IP
+export const loanOtpSendIpLimiter = createLimiter(10, '15 m') // 10 OTP sends/15min/IP
+export const loanOtpSendPhoneLimiter = createLimiter(3, '15 m') // 3 OTP sends/15min/phone
+export const loanOtpVerifyLimiter = createLimiter(10, '15 m') // 10 OTP verify attempts/15min/IP+phone
+export const loanOtpVerifyPhoneLimiter = createLimiter(5, '15 m') // 5 OTP verify attempts/15min/phone (blocks distributed brute-force)
+export const loanApplyLimiter = createLimiter(10, '1 h') // 10 loan applications/hour/user+IP
 
 export function getClientIp(request: Request): string {
   const vercelForwarded = request.headers.get('x-vercel-forwarded-for')

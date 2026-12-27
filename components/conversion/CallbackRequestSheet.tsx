@@ -14,6 +14,8 @@ interface CallbackRequestSheetProps {
   isOpen: boolean;
   onClose: () => void;
   triggerSource?: string;
+  requestedLoanAmount?: number;
+  chosenBank?: string;
 }
 
 const CALL_SLOTS = [
@@ -37,6 +39,8 @@ export default function CallbackRequestSheet({
   isOpen,
   onClose,
   triggerSource = 'ai_chat_callback',
+  requestedLoanAmount,
+  chosenBank,
 }: CallbackRequestSheetProps) {
   const { finance, ready: financeReady } = useFinanceProfile();
   const [isLoading, setIsLoading] = useState(false);
@@ -140,6 +144,8 @@ export default function CallbackRequestSheet({
           financeType,
           purpose,
           triggerSource,
+          ...(requestedLoanAmount && requestedLoanAmount > 0 ? { requestedLoanAmount: Math.round(requestedLoanAmount) } : {}),
+          ...(chosenBank ? { chosenBank } : {}),
           ...financePayload,
         }),
       });

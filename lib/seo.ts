@@ -32,6 +32,7 @@ export const PUBLIC_STATIC_PATHS = [
   '/explore',
   '/compare',
   '/loans',
+  '/loans/apply',
   '/loans/affordability',
   '/loans/emi-calculator',
   '/loans/compare',
@@ -58,6 +59,7 @@ export const PRIVATE_PATHS = [
   '/brief',
   '/ai-chat',
   '/advisor',
+  '/loans/applications',
 ] as const
 
 export const NOINDEX_PATHS = ['/offline'] as const

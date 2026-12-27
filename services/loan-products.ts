@@ -17,11 +17,13 @@ const PUBLIC_PRODUCTS_SWR_MS = 60 * 60 * 1000
 
 const SELECT =
   'id, product_type, rate_by_band, self_employed_premium_pct, processing_fee_pct, processing_fee_min, ' +
-  'processing_fee_max, max_ltv_pct, max_tenure_years, min_income_monthly, rate_as_of, source_url, banks!inner(name, aliases)'
+  'processing_fee_max, max_ltv_pct, max_tenure_years, min_income_monthly, rate_as_of, source_url, ' +
+  'penal_charges, kfs_url, banks!inner(name, aliases)'
 
 const ADMIN_PRODUCT_SELECT =
   'id, bank_id, product_type, rate_by_band, self_employed_premium_pct, processing_fee_pct, processing_fee_min, ' +
-  'processing_fee_max, max_ltv_pct, max_tenure_years, min_income_monthly, rate_as_of, source_url, notes, is_active, updated_at'
+  'processing_fee_max, max_ltv_pct, max_tenure_years, min_income_monthly, rate_as_of, source_url, ' +
+  'penal_charges, kfs_url, notes, is_active, updated_at'
 
 export class DuplicateRecordError extends Error {
   constructor(message: string) {
@@ -57,6 +59,8 @@ function normalizeAdminProduct(row: Record<string, unknown>): LoanProductAdminRe
     min_income_monthly: toNullableNumber(row.min_income_monthly as number | string | null),
     rate_as_of: String(row.rate_as_of),
     source_url: typeof row.source_url === 'string' ? row.source_url : null,
+    penal_charges: typeof row.penal_charges === 'string' ? row.penal_charges : null,
+    kfs_url: typeof row.kfs_url === 'string' ? row.kfs_url : null,
     notes: typeof row.notes === 'string' ? row.notes : null,
     is_active: Boolean(row.is_active),
     updated_at: String(row.updated_at),
@@ -87,6 +91,28 @@ export async function getActiveBankProducts(): Promise<BankProduct[]> {
   return cached(PUBLIC_PRODUCTS_CACHE_KEY, PUBLIC_PRODUCTS_TTL_MS, fetchActiveBankProducts, {
     staleWhileRevalidateMs: PUBLIC_PRODUCTS_SWR_MS,
   })
+}
+
+/**
+ * Uncached lookup of a single active home-loan product by id.
+ * Used during application submission so server-side offer recomputation never relies on stale cache.
+ */
+export async function getActiveBankProductById(productId: string): Promise<BankProduct | null> {
+  const supabase = createAdminSupabaseClient() ?? createStaticSupabaseClient()
+  if (!supabase) return null
+
+  const { data, error } = await supabase
+    .from('loan_products')
+    .select(SELECT)
+    .eq('id', productId)
+    .eq('is_active', true)
+    .eq('product_type', 'home_loan')
+    .eq('banks.is_active', true)
+    .maybeSingle()
+
+  if (error) throw error
+  if (!data) return null
+  return toBankProduct(data as unknown as LoanProductRow)
 }
 
 // ─── ADMIN READS & WRITES (service role) ─────────────────────────────────────
@@ -204,6 +230,8 @@ export async function adminCreateLoanProduct(input: LoanProductInput): Promise<L
       min_income_monthly: input.min_income_monthly ?? null,
       rate_as_of: input.rate_as_of,
       source_url: input.source_url ?? null,
+      penal_charges: input.penal_charges ?? null,
+      kfs_url: input.kfs_url ?? null,
       notes: input.notes ?? null,
       is_active: input.is_active,
       updated_at: new Date().toISOString(),
@@ -241,6 +269,8 @@ export async function adminUpdateLoanProduct(
       min_income_monthly: input.min_income_monthly ?? null,
       rate_as_of: input.rate_as_of,
       source_url: input.source_url ?? null,
+      penal_charges: input.penal_charges ?? null,
+      kfs_url: input.kfs_url ?? null,
       notes: input.notes ?? null,
       is_active: input.is_active,
       updated_at: new Date().toISOString(),

@@ -189,6 +189,8 @@ export interface BankProduct {
   minIncomeMonthly?: number
   rateAsOf: string
   sourceUrl?: string
+  penalCharges?: string
+  kfsUrl?: string
 }
 
 export interface BankOffer {
@@ -205,6 +207,8 @@ export interface BankOffer {
   totalCostOverHolding: number         // interest during holding period plus processing fee
   rateAsOf: string
   sourceUrl?: string
+  penalCharges?: string
+  kfsUrl?: string
 }
 
 export interface SkippedBank { bankName: string; reason: string }
@@ -297,6 +301,8 @@ export interface ProductQuote {
   totalCostOverHolding: number
   rateAsOf: string
   sourceUrl?: string
+  penalCharges?: string
+  kfsUrl?: string
 }
 
 export function quoteProducts(

@@ -4,6 +4,10 @@ import type { BankProduct, CreditBand } from '@/lib/finance-engine'
 export const PRODUCT_TYPES = ['home_loan', 'balance_transfer', 'top_up', 'construction', 'lap'] as const
 
 const rate = z.number().min(3).max(25)
+const safeHttpUrl = z
+  .string()
+  .url()
+  .refine((u) => /^https?:\/\//i.test(u), 'URL must start with http:// or https://')
 
 export const loanProductSchema = z
   .object({
@@ -23,7 +27,9 @@ export const loanProductSchema = z
     max_tenure_years: z.number().int().min(1).max(40).nullable().optional(),
     min_income_monthly: z.number().int().nonnegative().nullable().optional(),
     rate_as_of: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
-    source_url: z.string().url().nullable().optional(),
+    source_url: safeHttpUrl.nullable().optional(),
+    penal_charges: z.string().trim().max(300).nullable().optional(),
+    kfs_url: safeHttpUrl.nullable().optional(),
     notes: z.string().max(500).nullable().optional(),
     is_active: z.boolean().default(true),
   })
@@ -48,6 +54,8 @@ export interface LoanProductRow {
   min_income_monthly: number | null
   rate_as_of: string
   source_url: string | null
+  penal_charges?: string | null
+  kfs_url?: string | null
   banks: { name: string; aliases: string[] | null } | null
 }
 
@@ -73,6 +81,8 @@ export function toBankProduct(row: LoanProductRow): BankProduct | null {
     minIncomeMonthly: row.min_income_monthly ?? undefined,
     rateAsOf: row.rate_as_of,
     sourceUrl: row.source_url ?? undefined,
+    penalCharges: row.penal_charges ?? undefined,
+    kfsUrl: row.kfs_url ?? undefined,
   }
 }
 

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   Building2,
+  ClipboardList,
   HardHat,
   History,
   Landmark,
@@ -40,6 +41,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: 'Sales',
     items: [
       { label: 'Leads', href: '/admin/leads', icon: MessageSquare, badgeKey: 'leadsAttention' },
+      { label: 'Loan Apps', href: '/admin/applications', icon: ClipboardList },
       { label: 'Contact', href: '/admin/contact', icon: Mail, badgeKey: 'unreadContact' },
       { label: 'Users', href: '/admin/users', icon: Users },
       { label: 'Team', href: '/admin/team', icon: UsersRound },

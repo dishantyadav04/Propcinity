@@ -44,6 +44,7 @@ const ENTITY_LABELS: Record<AuditEntityType, string> = {
   user: 'User',
   bank: 'Bank',
   loan_product: 'Loan product',
+  loan_application: 'Loan application',
   rera_dossier: 'RERA dossier',
 }
 

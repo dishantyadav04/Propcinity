@@ -17,6 +17,8 @@ const schema = z.object({
   financeType: z.enum(['self_funded', 'loan_approved', 'loan_not_applied', 'unsure']).optional().default('unsure'),
   purpose: z.enum(['self_use', 'investment', 'both']).optional().default('self_use'),
   triggerSource: z.string().trim().max(100).optional(),
+  requestedLoanAmount: z.number().int().positive().max(200_000_000).optional(),
+  chosenBank: z.string().trim().min(1).max(120).optional(),
   financeConsent: z.literal(true).optional(),
   financeSnapshot: financeSnapshotSchema.optional(),
 }).refine((d) => !d.financeSnapshot || d.financeConsent === true, {
@@ -69,16 +71,23 @@ export async function POST(request: NextRequest) {
   }
 
   const bookingRef = generateBookingRef()
+  const effectiveSource = leadData.triggerSource || 'ai_chat_callback'
+  const isLoansAdvisorSource = effectiveSource.startsWith('loans_advisor')
+  const dedupeSince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
 
-  // Check if user already has a recent general callback lead
+  // Check if user already has a recent callback lead (including loans_advisor* sources)
   if (userId) {
-    const { data: existingLead } = await supabase
+    const baseQuery = supabase
       .from('leads')
       .select('id')
       .eq('user_id', userId)
       .is('project_id', null)
-      .eq('trigger_source', 'ai_chat_callback')
-      .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+
+    const { data: existingLead } = await (isLoansAdvisorSource
+      ? baseQuery.like('trigger_source', 'loans_advisor%')
+      : baseQuery.eq('trigger_source', effectiveSource)
+    )
+      .gte('created_at', dedupeSince)
       .maybeSingle()
 
     if (existingLead) {
@@ -89,13 +98,17 @@ export async function POST(request: NextRequest) {
     }
   } else {
     // Guests have no user_id — dedupe by phone for the last 24h
-    const { data: existingGuestLead } = await supabase
+    const baseQuery = supabase
       .from('leads')
       .select('id')
       .eq('phone', leadData.phone)
       .is('project_id', null)
-      .eq('trigger_source', 'ai_chat_callback')
-      .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+
+    const { data: existingGuestLead } = await (isLoansAdvisorSource
+      ? baseQuery.like('trigger_source', 'loans_advisor%')
+      : baseQuery.eq('trigger_source', effectiveSource)
+    )
+      .gte('created_at', dedupeSince)
       .maybeSingle()
 
     if (existingGuestLead) {
@@ -104,6 +117,13 @@ export async function POST(request: NextRequest) {
         { status: 409 }
       )
     }
+  }
+
+  const loanLeadFields = {
+    ...(leadData.requestedLoanAmount != null
+      ? { requested_loan_amount: leadData.requestedLoanAmount }
+      : {}),
+    ...(leadData.chosenBank ? { chosen_bank: leadData.chosenBank } : {}),
   }
 
   const { data: newLead, error: insertError } = await supabase
@@ -122,11 +142,12 @@ export async function POST(request: NextRequest) {
       preferred_time: leadData.preferredTime,
       intent_score: leadWithScore.intentScore,
       intent_label: leadWithScore.intentLabel,
-      trigger_source: leadData.triggerSource || 'ai_chat_callback',
+      trigger_source: effectiveSource,
       journey_stage: 'consultation_requested',
       status: 'new',
       next_follow_up_at: new Date().toISOString(),
       booking_ref: bookingRef,
+      ...loanLeadFields,
       ...financeFields,
     })
     .select('id')

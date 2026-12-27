@@ -12,6 +12,7 @@ export const AUDIT_ENTITY_TYPES = [
   'user',
   'bank',
   'loan_product',
+  'loan_application',
   'rera_dossier',
 ] as const
 

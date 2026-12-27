@@ -2,10 +2,12 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BookOpen, Calculator, Landmark, Scale, Wallet } from 'lucide-react'
+import { BookOpen, Calculator, ClipboardList, FileCheck2, Landmark, Scale, Wallet } from 'lucide-react'
 
 const ITEMS = [
   { href: '/loans', label: 'Loan Advisor', icon: Landmark },
+  { href: '/loans/apply', label: 'Check & Apply', icon: FileCheck2 },
+  { href: '/loans/applications', label: 'Track Apps', icon: ClipboardList },
   { href: '/loans/affordability', label: 'Affordability', icon: Wallet },
   { href: '/loans/emi-calculator', label: 'EMI calculator', icon: Calculator },
   { href: '/loans/compare', label: 'Compare banks', icon: Scale },

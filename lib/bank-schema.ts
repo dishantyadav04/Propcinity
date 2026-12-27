@@ -28,6 +28,8 @@ export interface LoanProductAdminRecord {
   min_income_monthly: number | null
   rate_as_of: string
   source_url: string | null
+  penal_charges: string | null
+  kfs_url: string | null
   notes: string | null
   is_active: boolean
   updated_at: string

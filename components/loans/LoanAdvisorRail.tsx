@@ -83,6 +83,12 @@ export default function LoanAdvisorRail({
         </dl>
 
         <div className="mt-4 space-y-2">
+          <Link
+            href={`/loans/apply?amount=${encodeURIComponent(String(loanAmount))}`}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--primary-hover)]"
+          >
+            <span>Check offers by APR &amp; apply</span>
+          </Link>
           <button
             type="button"
             onClick={() =>
@@ -90,7 +96,7 @@ export default function LoanAdvisorRail({
                 selectedBank ? `loans_advisor_rail_${selectedBank.productId}` : `loans_advisor_rail_${goal}`,
               )
             }
-            className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--primary-hover)]"
+            className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
           >
             <PhoneCall className="h-4 w-4" aria-hidden="true" />
             <span>

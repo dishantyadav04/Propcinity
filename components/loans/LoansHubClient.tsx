@@ -90,6 +90,7 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
 
   const [callbackOpen, setCallbackOpen] = useState(false)
   const [callbackSource, setCallbackSource] = useState('loans_advisor')
+  const [callbackBank, setCallbackBank] = useState<string | undefined>(undefined)
   const tabBarRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -232,19 +233,20 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
     })
   }
 
-  const openCallback = (source: string) => {
+  const openCallback = (source: string, bankName?: string) => {
     setCallbackSource(source)
+    setCallbackBank(bankName ?? selectedBank?.bankName)
     setCallbackOpen(true)
   }
 
   const handleRequestAdvisorForBank = (quote: ProductQuote) => {
     setSelectedBankId(quote.productId)
-    openCallback(`loans_advisor_bank_${quote.productId}`)
+    openCallback(`loans_advisor_bank_${quote.productId}`, quote.bankName)
   }
 
   const handleRequestTransfer = (quote: BalanceTransferQuote) => {
     setSelectedBankId(quote.productId)
-    openCallback(`loans_advisor_bt_${quote.productId}`)
+    openCallback(`loans_advisor_bt_${quote.productId}`, quote.bankName)
   }
 
   return (
@@ -488,6 +490,8 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
         isOpen={callbackOpen}
         onClose={() => setCallbackOpen(false)}
         triggerSource={callbackSource}
+        requestedLoanAmount={loanAmount}
+        chosenBank={callbackBank}
       />
     </div>
   )

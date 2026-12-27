@@ -89,6 +89,8 @@ type ProductFormState = {
   min_income_monthly: string
   rate_as_of: string
   source_url: string
+  penal_charges: string
+  kfs_url: string
   notes: string
   is_active: boolean
 }
@@ -112,6 +114,8 @@ function createProductFormState(bank: BankWithProducts, existing?: LoanProductAd
     min_income_monthly: existing?.min_income_monthly != null ? String(existing.min_income_monthly) : '',
     rate_as_of: existing?.rate_as_of ?? todayIso(),
     source_url: existing?.source_url ?? '',
+    penal_charges: existing?.penal_charges ?? '',
+    kfs_url: existing?.kfs_url ?? '',
     notes: existing?.notes ?? '',
     is_active: existing ? existing.is_active : true,
   }
@@ -310,6 +314,8 @@ export default function BankProductManager() {
       min_income_monthly: optionalInt(productForm.min_income_monthly),
       rate_as_of: productForm.rate_as_of.trim(),
       source_url: productForm.source_url.trim() || null,
+      penal_charges: productForm.penal_charges.trim() || null,
+      kfs_url: productForm.kfs_url.trim() || null,
       notes: productForm.notes.trim() || null,
       is_active: productForm.is_active,
     }
@@ -651,6 +657,29 @@ export default function BankProductManager() {
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2 text-sm"
               />
             </label>
+
+            <label className="space-y-1 text-xs">
+              <span className="font-bold text-[var(--text-primary)]">Key Fact Statement (KFS) URL</span>
+              <input
+                type="url"
+                value={productForm.kfs_url}
+                onChange={(e) => setProductForm({ ...productForm, kfs_url: e.target.value })}
+                placeholder="https://bank.example/home-loan-kfs.pdf"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2 text-sm"
+              />
+            </label>
+
+            <label className="space-y-1 text-xs sm:col-span-2">
+              <span className="font-bold text-[var(--text-primary)]">Penal charges (as published by lender)</span>
+              <input
+                type="text"
+                maxLength={300}
+                value={productForm.penal_charges}
+                onChange={(e) => setProductForm({ ...productForm, penal_charges: e.target.value })}
+                placeholder="e.g. 2% p.a. on overdue EMI amount (excl. compounding)"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2 text-sm"
+              />
+            </label>
           </div>
 
           <label className="block space-y-1 text-xs">
@@ -803,6 +832,11 @@ export default function BankProductManager() {
                               .filter(Boolean)
                               .join(' | ') || 'Standard limits'}
                           </p>
+                          {product.penal_charges && (
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              Penal: {product.penal_charges}
+                            </p>
+                          )}
                         </div>
                       ) : (
                         <span className="text-[var(--text-muted)]">-</span>
@@ -826,17 +860,30 @@ export default function BankProductManager() {
                               </span>
                             )}
                           </div>
-                          {product.source_url && (
-                            <a
-                              href={product.source_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--primary)] hover:underline"
-                            >
-                              Source
-                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                            </a>
-                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {product.source_url && (
+                              <a
+                                href={product.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--primary)] hover:underline"
+                              >
+                                Source
+                                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                              </a>
+                            )}
+                            {product.kfs_url && (
+                              <a
+                                href={product.kfs_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--primary)] hover:underline"
+                              >
+                                KFS
+                                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                              </a>
+                            )}
+                          </div>
                         </div>
                       ) : (
                         <span className="text-[var(--text-muted)]">-</span>
