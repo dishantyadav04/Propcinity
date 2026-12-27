@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { Lock, LogIn, ShieldCheck } from 'lucide-react'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
@@ -50,48 +50,103 @@ const BASE_DOC_ITEMS: Omit<LoanDocumentItem, 'status'>[] = [
   },
 ]
 
+const EMPTY_READY_IDS: string[] = []
+const readyDocListeners = new Set<() => void>()
+let cachedReadyRaw: string | null = null
+let cachedReadyIds: string[] = EMPTY_READY_IDS
+
+function subscribeReadyDocs(callback: () => void): () => void {
+  readyDocListeners.add(callback)
+  return () => {
+    readyDocListeners.delete(callback)
+  }
+}
+
+function getReadyDocsSnapshot(): string[] {
+  if (typeof window === 'undefined') return EMPTY_READY_IDS
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.LOAN_DOCS_CHECKED)
+    if (raw === cachedReadyRaw) return cachedReadyIds
+    cachedReadyRaw = raw
+    const parsed = storage.get<string[]>(STORAGE_KEYS.LOAN_DOCS_CHECKED, [])
+    cachedReadyIds = Array.isArray(parsed) ? parsed : EMPTY_READY_IDS
+    return cachedReadyIds
+  } catch {
+    return EMPTY_READY_IDS
+  }
+}
+
+function getReadyDocsServerSnapshot(): string[] {
+  return EMPTY_READY_IDS
+}
+
 export default function LoanApplicationsClient() {
   const [applications, setApplications] = useState<LoanApplicationRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [unauthenticated, setUnauthenticated] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [readyDocIds, setReadyDocIds] = useState<string[]>([])
+  const readyDocIds = useSyncExternalStore(
+    subscribeReadyDocs,
+    getReadyDocsSnapshot,
+    getReadyDocsServerSnapshot,
+  )
+
+  const fetchApplications = useCallback(async () => {
+    const res = await fetch('/api/loans/applications', { cache: 'no-store' })
+    if (res.status === 401) {
+      return { unauthenticated: true as const, applications: [] as LoanApplicationRecord[] }
+    }
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(typeof data.error === 'string' ? data.error : 'Failed to load applications')
+    }
+    return {
+      unauthenticated: false as const,
+      applications: Array.isArray(data.applications) ? (data.applications as LoanApplicationRecord[]) : [],
+    }
+  }, [])
 
   const loadApplications = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch('/api/loans/applications', { cache: 'no-store' })
-      if (res.status === 401) {
-        setUnauthenticated(true)
-        setApplications([])
-        return
-      }
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        throw new Error(typeof data.error === 'string' ? data.error : 'Failed to load applications')
-      }
-      setUnauthenticated(false)
-      setApplications(Array.isArray(data.applications) ? (data.applications as LoanApplicationRecord[]) : [])
+      const result = await fetchApplications()
+      setUnauthenticated(result.unauthenticated)
+      setApplications(result.applications)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load your applications')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [fetchApplications])
 
   useEffect(() => {
-    const saved = storage.get<string[]>(STORAGE_KEYS.LOAN_DOCS_CHECKED, [])
-    if (Array.isArray(saved)) setReadyDocIds(saved)
-    void loadApplications()
-  }, [loadApplications])
+    let active = true
+    void (async () => {
+      try {
+        const result = await fetchApplications()
+        if (!active) return
+        setUnauthenticated(result.unauthenticated)
+        setApplications(result.applications)
+        setError(null)
+      } catch (err) {
+        if (!active) return
+        setError(err instanceof Error ? err.message : 'Unable to load your applications')
+      } finally {
+        if (active) setLoading(false)
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [fetchApplications])
 
   const handleToggleReady = (id: string) => {
-    setReadyDocIds((prev) => {
-      const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-      storage.set(STORAGE_KEYS.LOAN_DOCS_CHECKED, next)
-      return next
-    })
+    const prev = getReadyDocsSnapshot()
+    const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    storage.set(STORAGE_KEYS.LOAN_DOCS_CHECKED, next)
+    cachedReadyRaw = null
+    readyDocListeners.forEach((listener) => listener())
   }
 
   const docItems: LoanDocumentItem[] = BASE_DOC_ITEMS.map((item) => ({

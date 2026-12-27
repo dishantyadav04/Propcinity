@@ -14,11 +14,6 @@
       "count": 2
     }
   },
-  "app/admin/builders/[id]/page.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 6
-    }
-  },
   "app/admin/builders/page.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
@@ -142,11 +137,6 @@
       "count": 2
     }
   },
-  "components/admin/BuilderForm.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    }
-  },
   "components/admin/CommandPalette.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 2
@@ -154,14 +144,6 @@
   },
   "components/admin/ImageUpload.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "components/admin/LocationLibraryManager.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 7
-    },
-    "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },

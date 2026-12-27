@@ -39,29 +39,49 @@ export default function LoanApplicationsManager() {
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
 
+  const fetchApplications = useCallback(async (filterStatus: 'all' | LoanApplicationStatusValue, query: string) => {
+    const params = new URLSearchParams()
+    if (filterStatus !== 'all') params.set('status', filterStatus)
+    if (query.trim()) params.set('q', query.trim())
+    const qs = params.toString()
+    const res = await adminFetch(`/api/admin/applications${qs ? `?${qs}` : ''}`)
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Failed to load applications')
+    return Array.isArray(data.applications) ? (data.applications as AdminLoanApplicationRecord[]) : []
+  }, [])
+
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const params = new URLSearchParams()
-      if (statusFilter !== 'all') params.set('status', statusFilter)
-      if (search.trim()) params.set('q', search.trim())
-      const qs = params.toString()
-      const res = await adminFetch(`/api/admin/applications${qs ? `?${qs}` : ''}`)
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Failed to load applications')
-      const rows = Array.isArray(data.applications) ? (data.applications as AdminLoanApplicationRecord[]) : []
+      const rows = await fetchApplications(statusFilter, search)
       setApplications(rows)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load loan applications')
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, search])
+  }, [fetchApplications, statusFilter, search])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    let active = true
+    void (async () => {
+      try {
+        const rows = await fetchApplications(statusFilter, search)
+        if (!active) return
+        setApplications(rows)
+        setError(null)
+      } catch (err) {
+        if (!active) return
+        setError(err instanceof Error ? err.message : 'Failed to load loan applications')
+      } finally {
+        if (active) setLoading(false)
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [fetchApplications, statusFilter, search])
 
   const selected = applications.find((a) => a.id === selectedId) ?? null
 
@@ -108,7 +128,10 @@ export default function LoanApplicationsManager() {
           />
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setLoading(true)
+              setSearch(e.target.value)
+            }}
             placeholder="Search applicant, phone, bank, or ref..."
             aria-label="Search loan applications"
             className="min-h-10 w-full rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] py-2 pl-9 pr-3 text-sm text-[var(--text-primary)]"
@@ -122,7 +145,10 @@ export default function LoanApplicationsManager() {
           <select
             id="admin-app-status-filter"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as 'all' | LoanApplicationStatusValue)}
+            onChange={(e) => {
+              setLoading(true)
+              setStatusFilter(e.target.value as 'all' | LoanApplicationStatusValue)
+            }}
             className="min-h-10 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]"
           >
             <option value="all">All statuses</option>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import dynamic from 'next/dynamic'
@@ -52,24 +52,25 @@ export default function SiteSettingsManager() {
   const [activeTab, setActiveTab] = useState<SettingsTab>('contact')
   const [activeLegalKey, setActiveLegalKey] = useState<LegalPageKey>('aboutHtml')
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await adminFetch('/api/admin/settings')
-      const data = await res.json().catch(() => ({}))
-      if (res.ok && data.settings) {
-        setSettings(data.settings as SiteSettings)
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      try {
+        const res = await adminFetch('/api/admin/settings')
+        const data = await res.json().catch(() => ({}))
+        if (active && res.ok && data.settings) {
+          setSettings(data.settings as SiteSettings)
+        }
+      } catch {
+        if (active) toast.error('Failed to load settings. Showing defaults.')
+      } finally {
+        if (active) setLoading(false)
       }
-    } catch {
-      toast.error('Failed to load settings. Showing defaults.')
-    } finally {
-      setLoading(false)
+    })()
+    return () => {
+      active = false
     }
   }, [])
-
-  useEffect(() => {
-    void load()
-  }, [load])
 
   const saveSection = async (patch: Partial<SiteSettings>, label: string) => {
     setSaving(true)

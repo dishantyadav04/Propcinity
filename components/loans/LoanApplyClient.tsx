@@ -29,7 +29,7 @@ export default function LoanApplyClient({
 
   const [matched, setMatched] = useState<MatchedLoanOffer[]>([])
   const [unmatched, setUnmatched] = useState<UnmatchedLender[]>([])
-  const [matching, setMatching] = useState(false)
+  const [matching, setMatching] = useState(true)
   const [matchError, setMatchError] = useState<string | null>(null)
   const [hasSearched, setHasSearched] = useState(false)
 
@@ -74,6 +74,55 @@ export default function LoanApplyClient({
     [initialLoanAmount, initialMonthlyIncome, finance],
   )
 
+  const fetchMatchResults = useCallback(async (values: {
+    loanAmount: number
+    propertyPrice: number
+    tenureYears: number
+    monthlyIncome: number
+    coApplicantIncome: number
+    existingEmis: number
+    age: number
+    employment: 'salaried' | 'self_employed'
+    creditBand: 'excellent' | 'good' | 'fair' | 'poor' | 'unknown'
+  }) => {
+    const res = await fetch('/api/loans/match', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount: Math.round(values.loanAmount),
+        propertyPrice: Math.round(values.propertyPrice),
+        tenureYears: Math.round(values.tenureYears),
+        monthlyIncome: Math.round(values.monthlyIncome),
+        coApplicantIncome: Math.round(values.coApplicantIncome || 0),
+        existingEmis: Math.round(values.existingEmis || 0),
+        age: Math.round(values.age),
+        employment: values.employment,
+        creditBand: values.creditBand,
+      }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(typeof data.error === 'string' ? data.error : 'Could not fetch matching offers')
+    }
+    return {
+      matched: Array.isArray(data.matched) ? (data.matched as MatchedLoanOffer[]) : [],
+      unmatched: Array.isArray(data.unmatched) ? (data.unmatched as UnmatchedLender[]) : [],
+    }
+  }, [])
+
+  const applyMatchResults = useCallback((nextMatched: MatchedLoanOffer[], nextUnmatched: UnmatchedLender[]) => {
+    setMatched(nextMatched)
+    setUnmatched(nextUnmatched)
+    setHasSearched(true)
+    setSelectedOffer((prev) => {
+      if (prev && nextMatched.some((o) => o.productId === prev.productId)) {
+        return nextMatched.find((o) => o.productId === prev.productId) ?? null
+      }
+      return nextMatched[0] ?? null
+    })
+    setCompareIds((prev) => prev.filter((id) => nextMatched.some((o) => o.productId === id)))
+  }, [])
+
   const runMatch = useCallback(async (values: {
     loanAmount: number
     propertyPrice: number
@@ -88,57 +137,44 @@ export default function LoanApplyClient({
     setMatching(true)
     setMatchError(null)
     try {
-      const res = await fetch('/api/loans/match', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: Math.round(values.loanAmount),
-          propertyPrice: Math.round(values.propertyPrice),
-          tenureYears: Math.round(values.tenureYears),
-          monthlyIncome: Math.round(values.monthlyIncome),
-          coApplicantIncome: Math.round(values.coApplicantIncome || 0),
-          existingEmis: Math.round(values.existingEmis || 0),
-          age: Math.round(values.age),
-          employment: values.employment,
-          creditBand: values.creditBand,
-        }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        throw new Error(typeof data.error === 'string' ? data.error : 'Could not fetch matching offers')
-      }
-      const nextMatched = Array.isArray(data.matched) ? (data.matched as MatchedLoanOffer[]) : []
-      const nextUnmatched = Array.isArray(data.unmatched) ? (data.unmatched as UnmatchedLender[]) : []
-      setMatched(nextMatched)
-      setUnmatched(nextUnmatched)
-      setHasSearched(true)
-      setSelectedOffer((prev) => {
-        if (prev && nextMatched.some((o) => o.productId === prev.productId)) {
-          return nextMatched.find((o) => o.productId === prev.productId) ?? null
-        }
-        return nextMatched[0] ?? null
-      })
-      setCompareIds((prev) => prev.filter((id) => nextMatched.some((o) => o.productId === id)))
+      const result = await fetchMatchResults(values)
+      applyMatchResults(result.matched, result.unmatched)
     } catch (err) {
       setMatchError(err instanceof Error ? err.message : 'Unable to check offers right now.')
     } finally {
       setMatching(false)
     }
-  }, [])
+  }, [fetchMatchResults, applyMatchResults])
 
   // Run an initial server match on mount so visitors see live DB offers sorted by APR right away
   useEffect(() => {
-    void runMatch({
-      loanAmount: initialValues.loanAmount ?? 5_000_000,
-      propertyPrice: initialValues.propertyPrice ?? 6_500_000,
-      tenureYears: initialValues.tenureYears ?? 20,
-      monthlyIncome: initialValues.monthlyIncome ?? 150_000,
-      coApplicantIncome: initialValues.coApplicantIncome ?? 0,
-      existingEmis: initialValues.existingEmis ?? 0,
-      age: initialValues.age ?? 32,
-      employment: initialValues.employment ?? 'salaried',
-      creditBand: initialValues.creditBand ?? 'good',
-    })
+    let active = true
+    void (async () => {
+      try {
+        const result = await fetchMatchResults({
+          loanAmount: initialValues.loanAmount ?? 5_000_000,
+          propertyPrice: initialValues.propertyPrice ?? 6_500_000,
+          tenureYears: initialValues.tenureYears ?? 20,
+          monthlyIncome: initialValues.monthlyIncome ?? 150_000,
+          coApplicantIncome: initialValues.coApplicantIncome ?? 0,
+          existingEmis: initialValues.existingEmis ?? 0,
+          age: initialValues.age ?? 32,
+          employment: initialValues.employment ?? 'salaried',
+          creditBand: initialValues.creditBand ?? 'good',
+        })
+        if (!active) return
+        applyMatchResults(result.matched, result.unmatched)
+        setMatchError(null)
+      } catch (err) {
+        if (!active) return
+        setMatchError(err instanceof Error ? err.message : 'Unable to check offers right now.')
+      } finally {
+        if (active) setMatching(false)
+      }
+    })()
+    return () => {
+      active = false
+    }
     // Run once on initial mount with initialValues snapshot
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
