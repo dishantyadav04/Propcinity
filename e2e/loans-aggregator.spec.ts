@@ -98,7 +98,7 @@ test('check offers, compare side by side, and complete 4-step apply flow', async
   await page.goto('/loans/apply')
 
   // Offers loaded sorted by APR with unmatched lender listed separately
-  await expect(page.getByText(/Sorted by lowest APR by default/i)).toBeVisible()
+  await expect(page.getByText(/Sorted by lowest APR by default, with no paid ranking/i)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Alpha Bank' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Beta Bank' })).toBeVisible()
   await expect(page.getByText('Gamma HFC')).toBeVisible()
