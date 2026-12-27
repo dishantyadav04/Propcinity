@@ -170,3 +170,21 @@ Warm limestone (`#F7F5F0`) + 48px architectural hairline grid.
 
 **Music mood for this video:** `polished` (clean, steady 110 BPM architectural rhythm)
 **Audio summary:** A continuous 102-second clean music bed (`vol-12`, 109.96 BPM) carries the six-act buyer journey from frustration to calm clarity, accented by restrained low-HF-risk Kenney UI clicks, card slides, soft drops, and two subtle bell payoffs before fading smoothly out under "From shortlist to keys."
+
+---
+
+## Voiceover script
+
+- **Voice:** Kokoro `am_michael` (English, male) · **Captions:** off
+- **Audio mix:** Music bed ducked to `0.12`, Kenney SFX scaled to `70%`, integrated loudness normalized to `-16 LUFS` (`-1.5 dBTP`).
+
+| Scene | Start | Clip Duration | Narration |
+|---|---:|---:|---|
+| 1. The problem | 0.60s | 16.62s | Buying a home should feel exciting. Instead, it's the same listings again and again, brokers calling nonstop, and doubts you can't shake. Is this project RERA registered? What will it really cost, with the loan? And once you book, the updates just stop. |
+| 2. Introducing Propcinity | 22.09s | 9.11s | Meet Propcinity. It's not about browsing more homes. It's about choosing the right one, with one guided journey from selection to possession. |
+| 3A. Curated listings — brief | 32.99s | 7.87s | Just tell us what matters: your city, budget, location, BHK, and possession timeline. Right now, that's Pune. |
+| 3B. Curated listings — shortlist | 42.81s | 8.58s | In return, you get a focused shortlist, not a flood, with clear trade-offs on each option, so you decide faster, with less confusion. |
+| 4. RERA-verified data | 52.63s | 14.76s | Every shortlisted project shows its RERA details, so you can check the registration and compare options side by side. Just remember, registration isn't a guarantee of quality, or on-time delivery. |
+| 5. Loan consultation & booking | 67.90s | 15.70s | Next, a loan consultation walks you through eligibility, EMI, and the loan options open to you. Final approval is always the lender's call. Then your advisor stays with you for site visits, price negotiation, and booking. |
+| 6A. After-booking updates | 85.36s | 8.70s | And after booking, we keep you updated. Construction progress, payment milestones, and the expected handover, all the way to possession. |
+| 6B. Outro | 95.18s | 4.76s | Zero buyer brokerage. Propcinity dot in. From shortlist, to keys. |
