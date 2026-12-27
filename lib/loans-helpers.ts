@@ -69,6 +69,7 @@ export function classifyBankCategory(bankName: string): BankCategory {
 export interface BalanceTransferQuote {
   productId: string
   bankName: string
+  bankLogoUrl?: string
   category: BankCategory
   newRatePct: number
   rateDropPct: number
@@ -115,13 +116,13 @@ export function simulateBalanceTransfer(opts: {
   const currentRemainingInterest = Math.max(0, Math.round(currentExactEmi * months - loan))
   const totalNewPrincipal = loan + topUp
   const profileMonths = maxTenureMonths(opts.profile)
-  const womanDiscount = opts.womanCoApplicant ? 0.05 : 0
 
   const quotes: BalanceTransferQuote[] = []
 
   for (const product of opts.products) {
     const rawRate = rateForProfile(opts.profile, product)
     if (rawRate == null) continue
+    const womanDiscount = opts.womanCoApplicant ? (product.womanConcessionPct ?? 0.05) : 0
     const newRatePct = Math.max(5, Math.round((rawRate - womanDiscount) * 100) / 100)
     const maxAllowedMonths = Math.min(
       months,
@@ -152,6 +153,7 @@ export function simulateBalanceTransfer(opts: {
     quotes.push({
       productId: product.id,
       bankName: product.bankName,
+      bankLogoUrl: product.bankLogoUrl,
       category: classifyBankCategory(product.bankName),
       newRatePct,
       rateDropPct: Math.round((opts.currentRatePct - newRatePct) * 100) / 100,

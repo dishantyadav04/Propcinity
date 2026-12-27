@@ -1,6 +1,7 @@
 'use client'
 
-import { Building2, CalendarDays, MapPin } from 'lucide-react'
+import { Building2, CalendarDays, Landmark, MapPin } from 'lucide-react'
+import { formatINR } from '@/lib/finance-calculations'
 import DataTable from '@/components/admin/ui/DataTable'
 import type { Column } from '@/components/admin/ui/DataTable'
 import StatusBadge from '@/components/admin/ui/StatusBadge'
@@ -63,6 +64,13 @@ export default function LeadTable({
               </>
             )}
           </p>
+          {(lead.requested_loan_amount || lead.loan_products?.banks?.name || lead.chosen_bank) && (
+            <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-[var(--text-secondary)]">
+              <Landmark className="h-3 w-3 shrink-0 text-[var(--primary-strong)]" aria-hidden="true" />
+              {lead.loan_products?.banks?.name || lead.chosen_bank || 'Loan enquiry'}
+              {lead.requested_loan_amount ? ` · ${formatINR(lead.requested_loan_amount)}` : ''}
+            </p>
+          )}
           <a
             href={lead.phone ? `tel:+91${lead.phone.replace(/\D/g, '').slice(-10)}` : undefined}
             className="mt-0.5 inline-block font-mono text-xs font-semibold text-[var(--primary-strong)] hover:underline"
@@ -140,6 +148,12 @@ export default function LeadTable({
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               {lead.projects?.name ?? 'Project not chosen'}{lead.projects?.city ? ` · ${lead.projects.city}` : ''}
             </p>
+            {(lead.requested_loan_amount || lead.loan_products?.banks?.name || lead.chosen_bank) && (
+              <p className="mt-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                {lead.loan_products?.banks?.name || lead.chosen_bank || 'Loan enquiry'}
+                {lead.requested_loan_amount ? ` · ${formatINR(lead.requested_loan_amount)}` : ''}
+              </p>
+            )}
           </div>
           <a
             href={lead.phone ? `tel:+91${lead.phone.replace(/\D/g, '').slice(-10)}` : undefined}

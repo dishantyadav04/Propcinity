@@ -1050,7 +1050,7 @@ function evaluateMahaReraPillar(
     source,
   }
 
-  // ── 4. Market Absorption, RERA Financial Discipline & Builder Track Record ─
+  // ── 4. Market Absorption & RERA Financial Discipline ───────────────────────
   const trustSignals: number[] = []
   const trustParts: string[] = []
 
@@ -1089,42 +1089,6 @@ function evaluateMahaReraPillar(
     }
     if (summary.encumbranceCount > 0) {
       trustParts.push(`${summary.encumbranceCount} lender encumbrance${summary.encumbranceCount === 1 ? '' : 's'}`)
-    }
-  }
-
-  if (
-    hasDossier &&
-    (project.builderScore != null ||
-      project.builderCompletedProjects != null ||
-      project.builderYearsExperience != null)
-  ) {
-    let bScore = 70
-    if (typeof project.builderScore === 'number' && Number.isFinite(project.builderScore) && project.builderScore > 0) {
-      bScore = project.builderScore <= 10 ? project.builderScore * 10 : project.builderScore
-    } else {
-      const projScore =
-        (project.builderCompletedProjects ?? 0) >= 10
-          ? 88
-          : (project.builderCompletedProjects ?? 0) >= 5
-            ? 78
-            : (project.builderCompletedProjects ?? 0) >= 2
-              ? 68
-              : 58
-      const yrsScore =
-        (project.builderYearsExperience ?? 0) >= 15
-          ? 88
-          : (project.builderYearsExperience ?? 0) >= 8
-            ? 78
-            : (project.builderYearsExperience ?? 0) >= 3
-              ? 68
-              : 58
-      bScore = Math.round((projScore + yrsScore) / 2)
-    }
-    trustSignals.push(clamp(bScore))
-    if (project.builderCompletedProjects) {
-      trustParts.push(`${project.builderCompletedProjects} completed builder projects`)
-    } else if (project.builderYearsExperience) {
-      trustParts.push(`${project.builderYearsExperience}+ yrs builder experience`)
     }
   }
 

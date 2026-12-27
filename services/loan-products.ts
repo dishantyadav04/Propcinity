@@ -16,12 +16,12 @@ const PUBLIC_PRODUCTS_TTL_MS = 5 * 60 * 1000
 const PUBLIC_PRODUCTS_SWR_MS = 60 * 60 * 1000
 
 const SELECT =
-  'id, product_type, rate_by_band, self_employed_premium_pct, processing_fee_pct, processing_fee_min, ' +
+  'id, product_type, rate_by_band, self_employed_premium_pct, woman_concession_pct, processing_fee_pct, processing_fee_min, ' +
   'processing_fee_max, max_ltv_pct, max_tenure_years, min_income_monthly, rate_as_of, source_url, ' +
-  'penal_charges, kfs_url, banks!inner(name, aliases)'
+  'penal_charges, kfs_url, banks!inner(name, aliases, logo_url)'
 
 const ADMIN_PRODUCT_SELECT =
-  'id, bank_id, product_type, rate_by_band, self_employed_premium_pct, processing_fee_pct, processing_fee_min, ' +
+  'id, bank_id, product_type, rate_by_band, self_employed_premium_pct, woman_concession_pct, processing_fee_pct, processing_fee_min, ' +
   'processing_fee_max, max_ltv_pct, max_tenure_years, min_income_monthly, rate_as_of, source_url, ' +
   'penal_charges, kfs_url, notes, is_active, updated_at'
 
@@ -51,6 +51,7 @@ function normalizeAdminProduct(row: Record<string, unknown>): LoanProductAdminRe
     product_type: String(row.product_type) as ProductType,
     rate_by_band: (row.rate_by_band as LoanProductAdminRecord['rate_by_band']) ?? {},
     self_employed_premium_pct: toNumber(row.self_employed_premium_pct as number | string | null, 0),
+    woman_concession_pct: toNumber(row.woman_concession_pct as number | string | null, 0),
     processing_fee_pct: toNumber(row.processing_fee_pct as number | string | null, 0),
     processing_fee_min: toNullableNumber(row.processing_fee_min as number | string | null),
     processing_fee_max: toNullableNumber(row.processing_fee_max as number | string | null),
@@ -69,16 +70,21 @@ function normalizeAdminProduct(row: Record<string, unknown>): LoanProductAdminRe
 
 // ─── PUBLIC READS (anon key + RLS) ────────────────────────────────────────────
 
-async function fetchActiveBankProducts(): Promise<BankProduct[]> {
+async function fetchActiveBankProducts(productType: ProductType | 'all' = 'home_loan'): Promise<BankProduct[]> {
   const supabase = createStaticSupabaseClient()
   if (!supabase) return []
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('loan_products')
     .select(SELECT)
     .eq('is_active', true)
-    .eq('product_type', 'home_loan')
     .eq('banks.is_active', true)
+
+  if (productType !== 'all') {
+    query = query.eq('product_type', productType)
+  }
+
+  const { data, error } = await query
 
   if (error) throw error
 
@@ -87,8 +93,9 @@ async function fetchActiveBankProducts(): Promise<BankProduct[]> {
     .filter((p): p is BankProduct => p !== null)
 }
 
-export async function getActiveBankProducts(): Promise<BankProduct[]> {
-  return cached(PUBLIC_PRODUCTS_CACHE_KEY, PUBLIC_PRODUCTS_TTL_MS, fetchActiveBankProducts, {
+export async function getActiveBankProducts(productType: ProductType | 'all' = 'home_loan'): Promise<BankProduct[]> {
+  const key = productType === 'home_loan' ? PUBLIC_PRODUCTS_CACHE_KEY : `${PUBLIC_PRODUCTS_CACHE_KEY}:${productType}`
+  return cached(key, PUBLIC_PRODUCTS_TTL_MS, () => fetchActiveBankProducts(productType), {
     staleWhileRevalidateMs: PUBLIC_PRODUCTS_SWR_MS,
   })
 }
@@ -222,6 +229,7 @@ export async function adminCreateLoanProduct(input: LoanProductInput): Promise<L
       product_type: input.product_type,
       rate_by_band: input.rate_by_band,
       self_employed_premium_pct: input.self_employed_premium_pct,
+      woman_concession_pct: input.woman_concession_pct ?? 0,
       processing_fee_pct: input.processing_fee_pct,
       processing_fee_min: input.processing_fee_min ?? null,
       processing_fee_max: input.processing_fee_max ?? null,
@@ -261,6 +269,7 @@ export async function adminUpdateLoanProduct(
       product_type: input.product_type,
       rate_by_band: input.rate_by_band,
       self_employed_premium_pct: input.self_employed_premium_pct,
+      woman_concession_pct: input.woman_concession_pct ?? 0,
       processing_fee_pct: input.processing_fee_pct,
       processing_fee_min: input.processing_fee_min ?? null,
       processing_fee_max: input.processing_fee_max ?? null,

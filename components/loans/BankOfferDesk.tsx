@@ -345,8 +345,12 @@ export default function BankOfferDesk({
                   {/* Top Row: Bank + Badges + Compare toggle */}
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5 min-w-0">
-                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)]">
-                        <Landmark className="h-4 w-4" aria-hidden="true" />
+                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)]">
+                        {q.bankLogoUrl && /^https?:\/\//i.test(q.bankLogoUrl) ? (
+                          <img src={q.bankLogoUrl} alt="" className="h-full w-full object-contain p-1" />
+                        ) : (
+                          <Landmark className="h-4 w-4" aria-hidden="true" />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">

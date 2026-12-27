@@ -5,7 +5,6 @@ import Link from 'next/link'
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowRight,
   Calculator,
   ChevronDown,
   ExternalLink,
@@ -65,19 +64,19 @@ const DEFAULT_FAQS: LoanLandingFaq[] = [
 
 const HOW_IT_WORKS_STEPS = [
   {
-    step: '01',
+    step: '1',
     title: 'Enter loan need and profile',
     detail: 'Share loan amount, property value, tenure, and monthly income. No Aadhaar or PAN number is collected.',
   },
   {
-    step: '02',
+    step: '2',
     title: 'Review every lender by APR',
     detail: 'See matching offers sorted by lowest APR alongside processing fees, penal charges, KFS links, and unmatched lenders.',
   },
   {
-    step: '03',
-    title: 'Verify mobile OTP and track',
-    detail: 'Confirm your phone with OTP and explicit consent to submit your request, then track status updates in one place.',
+    step: '3',
+    title: 'Submit with explicit consent',
+    detail: 'Choose an eligible lender, confirm explicit consent, and get a reference number, or sign in to track status updates online.',
   },
 ] as const
 
@@ -138,17 +137,13 @@ export default function LoanAggregatorLanding({
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-10">
-      {/* Hero + Quick Live EMI Card */}
+      {/* Hero + Quick Live EMI Split */}
       <section
         aria-labelledby="loan-landing-heading"
-        className="rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] sm:p-8"
+        className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--surface)]"
       >
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-3 lg:col-span-6">
-            <p className="inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[var(--success)]" aria-hidden="true" />
-              No fee to borrower · Sorted by lowest APR · No paid ranking
-            </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div className="flex flex-col justify-center space-y-4 p-5 sm:p-8 lg:col-span-6">
             <h1
               id="loan-landing-heading"
               className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl"
@@ -156,40 +151,44 @@ export default function LoanAggregatorLanding({
             >
               Compare home loan offers transparently by APR
             </h1>
-            <p className="max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="max-w-[60ch] text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
               See every matching lender from verified database rate sheets with its rate-as-of date, full APR including processing fees, and the exact reason whenever a lender does not match.
+            </p>
+            <p className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] sm:text-sm">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
+              No fee to borrowers. Offers are sorted by lowest APR with no paid ranking.
             </p>
 
             {/* Quick links to existing working calculators */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-2">
               <Link
                 href="/loans/emi-calculator"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
               >
-                <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+                <Calculator className="h-4 w-4" aria-hidden="true" />
                 EMI calculator
               </Link>
               <Link
                 href="/loans/affordability"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
               >
-                <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                <Wallet className="h-4 w-4" aria-hidden="true" />
                 Affordability calculator
               </Link>
               <Link
                 href="/loans/compare"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
               >
-                <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+                <Scale className="h-4 w-4" aria-hidden="true" />
                 Compare table
               </Link>
             </div>
           </div>
 
-          <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] p-4 sm:p-5 lg:col-span-6">
+          <div className="border-t border-[var(--border)] bg-[var(--background)]/60 p-5 sm:p-8 lg:col-span-6 lg:border-l lg:border-t-0">
             <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label htmlFor="landing-loan-amount" className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
+              <div className="space-y-2">
+                <label htmlFor="landing-loan-amount" className="flex items-center justify-between text-sm font-semibold text-[var(--text-primary)]">
                   <span>Loan amount (INR)</span>
                   <span className="font-mono text-[var(--primary-strong)]">
                     {loanAmount > 0 ? formatINR(loanAmount) : 'Enter amount'}
@@ -206,17 +205,17 @@ export default function LoanAggregatorLanding({
                   }
                   className="min-h-11 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 font-mono text-sm font-semibold text-[var(--text-primary)] focus-visible:border-[var(--primary-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-strong)]/20"
                 />
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick loan amounts">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Quick loan amounts">
                   {AMOUNT_PRESETS.map((preset) => (
                     <button
                       key={preset.value}
                       type="button"
                       onClick={() => setLoanAmount(preset.value)}
                       aria-pressed={loanAmount === preset.value}
-                      className={`min-h-8 cursor-pointer rounded-[var(--radius-xs)] border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
+                      className={`min-h-11 cursor-pointer rounded-[var(--radius-xs)] border px-3 py-2 font-mono text-xs font-semibold transition-colors ${
                         loanAmount === preset.value
                           ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
-                          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       {preset.label}
@@ -225,8 +224,8 @@ export default function LoanAggregatorLanding({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label htmlFor="landing-monthly-income" className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
+              <div className="space-y-2">
+                <label htmlFor="landing-monthly-income" className="flex items-center justify-between text-sm font-semibold text-[var(--text-primary)]">
                   <span>Monthly net income (INR)</span>
                   <span className="font-mono text-[var(--text-secondary)]">
                     {monthlyIncome > 0 ? `${formatINR(monthlyIncome)}/mo` : 'Optional'}
@@ -248,16 +247,16 @@ export default function LoanAggregatorLanding({
               {/* Live EMI summary */}
               <div
                 aria-live="polite"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3.5"
+                className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4"
               >
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                  <p className="text-xs font-medium text-[var(--text-muted)]">
                     Indicative EMI ({tenureYears} yrs)
                   </p>
-                  <p className="mt-0.5 font-mono text-xl font-bold text-[var(--text-primary)]">
+                  <p className="mt-0.5 font-mono text-2xl font-bold text-[var(--text-primary)]">
                     {liveEmi != null ? `${formatINR(liveEmi)}/mo` : '--'}
                   </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                     {effectivePreviewRate != null
                       ? `At ${effectivePreviewRate}% p.a. (${lowestDbRate != null ? 'lowest published lender rate' : 'indicative input'})`
                       : 'Publish lender rates in admin to preview live EMI'}
@@ -265,9 +264,9 @@ export default function LoanAggregatorLanding({
                 </div>
                 {emiSharePct != null && (
                   <div className="text-right">
-                    <p className="text-[11px] text-[var(--text-muted)]">EMI / income</p>
+                    <p className="text-xs text-[var(--text-muted)]">EMI / income</p>
                     <p
-                      className={`font-mono text-sm font-bold ${
+                      className={`font-mono text-base font-bold ${
                         emiSharePct <= 40
                           ? 'text-[var(--success)]'
                           : emiSharePct <= 50
@@ -285,18 +284,16 @@ export default function LoanAggregatorLanding({
                 <button
                   type="button"
                   onClick={handleCheckOffersClick}
-                  className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--primary-hover)]"
+                  className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--primary-hover)]"
                 >
-                  <span>Check offers</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  Check offers
                 </button>
               ) : (
                 <Link
                   href={checkOffersUrl}
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--primary-hover)]"
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--primary-hover)]"
                 >
-                  <span>Check offers</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  Check offers
                 </Link>
               )}
             </div>
@@ -351,7 +348,7 @@ export default function LoanAggregatorLanding({
               <button
                 type="button"
                 onClick={onRetry}
-                className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--danger)]/40 bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--background)]"
+                className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--danger)]/40 bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--background)]"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 Try again
@@ -433,17 +430,17 @@ export default function LoanAggregatorLanding({
         >
           How it works
         </h2>
-        <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <ol className="grid grid-cols-1 divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] md:grid-cols-3 md:divide-x md:divide-y-0">
           {HOW_IT_WORKS_STEPS.map((item) => (
             <li
               key={item.step}
-              className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5"
+              className="p-5 sm:p-6"
             >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--surface-dark)] font-mono text-xs font-bold text-white">
-                {item.step}
+              <span className="font-mono text-xs font-semibold text-[var(--primary-strong)]">
+                Step {item.step}
               </span>
-              <h3 className="mt-3 text-sm font-bold text-[var(--text-primary)]">{item.title}</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">{item.detail}</p>
+              <h3 className="mt-1.5 text-base font-bold text-[var(--text-primary)]">{item.title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">{item.detail}</p>
             </li>
           ))}
         </ol>
@@ -482,7 +479,7 @@ export default function LoanAggregatorLanding({
                 {isOpen && (
                   <div
                     id={panelId}
-                    className="px-4 pb-4 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm"
+                    className="max-w-[68ch] px-4 pb-4 text-sm leading-relaxed text-[var(--text-secondary)]"
                   >
                     {faq.answer}
                   </div>

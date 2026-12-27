@@ -45,6 +45,8 @@ export default function LoanApplyClient({
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submittedApp, setSubmittedApp] = useState<LoanApplicationRecord | null>(null)
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null)
+  const [submittedAsGuest, setSubmittedAsGuest] = useState(false)
 
   const lastProfileRef = useRef<LoanApplyFormValues | null>(null)
   const wizardSectionRef = useRef<HTMLDivElement>(null)
@@ -237,13 +239,21 @@ export default function LoanApplyClient({
           propertyCity: values.propertyCity.trim() || 'Pune',
           consentAccepted: true,
           consentVersion: values.consentVersion || DEFAULT_LOAN_CONSENT_VERSION,
+          website: '',
         }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         throw new Error(typeof data.error === 'string' ? data.error : 'Could not submit application')
       }
-      setSubmittedApp(data.application as LoanApplicationRecord)
+      const app = data.application as LoanApplicationRecord
+      setSubmittedApp(app)
+      setSubmittedRef(
+        typeof data.referenceNumber === 'string'
+          ? data.referenceNumber
+          : `LN-${app.id.slice(0, 8).toUpperCase()}`,
+      )
+      setSubmittedAsGuest(Boolean(data.isGuest))
       toast.success('Loan application submitted')
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Failed to submit application')
@@ -273,19 +283,33 @@ export default function LoanApplyClient({
             Application submitted
           </h2>
           <p className="text-sm text-[var(--text-secondary)]">
-            Your home loan request with <strong>{submittedApp.bankName}</strong> (Ref{' '}
-            <span className="font-mono font-semibold">{submittedApp.id.slice(0, 8).toUpperCase()}</span>) has been recorded with your verified mobile number and consent.
+            Your home loan request with <strong>{submittedApp.bankName}</strong> has been recorded with your explicit consent.
           </p>
+          <div className="mx-auto inline-flex flex-col items-center rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--background)] px-5 py-3">
+            <span className="text-xs font-medium text-[var(--text-muted)]">
+              Reference number
+            </span>
+            <span className="mt-0.5 font-mono text-lg font-bold text-[var(--primary-strong)]">
+              {submittedRef ?? `LN-${submittedApp.id.slice(0, 8).toUpperCase()}`}
+            </span>
+          </div>
+          {submittedAsGuest && (
+            <p className="text-xs text-[var(--text-muted)]">
+              Save this reference number for your records. Sign in before applying in future to track live status online.
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Link
-            href="/loans/applications"
-            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
-          >
-            <ClipboardList className="h-4 w-4" aria-hidden="true" />
-            Track application status
-          </Link>
+          {!submittedAsGuest && (
+            <Link
+              href="/loans/applications"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
+            >
+              <ClipboardList className="h-4 w-4" aria-hidden="true" />
+              Track application status
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setSubmittedApp(null)}
@@ -328,7 +352,7 @@ export default function LoanApplyClient({
                 },
               )
             }}
-            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
             {matching ? 'Checking offers...' : 'Refresh offers'}
@@ -337,6 +361,7 @@ export default function LoanApplyClient({
 
         <LoanApplyWizard
           initialValues={initialValues}
+          requireOtp={false}
           selectedOfferSummary={
             selectedOffer
               ? {

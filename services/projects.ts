@@ -33,7 +33,6 @@ type SupabaseProjectRow = {
   name: string
   builder_id?: string
   builder_name: string
-  builder_score: number
   builder_logo?: string
   builder_years_experience?: number
   builder_completed_projects?: number
@@ -63,7 +62,6 @@ type SupabaseProjectRow = {
   construction_percent: number
   is_published: boolean
   publish_at?: string | null
-  score_breakdown?: Record<string, number>
   rera_registrations?: unknown[]
   land_parcel_acres?: number
   total_towers?: number
@@ -78,7 +76,6 @@ type SupabaseProjectRow = {
   legal_notes?: string
   payment_plans?: unknown[]
   bank_approvals?: unknown[]
-  videos?: unknown[]
   brochure_url?: string
 }
 
@@ -125,8 +122,6 @@ function mapProject(row: SupabaseProjectRow & Record<string, unknown>, unitConfi
     builderCities: row.builder_cities || [],
     builderTopProjects: (row.builder_top_projects || []) as BuilderProject[],
     builderDescription: row.builder_description,
-    builderScore: row.builder_score,
-    builderScoreBreakdown: row.score_breakdown,
     location: row.location,
     city: row.city,
     lat: Math.round(Number(row.lat) * 1000) / 1000,
@@ -161,7 +156,6 @@ function mapProject(row: SupabaseProjectRow & Record<string, unknown>, unitConfi
     bankApprovals: (row.bank_approvals || []) as Project['bankApprovals'],
     maintenancePerSqft: (row.maintenance_per_sqft as number | null) ?? undefined,
     parkingCharge: (row.parking_charge as number | null) ?? undefined,
-    videos: (row.videos || []) as Project['videos'],
     brochureUrl: row.brochure_url,
     nearbyLocations: (row.nearby_locations || []) as Project['nearbyLocations'],
     masterPlanImages: row.master_plan_images || [],
@@ -407,7 +401,7 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
   if (builderId) {
     const { data: builder } = await supabase
       .from('builders')
-      .select('logo_url, description, years_in_business, total_projects_delivered, builder_score, score_breakdown')
+      .select('logo_url, description, years_in_business, total_projects_delivered')
       .eq('id', builderId)
       .maybeSingle()
 
@@ -416,8 +410,6 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
       mapped.builderDescription ??= builder.description ?? undefined
       mapped.builderYearsExperience ??= builder.years_in_business ?? undefined
       mapped.builderCompletedProjects ??= builder.total_projects_delivered ?? undefined
-      mapped.builderScore ??= builder.builder_score ?? undefined
-      mapped.builderScoreBreakdown ??= builder.score_breakdown ?? undefined
     }
   }
 

@@ -9,7 +9,6 @@ create table projects (
   slug text unique not null,
   name text not null,
   builder_name text,
-  builder_score integer check (builder_score >= 0 and builder_score <= 100),
   builder_logo text,
   location text,
   city text default 'Pune',
@@ -64,7 +63,6 @@ create table projects (
   bank_approvals jsonb default '[]'::jsonb,
 
   -- Media
-  videos jsonb default '[]'::jsonb,
   brochure_url text,
 
   is_published boolean default false,
@@ -172,19 +170,18 @@ create view projects_public as
     land_parcel_acres, total_towers, floors_per_tower,
     total_units, available_units,
     pros, cons, amenities, internal_amenities, external_amenities,
-    images, videos, brochure_url,
+    images, brochure_url,
     construction_status, construction_percent,
     litigation, litigation_details,
     commencement_certificate, occupancy_certificate,
     payment_plans, bank_approvals,
     is_published, created_at, updated_at
-    -- trust_score, risk_label, builder_score are deliberately excluded
+    -- trust_score and risk_label are deliberately excluded
   from projects
   where is_published = true;
 
 comment on view projects_public is
-  'Public project view. trust_score, risk_label,
-   builder_score are intentionally excluded for security.';
+  'Public project view. trust_score and risk_label are intentionally excluded for security.';
 
 -- updated_at trigger
 create or replace function update_updated_at()
@@ -240,7 +237,6 @@ create table if not exists builders (
   name text not null,
   logo_url text,
   website text,
-  established_year integer,
   headquartered text,
   description text,
 
@@ -251,39 +247,9 @@ create table if not exists builders (
   total_units_delivered integer default 0,
   years_in_business integer default 0,
 
-  -- Dynamic data (updated per-project, affects score)
-  avg_delay_months numeric default 0,       -- avg across all projects
-  on_time_delivery_percent numeric default 100,
-  legal_cases integer default 0,
-  customer_complaints integer default 0,
-  refund_disputes integer default 0,
-
-  -- Computed score (0-100, auto-calculated)
-  builder_score integer default 50,
-  score_breakdown jsonb,                     -- { rera:25, track:30, delay:20, legal:15, customer:10 }
-
   -- Meta
   is_active boolean default true,
   created_at timestamptz default now(),
-  updated_at timestamptz default now()
-);
-
--- Builder project updates (tracks per-project delivery data)
-create table if not exists builder_project_updates (
-  id uuid primary key default gen_random_uuid(),
-  builder_id uuid references builders on delete cascade,
-  project_id uuid references projects on delete cascade,
-  project_name text,
-
-  -- Per-project delivery record
-  promised_possession date,
-  actual_possession date,          -- null if ongoing
-  delay_months numeric default 0,
-  is_delivered boolean default false,
-  quality_rating integer,          -- 1-5, can be entered by admin
-  complaints_count integer default 0,
-  notes text,
-
   updated_at timestamptz default now()
 );
 
@@ -301,14 +267,11 @@ create table if not exists user_profiles (
 
 -- RLS
 alter table builders enable row level security;
-alter table builder_project_updates enable row level security;
 alter table user_profiles enable row level security;
 
 -- builders: public read of active builders only; service role bypasses RLS for writes
 create policy "Public read active builders"
   on builders for select using (is_active = true);
-
--- builder_project_updates: no public access (service role only)
 
 -- user_profiles: users can only access their own row
 create policy "Users access own profile"

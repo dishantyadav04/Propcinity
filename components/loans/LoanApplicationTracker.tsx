@@ -108,7 +108,7 @@ export default function LoanApplicationTracker({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--danger)]/40 bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--background)]"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--danger)]/40 bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--background)]"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             Try again
@@ -123,12 +123,12 @@ export default function LoanApplicationTracker({
       <div className="rounded-[var(--radius)] border border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-8 text-center">
         <FileText className="mx-auto h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
         <p className="mt-3 text-sm font-bold text-[var(--text-primary)]">No loan applications yet</p>
-        <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          Compare lenders by APR and submit a verified application to track every stage here.
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          Compare lenders by APR and submit an application to track every stage here.
         </p>
         <Link
           href={applyHref}
-          className="mt-4 inline-flex min-h-10 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
+          className="mt-4 inline-flex min-h-11 items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
         >
           Check offers &amp; apply
         </Link>
@@ -214,27 +214,27 @@ export default function LoanApplicationTracker({
             )}
 
             {/* Snapshot summary */}
-            <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
-                <dt className="text-[11px] text-[var(--text-muted)]">Loan amount</dt>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-y border-[var(--border)] py-3.5 sm:grid-cols-4">
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">Loan amount</dt>
                 <dd className="mt-0.5 font-mono text-sm font-bold text-[var(--text-primary)]">
                   {formatINR(app.amount)}
                 </dd>
               </div>
-              <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
-                <dt className="text-[11px] text-[var(--text-muted)]">Indicative APR / Rate</dt>
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">Indicative APR / Rate</dt>
                 <dd className="mt-0.5 font-mono text-sm font-bold text-[var(--primary-strong)]">
                   {app.aprPct.toFixed(2)}% <span className="text-xs font-normal text-[var(--text-muted)]">({app.ratePct.toFixed(2)}%)</span>
                 </dd>
               </div>
-              <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
-                <dt className="text-[11px] text-[var(--text-muted)]">Est. EMI ({app.tenureYears}y)</dt>
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">Est. EMI ({app.tenureYears}y)</dt>
                 <dd className="mt-0.5 font-mono text-sm font-bold text-[var(--text-primary)]">
                   {formatINR(Math.round(app.emi))}/mo
                 </dd>
               </div>
-              <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
-                <dt className="text-[11px] text-[var(--text-muted)]">Processing fee</dt>
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">Processing fee</dt>
                 <dd className="mt-0.5 font-mono text-sm font-semibold text-[var(--text-primary)]">
                   {formatINR(app.processingFee)}
                 </dd>
@@ -243,13 +243,13 @@ export default function LoanApplicationTracker({
 
             {/* Activity timeline */}
             {app.events.length > 0 && (
-              <div className="space-y-2 border-t border-[var(--border)] pt-3">
+              <div className="space-y-2">
                 <p className="text-xs font-bold text-[var(--text-primary)]">Status updates</p>
-                <ol className="space-y-1.5">
+                <ol className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
                   {app.events.map((ev) => (
                     <li
                       key={ev.id}
-                      className="flex flex-col gap-0.5 rounded-[var(--radius-xs)] bg-[var(--background)] px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-1 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex items-center gap-2">
                         <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />

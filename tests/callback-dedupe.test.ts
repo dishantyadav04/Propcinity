@@ -95,6 +95,7 @@ describe('POST /api/leads/callback loans_advisor dedupe and loan fields', () => 
           phone: '9876543210',
           triggerSource: 'loans_advisor_rail_abc',
           requestedLoanAmount: 7_500_000,
+          bankProductId: '11111111-1111-4111-8111-111111111111',
           chosenBank: 'State Bank of India',
         }),
       }),
@@ -102,6 +103,7 @@ describe('POST /api/leads/callback loans_advisor dedupe and loan fields', () => 
     expect(res.status).toBe(200)
     expect(insertedRows).toHaveLength(1)
     expect(insertedRows[0].requested_loan_amount).toBe(7_500_000)
+    expect(insertedRows[0].bank_product_id).toBe('11111111-1111-4111-8111-111111111111')
     expect(insertedRows[0].chosen_bank).toBe('State Bank of India')
   })
 })

@@ -27,12 +27,14 @@ export interface OfferSnapshot {
   loanPurpose?: string
   propertyStage?: string
   propertyCity?: string
+  phoneVerified?: boolean
   computedAt: string
 }
 
 export interface AdminLoanApplicationRecord extends LoanApplicationRecord {
   applicantName: string
   applicantPhone: string
+  phoneVerified: boolean
   userId: string | null
 }
 
@@ -64,6 +66,7 @@ function mapApplication(
     userId: typeof row.user_id === 'string' ? row.user_id : null,
     applicantName: String(row.name ?? ''),
     applicantPhone: String(row.phone ?? ''),
+    phoneVerified: Boolean(snapshot.phoneVerified),
     bankName: typeof snapshot.bankName === 'string' ? snapshot.bankName : 'Lender',
     productId: typeof row.product_id === 'string' ? row.product_id : null,
     amount: Number(row.amount ?? 0),
@@ -84,7 +87,7 @@ function mapApplication(
 }
 
 export async function createLoanApplication(input: {
-  userId: string
+  userId: string | null
   productId: string
   name: string
   phone: string
@@ -143,7 +146,9 @@ export async function createLoanApplication(input: {
     .insert({
       application_id: appId,
       status: 'submitted',
-      note: 'Application submitted with verified mobile number and borrower consent.',
+      note: input.offerSnapshot.phoneVerified
+        ? 'Application submitted with verified mobile number and borrower consent.'
+        : 'Application submitted with borrower consent (phone number unverified).',
     })
     .select('id, status, note, created_at')
     .single()

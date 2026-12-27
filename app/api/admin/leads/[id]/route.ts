@@ -7,7 +7,7 @@ import { getActor, leadPatchSchema, mutateLead, LeadConflictError, LeadTransitio
 import { auditLeadName, logAdminAction } from '@/lib/admin-audit-server'
 import { shallowDiff } from '@/lib/audit'
 
-const LEAD_SELECT = '*, projects(name, location, city), advisors(id, name)'
+const LEAD_SELECT = '*, projects(name, location, city), advisors(id, name), loan_products(id, product_type, banks(name))'
 const UUID = z.string().uuid()
 
 type RouteContext = { params: Promise<{ id: string }> }

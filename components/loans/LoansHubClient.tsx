@@ -35,6 +35,14 @@ import ShortlistFundingDesk from '@/components/loans/ShortlistFundingDesk'
 import PrepaymentRateLab from '@/components/loans/PrepaymentRateLab'
 import SanctionReadinessPanel from '@/components/loans/SanctionReadinessPanel'
 import LoanAdvisorRail from '@/components/loans/LoanAdvisorRail'
+import {
+  DEFAULT_LOAN_DOC_CHECKLIST,
+  DEFAULT_LOAN_FAQS,
+  DEFAULT_LOAN_RULES,
+  type SiteFaqItem,
+  type SiteLoanDocChecklist,
+  type SiteLoanRules,
+} from '@/lib/site-settings-defaults'
 import type { Blog } from '@/types/blog'
 
 type WorkspaceTabId = 'offers' | 'transfer' | 'homes' | 'lab' | 'readiness'
@@ -71,7 +79,17 @@ const FAQS: { q: string; a: string }[] = [
   },
 ]
 
-export default function LoansHubClient({ guides }: { guides: Blog[] }) {
+export default function LoansHubClient({
+  guides,
+  loanRules = DEFAULT_LOAN_RULES,
+  loanFaqs = DEFAULT_LOAN_FAQS,
+  loanDocChecklist = DEFAULT_LOAN_DOC_CHECKLIST,
+}: {
+  guides: Blog[]
+  loanRules?: SiteLoanRules
+  loanFaqs?: SiteFaqItem[]
+  loanDocChecklist?: SiteLoanDocChecklist
+}) {
   const { finance, update, ready } = useFinanceProfile()
 
   const [goal, setGoal] = useState<LoanGoal>('new_loan')
@@ -85,13 +103,23 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
   const [showGuidesFaq, setShowGuidesFaq] = useState(false)
 
   const [products, setProducts] = useState<BankProduct[]>([])
+  const [btProducts, setBtProducts] = useState<BankProduct[]>([])
   const [loadingProducts, setLoadingProducts] = useState(true)
   const [productsFailed, setProductsFailed] = useState(false)
 
   const [callbackOpen, setCallbackOpen] = useState(false)
   const [callbackSource, setCallbackSource] = useState('loans_advisor')
   const [callbackBank, setCallbackBank] = useState<string | undefined>(undefined)
+  const [callbackProductId, setCallbackProductId] = useState<string | undefined>(undefined)
   const tabBarRef = useRef<HTMLDivElement>(null)
+
+  const assumptions = useMemo(
+    () => ({
+      ...FINANCE_DEFAULTS,
+      foirByBand: loanRules.foirByBand,
+    }),
+    [loanRules.foirByBand],
+  )
 
   useEffect(() => {
     let alive = true
@@ -111,24 +139,36 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
       .finally(() => {
         if (alive) setLoadingProducts(false)
       })
+
+    fetch('/api/loan-products?type=balance_transfer')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { products?: BankProduct[] } | null) => {
+        if (alive && Array.isArray(d?.products) && d.products.length > 0) {
+          setBtProducts(d.products)
+        }
+      })
+      .catch(() => {})
+
     return () => {
       alive = false
     }
   }, [])
 
-  // Apply woman co-applicant concession (-0.05%) to live bank product sheets when toggled
+  // Apply per-bank woman co-applicant concession (fallback to admin loan rules default) when toggled
   const adjustedProducts = useMemo(() => {
     if (!womanCoApplicant) return products
     return products.map((p) => {
+      const discount = p.womanConcessionPct ?? loanRules.defaultWomanConcessionPct
+      if (!(discount > 0)) return p
       const nextRates: BankProduct['rateByBand'] = {}
       for (const [band, rate] of Object.entries(p.rateByBand)) {
         if (typeof rate === 'number') {
-          nextRates[band as keyof BankProduct['rateByBand']] = Math.max(5, Math.round((rate - 0.05) * 100) / 100)
+          nextRates[band as keyof BankProduct['rateByBand']] = Math.max(5, Math.round((rate - discount) * 100) / 100)
         }
       }
       return { ...p, rateByBand: nextRates }
     })
-  }, [products, womanCoApplicant])
+  }, [products, womanCoApplicant, loanRules.defaultWomanConcessionPct])
 
   // Fall back to age 30 for browsing bank rates before user types their age
   const quoteProfile: FinanceProfile = useMemo(
@@ -140,8 +180,8 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
   )
 
   const comparison = useMemo(
-    () => quoteProducts(loanAmount, finance.tenureYears, quoteProfile, adjustedProducts, FINANCE_DEFAULTS, holdingYears),
-    [loanAmount, finance.tenureYears, quoteProfile, adjustedProducts, holdingYears],
+    () => quoteProducts(loanAmount, finance.tenureYears, quoteProfile, adjustedProducts, assumptions, holdingYears),
+    [loanAmount, finance.tenureYears, quoteProfile, adjustedProducts, assumptions, holdingYears],
   )
 
   const rateMeta = useMemo(() => oldestRateMeta(products), [products])
@@ -233,20 +273,21 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
     })
   }
 
-  const openCallback = (source: string, bankName?: string) => {
+  const openCallback = (source: string, bankName?: string, productId?: string) => {
     setCallbackSource(source)
     setCallbackBank(bankName ?? selectedBank?.bankName)
+    setCallbackProductId(productId ?? selectedBank?.productId)
     setCallbackOpen(true)
   }
 
   const handleRequestAdvisorForBank = (quote: ProductQuote) => {
     setSelectedBankId(quote.productId)
-    openCallback(`loans_advisor_bank_${quote.productId}`, quote.bankName)
+    openCallback(`loans_advisor_bank_${quote.productId}`, quote.bankName, quote.productId)
   }
 
   const handleRequestTransfer = (quote: BalanceTransferQuote) => {
     setSelectedBankId(quote.productId)
-    openCallback(`loans_advisor_bt_${quote.productId}`, quote.bankName)
+    openCallback(`loans_advisor_bt_${quote.productId}`, quote.bankName, quote.productId)
   }
 
   return (
@@ -341,7 +382,7 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
                 outstandingLoan={loanAmount}
                 onOutstandingLoanChange={setLoanAmount}
                 profile={quoteProfile}
-                products={products}
+                products={btProducts.length > 0 ? btProducts : products}
                 womanCoApplicant={womanCoApplicant}
                 onRequestTransfer={handleRequestTransfer}
               />
@@ -382,6 +423,7 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
                 eligibleLoan={diagnosis.eligibleLoan}
                 selectedBankName={selectedBank?.bankName ?? null}
                 selectedRatePct={selectedBank?.ratePct ?? null}
+                checklist={loanDocChecklist}
               />
             )}
           </div>
@@ -424,7 +466,7 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
               {guides.length > 0 && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)]">
                       Featured Guides
                     </h3>
                     <Link href="/loans/guides" className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">
@@ -454,17 +496,17 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
               )}
 
               <div className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
-                {FAQS.map((item, idx) => {
+                {loanFaqs.map((item, idx) => {
                   const isOpen = openFaq === idx
                   return (
-                    <div key={item.q}>
+                    <div key={item.question}>
                       <button
                         type="button"
                         onClick={() => setOpenFaq(isOpen ? null : idx)}
                         aria-expanded={isOpen}
                         className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3.5 text-left text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--background)] sm:text-sm"
                       >
-                        <span>{item.q}</span>
+                        <span>{item.question}</span>
                         <ChevronDown
                           className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform ${
                             isOpen ? 'rotate-180' : ''
@@ -474,7 +516,7 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
                       </button>
                       {isOpen && (
                         <div className="px-4 pb-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                          {item.a}
+                          {item.answer}
                         </div>
                       )}
                     </div>
@@ -491,6 +533,7 @@ export default function LoansHubClient({ guides }: { guides: Blog[] }) {
         onClose={() => setCallbackOpen(false)}
         triggerSource={callbackSource}
         requestedLoanAmount={loanAmount}
+        bankProductId={callbackProductId}
         chosenBank={callbackBank}
       />
     </div>

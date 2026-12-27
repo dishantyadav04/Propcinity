@@ -290,16 +290,40 @@ describe('/api/loans/applications security & server recomputation', () => {
     expect(createLoanApplication).not.toHaveBeenCalled()
   })
 
-  it('blocks submission when verified phone does not match submitted phone', async () => {
+  it('allows guest submission with userId=null, rejects honeypot spam, and ignores client userId attempts', async () => {
     const { POST } = await import('@/app/api/loans/applications/route')
-    const res = await POST(
+
+    getUser.mockResolvedValueOnce({ data: { user: null }, error: null })
+    const guestRes = await POST(
       new NextRequest('http://localhost/api/loans/applications', {
         method: 'POST',
-        body: JSON.stringify({ ...validApplyBody, phone: '9123456789' }),
+        body: JSON.stringify(validApplyBody),
       }),
     )
-    expect(res.status).toBe(403)
-    expect(createLoanApplication).not.toHaveBeenCalled()
+    expect(guestRes.status).toBe(201)
+    const guestData = await guestRes.json()
+    expect(guestData.isGuest).toBe(true)
+    expect(guestData.referenceNumber).toMatch(/^LN-/)
+    const callArg = createLoanApplication.mock.calls[0][0] as { userId: string | null }
+    expect(callArg.userId).toBeNull()
+
+    // Honeypot filled by bot -> 400
+    const botRes = await POST(
+      new NextRequest('http://localhost/api/loans/applications', {
+        method: 'POST',
+        body: JSON.stringify({ ...validApplyBody, website: 'http://spam.bot' }),
+      }),
+    )
+    expect(botRes.status).toBe(400)
+
+    // Client trying to inject userId -> rejected by .strict()
+    const forgedUser = await POST(
+      new NextRequest('http://localhost/api/loans/applications', {
+        method: 'POST',
+        body: JSON.stringify({ ...validApplyBody, userId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' }),
+      }),
+    )
+    expect(forgedUser.status).toBe(400)
   })
 
   it('recomputes offer on server from DB product and blocks duplicate open applications with 409', async () => {

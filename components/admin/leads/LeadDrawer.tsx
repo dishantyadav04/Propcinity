@@ -456,12 +456,35 @@ export default function LeadDrawer({
                   Qualification answers are missing, so the score is based on the default profile.
                 </p>
               )}
-              {lead.finance_snapshot && (
+                {lead.finance_snapshot && (
                 <p className="mt-3 border-t border-[var(--border)] pt-2 text-xs text-[var(--text-muted)]">
                   Buyer shared an optional finance summary ({VERDICT_LABELS[lead.finance_snapshot.verdict]} · {lead.finance_snapshot.emiToIncomeBand} EMI ratio). Shown for advisor context only (does not alter automated score).
                 </p>
               )}
             </section>
+
+            {(lead.requested_loan_amount || lead.loan_products?.banks?.name || lead.chosen_bank) && (
+              <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
+                <h3 className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                  <Landmark className="h-4 w-4 text-[var(--primary-strong)]" aria-hidden="true" />
+                  Loan request
+                </h3>
+                <dl className="mt-2 divide-y divide-[var(--border)]">
+                  {(lead.loan_products?.banks?.name || lead.chosen_bank) && (
+                    <DetailField
+                      label="Chosen bank"
+                      value={lead.loan_products?.banks?.name ?? lead.chosen_bank}
+                    />
+                  )}
+                  {lead.requested_loan_amount != null && (
+                    <DetailField
+                      label="Requested amount"
+                      value={formatINR(lead.requested_loan_amount)}
+                    />
+                  )}
+                </dl>
+              </section>
+            )}
 
             {lead.finance_snapshot && (
               <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">

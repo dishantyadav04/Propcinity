@@ -83,6 +83,8 @@ export const loanApplicationCreateSchema = z
       errorMap: () => ({ message: 'Explicit consent is required to submit your application' }),
     }),
     consentVersion: z.string().trim().min(2).max(40),
+    /** Honeypot field — must stay empty; bots filling it are rejected. */
+    website: z.string().max(0, 'Invalid submission').optional(),
   })
   .strict()
   .refine((d) => d.propertyPrice >= d.amount, {

@@ -51,8 +51,6 @@ export async function POST(req: NextRequest) {
     .from('builders')
     .insert({
       ...parsedBody.data,
-      builder_score: 0,
-      score_breakdown: {},
     })
     .select()
     .single()

@@ -20,6 +20,7 @@ export const loanProductSchema = z
       })
       .refine((v) => Object.values(v).some((x) => typeof x === 'number'), 'Enter at least one rate'),
     self_employed_premium_pct: z.number().min(0).max(3).default(0),
+    woman_concession_pct: z.number().min(0).max(2).default(0),
     processing_fee_pct: z.number().min(0).max(3),
     processing_fee_min: z.number().int().nonnegative().nullable().optional(),
     processing_fee_max: z.number().int().nonnegative().nullable().optional(),
@@ -46,6 +47,7 @@ export interface LoanProductRow {
   product_type: string
   rate_by_band: Partial<Record<CreditBand, number>> | null
   self_employed_premium_pct: number | string | null
+  woman_concession_pct?: number | string | null
   processing_fee_pct: number | string | null
   processing_fee_min: number | null
   processing_fee_max: number | null
@@ -56,7 +58,7 @@ export interface LoanProductRow {
   source_url: string | null
   penal_charges?: string | null
   kfs_url?: string | null
-  banks: { name: string; aliases: string[] | null } | null
+  banks: { name: string; aliases: string[] | null; logo_url?: string | null } | null
 }
 
 const n = (v: number | string | null | undefined): number | undefined => {
@@ -69,10 +71,13 @@ export function toBankProduct(row: LoanProductRow): BankProduct | null {
   if (!row.banks?.name) return null
   return {
     id: row.id,
+    productType: row.product_type,
     bankName: row.banks.name,
+    bankLogoUrl: row.banks.logo_url ?? undefined,
     aliases: row.banks.aliases ?? [],
     rateByBand: row.rate_by_band ?? {},
     selfEmployedPremiumPct: n(row.self_employed_premium_pct) ?? 0,
+    womanConcessionPct: n(row.woman_concession_pct) ?? 0,
     processingFeePct: n(row.processing_fee_pct) ?? 0,
     processingFeeMin: row.processing_fee_min ?? undefined,
     processingFeeMax: row.processing_fee_max ?? undefined,

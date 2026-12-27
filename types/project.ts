@@ -28,11 +28,6 @@ export interface BankApproval {
   logoUrl?: string
 }
 
-export interface ProjectVideo {
-  label: string           // "Teaser", "3.5BHK Sample Flat", "Overview"
-  youtubeUrl: string
-}
-
 export interface ManualNearbyLocation {
   id: string
   name: string
@@ -83,16 +78,12 @@ export interface Project {
   builderCities?: string[]
   builderTopProjects?: BuilderProject[]
   builderDescription?: string
-  builderScore?: number
-  builderScoreBreakdown?: Record<string, number>
   location: string
   city: string
   lat: number
   lng: number
   tagline: string
   description: string
-
-  // Removed: trustScore, builderScore, riskLabel
 
   // RERA
   reraStatus: 'registered' | 'expired' | 'pending' | 'not_registered' | null
@@ -146,7 +137,6 @@ export interface Project {
   parkingCharge?: number        // INR per parking slot
 
   // Media
-  videos?: ProjectVideo[]
   brochureUrl?: string
 
   isPublished: boolean

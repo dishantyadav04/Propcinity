@@ -682,11 +682,8 @@ describe('Missing data omission (un-added bank approvals and un-added MahaRERA)'
     expect(specifiedKeys).toEqual(['reraStanding', 'legalRecord'])
   })
 
-  it('omits Sales velocity & execution when a partial MahaRERA dossier lacks sales/financial/builder data', () => {
+  it('omits Sales velocity & execution and redistributes weights when MahaRERA dossier lacks sales/financial/doc data', () => {
     const partial = mkProject({
-      builderCompletedProjects: undefined,
-      builderYearsExperience: undefined,
-      builderScore: undefined,
       reraSummary: mkSummary({
         fieldCompleteness: 'partial',
         salesPct: null,
@@ -703,6 +700,12 @@ describe('Missing data omission (un-added bank approvals and un-added MahaRERA)'
     const execFactor = res.pillars.maharera.factors.find((f) => f.key === 'executionTrust')
     expect(execFactor?.specified).toBe(false)
     expect(execFactor?.weight).toBe(0)
+    const standing = res.pillars.maharera.factors.find((f) => f.key === 'reraStanding')
+    const delivery = res.pillars.maharera.factors.find((f) => f.key === 'deliveryHealth')
+    const totalWeight = res.pillars.maharera.factors.reduce((sum, f) => sum + f.weight, 0)
+    expect(totalWeight).toBeCloseTo(100, 1)
+    expect(standing?.weight).toBeGreaterThan(28)
+    expect(delivery?.weight).toBeGreaterThan(26)
   })
 })
 

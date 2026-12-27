@@ -18,6 +18,7 @@ const schema = z.object({
   purpose: z.enum(['self_use', 'investment', 'both']).optional().default('self_use'),
   triggerSource: z.string().trim().max(100).optional(),
   requestedLoanAmount: z.number().int().positive().max(200_000_000).optional(),
+  bankProductId: z.string().uuid().optional(),
   chosenBank: z.string().trim().min(1).max(120).optional(),
   financeConsent: z.literal(true).optional(),
   financeSnapshot: financeSnapshotSchema.optional(),
@@ -123,6 +124,7 @@ export async function POST(request: NextRequest) {
     ...(leadData.requestedLoanAmount != null
       ? { requested_loan_amount: leadData.requestedLoanAmount }
       : {}),
+    ...(leadData.bankProductId ? { bank_product_id: leadData.bankProductId } : {}),
     ...(leadData.chosenBank ? { chosen_bank: leadData.chosenBank } : {}),
   }
 

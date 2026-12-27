@@ -1,10 +1,12 @@
 import {
   emiExact,
+  FINANCE_DEFAULTS,
   incomeBasedLoan,
   maxTenureMonths,
   processingFee,
   rateForProfile,
   type BankProduct,
+  type FinanceAssumptions,
   type FinanceProfile,
 } from '@/lib/finance-engine'
 import { ltvForPrice } from '@/lib/cost-of-ownership'
@@ -88,6 +90,7 @@ export function matchLenders(
   amount: number,
   propertyPrice: number,
   products: BankProduct[],
+  assumptions: FinanceAssumptions = FINANCE_DEFAULTS,
 ): { matched: MatchedLender[]; unmatched: UnmatchedLender[] } {
   const matched: MatchedLender[] = []
   const unmatched: UnmatchedLender[] = []
@@ -109,8 +112,8 @@ export function matchLenders(
 
     const months = Math.min(
       Math.round(profile.tenureYears * 12),
-      maxTenureMonths(profile),
-      Math.round((product.maxTenureYears ?? 30) * 12),
+      maxTenureMonths(profile, assumptions),
+      Math.round((product.maxTenureYears ?? assumptions.maxTenureYears) * 12),
     )
     if (months <= 0) {
       skip('Age and tenure limit')
@@ -123,13 +126,13 @@ export function matchLenders(
       continue
     }
 
-    if (amount > incomeBasedLoan(profile, ratePct, months)) {
+    if (amount > incomeBasedLoan(profile, ratePct, months, assumptions)) {
       skip('Amount is above what your income supports')
       continue
     }
 
     const emi = emiExact(amount, ratePct, months)
-    const fee = processingFee(amount, product)
+    const fee = processingFee(amount, product, assumptions)
     const aprPct = calculateAprPct(amount, ratePct, fee, months)
 
     const matchReasons: string[] = [

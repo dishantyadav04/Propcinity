@@ -21,11 +21,6 @@ const HousieyNearbyInputSchema = z.object({
   distance: z.string().trim().optional(),
 })
 
-const HousieyVideoInputSchema = z.object({
-  label: z.string().trim().optional(),
-  youtubeUrl: z.string().trim(),
-})
-
 export const HousieyCaptureSchema = z.object({
   sourceUrl: z.string().url(),
   capturedAt: z.string().optional(),
@@ -60,7 +55,6 @@ export const HousieyCaptureSchema = z.object({
       galleryImages: z.array(z.string()).optional().default([]),
       masterPlanImages: z.array(z.string()).optional().default([]),
       floorPlanImages: z.array(z.string()).optional().default([]),
-      videos: z.array(HousieyVideoInputSchema).optional().default([]),
       brochureUrl: z.string().optional(),
       unitConfigs: z.array(HousieyUnitInputSchema).optional().default([]),
       textLines: z.array(z.string()).optional().default([]),
@@ -667,7 +661,7 @@ export function normalizeHousieyCapture(capture: HousieyCapture): HousieyNormali
     15,
   ).filter((u) => !planSet.has(u))
 
-  // Amenities, pros/cons, banks, nearby, videos
+  // Amenities, pros/cons, banks, nearby
   const amenities = dedupeStrings([...dom.amenities, ...harvested.amenities], 50)
   const internalAmenities = dedupeStrings(dom.internalAmenities, 30)
   const externalAmenities = dedupeStrings(dom.externalAmenities, 30)
@@ -691,14 +685,6 @@ export function normalizeHousieyCapture(capture: HousieyCapture): HousieyNormali
     })
     .filter((n): n is NonNullable<typeof n> => n !== null)
     .slice(0, 20)
-
-  const videos = dom.videos
-    .filter((v) => /youtube\.com|youtu\.be/i.test(v.youtubeUrl))
-    .slice(0, 6)
-    .map((v, idx) => ({
-      label: cleanStr(v.label) || `Project Video ${idx + 1}`,
-      youtubeUrl: cleanStr(v.youtubeUrl),
-    }))
 
   const brochureUrl = isSafePublicImageUrl(dom.brochureUrl) ?? null
 
@@ -732,7 +718,6 @@ export function normalizeHousieyCapture(capture: HousieyCapture): HousieyNormali
     images: galleryImages,
     master_plan_images: masterPlanImages,
     floor_plan_images: floorPlanImages,
-    videos,
     brochure_url: brochureUrl,
     is_published: false,
     unitConfigs: dedupedUnitConfigs,

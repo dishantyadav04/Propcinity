@@ -1,13 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Mail, MapPin, Send, CheckCircle2, Loader2 } from 'lucide-react'
+import { ArrowLeft, Mail, MapPin, Phone, Send, CheckCircle2, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { DEFAULT_CONTACT_SETTINGS, type SiteContactSettings } from '@/lib/site-settings-defaults'
 
 export default function ContactPage() {
   const router = useRouter()
+  const [contact, setContact] = useState<SiteContactSettings>(DEFAULT_CONTACT_SETTINGS)
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -17,6 +19,19 @@ export default function ContactPage() {
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    fetch('/api/site-settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { settings?: { contact?: SiteContactSettings } } | null) => {
+        if (alive && d?.settings?.contact) setContact(d.settings.contact)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
@@ -119,8 +134,8 @@ export default function ContactPage() {
               Email
             </p>
             <p className="mt-1.5 text-sm font-semibold text-[var(--text-primary)]">
-              <a href="mailto:contact@propcinity.in" className="hover:text-[var(--primary-strong)] hover:underline">
-                contact@propcinity.in
+              <a href={`mailto:${contact.contactEmail || contact.generalEmail}`} className="hover:text-[var(--primary-strong)] hover:underline">
+                {contact.contactEmail || contact.generalEmail}
               </a>
             </p>
           </div>
@@ -130,8 +145,16 @@ export default function ContactPage() {
               Location
             </p>
             <p className="mt-1.5 text-sm font-semibold text-[var(--text-primary)]">
-              Pune, Maharashtra
+              {contact.address || 'Pune, Maharashtra'}
             </p>
+            {contact.phone && (
+              <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-secondary)]">
+                <Phone className="h-3 w-3 text-[var(--primary-strong)]" aria-hidden="true" />
+                <a href={`tel:${contact.phone}`} className="hover:underline">
+                  {contact.phone}
+                </a>
+              </p>
+            )}
           </div>
         </div>
 

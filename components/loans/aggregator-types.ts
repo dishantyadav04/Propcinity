@@ -9,6 +9,7 @@ export const DEFAULT_LOAN_CONSENT_TEXT =
 export interface LenderDirectoryItem {
   id: string
   bankName: string
+  bankLogoUrl?: string | null
   category?: BankCategory
   minRatePct?: number | null
   rateAsOf: string
@@ -19,6 +20,7 @@ export interface LenderDirectoryItem {
 export interface MatchedLoanOffer {
   productId: string
   bankName: string
+  bankLogoUrl?: string | null
   category?: BankCategory
   ratePct: number
   aprPct: number

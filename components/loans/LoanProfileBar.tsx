@@ -422,7 +422,7 @@ export default function LoanProfileBar({
           {/* 1-Tap What-If Boosters */}
           {diagnosis.boosters.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border)]/80 pt-2.5">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+              <span className="text-xs font-semibold text-[var(--text-muted)]">
                 Advisor boosters:
               </span>
               {diagnosis.boosters.map((booster) => (

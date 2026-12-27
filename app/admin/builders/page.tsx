@@ -1,10 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  Plus, Search, Edit2, Trash2, Star, HardHat,
-  ChevronRight, Building2, CheckCircle2, XCircle
-} from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, HardHat } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { adminFetch } from '@/lib/admin-fetch';
@@ -55,21 +52,14 @@ export default function BuildersPage() {
       toast.success('Builder deleted');
       buildersCache.invalidate();
       load({ force: true });
+    } else {
+      toast.error('Failed to delete');
     }
-    else toast.error('Failed to delete');
   };
 
   const filtered = builders.filter(b =>
     b.name.toLowerCase().includes(search.toLowerCase())
   );
-
-  const scoreColor = (score: number) =>
-    score >= 80 ? 'text-[var(--success)] bg-[var(--success-light)]' :
-    score >= 60 ? 'text-[var(--warning)] bg-[var(--warning-light)]' :
-    'text-[var(--danger)] bg-[var(--danger-light)]';
-
-  const scoreLabel = (score: number) =>
-    score >= 80 ? 'Excellent' : score >= 60 ? 'Good' : score >= 40 ? 'Average' : 'Poor';
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -103,7 +93,7 @@ export default function BuildersPage() {
       {/* Builder cards */}
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map(i => <div key={i} className="shimmer h-48 rounded-[var(--radius)]" />)}
+          {[1, 2, 3].map(i => <div key={i} className="shimmer h-40 rounded-[var(--radius)]" />)}
         </div>
       ) : filtered.length === 0 ? (
         <div className="space-y-3 py-20 text-center">
@@ -119,57 +109,32 @@ export default function BuildersPage() {
           {filtered.map(builder => (
             <div key={builder.id}
               className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] transition-colors duration-150 hover:border-[var(--border-strong)]">
-              {/* Header */}
               <div className="space-y-3 p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] font-bold text-[var(--text-muted)]">
-                      {builder.logo_url
-                        ? <img src={builder.logo_url} alt={builder.name} className="h-full w-full rounded-[var(--radius-xs)] bg-[var(--surface)] object-contain p-1" />
-                        : <HardHat className="h-5 w-5" aria-hidden="true" />
-                      }
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="line-clamp-2 font-bold leading-tight text-[var(--text-primary)]" title={builder.name}>{builder.name}</h3>
-                      <p className="font-mono text-xs text-[var(--text-muted)]">Est. {builder.established_year || 'N/A'}</p>
-                    </div>
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] font-bold text-[var(--text-muted)]">
+                    {builder.logo_url
+                      ? <img src={builder.logo_url} alt={builder.name} className="h-full w-full rounded-[var(--radius-xs)] bg-[var(--surface)] object-contain p-1" />
+                      : <HardHat className="h-5 w-5" aria-hidden="true" />
+                    }
                   </div>
-                  <span className={`flex-shrink-0 rounded-[var(--radius-xs)] px-2 py-0.5 font-mono text-xs font-bold ${scoreColor(builder.builder_score || 0)}`}>
-                    {builder.builder_score || 0}
-                  </span>
+                  <div className="min-w-0">
+                    <h3 className="line-clamp-2 font-bold leading-tight text-[var(--text-primary)]" title={builder.name}>{builder.name}</h3>
+                    {builder.headquartered && (
+                      <p className="text-xs text-[var(--text-muted)]">{builder.headquartered}</p>
+                    )}
+                  </div>
                 </div>
 
-                {/* Score label */}
-                <div className="flex items-center gap-2">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-[var(--radius-xs)] bg-[var(--surface-raised)]">
-                    <div className={`h-full rounded-[var(--radius-xs)] ${
-                      (builder.builder_score || 0) >= 80 ? 'bg-[var(--success)]' :
-                      (builder.builder_score || 0) >= 60 ? 'bg-[var(--warning)]' : 'bg-[var(--danger)]'
-                    }`} style={{ width: `${builder.builder_score || 0}%` }} />
-                  </div>
-                  <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                    {scoreLabel(builder.builder_score || 0)}
-                  </span>
-                </div>
-
-                {/* Stats */}
                 <div className="grid grid-cols-2 gap-2 text-xs text-[var(--text-secondary)]">
                   <div>
+                    <span className="font-mono font-semibold text-[var(--text-primary)]">{builder.years_in_business || 0}</span> yrs in business
+                  </div>
+                  <div>
                     <span className="font-mono font-semibold text-[var(--text-primary)]">{builder.total_projects_delivered || 0}</span> delivered
-                  </div>
-                  <div>
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">{builder.on_time_delivery_percent || 0}%</span> on-time
-                  </div>
-                  <div>
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">{builder.avg_delay_months || 0}mo</span> avg delay
-                  </div>
-                  <div>
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">{builder.legal_cases || 0}</span> legal cases
                   </div>
                 </div>
               </div>
 
-              {/* Actions */}
               <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-raised)]/30 px-5 py-3">
                 <Link href={`/admin/builders/${builder.id}`}
                   className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">

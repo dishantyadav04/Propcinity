@@ -19,9 +19,17 @@ import {
 import { toast } from 'sonner'
 import { adminFetch } from '@/lib/admin-fetch'
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog'
-import { rateAgeDays } from '@/lib/loan-product-schema'
+import { PRODUCT_TYPES, rateAgeDays } from '@/lib/loan-product-schema'
 import { formatINR } from '@/lib/finance-calculations'
-import type { BankWithProducts, LoanProductAdminRecord } from '@/lib/bank-schema'
+import type { BankWithProducts, LoanProductAdminRecord, ProductType } from '@/lib/bank-schema'
+
+const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
+  home_loan: 'Home Loan',
+  balance_transfer: 'Balance Transfer',
+  top_up: 'Top-Up Loan',
+  construction: 'Construction Loan',
+  lap: 'Loan Against Property (LAP)',
+}
 
 const STALE_AFTER_DAYS = 45
 
@@ -76,11 +84,13 @@ type ProductFormState = {
   id: string | null
   bank_id: string
   bank_name: string
+  product_type: ProductType
   excellent: string
   good: string
   fair: string
   poor: string
   self_employed_premium_pct: string
+  woman_concession_pct: string
   processing_fee_pct: string
   processing_fee_min: string
   processing_fee_max: string
@@ -95,17 +105,23 @@ type ProductFormState = {
   is_active: boolean
 }
 
-function createProductFormState(bank: BankWithProducts, existing?: LoanProductAdminRecord): ProductFormState {
+function createProductFormState(
+  bank: BankWithProducts,
+  productType: ProductType = 'home_loan',
+  existing?: LoanProductAdminRecord,
+): ProductFormState {
   const rates = existing?.rate_by_band ?? {}
   return {
     id: existing?.id ?? null,
     bank_id: bank.id,
     bank_name: bank.name,
+    product_type: existing?.product_type ?? productType,
     excellent: rates.excellent != null ? String(rates.excellent) : '',
     good: rates.good != null ? String(rates.good) : '',
     fair: rates.fair != null ? String(rates.fair) : '',
     poor: rates.poor != null ? String(rates.poor) : '',
     self_employed_premium_pct: existing ? String(existing.self_employed_premium_pct) : '0',
+    woman_concession_pct: existing ? String(existing.woman_concession_pct ?? 0) : '0',
     processing_fee_pct: existing ? String(existing.processing_fee_pct) : '0.5',
     processing_fee_min: existing?.processing_fee_min != null ? String(existing.processing_fee_min) : '',
     processing_fee_max: existing?.processing_fee_max != null ? String(existing.processing_fee_max) : '',
@@ -195,10 +211,10 @@ export default function BankProductManager() {
     })
   }
 
-  const openProductEditor = (bank: BankWithProducts) => {
+  const openProductEditor = (bank: BankWithProducts, productType: ProductType = 'home_loan') => {
     setBankForm(null)
-    const homeLoan = bank.loan_products.find((p) => p.product_type === 'home_loan')
-    setProductForm(createProductFormState(bank, homeLoan))
+    const existing = bank.loan_products.find((p) => p.product_type === productType)
+    setProductForm(createProductFormState(bank, productType, existing))
   }
 
   const handleSaveBank = async (e: React.FormEvent) => {
@@ -303,9 +319,10 @@ export default function BankProductManager() {
 
     const payload = {
       bank_id: productForm.bank_id,
-      product_type: 'home_loan' as const,
+      product_type: productForm.product_type,
       rate_by_band,
       self_employed_premium_pct: optionalFloat(productForm.self_employed_premium_pct) ?? 0,
+      woman_concession_pct: optionalFloat(productForm.woman_concession_pct) ?? 0,
       processing_fee_pct: optionalFloat(productForm.processing_fee_pct) ?? 0,
       processing_fee_min: optionalInt(productForm.processing_fee_min),
       processing_fee_max: optionalInt(productForm.processing_fee_max),
@@ -497,7 +514,7 @@ export default function BankProductManager() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-bold text-[var(--text-primary)]">
-                {productForm.id ? 'Edit home-loan rates' : 'Add home-loan rates'}: {productForm.bank_name}
+                {productForm.id ? 'Edit loan product' : 'Add loan product'}: {productForm.bank_name} ({PRODUCT_TYPE_LABELS[productForm.product_type]})
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
                 Enter verified bank rates only and record the date they were checked.
@@ -511,6 +528,46 @@ export default function BankProductManager() {
             >
               <X className="h-4 w-4" />
             </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="space-y-1 text-xs">
+              <span className="font-bold text-[var(--text-primary)]">Product type *</span>
+              <select
+                value={productForm.product_type}
+                onChange={(e) => {
+                  const nextType = e.target.value as ProductType
+                  const bank = banks.find((b) => b.id === productForm.bank_id)
+                  if (bank) {
+                    const existing = bank.loan_products.find((p) => p.product_type === nextType)
+                    setProductForm(createProductFormState(bank, nextType, existing))
+                  } else {
+                    setProductForm({ ...productForm, product_type: nextType })
+                  }
+                }}
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              >
+                {PRODUCT_TYPES.map((pt) => (
+                  <option key={pt} value={pt}>
+                    {PRODUCT_TYPE_LABELS[pt]}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="space-y-1 text-xs">
+              <span className="font-bold text-[var(--text-primary)]">Woman co-applicant discount (%)</span>
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                max={2}
+                value={productForm.woman_concession_pct}
+                onChange={(e) => setProductForm({ ...productForm, woman_concession_pct: e.target.value })}
+                placeholder="e.g. 0.05"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2 text-sm"
+              />
+            </label>
           </div>
 
           <fieldset className="space-y-2">
@@ -804,10 +861,24 @@ export default function BankProductManager() {
                           {!product.is_active && (
                             <p className="text-[11px] font-bold text-amber-700">Product hidden</p>
                           )}
-                        </div>
-                      ) : (
-                        <span className="text-xs italic text-[var(--text-muted)]">No home-loan product</span>
-                      )}
+                            {product && (
+                              <div className="flex flex-wrap gap-1 pt-1">
+                                {bank.loan_products.map((lp) => (
+                                  <button
+                                    key={lp.id}
+                                    type="button"
+                                    onClick={() => openProductEditor(bank, lp.product_type)}
+                                    className="rounded border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+                                  >
+                                    {PRODUCT_TYPE_LABELS[lp.product_type]}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs italic text-[var(--text-muted)]">No loan products yet</span>
+                        )}
                     </td>
 
                     <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
@@ -898,10 +969,10 @@ export default function BankProductManager() {
                           <>
                             <button
                               type="button"
-                              onClick={() => openProductEditor(bank)}
+                              onClick={() => openProductEditor(bank, 'home_loan')}
                               className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--surface-raised)]"
                             >
-                              {product ? 'Edit rates' : 'Add rates'}
+                              {bank.loan_products.length > 0 ? 'Manage products' : 'Add product'}
                             </button>
                             {product && (
                               <button

@@ -504,21 +504,6 @@
       }
     }
 
-    // ─── YOUTUBE VIDEOS ────────────────────────────────────────────────────────
-    const videos = []
-    for (const iframe of document.querySelectorAll(
-      'iframe[src*="youtube.com"], iframe[src*="youtu.be"]',
-    )) {
-      const src = iframe.getAttribute('src') || ''
-      if (src) videos.push({ label: iframe.title || 'Project Video', youtubeUrl: src })
-    }
-    for (const a of document.querySelectorAll(
-      'a[href*="youtube.com/watch"], a[href*="youtu.be/"]',
-    )) {
-      const href = a.getAttribute('href') || ''
-      if (href) videos.push({ label: cleanText(a.textContent) || 'Project Video', youtubeUrl: href })
-    }
-
     return {
       name,
       builderName,
@@ -544,7 +529,6 @@
       galleryImages: Array.from(new Set(galleryImages)),
       masterPlanImages: Array.from(new Set(masterPlanImages)),
       floorPlanImages: Array.from(new Set(floorPlanImages)),
-      videos,
       unitConfigs,
       textLines: textLines.slice(0, 1000),
     }
@@ -579,7 +563,6 @@
       galleryImages: Array.from(new Set([...base.galleryImages, ...extra.galleryImages])),
       masterPlanImages: Array.from(new Set([...base.masterPlanImages, ...extra.masterPlanImages])),
       floorPlanImages: Array.from(new Set([...base.floorPlanImages, ...extra.floorPlanImages])),
-      videos: [...base.videos, ...extra.videos],
       unitConfigs: [...base.unitConfigs, ...extra.unitConfigs],
       textLines: Array.from(new Set([...base.textLines, ...extra.textLines])).slice(0, 1400),
     }

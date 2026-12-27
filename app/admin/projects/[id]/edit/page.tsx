@@ -85,7 +85,6 @@ export default function EditProjectPage() {
           legalNotes: raw.legal_notes || '',
           paymentPlans: raw.payment_plans || [],
           bankApprovals: raw.bank_approvals || [],
-          videos: raw.videos || [],
           brochureUrl: raw.brochure_url || '',
           isPublished: !!raw.is_published,
           publishAt: raw.publish_at ?? null,

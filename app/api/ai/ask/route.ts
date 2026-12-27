@@ -69,7 +69,7 @@ function formatProjectsForPrompt(projects: Project[]): string {
       ? `, Construction: ${p.constructionPercent}%`
       : ''
     const litigation = p.litigation ? ', Litigation: flagged' : ''
-    return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${reraDetail}${progress}${litigation}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName} (Score: ${p.builderScore}/100), Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
+    return `- ${p.name} (${p.location}): ${priceRange}, ${unitTypes}, RERA: ${reraDetail}${progress}${litigation}, Possession: ${p.possessionDate || 'TBA'}, Builder: ${p.builderName}, Pros: ${(p.pros || []).slice(0, 2).join('; ')}, Cons: ${(p.cons || []).slice(0, 1).join('; ')}`
   }).join('\n')
 }
 

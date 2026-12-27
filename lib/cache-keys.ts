@@ -27,7 +27,7 @@ export function builderCacheKeys(id?: string): string[] {
 }
 
 export function loanCacheKeys(): string[] {
-  return ['loans:products', 'loans:banks']
+  return ['loans:products', 'loans:products:*', 'loans:banks']
 }
 
 export function reraCacheKeys(reraId?: string): string[] {

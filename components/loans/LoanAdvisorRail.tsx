@@ -38,10 +38,10 @@ export default function LoanAdvisorRail({
   return (
     <aside aria-label="Loan Advisor Desk summary" className="space-y-4">
       {/* Active Loan Plan Card */}
-      <div className="rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)] sm:p-5">
+      <div className="rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            Your Active Loan Plan
+          <p className="text-sm font-bold text-[var(--text-primary)]">
+            Your active loan plan
           </p>
           <span className="rounded-[var(--radius-xs)] bg-[var(--primary-light)] px-2 py-0.5 text-[11px] font-bold text-[var(--primary-strong)]">
             {goal === 'balance_transfer' ? 'Balance Transfer' : 'New Sanction'}

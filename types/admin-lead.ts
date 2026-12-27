@@ -102,6 +102,14 @@ export interface AdminLead {
   preferences: string[] | null
   finance_snapshot?: FinanceSnapshot | null
   finance_consent_at?: string | null
+  requested_loan_amount?: number | null
+  bank_product_id?: string | null
+  chosen_bank?: string | null
+  loan_products?: {
+    id: string
+    product_type: string
+    banks?: { name: string } | null
+  } | null
 }
 
 export interface LeadActivity {

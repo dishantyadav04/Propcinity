@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as Sentry from '@sentry/nextjs'
 import { getActiveBankProducts } from '@/services/loan-products'
+import { PRODUCT_TYPES } from '@/lib/loan-product-schema'
+import type { ProductType } from '@/lib/bank-schema'
 import { publicCache } from '@/lib/cache-control'
 import { checkRateLimit, getClientIp, publicReadLimiter } from '@/lib/rate-limit'
 
@@ -24,7 +26,17 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const products = await getActiveBankProducts()
+    const rawType = new URL(request.url).searchParams.get('type')
+    let productType: ProductType | 'all' = 'home_loan'
+    if (rawType === 'all') {
+      productType = 'all'
+    } else if (rawType && (PRODUCT_TYPES as readonly string[]).includes(rawType)) {
+      productType = rawType as ProductType
+    }
+
+    const products = productType === 'home_loan'
+      ? await getActiveBankProducts()
+      : await getActiveBankProducts(productType)
     if (products.length === 0) {
       console.warn('[api/loan-products] No active loan products loaded')
     }

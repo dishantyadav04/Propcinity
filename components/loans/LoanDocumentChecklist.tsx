@@ -76,7 +76,7 @@ export default function LoanDocumentChecklist({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--danger)]/40 bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--background)]"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--danger)]/40 bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--background)]"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             Try again
@@ -124,8 +124,8 @@ export default function LoanDocumentChecklist({
         <div className="flex items-center gap-2.5 self-start sm:self-center">
           <div className="h-2 w-28 overflow-hidden rounded-full bg-[var(--surface-raised)]">
             <div
-              className="h-full bg-[var(--success)] transition-all duration-200"
-              style={{ width: `${progressPct}%` }}
+              className="h-full w-full origin-left bg-[var(--success)] transition-transform duration-200"
+              style={{ transform: `scaleX(${progressPct / 100})` }}
             />
           </div>
           <span className="font-mono text-xs font-bold text-[var(--text-primary)]">
@@ -135,19 +135,19 @@ export default function LoanDocumentChecklist({
       </div>
 
       {!uploadsEnabled && (
-        <div className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--background)] p-3.5 text-xs text-[var(--text-secondary)]">
+        <div className="flex items-start gap-2.5 rounded-[var(--radius-xs)] bg-[var(--surface-raised)] p-3.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
           <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-          <p>
+          <p className="max-w-[68ch]">
             Direct file upload is disabled in this phase until private encrypted storage, access rules, and automatic deletion rules are active. Mark each document as ready and share directly with your chosen lender during verification.
           </p>
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="space-y-5">
         {categories.map((category) => (
           <div key={category} className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">{category}</h3>
-            <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)]">
+            <h3 className="text-xs font-semibold text-[var(--text-muted)]">{category}</h3>
+            <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
               {items
                 .filter((item) => item.category === category)
                 .map((item) => {
@@ -156,47 +156,49 @@ export default function LoanDocumentChecklist({
                   return (
                     <li
                       key={item.id}
-                      className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5">
+                      <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-3">
                         <input
                           type="checkbox"
                           checked={isReady}
                           disabled={item.status === 'uploaded' || item.status === 'verified' || !onToggleReady}
                           onChange={() => onToggleReady?.(item.id)}
-                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--primary-strong)]"
+                          className="mt-0.5 h-5 w-5 shrink-0 rounded border-[var(--border-strong)] accent-[var(--primary-strong)]"
                         />
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`text-xs font-semibold sm:text-sm ${
+                              className={`text-sm font-semibold ${
                                 isReady ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'
                               }`}
                             >
                               {item.title}
                             </span>
                             {item.required && (
-                              <span className="rounded bg-[var(--surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
+                              <span className="rounded bg-[var(--background)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
                                 Required
                               </span>
                             )}
                           </div>
-                          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{item.description}</p>
+                          <p className="mt-0.5 max-w-[65ch] text-xs leading-relaxed text-[var(--text-secondary)]">
+                            {item.description}
+                          </p>
                         </div>
                       </label>
 
-                      <div className="flex shrink-0 items-center gap-2 pl-6 sm:pl-0">
+                      <div className="flex shrink-0 items-center gap-2 pl-8 sm:pl-0">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-[var(--radius-xs)] border px-2 py-0.5 text-[11px] font-semibold ${statusMeta.className}`}
+                          className={`inline-flex items-center gap-1 rounded-[var(--radius-xs)] border px-2.5 py-1 text-xs font-semibold ${statusMeta.className}`}
                         >
-                          {item.status === 'verified' && <CheckCircle2 className="h-3 w-3" aria-hidden="true" />}
+                          {item.status === 'verified' && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
                           {statusMeta.label}
                         </span>
                         {uploadsEnabled && onUploadClick && (
                           <button
                             type="button"
                             onClick={() => onUploadClick(item.id)}
-                            className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
+                            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
                           >
                             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                             Upload

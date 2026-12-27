@@ -67,7 +67,7 @@ export default function LoanOfferCompare({
   return (
     <section
       aria-labelledby="loan-compare-heading"
-      className="space-y-4 rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)] sm:p-5"
+      className="space-y-4 rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
         <div className="flex items-center gap-2">
@@ -84,7 +84,7 @@ export default function LoanOfferCompare({
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             Clear all
@@ -112,9 +112,9 @@ export default function LoanOfferCompare({
                         type="button"
                         onClick={() => onRemove(offer.productId)}
                         aria-label={`Remove ${offer.bankName} from comparison`}
-                        className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--background)] hover:text-[var(--text-primary)]"
+                        className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] hover:bg-[var(--background)] hover:text-[var(--text-primary)]"
                       >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <X className="h-4 w-4" aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -240,7 +240,7 @@ export default function LoanOfferCompare({
                     <button
                       type="button"
                       onClick={() => onSelectOffer(offer)}
-                      className="min-h-9 cursor-pointer rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
+                      className="min-h-11 cursor-pointer rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
                     >
                       Apply
                     </button>

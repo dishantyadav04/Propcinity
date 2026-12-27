@@ -117,7 +117,7 @@ export default function LoanOfferResults({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--danger)]/40 bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--background)]"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--danger)]/40 bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--background)]"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             Try again
@@ -158,9 +158,9 @@ export default function LoanOfferResults({
     <div className="space-y-5">
       {/* Ranking transparency banner */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-3 text-xs text-[var(--text-secondary)]">
-        <p className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+        <p className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)]">
           <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
-          Sorted by lowest APR by default · No paid ranking · No fee charged to borrowers
+          Sorted by lowest APR by default, with no paid ranking and no fee charged to borrowers.
         </p>
         <p className="font-mono text-[11px] text-[var(--text-muted)]">
           {offers.length} matched · {unmatched.length} unmatched
@@ -169,19 +169,19 @@ export default function LoanOfferResults({
 
       {/* Controls (when there are matched offers) */}
       {offers.length > 0 && (
-        <div className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-3.5">
+        <div className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by lender category">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by lender category">
               {CATEGORY_FILTERS.map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => setCategoryFilter(cat.id)}
                   aria-pressed={categoryFilter === cat.id}
-                  className={`min-h-8 cursor-pointer rounded-[var(--radius-xs)] border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`min-h-11 cursor-pointer rounded-[var(--radius-xs)] border px-3 py-2 text-xs font-semibold transition-colors ${
                     categoryFilter === cat.id
                       ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
-                      : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                      : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {cat.label}
@@ -193,17 +193,17 @@ export default function LoanOfferResults({
               type="button"
               onClick={() => setOnlyWithKfs((prev) => !prev)}
               aria-pressed={onlyWithKfs}
-              className={`min-h-8 cursor-pointer rounded-[var(--radius-xs)] border px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`min-h-11 cursor-pointer rounded-[var(--radius-xs)] border px-3 py-2 text-xs font-semibold transition-colors ${
                 onlyWithKfs
                   ? 'border-[var(--primary-strong)] bg-[var(--primary-light)] text-[var(--primary-strong)]'
-                  : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                  : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
               }`}
             >
               Has KFS link
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border)] pt-2.5" role="group" aria-label="Sort matching offers">
+          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3" role="group" aria-label="Sort matching offers">
             <span className="text-xs font-semibold text-[var(--text-muted)]">Sort:</span>
             {SORT_OPTIONS.map((opt) => (
               <button
@@ -211,7 +211,7 @@ export default function LoanOfferResults({
                 type="button"
                 onClick={() => setSortKey(opt.key)}
                 aria-pressed={sortKey === opt.key}
-                className={`min-h-8 cursor-pointer rounded-[var(--radius-xs)] border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`min-h-11 cursor-pointer rounded-[var(--radius-xs)] border px-3 py-2 text-xs font-semibold transition-colors ${
                   sortKey === opt.key
                     ? 'border-[var(--primary-strong)] bg-[var(--primary-light)] text-[var(--primary-strong)]'
                     : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -240,7 +240,7 @@ export default function LoanOfferResults({
                 <button
                   type="button"
                   onClick={onAdjustInputs}
-                  className="mt-2 inline-flex min-h-9 cursor-pointer items-center rounded-[var(--radius-xs)] bg-[var(--surface-dark)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--primary-strong)]"
+                  className="mt-2 inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-xs)] bg-[var(--surface-dark)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-strong)]"
                 >
                   Adjust loan inputs
                 </button>
@@ -251,7 +251,7 @@ export default function LoanOfferResults({
       ) : filteredOffers.length === 0 ? (
         <div className="rounded-[var(--radius)] border border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-6 text-center">
           <p className="text-sm font-bold text-[var(--text-primary)]">No offers match the selected filters</p>
-          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Clear your lender category or KFS filter to see all {offers.length} matching offers.
           </p>
           <button
@@ -260,7 +260,7 @@ export default function LoanOfferResults({
               setCategoryFilter('all')
               setOnlyWithKfs(false)
             }}
-            className="mt-3 inline-flex min-h-9 cursor-pointer items-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
+            className="mt-3 inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--text-primary)]"
           >
             Reset filters
           </button>
@@ -288,7 +288,14 @@ export default function LoanOfferResults({
                   {/* Top row: Lender name + badges + actions */}
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)]">
+                          {offer.bankLogoUrl && /^https?:\/\//i.test(offer.bankLogoUrl) ? (
+                            <img src={offer.bankLogoUrl} alt="" className="h-full w-full object-contain p-1" />
+                          ) : (
+                            <Landmark className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </div>
                         <h3 className="text-base font-bold text-[var(--text-primary)]">{offer.bankName}</h3>
                         <span className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
                           {CATEGORY_LABEL[category]}
@@ -333,13 +340,13 @@ export default function LoanOfferResults({
                           onClick={() => onToggleCompare(offer.productId)}
                           aria-pressed={isCompared}
                           title={compareAtLimit ? `Compare up to ${maxCompare} offers` : undefined}
-                          className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border px-3.5 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                             isCompared
                               ? 'border-[var(--primary-strong)] bg-[var(--primary-light)] text-[var(--primary-strong)]'
                               : 'border-[var(--border-strong)] bg-[var(--background)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                           }`}
                         >
-                          {isCompared ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Scale className="h-3.5 w-3.5" aria-hidden="true" />}
+                          {isCompared ? <Check className="h-4 w-4" aria-hidden="true" /> : <Scale className="h-4 w-4" aria-hidden="true" />}
                           <span>{isCompared ? 'Comparing' : 'Compare'}</span>
                         </button>
                       )}
@@ -347,7 +354,7 @@ export default function LoanOfferResults({
                         <button
                           type="button"
                           onClick={() => onSelectOffer(offer)}
-                          className="inline-flex min-h-9 cursor-pointer items-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--primary-hover)]"
+                          className="inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--primary-hover)]"
                         >
                           Apply with lender
                         </button>
@@ -355,34 +362,34 @@ export default function LoanOfferResults({
                     </div>
                   </div>
 
-                  {/* Key metrics grid */}
-                  <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-5">
-                    <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
-                      <dt className="text-[11px] text-[var(--text-muted)]">APR (incl. fee)</dt>
-                      <dd className="mt-0.5 font-mono text-base font-bold text-[var(--primary-strong)]">
+                  {/* Key metrics hairline strip */}
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-y border-[var(--border)] py-3.5 sm:grid-cols-4 lg:grid-cols-5">
+                    <div>
+                      <dt className="text-xs text-[var(--text-muted)]">APR (incl. fee)</dt>
+                      <dd className="mt-0.5 font-mono text-lg font-bold text-[var(--primary-strong)]">
                         {offer.aprPct.toFixed(2)}%
                       </dd>
                     </div>
-                    <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
-                      <dt className="text-[11px] text-[var(--text-muted)]">Interest rate</dt>
+                    <div>
+                      <dt className="text-xs text-[var(--text-muted)]">Interest rate</dt>
                       <dd className="mt-0.5 font-mono text-base font-bold text-[var(--text-primary)]">
                         {offer.ratePct.toFixed(2)}%
                       </dd>
                     </div>
-                    <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
-                      <dt className="text-[11px] text-[var(--text-muted)]">Monthly EMI ({years}y)</dt>
+                    <div>
+                      <dt className="text-xs text-[var(--text-muted)]">Monthly EMI ({years}y)</dt>
                       <dd className="mt-0.5 font-mono text-base font-bold text-[var(--text-primary)]">
                         {formatINR(Math.round(offer.emi))}
                       </dd>
                     </div>
-                    <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
-                      <dt className="text-[11px] text-[var(--text-muted)]">Processing fee</dt>
+                    <div>
+                      <dt className="text-xs text-[var(--text-muted)]">Processing fee</dt>
                       <dd className="mt-0.5 font-mono text-sm font-semibold text-[var(--text-primary)]">
                         {formatINR(offer.processingFee)}
                       </dd>
                     </div>
-                    <div className="col-span-2 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5 sm:col-span-4 lg:col-span-1">
-                      <dt className="text-[11px] text-[var(--text-muted)]">Penal charges</dt>
+                    <div className="col-span-2 sm:col-span-4 lg:col-span-1">
+                      <dt className="text-xs text-[var(--text-muted)]">Penal charges</dt>
                       <dd className="mt-0.5 text-xs font-medium text-[var(--text-secondary)]">
                         {offer.penalCharges || 'See lender KFS'}
                       </dd>
@@ -391,9 +398,9 @@ export default function LoanOfferResults({
 
                   {/* Why it matches */}
                   {offer.matchReasons.length > 0 && (
-                    <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs">
-                      <p className="font-semibold text-[var(--text-primary)]">Why it matches</p>
-                      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[var(--text-secondary)]">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 text-xs">
+                      <span className="font-semibold text-[var(--text-primary)]">Why it matches:</span>
+                      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[var(--text-secondary)]">
                         {offer.matchReasons.map((reason) => (
                           <li key={reason} className="inline-flex items-center gap-1">
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--success)]" aria-hidden="true" />

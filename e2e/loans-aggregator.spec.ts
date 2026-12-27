@@ -83,25 +83,15 @@ test('check offers, compare side by side, and complete 4-step apply flow', async
       body: JSON.stringify(MATCH_RESPONSE),
     })
   })
-  await page.route('**/api/loans/otp/send', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ sent: true }),
-    })
-  })
-  await page.route('**/api/loans/otp/verify', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ verified: true }),
-    })
-  })
   await page.route('**/api/loans/applications', async (route) => {
     await route.fulfill({
       status: 201,
       contentType: 'application/json',
-      body: JSON.stringify({ application: SUBMITTED_APPLICATION }),
+      body: JSON.stringify({
+        application: SUBMITTED_APPLICATION,
+        referenceNumber: 'LN-33333333',
+        isGuest: true,
+      }),
     })
   })
 
@@ -120,7 +110,7 @@ test('check offers, compare side by side, and complete 4-step apply flow', async
   await compareButtons.nth(0).click()
   await expect(page.getByRole('heading', { name: /Side-by-side comparison/i })).toBeVisible()
 
-  // Walk through 4-step wizard
+  // Walk through 4-step wizard (guest flow)
   await page.getByRole('button', { name: /^Continue$/i }).click() // Step 1 -> 2
   await page.getByRole('button', { name: /^Continue$/i }).click() // Step 2 -> 3
   await page.getByRole('button', { name: /^Continue$/i }).click() // Step 3 -> 4
@@ -131,20 +121,15 @@ test('check offers, compare side by side, and complete 4-step apply flow', async
   const submitBtn = page.getByRole('button', { name: /Submit application/i })
   await expect(submitBtn).toBeDisabled()
 
-  // Fill name + phone, verify OTP, tick consent, submit
+  // Fill name + phone, tick consent, submit as guest
   await page.locator('#wizard-full-name').fill('Asha Rao')
   await page.locator('#wizard-phone').fill('9876543210')
-  await page.getByRole('button', { name: /Send OTP/i }).click()
-  await page.locator('#wizard-otp').fill('123456')
-  await page.getByRole('button', { name: /Verify OTP/i }).click()
-  await expect(page.getByText(/Mobile number verified via OTP/i)).toBeVisible()
-
   await consentCheckbox.check()
   await expect(submitBtn).toBeEnabled()
   await submitBtn.click()
 
   await expect(page.getByRole('heading', { name: /Application submitted/i })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Track application status/i })).toBeVisible()
+  await expect(page.getByText('LN-33333333')).toBeVisible()
 })
 
 test('track applications renders stages, timeline, checklist, and fits 360px viewport', async ({ page }) => {

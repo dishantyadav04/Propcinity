@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as Sentry from '@sentry/nextjs'
 import { getActiveBankProducts } from '@/services/loan-products'
+import { getSiteSettings } from '@/services/site-settings'
+import { FINANCE_DEFAULTS } from '@/lib/finance-engine'
 import { matchLenders } from '@/lib/loan-matching'
 import { loanMatchRequestSchema } from '@/lib/loan-application-schema'
 import { classifyBankCategory } from '@/lib/loans-helpers'
@@ -49,7 +51,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const products = await getActiveBankProducts()
+    const [products, settings] = await Promise.all([
+      getActiveBankProducts(),
+      getSiteSettings().catch(() => null),
+    ])
+    const assumptions = settings
+      ? { ...FINANCE_DEFAULTS, foirByBand: settings.loanRules.foirByBand }
+      : FINANCE_DEFAULTS
     const { matched, unmatched } = matchLenders(
       {
         monthlyIncome: data.monthlyIncome,
@@ -64,6 +72,7 @@ export async function POST(request: NextRequest) {
       data.amount,
       data.propertyPrice,
       products,
+      assumptions,
     )
 
     return NextResponse.json(
@@ -73,6 +82,7 @@ export async function POST(request: NextRequest) {
         matched: matched.map((m) => ({
           productId: m.product.id,
           bankName: m.product.bankName,
+          bankLogoUrl: m.product.bankLogoUrl ?? null,
           category: classifyBankCategory(m.product.bankName),
           ratePct: m.ratePct,
           aprPct: m.aprPct,

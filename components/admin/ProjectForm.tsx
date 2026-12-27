@@ -160,7 +160,6 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
     occupancyCertificate: false,
     legalNotes: '',
     brochureUrl: '',
-    videos: [],
     paymentPlans: [],
     bankApprovals: [],
     internalAmenities: [],
@@ -410,7 +409,6 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         occupancy_certificate: project.occupancyCertificate,
         legal_notes: project.legalNotes,
         brochure_url: project.brochureUrl,
-        videos: project.videos,
         payment_plans: project.paymentPlans,
         bank_approvals: project.bankApprovals,
         nearby_locations: project.nearbyLocations || [],
@@ -1187,66 +1185,6 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
             placeholder="https://..."
           />
           {renderFieldError('brochure_url')}
-        </div>
-
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold text-[var(--text-secondary)]">Videos (YouTube)</h4>
-            <button
-              type="button"
-              onClick={() => setProject({
-                ...project,
-                videos: [...(project.videos || []), { label: '', youtubeUrl: '' }]
-              })}
-              className="flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--primary-light)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)] transition-colors duration-150 hover:bg-[var(--primary-strong)] hover:text-white"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add video
-            </button>
-          </div>
-          {(project.videos || []).map((video, idx) => (
-            <div key={idx} className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)]/60 p-4">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-[var(--text-secondary)]">Video #{idx + 1}</span>
-                <button
-                  type="button"
-                  aria-label={`Remove video ${idx + 1}`}
-                  onClick={() => setProject({
-                    ...project,
-                    videos: (project.videos || []).filter((_, i) => i !== idx)
-                  })}
-                  className="p-1 text-[var(--text-muted)] hover:text-[var(--danger)]">
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <label htmlFor={`video-label-${idx}`} className="text-xs font-semibold text-[var(--text-secondary)]">Label</label>
-                  <input id={`video-label-${idx}`} type="text" value={video.label}
-                    onChange={e => setProject({
-                      ...project,
-                      videos: (project.videos || []).map((v, i) => i === idx ? { ...v, label: e.target.value } : v)
-                    })}
-                    placeholder="e.g. 3.5BHK Sample Flat"
-                    className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 text-sm focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors[`videos.${idx}.label`] ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
-                  {renderFieldError(`videos.${idx}.label`)}
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor={`video-url-${idx}`} className="text-xs font-semibold text-[var(--text-secondary)]">YouTube URL</label>
-                  <input id={`video-url-${idx}`} type="url" value={video.youtubeUrl}
-                    onChange={e => setProject({
-                      ...project,
-                      videos: (project.videos || []).map((v, i) => i === idx ? { ...v, youtubeUrl: e.target.value } : v)
-                    })}
-                    placeholder="https://youtube.com/watch?v=..."
-                    className={`w-full rounded-[var(--radius-xs)] border bg-[var(--surface)] px-3 py-2 text-sm focus:border-[var(--primary-strong)] focus-visible:outline-none ${errors[`videos.${idx}.youtubeUrl`] ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
-                  {renderFieldError(`videos.${idx}.youtubeUrl`)}
-                </div>
-              </div>
-            </div>
-          ))}
-          {(project.videos || []).length === 0 && (
-            <p className="text-xs italic text-[var(--text-muted)]">No videos added yet.</p>
-          )}
         </div>
       </div>
 

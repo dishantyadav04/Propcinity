@@ -20,6 +20,7 @@ export interface LoanProductAdminRecord {
   product_type: ProductType
   rate_by_band: Partial<Record<CreditBand, number>>
   self_employed_premium_pct: number
+  woman_concession_pct: number
   processing_fee_pct: number
   processing_fee_min: number | null
   processing_fee_max: number | null

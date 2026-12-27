@@ -183,7 +183,15 @@ export default function BalanceTransferPanel({
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Landmark className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+                      {q.bankLogoUrl && /^https?:\/\//i.test(q.bankLogoUrl) ? (
+                        <img
+                          src={q.bankLogoUrl}
+                          alt=""
+                          className="h-6 w-6 rounded border border-[var(--border)] bg-[var(--surface)] object-contain p-0.5"
+                        />
+                      ) : (
+                        <Landmark className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+                      )}
                       <h3 className="text-sm font-bold text-[var(--text-primary)]">{q.bankName}</h3>
                       {worthSwitching ? (
                         <span className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--success)]/30 bg-[var(--success-light)] px-2 py-0.5 text-[11px] font-semibold text-[var(--success)]">

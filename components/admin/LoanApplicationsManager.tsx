@@ -165,14 +165,17 @@ export default function LoanApplicationsManager() {
                 {selected.applicantName} · {selected.bankName}
               </h2>
               <p className="font-mono text-xs text-[var(--text-muted)]">
-                Ref {selected.id.slice(0, 8).toUpperCase()} · {formatIndianMobile(selected.applicantPhone)} ·{' '}
-                {formatINR(selected.amount)} ({selected.tenureYears}y) · APR {selected.aprPct.toFixed(2)}%
+                Ref LN-{selected.id.slice(0, 8).toUpperCase()} · {formatIndianMobile(selected.applicantPhone)}{' '}
+                <span className="rounded bg-[var(--warning-light)] px-1.5 py-0.5 font-sans text-[10px] font-semibold text-[var(--warning)]">
+                  {selected.phoneVerified ? 'Verified' : 'Unverified'}
+                </span>{' '}
+                · {formatINR(selected.amount)} ({selected.tenureYears}y) · APR {selected.aprPct.toFixed(2)}%
               </p>
             </div>
             <button
               type="button"
               onClick={() => setSelectedId(null)}
-              className="rounded-[var(--radius-xs)] border border-[var(--border)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)]"
+              className="min-h-11 cursor-pointer rounded-[var(--radius-xs)] border border-[var(--border)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               Close
             </button>
@@ -249,7 +252,11 @@ export default function LoanApplicationsManager() {
 
       {/* Applications table */}
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-[var(--text-muted)]">
+        <div
+          role="status"
+          aria-label="Loading loan applications"
+          className="flex items-center justify-center py-12 text-[var(--text-muted)]"
+        >
           <Loader2 className="h-6 w-6 animate-spin motion-reduce:animate-none" aria-hidden="true" />
         </div>
       ) : applications.length === 0 ? (
@@ -278,8 +285,17 @@ export default function LoanApplicationsManager() {
                 <tr key={app.id} className="align-top">
                   <td className="px-4 py-3">
                     <p className="font-bold text-[var(--text-primary)]">{app.applicantName}</p>
-                    <p className="font-mono text-xs text-[var(--text-muted)]">
-                      {formatIndianMobile(app.applicantPhone)}
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-xs text-[var(--text-muted)]">
+                      <span>{formatIndianMobile(app.applicantPhone)}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-sans text-[10px] font-semibold ${
+                          app.phoneVerified
+                            ? 'bg-[var(--success-light)] text-[var(--success)]'
+                            : 'bg-[var(--warning-light)] text-[var(--warning)]'
+                        }`}
+                      >
+                        {app.phoneVerified ? 'Verified' : 'Unverified'}
+                      </span>
                     </p>
                   </td>
                   <td className="px-4 py-3 text-xs">
@@ -309,7 +325,7 @@ export default function LoanApplicationsManager() {
                     <button
                       type="button"
                       onClick={() => openEditor(app)}
-                      className="min-h-8 cursor-pointer rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
+                      className="min-h-11 cursor-pointer rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
                     >
                       Update
                     </button>

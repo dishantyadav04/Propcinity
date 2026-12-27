@@ -13,6 +13,7 @@ import {
 import { toast } from 'sonner'
 import type { EmploymentType } from '@/lib/finance-engine'
 import { formatINR } from '@/lib/finance-calculations'
+import { DEFAULT_LOAN_DOC_CHECKLIST, type SiteLoanDocChecklist } from '@/lib/site-settings-defaults'
 
 interface DocItem {
   id: string
@@ -90,6 +91,7 @@ interface SanctionReadinessPanelProps {
   eligibleLoan: number
   selectedBankName: string | null
   selectedRatePct: number | null
+  checklist?: SiteLoanDocChecklist
 }
 
 export default function SanctionReadinessPanel({
@@ -102,17 +104,22 @@ export default function SanctionReadinessPanel({
   eligibleLoan,
   selectedBankName,
   selectedRatePct,
+  checklist = DEFAULT_LOAN_DOC_CHECKLIST,
 }: SanctionReadinessPanelProps) {
   const [propertyStage, setPropertyStage] = useState<'uc' | 'rtm'>('uc')
   const [copied, setCopied] = useState(false)
 
   const docs: DocItem[] = [
-    ...BASE_KYC_DOCS,
-    ...(employment === 'salaried' ? SALARIED_DOCS : SELF_EMPLOYED_DOCS),
+    ...(checklist.baseKyc.length > 0 ? checklist.baseKyc : BASE_KYC_DOCS),
+    ...(employment === 'salaried'
+      ? checklist.salaried.length > 0 ? checklist.salaried : SALARIED_DOCS
+      : checklist.selfEmployed.length > 0 ? checklist.selfEmployed : SELF_EMPLOYED_DOCS),
     ...(hasCoApplicant
-      ? [{ id: 'co_app_kyc_inc', group: 'Co-Applicant', label: 'Co-applicant PAN, Aadhaar, income proof & 6m bank statements' }]
+      ? [{ id: 'co_app_kyc_inc', group: 'Co-Applicant', label: 'Co-applicant KYC, income proof & 6m bank statements' }]
       : []),
-    ...(propertyStage === 'uc' ? PROPERTY_UC_DOCS : PROPERTY_RTM_DOCS),
+    ...(propertyStage === 'uc'
+      ? checklist.propertyUc.length > 0 ? checklist.propertyUc : PROPERTY_UC_DOCS
+      : checklist.propertyRtm.length > 0 ? checklist.propertyRtm : PROPERTY_RTM_DOCS),
   ]
 
   const readyCount = docs.filter((d) => checkedIds.includes(d.id)).length
@@ -226,8 +233,8 @@ export default function SanctionReadinessPanel({
           <div className="flex items-center gap-2.5">
             <div className="h-2 w-28 overflow-hidden rounded-full bg-[var(--surface-raised)]">
               <div
-                className="h-full bg-[var(--success)] transition-all duration-200"
-                style={{ width: `${readinessPct}%` }}
+                className="h-full w-full origin-left bg-[var(--success)] transition-transform duration-200"
+                style={{ transform: `scaleX(${readinessPct / 100})` }}
               />
             </div>
             <span className="font-mono text-xs font-bold text-[var(--text-primary)]">

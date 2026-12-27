@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { canonicalUrl } from '@/lib/seo'
 import { getPublishedBlogs } from '@/services/blogs'
+import { getSiteSettings } from '@/services/site-settings'
 import { isLoanGuideBlog } from '@/lib/loans-helpers'
 import LoansHubClient from '@/components/loans/LoansHubClient'
 
@@ -16,8 +17,18 @@ export const metadata: Metadata = {
 }
 
 export default async function LoansHubPage() {
-  const { blogs } = await getPublishedBlogs(1, 24)
+  const [{ blogs }, settings] = await Promise.all([
+    getPublishedBlogs(1, 24),
+    getSiteSettings(),
+  ])
   const guides = blogs.filter(isLoanGuideBlog).slice(0, 3)
 
-  return <LoansHubClient guides={guides} />
+  return (
+    <LoansHubClient
+      guides={guides}
+      loanRules={settings.loanRules}
+      loanFaqs={settings.loanFaqs}
+      loanDocChecklist={settings.loanDocChecklist}
+    />
+  )
 }

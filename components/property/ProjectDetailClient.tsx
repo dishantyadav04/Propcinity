@@ -39,7 +39,6 @@ import { useGuestMode } from "@/hooks/useGuestMode";
 import { GUEST_LIMITS, MAX_COMPARE_PROJECTS } from "@/lib/guest-config";
 import GuestGate from "@/components/ui/GuestGate";
 import { formatINR } from "@/lib/finance-calculations";
-import { SHOW_BUILDER_SCORE } from "@/lib/feature-flags";
 import { canonicalUrl } from "@/lib/seo";
 import { addToCompare } from "@/lib/utils";
 import {
@@ -1239,27 +1238,6 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                                   )}
                                 </div>
                               </div>
-                              {SHOW_BUILDER_SCORE && project.builderScore !== undefined && (
-                                <div className="relative w-14 h-14 flex items-center justify-center ml-auto flex-shrink-0">
-                                  <svg className="absolute" width="56" height="56" viewBox="0 0 56 56">
-                                    <circle cx="28" cy="28" r="20" fill="none" stroke="var(--border)" strokeWidth="4" />
-                                    <circle
-                                      cx="28" cy="28" r="20" fill="none"
-                                      stroke={project.builderScore >= 75 ? '#22c55e' : project.builderScore >= 50 ? '#f59e0b' : '#ef4444'}
-                                      strokeWidth="4"
-                                      strokeDasharray={2 * Math.PI * 20}
-                                      strokeDashoffset={(2 * Math.PI * 20) - (project.builderScore / 100) * (2 * Math.PI * 20)}
-                                      strokeLinecap="round" transform="rotate(-90 28 28)"
-                                    />
-                                  </svg>
-                                  <span
-                                    className="text-xs font-bold"
-                                    style={{ color: project.builderScore >= 75 ? '#22c55e' : project.builderScore >= 50 ? '#f59e0b' : '#ef4444' }}
-                                  >
-                                    {project.builderScore}
-                                  </span>
-                                </div>
-                              )}
                             </div>
 
                             {project.builderDescription && (

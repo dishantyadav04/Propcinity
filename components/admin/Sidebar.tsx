@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   QrCode,
+  Settings,
   Users,
   UsersRound,
   ExternalLink,
@@ -60,6 +61,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
   {
     label: 'System',
     items: [
+      { label: 'Settings', href: '/admin/settings', icon: Settings },
       { label: 'Activity', href: '/admin/activity', icon: History },
     ],
   },

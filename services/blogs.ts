@@ -181,8 +181,7 @@ export async function getPublishedBlogsForSitemap(): Promise<{ slug: string; upd
   const { data, error } = await supabase
     .from('blogs')
     .select('slug, updated_at')
-    .eq('status', 'published')
-    .lte('published_at', now)
+    .or(`and(status.eq.published,published_at.lte.${now}),and(status.eq.scheduled,scheduled_at.lte.${now})`)
 
   if (error) {
     console.error('[getPublishedBlogsForSitemap] Supabase error:', error.message)
@@ -203,8 +202,7 @@ export async function getBlogBySlug(slug: string): Promise<Blog | null> {
     .from('blogs')
     .select('*')
     .eq('slug', slug)
-    .eq('status', 'published')
-    .lte('published_at', now)
+    .or(`and(status.eq.published,published_at.lte.${now}),and(status.eq.scheduled,scheduled_at.lte.${now})`)
     .maybeSingle()
 
   if (error || !data) return null
@@ -235,8 +233,7 @@ export async function getRelatedBlogs(
   let query = supabase
     .from('blogs')
     .select('*')
-    .eq('status', 'published')
-    .lte('published_at', now)
+    .or(`and(status.eq.published,published_at.lte.${now}),and(status.eq.scheduled,scheduled_at.lte.${now})`)
     .neq('id', blogId)
     .order('published_at', { ascending: false })
     .limit(limit)
@@ -414,8 +411,7 @@ export async function getAllPublishedBlogSlugs(): Promise<string[]> {
   const { data } = await supabase
     .from('blogs')
     .select('slug')
-    .eq('status', 'published')
-    .lte('published_at', now)
+    .or(`and(status.eq.published,published_at.lte.${now}),and(status.eq.scheduled,scheduled_at.lte.${now})`)
 
   return (data || []).map((row: { slug: string }) => row.slug)
 }

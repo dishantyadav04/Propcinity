@@ -176,11 +176,14 @@ export function maxAffordablePrice(
 
 export interface BankProduct {
   id: string
+  productType?: string
   bankName: string
+  bankLogoUrl?: string
   aliases?: string[]
   /** Annual rate % by credit band. A missing band means the bank does not offer to that band. */
   rateByBand: Partial<Record<CreditBand, number>>
   selfEmployedPremiumPct?: number
+  womanConcessionPct?: number
   processingFeePct: number
   processingFeeMin?: number
   processingFeeMax?: number
@@ -196,6 +199,7 @@ export interface BankProduct {
 export interface BankOffer {
   productId: string
   bankName: string
+  bankLogoUrl?: string
   ratePct: number
   approvedForProject: boolean | null   // null = the project lists no bank approvals
   canFundFull: boolean
@@ -270,7 +274,7 @@ export function buildOffers(
     const held = Math.min(Math.round(holdingYears * 12), months)
     const interestHeld = Math.round(interestPaidInFirst(loan, rate, months, held))
     offers.push({
-      productId: p.id, bankName: p.bankName, ratePct: rate,
+      productId: p.id, bankName: p.bankName, bankLogoUrl: p.bankLogoUrl, ratePct: rate,
       approvedForProject: isApprovedBy(project, p),
       canFundFull: loan >= target, maxLoan, loan,
       emi: calculateEMI(loan, rate, months),
@@ -292,7 +296,9 @@ export function buildOffers(
 /** Bank comparison for a fixed loan amount, with no project involved (used by /loans/compare). */
 export interface ProductQuote {
   productId: string
+  productType?: string
   bankName: string
+  bankLogoUrl?: string
   ratePct: number
   withinIncome: boolean      // false when the profile's income does not support this loan at this bank
   emi: number
@@ -325,7 +331,7 @@ export function quoteProducts(
     const interestHeld = Math.round(interestPaidInFirst(loan, rate, months, held))
     const fee = processingFee(loan, p, a)
     quotes.push({
-      productId: p.id, bankName: p.bankName, ratePct: rate,
+      productId: p.id, productType: p.productType, bankName: p.bankName, bankLogoUrl: p.bankLogoUrl, ratePct: rate,
       withinIncome: loan <= incomeBasedLoan(profile, rate, months, a),
       emi: calculateEMI(loan, rate, months), processingFee: fee,
       interestOverHolding: interestHeld, totalCostOverHolding: interestHeld + fee,

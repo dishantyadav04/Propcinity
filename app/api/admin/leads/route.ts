@@ -5,7 +5,7 @@ import { noStore } from '@/lib/cache-control'
 import { csvRow } from '@/lib/csv'
 import { applyLeadFilters, applyLeadSort } from '@/lib/lead-filters'
 
-const LEAD_SELECT = '*, projects(name, location, city), advisors(id, name)'
+const LEAD_SELECT = '*, projects(name, location, city), advisors(id, name), loan_products(id, product_type, banks(name))'
 const CSV_MAX = 10_000
 const CHUNK = 1000
 const PAGE_SIZES = new Set([20, 50, 100])
@@ -15,7 +15,8 @@ const CSV_HEADERS = [
   'intent_label', 'intent_score', 'assigned_to', 'last_contacted_at',
   'next_follow_up_at', 'timeline', 'budget_ready', 'finance_type',
   'purpose', 'city', 'bhk_types', 'budget_min', 'budget_max', 'sub_locations',
-  'property_type', 'preferences', 'journey_stage', 'trigger_source', 'created_at',
+  'property_type', 'preferences', 'journey_stage', 'trigger_source',
+  'requested_loan_amount', 'bank_name', 'created_at',
 ]
 
 function csvRows(rows: Record<string, unknown>[]): string {
@@ -26,6 +27,8 @@ function csvRows(rows: Record<string, unknown>[]): string {
       const project = (lead.projects ?? {}) as Record<string, unknown>
       const intent = (lead.user_intents ?? {}) as Record<string, unknown>
       const advisor = (lead.advisors ?? {}) as Record<string, unknown>
+      const loanProduct = (lead.loan_products ?? {}) as { banks?: { name?: string } | null }
+      const bankName = loanProduct?.banks?.name ?? lead.chosen_bank ?? ''
       return csvRow([
         lead.booking_ref ?? '',
         lead.name ?? '',
@@ -52,6 +55,8 @@ function csvRows(rows: Record<string, unknown>[]): string {
         list(lead.preferences ?? intent.preferences).join('; '),
         lead.journey_stage ?? '',
         lead.trigger_source ?? '',
+        lead.requested_loan_amount ?? '',
+        bankName,
         lead.created_at ?? '',
       ])
     }),

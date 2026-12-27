@@ -32,6 +32,7 @@ export interface LoanApplyWizardProps {
   } | null
   consentVersion?: string
   consentText?: string
+  requireOtp?: boolean
   loading?: boolean
   error?: string | null
   otpSending?: boolean
@@ -50,7 +51,7 @@ const STEPS = [
   { id: 1, title: 'Loan need' },
   { id: 2, title: 'Property' },
   { id: 3, title: 'Income' },
-  { id: 4, title: 'OTP & Consent' },
+  { id: 4, title: 'Contact & Consent' },
 ] as const
 
 const PURPOSE_OPTIONS: { value: LoanPurpose; label: string }[] = [
@@ -99,6 +100,7 @@ export default function LoanApplyWizard({
   selectedOfferSummary = null,
   consentVersion = DEFAULT_LOAN_CONSENT_VERSION,
   consentText = DEFAULT_LOAN_CONSENT_TEXT,
+  requireOtp = false,
   loading = false,
   error = null,
   otpSending = false,
@@ -161,7 +163,7 @@ export default function LoanApplyWizard({
       if (!isValidIndianMobile(values.phone)) {
         errs.phone = 'Enter a valid 10-digit Indian mobile number.'
       }
-      if (!otpVerified) {
+      if (requireOtp && !otpVerified) {
         errs.otpCode = 'Verify your mobile number with OTP before submitting.'
       }
       if (!values.consentAccepted) {
@@ -242,7 +244,7 @@ export default function LoanApplyWizard({
                     }
                   }}
                   aria-current={isCurrent ? 'step' : undefined}
-                  className={`flex w-full flex-col items-start gap-1 rounded-[var(--radius-xs)] border p-2 text-left transition-colors sm:flex-row sm:items-center sm:gap-2 ${
+                  className={`flex min-h-11 w-full flex-col items-start gap-1 rounded-[var(--radius-xs)] border px-2.5 py-2 text-left transition-colors sm:flex-row sm:items-center sm:gap-2 ${
                     isCurrent
                       ? 'border-[var(--primary-strong)] bg-[var(--primary-light)] text-[var(--primary-strong)]'
                       : isCompleted
@@ -272,14 +274,19 @@ export default function LoanApplyWizard({
       {/* Selected offer summary if coming from Offer Results */}
       {selectedOfferSummary && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-4 py-3 text-xs">
-          <div>
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="font-bold text-[var(--text-primary)]">{selectedOfferSummary.bankName}</span>
-            <span className="ml-2 text-[var(--text-secondary)]">
-              Rate {selectedOfferSummary.ratePct.toFixed(2)}% · APR {selectedOfferSummary.aprPct.toFixed(2)}% · EMI{' '}
-              {formatINR(selectedOfferSummary.emi)}/mo
+            <span className="font-mono text-[var(--text-secondary)]">
+              Rate {selectedOfferSummary.ratePct.toFixed(2)}%
+            </span>
+            <span className="font-mono font-semibold text-[var(--primary-strong)]">
+              APR {selectedOfferSummary.aprPct.toFixed(2)}%
+            </span>
+            <span className="font-mono text-[var(--text-secondary)]">
+              EMI {formatINR(selectedOfferSummary.emi)}/mo
             </span>
           </div>
-          <span className="font-mono text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono text-xs text-[var(--text-muted)]">
             Rate as of {selectedOfferSummary.rateAsOf}
           </span>
         </div>
@@ -464,12 +471,12 @@ export default function LoanApplyWizard({
               </div>
             </div>
 
-            <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[var(--text-secondary)]">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-[var(--text-secondary)]">
               <input
                 type="checkbox"
                 checked={values.propertyIdentified}
                 onChange={(e) => updateField('propertyIdentified', e.target.checked)}
-                className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--primary-strong)]"
+                className="h-5 w-5 rounded border-[var(--border-strong)] accent-[var(--primary-strong)]"
               />
               <span>I have already shortlisted or identified a property</span>
             </label>
@@ -608,14 +615,14 @@ export default function LoanApplyWizard({
           </fieldset>
         )}
 
-        {/* STEP 4: Mobile OTP & Consent */}
+        {/* STEP 4: Contact & Consent */}
         {step === 4 && (
           <fieldset className="space-y-4">
             <legend
               className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              4. Verify mobile &amp; consent
+              4. Contact details &amp; consent
             </legend>
 
             <p className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
@@ -662,14 +669,16 @@ export default function LoanApplyWizard({
                     aria-invalid={Boolean(fieldErrors.phone)}
                     className="min-h-11 min-w-0 flex-1 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2 font-mono text-sm text-[var(--text-primary)] disabled:opacity-60"
                   />
-                  <button
-                    type="button"
-                    disabled={otpSending || otpVerified}
-                    onClick={handleSendOtpClick}
-                    className="min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface-dark)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {otpSending ? 'Sending...' : otpVerified ? 'Verified' : otpSent ? 'Resend OTP' : 'Send OTP'}
-                  </button>
+                  {requireOtp && onSendOtp && (
+                    <button
+                      type="button"
+                      disabled={otpSending || otpVerified}
+                      onClick={handleSendOtpClick}
+                      className="min-h-11 shrink-0 cursor-pointer rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface-dark)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {otpSending ? 'Sending...' : otpVerified ? 'Verified' : otpSent ? 'Resend OTP' : 'Send OTP'}
+                    </button>
+                  )}
                 </div>
                 {fieldErrors.phone && (
                   <p role="alert" className="text-xs text-[var(--danger)]">
@@ -679,7 +688,7 @@ export default function LoanApplyWizard({
               </div>
             </div>
 
-            {(otpSent || otpVerified) && (
+            {requireOtp && (otpSent || otpVerified) && (
               <div className="space-y-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-3.5">
                 {otpVerified ? (
                   <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--success)]">
@@ -723,19 +732,19 @@ export default function LoanApplyWizard({
             )}
 
             {/* Unticked consent checkbox with version */}
-            <div className="space-y-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--background)] p-3.5">
-              <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <div className="space-y-1.5 border-t border-[var(--border)] pt-4">
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
                 <input
                   id="wizard-consent"
                   type="checkbox"
                   checked={values.consentAccepted}
                   onChange={(e) => updateField('consentAccepted', e.target.checked)}
                   aria-invalid={Boolean(fieldErrors.consentAccepted)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--primary-strong)]"
+                  className="mt-0.5 h-5 w-5 shrink-0 rounded border-[var(--border-strong)] accent-[var(--primary-strong)]"
                 />
                 <span>
                   {consentText}{' '}
-                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  <span className="font-mono text-xs text-[var(--text-muted)]">
                     (Consent v{consentVersion})
                   </span>
                 </span>
@@ -776,7 +785,7 @@ export default function LoanApplyWizard({
           ) : (
             <button
               type="submit"
-              disabled={submitting || !otpVerified || !values.consentAccepted}
+              disabled={submitting || (requireOtp && !otpVerified) || !values.consentAccepted}
               className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}

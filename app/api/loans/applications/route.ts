@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import * as Sentry from '@sentry/nextjs'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { getActiveBankProductById } from '@/services/loan-products'
+import { getSiteSettings } from '@/services/site-settings'
 import {
   createLoanApplication,
   DuplicateOpenApplicationError,
   listUserLoanApplications,
 } from '@/services/loan-applications'
+import { FINANCE_DEFAULTS } from '@/lib/finance-engine'
 import { matchLenders } from '@/lib/loan-matching'
 import { loanApplicationCreateSchema } from '@/lib/loan-application-schema'
 import { toIndianMobile } from '@/lib/phone'
@@ -15,7 +17,7 @@ import { noStore } from '@/lib/cache-control'
 
 /**
  * GET /api/loans/applications
- * Authenticated borrower only. Returns ONLY the signed-in user's own applications.
+ * Signed-in users only. Matches strictly by server session `user.id` — never by phone number.
  */
 export async function GET() {
   const supabase = await createServerSupabaseClient()
@@ -29,7 +31,10 @@ export async function GET() {
   } = await supabase.auth.getUser()
 
   if (authError || !user) {
-    return NextResponse.json({ error: 'Sign in with your verified mobile to view applications.' }, { status: 401, headers: noStore() })
+    return NextResponse.json(
+      { error: 'Sign in to view your loan applications.' },
+      { status: 401, headers: noStore() },
+    )
   }
 
   try {
@@ -44,38 +49,23 @@ export async function GET() {
 
 /**
  * POST /api/loans/applications
- * Verified phone-authenticated user only.
- * Always recomputes the offer on the server from the database product — never trusts
- * rates, EMIs, or fees from the browser. Blocks duplicate open applications (409).
+ * Rate limited (IP + phone), guests allowed.
+ * - Sets `user_id` strictly from the server session (null for guests), never from request body.
+ * - Validates Indian mobile format, consent, and honeypot.
+ * - Recomputes the offer fresh on the server from the DB product (never trusts client rates).
+ * - Blocks duplicate open applications (409).
  */
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request)
-  const supabase = await createServerSupabaseClient()
-  if (!supabase) {
-    return NextResponse.json({ error: 'Authentication unavailable' }, { status: 503, headers: noStore() })
-  }
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser()
-
-  if (authError || !user) {
-    return NextResponse.json(
-      { error: 'Please verify your mobile number via OTP before submitting an application.' },
-      { status: 401, headers: noStore() },
-    )
-  }
-
-  const rate = await checkRateLimit(loanApplyLimiter, `loans:apply:${user.id}:${ip}`)
-  if (rate.limited) {
+  const ipRate = await checkRateLimit(loanApplyLimiter, `loans:apply:ip:${ip}`)
+  if (ipRate.limited) {
     return NextResponse.json(
       { error: 'Too many application submissions. Please try again later.' },
       {
         status: 429,
         headers: {
           ...noStore(),
-          ...(rate.retryAfter ? { 'Retry-After': String(rate.retryAfter) } : {}),
+          ...(ipRate.retryAfter ? { 'Retry-After': String(ipRate.retryAfter) } : {}),
         },
       },
     )
@@ -92,23 +82,52 @@ export async function POST(request: NextRequest) {
 
   const input = parsed.data
 
-  // Require that the signed-in user verified this exact mobile number via Supabase Phone Auth
-  const verifiedPhone = toIndianMobile(user.phone)
-  if (!user.phone || !user.phone_confirmed_at || verifiedPhone !== input.phone) {
+  const phoneRate = await checkRateLimit(loanApplyLimiter, `loans:apply:phone:${input.phone}`)
+  if (phoneRate.limited) {
     return NextResponse.json(
-      { error: 'Verify this mobile number via SMS OTP before submitting.' },
-      { status: 403, headers: noStore() },
+      { error: 'Too many application submissions for this phone number. Please try again later.' },
+      {
+        status: 429,
+        headers: {
+          ...noStore(),
+          ...(phoneRate.retryAfter ? { 'Retry-After': String(phoneRate.retryAfter) } : {}),
+        },
+      },
     )
   }
 
+  // Derive user_id strictly from server session (never trust client-supplied user_id)
+  let userId: string | null = null
+  let phoneVerified = false
+  const supabase = await createServerSupabaseClient()
+  if (supabase) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (user) {
+      userId = user.id
+      phoneVerified = Boolean(
+        user.phone && user.phone_confirmed_at && toIndianMobile(user.phone) === input.phone,
+      )
+    }
+  }
+
   try {
-    const product = await getActiveBankProductById(input.productId)
+    const [product, settings] = await Promise.all([
+      getActiveBankProductById(input.productId),
+      getSiteSettings().catch(() => null),
+    ])
+
     if (!product) {
       return NextResponse.json(
         { error: 'Selected lender product is no longer available.' },
         { status: 404, headers: noStore() },
       )
     }
+
+    const assumptions = settings
+      ? { ...FINANCE_DEFAULTS, foirByBand: settings.loanRules.foirByBand }
+      : FINANCE_DEFAULTS
 
     // Recompute the offer strictly on the server from DB product rates
     const { matched, unmatched } = matchLenders(
@@ -125,6 +144,7 @@ export async function POST(request: NextRequest) {
       input.amount,
       input.propertyPrice,
       [product],
+      assumptions,
     )
 
     if (matched.length === 0) {
@@ -136,10 +156,10 @@ export async function POST(request: NextRequest) {
     const nowIso = new Date().toISOString()
 
     const application = await createLoanApplication({
-      userId: user.id,
+      userId,
       productId: product.id,
       name: input.name,
-      phone: verifiedPhone,
+      phone: input.phone,
       amount: input.amount,
       propertyPrice: input.propertyPrice,
       tenureYears: input.tenureYears,
@@ -158,13 +178,23 @@ export async function POST(request: NextRequest) {
         loanPurpose: input.loanPurpose,
         propertyStage: input.propertyStage,
         propertyCity: input.propertyCity,
+        phoneVerified,
         computedAt: nowIso,
       },
       consentVersion: input.consentVersion,
       consentAt: nowIso,
     })
 
-    return NextResponse.json({ application }, { status: 201, headers: noStore() })
+    const referenceNumber = `LN-${application.id.slice(0, 8).toUpperCase()}`
+
+    return NextResponse.json(
+      {
+        application,
+        referenceNumber,
+        isGuest: userId === null,
+      },
+      { status: 201, headers: noStore() },
+    )
   } catch (err) {
     if (err instanceof DuplicateOpenApplicationError) {
       return NextResponse.json({ error: err.message }, { status: 409, headers: noStore() })

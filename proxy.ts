@@ -81,7 +81,8 @@ async function checkSlug(entity: 'project' | 'blog', slug: string): Promise<Slug
   const table = entity === 'project' ? 'projects_public' : 'blogs'
   let query = supabase.from(table).select('slug').eq('slug', slug)
   if (entity === 'blog') {
-    query = query.eq('status', 'published').lte('published_at', new Date().toISOString())
+    const now = new Date().toISOString()
+    query = query.or(`and(status.eq.published,published_at.lte.${now}),and(status.eq.scheduled,scheduled_at.lte.${now})`)
   }
 
   const { data, error } = await query.limit(1)
@@ -122,7 +123,8 @@ async function checkSlug(entity: 'project' | 'blog', slug: string): Promise<Slug
     // Guard against a stale redirect whose destination was later renamed again.
     let targetQuery = supabase.from(table).select('slug').eq('slug', target)
     if (entity === 'blog') {
-      targetQuery = targetQuery.eq('status', 'published').lte('published_at', new Date().toISOString())
+      const now = new Date().toISOString()
+      targetQuery = targetQuery.or(`and(status.eq.published,published_at.lte.${now}),and(status.eq.scheduled,scheduled_at.lte.${now})`)
     }
     const { data: targetData } = await targetQuery.limit(1)
     if (targetData && targetData.length > 0) {
