@@ -16,6 +16,9 @@ import {
   adminUpdateProject,
   getProjectSlugById,
 } from '@/services/projects'
+import { computeProjectNearbyFromCatalog } from '@/services/landmarks'
+import { isValidCoordinate } from '@/lib/landmarks'
+import type { ManualNearbyLocation } from '@/types/project'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -58,15 +61,32 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const id = await adminCreateProject(parsed.data)
-    await invalidateProject(parsed.data.slug)
+    const payload = { ...parsed.data }
+    const existingNearby = (payload.nearby_locations ?? []) as ManualNearbyLocation[]
+    const hasCatalogItems = existingNearby.some((loc) => loc.source === 'catalog')
+    if (!hasCatalogItems && isValidCoordinate(payload.lat, payload.lng)) {
+      try {
+        const computed = await computeProjectNearbyFromCatalog({
+          lat: payload.lat!,
+          lng: payload.lng!,
+          city: payload.city,
+          existing: existingNearby,
+        })
+        payload.nearby_locations = computed.nearbyLocations
+      } catch (calcErr) {
+        console.warn('[admin/projects] Auto-calculate nearby landmarks skipped:', calcErr)
+      }
+    }
+
+    const id = await adminCreateProject(payload)
+    await invalidateProject(payload.slug)
     await logAdminAction(request, {
       action: 'project.created',
       entityType: 'project',
       entityId: id,
-      summary: `Created project ${parsed.data.name}`,
-      meta: { slug: parsed.data.slug, city: parsed.data.city ?? null },
-      diff: shallowDiff(null, parsed.data as Record<string, unknown>),
+      summary: `Created project ${payload.name}`,
+      meta: { slug: payload.slug, city: payload.city ?? null },
+      diff: shallowDiff(null, payload as Record<string, unknown>),
     })
     return NextResponse.json({ success: true, id })
   } catch (err) {
@@ -105,23 +125,51 @@ export async function PUT(request: NextRequest) {
     // Read the slug BEFORE the update so we can bust the old URL's caches if it changes.
     const oldSlug = await getProjectSlugById(idParsed.data.id)
     const before = await adminGetProjectSnapshot(idParsed.data.id)
-    await adminUpdateProject(idParsed.data.id, parsed.data)
-    await invalidateProject(parsed.data.slug)
-    if (oldSlug && oldSlug !== parsed.data.slug) await invalidateProject(oldSlug)
+    const payload = { ...parsed.data }
+
+    // If coordinates or city changed (and the caller didn't already submit an edited nearby list),
+    // automatically refresh catalog landmarks via OSRM while preserving manual entries.
+    const prevLat = typeof before?.lat === 'number' ? before.lat : null
+    const prevLng = typeof before?.lng === 'number' ? before.lng : null
+    const prevCity = typeof before?.city === 'string' ? before.city : ''
+    const coordsChanged =
+      isValidCoordinate(payload.lat, payload.lng) &&
+      (payload.lat !== prevLat || payload.lng !== prevLng || (payload.city ?? '') !== prevCity)
+    const submittedNearby = (payload.nearby_locations ?? []) as ManualNearbyLocation[]
+    const prevNearby = Array.isArray(before?.nearby_locations) ? before.nearby_locations : []
+    const nearbyUnchanged = JSON.stringify(submittedNearby) === JSON.stringify(prevNearby)
+
+    if (coordsChanged && nearbyUnchanged) {
+      try {
+        const computed = await computeProjectNearbyFromCatalog({
+          lat: payload.lat!,
+          lng: payload.lng!,
+          city: payload.city,
+          existing: submittedNearby,
+        })
+        payload.nearby_locations = computed.nearbyLocations
+      } catch (calcErr) {
+        console.warn('[PUT /api/admin/projects] Auto-recalculate nearby landmarks skipped:', calcErr)
+      }
+    }
+
+    await adminUpdateProject(idParsed.data.id, payload)
+    await invalidateProject(payload.slug)
+    if (oldSlug && oldSlug !== payload.slug) await invalidateProject(oldSlug)
     await logAdminAction(request, {
       action: 'project.updated',
       entityType: 'project',
       entityId: idParsed.data.id,
-      summary: `Updated project ${parsed.data.name}`,
-      meta: { slug: parsed.data.slug },
+      summary: `Updated project ${payload.name}`,
+      meta: { slug: payload.slug },
       // Only compare the submitted fields, otherwise untouched columns look removed.
       diff: shallowDiff(
         before
           ? Object.fromEntries(
-              Object.keys(parsed.data).map((key) => [key, before[key]]),
+              Object.keys(payload).map((key) => [key, before[key]]),
             )
           : null,
-        parsed.data as Record<string, unknown>,
+        payload as Record<string, unknown>,
       ),
     })
     return NextResponse.json({ success: true })

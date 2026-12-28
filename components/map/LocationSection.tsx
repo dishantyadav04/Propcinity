@@ -119,6 +119,7 @@ export default function LocationSection({
                           </div>
                           <span className="font-mono text-xs font-semibold text-[var(--primary-strong)] bg-[var(--primary-light)] border border-[var(--primary-strong)]/20 px-2 py-0.5 rounded-[var(--radius-xs)] shrink-0">
                             {loc.distance}
+                            {typeof loc.durationMinutes === 'number' ? ` · ${loc.durationMinutes} min` : ''}
                           </span>
                         </div>
                       ))}

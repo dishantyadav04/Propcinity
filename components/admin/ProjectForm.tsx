@@ -1571,6 +1571,9 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
         <NearbyLocationsForm
           value={(project.nearbyLocations as ManualNearbyLocation[]) || []}
           onChange={(locs) => setProject({ ...project, nearbyLocations: locs })}
+          lat={project.lat}
+          lng={project.lng}
+          city={project.city}
           errors={errors}
         />
         {renderFieldError('nearby_locations')}

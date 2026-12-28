@@ -32,7 +32,16 @@ export interface ManualNearbyLocation {
   id: string
   name: string
   category: 'school' | 'hospital' | 'mall' | 'supermarket' | 'metro' | 'it_park' | 'park' | 'restaurant' | 'bank' | 'pharmacy' | 'other'
-  distance: string   // e.g. "700m", "1.2 km"
+  distance: string   // e.g. "700 m", "1.2 km"
+  /** Present when generated from (or overridden from) a master Landmark record. */
+  landmarkId?: string
+  /** 'catalog' entries are auto-calculated from master landmarks; 'manual' entries are preserved on recalculate. */
+  source?: 'catalog' | 'manual'
+  distanceMeters?: number
+  durationMinutes?: number
+  distanceMethod?: 'osrm' | 'haversine' | 'manual'
+  lat?: number
+  lng?: number
 }
 
 export interface ReraRegistration {
