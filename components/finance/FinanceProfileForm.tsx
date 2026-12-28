@@ -28,9 +28,24 @@ function Money({ label, value, onChange, hint }: { label: string; value: number;
   )
 }
 
+export interface FinanceProfileFormProps {
+  finance: StoredFinance
+  onChange: (patch: Partial<StoredFinance>) => void
+  showRent?: boolean
+  /** Show the opt-in checkbox to save finance details to the signed-in user's account. */
+  showAccountSync?: boolean
+  saveToAccount?: boolean
+  onSaveToAccountChange?: (enabled: boolean) => void | Promise<void>
+}
+
 export default function FinanceProfileForm({
-  finance, onChange, showRent = false,
-}: { finance: StoredFinance; onChange: (patch: Partial<StoredFinance>) => void; showRent?: boolean }) {
+  finance,
+  onChange,
+  showRent = false,
+  showAccountSync = false,
+  saveToAccount = false,
+  onSaveToAccountChange,
+}: FinanceProfileFormProps) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -85,7 +100,27 @@ export default function FinanceProfileForm({
           <input type="range" min={5} max={30} step={1} value={finance.tenureYears} onChange={(e) => onChange({ tenureYears: Number(e.target.value) })} className="w-full accent-[var(--primary-strong)]" />
         </label>
       </div>
-      <p className="text-[11px] text-[var(--text-muted)]">Stays on this device. Never sent to our servers unless you choose to share a summary with an advisor.</p>
+
+      {showAccountSync && onSaveToAccountChange && (
+        <label className="flex items-start gap-2.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 text-xs cursor-pointer">
+          <input
+            type="checkbox"
+            checked={saveToAccount}
+            onChange={(e) => { void onSaveToAccountChange(e.target.checked) }}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--primary-strong)]"
+          />
+          <span className="leading-relaxed text-[var(--text-secondary)]">
+            <strong className="font-semibold text-[var(--text-primary)]">Save my finance details to my account</strong>
+            {' '}— keeps these numbers available after sign-out or on another device. Only your account can read or delete them; unchecking removes them from our servers immediately.
+          </span>
+        </label>
+      )}
+
+      <p className="text-[11px] text-[var(--text-muted)]">
+        {saveToAccount
+          ? 'Saved privately to your account (only you can read or delete it). Turning off account saving removes it from our servers. Never shared with advisors or builders unless you explicitly choose to share a summary.'
+          : 'Stays on this device by default. Nothing is stored on our servers unless you opt in to save it to your account or choose to share a coarse summary with an advisor.'}
+      </p>
     </div>
   )
 }

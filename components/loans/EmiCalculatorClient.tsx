@@ -3,12 +3,20 @@
 import { useMemo, useState } from 'react'
 import { emiExact, simulatePrepayment } from '@/lib/finance-engine'
 import { formatINR, formatIndianNumber } from '@/lib/finance-calculations'
-import { buildAmortisationSchedule } from '@/lib/loans-helpers'
+import { buildAmortisationSchedule, deriveDefaultLoanAmount } from '@/lib/loans-helpers'
 import { useFinanceProfile } from '@/hooks/useFinanceProfile'
+import { useProjectPriceParam } from '@/hooks/useProjectPriceParam'
 
 export default function EmiCalculatorClient() {
-  const { finance, update } = useFinanceProfile()
-  const [loanAmount, setLoanAmount] = useState(5_000_000)
+  const { finance, update, ready } = useFinanceProfile()
+  const projectPrice = useProjectPriceParam()
+  const [loanAmountOverride, setLoanAmountOverride] = useState<number | null>(null)
+  const defaultLoanAmount = useMemo(
+    () => deriveDefaultLoanAmount(finance, ready, projectPrice),
+    [finance, ready, projectPrice],
+  )
+  const loanAmount = loanAmountOverride ?? defaultLoanAmount
+  const setLoanAmount = (next: number) => setLoanAmountOverride(next)
   const [extraMonthly, setExtraMonthly] = useState(0)
   const [lumpSum, setLumpSum] = useState(0)
 
@@ -39,6 +47,23 @@ export default function EmiCalculatorClient() {
           <h2 className="border-b border-[var(--border)] pb-3 text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
             Loan parameters
           </h2>
+
+          {projectPrice && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/25 bg-[var(--primary-light)] px-3 py-2 text-xs text-[var(--text-primary)]">
+              <span>
+                Prefilled from project price <strong className="font-mono">{formatINR(projectPrice)}</strong>
+              </span>
+              {loanAmountOverride !== null && (
+                <button
+                  type="button"
+                  onClick={() => setLoanAmountOverride(null)}
+                  className="font-semibold text-[var(--primary-strong)] hover:underline"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          )}
 
           <label className="block space-y-1.5 text-xs">
             <span className="flex justify-between font-semibold text-[var(--text-primary)]">

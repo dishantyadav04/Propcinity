@@ -17,6 +17,11 @@ import { toast } from "sonner";
 import type { City, Locality } from "@/types/location";
 import type { UserIntent } from "@/types/user";
 import { BrandMark } from "@/components/brand/BrandLogo";
+import FinanceProfileForm from "@/components/finance/FinanceProfileForm";
+import { useFinanceProfile } from "@/hooks/useFinanceProfile";
+import { maxAffordablePrice } from "@/lib/finance-engine";
+import { formatINR } from "@/lib/finance-calculations";
+import { buildGeneralFinanceSnapshot } from "@/lib/finance-snapshot-schema";
 
 const OPTIONAL_PREFS = [
   "Gated community", "Near school", "Metro connectivity",
@@ -62,11 +67,18 @@ const IMPORTANCE_CRITERIA = [
   { key: 'preferences' as const, label: 'Amenities', icon: Star, description: 'Gym, pool, school nearby' },
 ];
 
-const TOTAL_STEPS = 3;
+const TOTAL_STEPS = 4;
 
 export default function UserIntentForm() {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
+  const {
+    finance,
+    update: updateFinance,
+    saveToAccount,
+    setSaveToAccount,
+    ready: financeReady,
+  } = useFinanceProfile();
   const [step, setStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(false);
@@ -74,6 +86,11 @@ export default function UserIntentForm() {
   const [showMoreSubLocs, setShowMoreSubLocs] = useState(false);
   const [showWeights, setShowWeights] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
+  const [shareFinanceSnapshot, setShareFinanceSnapshot] = useState(false);
+
+  const estimatedMaxPrice = financeReady
+    ? maxAffordablePrice(finance, { ratePct: finance.ratePct, tenureYears: finance.tenureYears })
+    : 0;
 
   const [form, setForm] = useState<FormData>({
     name: '', phone: '', email: '',
@@ -214,8 +231,9 @@ export default function UserIntentForm() {
 
   const canNext = () => {
     if (step === 1) return form.city.length > 0 && !!form.purpose;
-    if (step === 2) return form.propertyType.length > 0 && form.bhkType.length > 0 && !budgetInvalid;
-    if (step === 3) return !!form.timeline && (!isSignedIn || consentGiven);
+    if (step === 2) return true; // Optional finance step — always skippable
+    if (step === 3) return form.propertyType.length > 0 && form.bhkType.length > 0 && !budgetInvalid;
+    if (step === 4) return !!form.timeline && (!isSignedIn || consentGiven);
     return true;
   };
 
@@ -328,6 +346,8 @@ export default function UserIntentForm() {
         // Fire-and-forget cold lead only for signed-in users who gave explicit consent
         const cleanPhone = toIndianMobile(phone);
         if (consentGiven && cleanPhone) {
+          const financeSnapshot =
+            shareFinanceSnapshot && financeReady ? buildGeneralFinanceSnapshot(finance) : undefined;
           fetch('/api/leads/cold', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -345,6 +365,9 @@ export default function UserIntentForm() {
               subLocations: form.subLocations,
               propertyType: form.propertyType,
               preferences: form.preferences,
+              ...(financeSnapshot
+                ? { financeSnapshot, financeConsent: true }
+                : {}),
             }),
           }).catch(() => undefined);
         }
@@ -596,8 +619,47 @@ export default function UserIntentForm() {
                 </div>
               )}
 
-              {/* STEP 2: Home Type, BHK & Budget */}
+              {/* STEP 2: Optional Finances */}
               {step === 2 && (
+                <div className="space-y-6">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-2xl font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+                        Your finances
+                      </h2>
+                      <span className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
+                        Optional
+                      </span>
+                    </div>
+                    <p className="text-sm text-[var(--text-secondary)]">
+                      Enter once to estimate what you can afford, check upfront cash on every project, and prefill loan calculators. You can skip and edit this anytime in Preferences.
+                    </p>
+                  </div>
+
+                  <FinanceProfileForm
+                    finance={finance}
+                    onChange={updateFinance}
+                    showAccountSync={isSignedIn}
+                    saveToAccount={saveToAccount}
+                    onSaveToAccountChange={setSaveToAccount}
+                  />
+
+                  {financeReady && estimatedMaxPrice > 0 && (
+                    <div className="rounded-[var(--radius-sm)] border border-[var(--primary-strong)]/25 bg-[var(--primary-light)] p-3.5 text-xs">
+                      <p className="font-semibold text-[var(--text-secondary)]">Estimated affordable home price</p>
+                      <p className="mt-0.5 font-mono text-lg font-bold text-[var(--primary-strong)]">
+                        {formatINR(estimatedMaxPrice)}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                        Includes estimated Maharashtra stamp duty, registration, and GST. You can apply this directly on the next step.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* STEP 3: Home Type, BHK & Budget */}
+              {step === 3 && (
                 <div className="space-y-6">
                   <div className="space-y-1.5">
                     <h2 className="text-2xl font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
@@ -690,7 +752,25 @@ export default function UserIntentForm() {
 
                   {/* Budget */}
                   <div className="space-y-3 pt-4 border-t border-[var(--border)]">
-                    <p className="text-xs font-semibold text-[var(--text-secondary)]">Total property budget</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[var(--text-secondary)]">Total property budget</p>
+                      {financeReady && estimatedMaxPrice > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const roundedMax = Math.max(100000, Math.round(estimatedMaxPrice / 100000) * 100000);
+                            const roundedMin = Math.max(0, Math.floor((roundedMax * 0.7) / 500000) * 500000);
+                            set('budgetMin', roundedMin);
+                            set('budgetMax', roundedMax);
+                            set('isOpenMax', false);
+                            toast.success(`Budget set from your finance estimate (up to ${formatINR(roundedMax)})`);
+                          }}
+                          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/40 bg-[var(--primary-light)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)] transition-colors hover:bg-[var(--primary-strong)] hover:text-white"
+                        >
+                          Use my estimate ({formatINR(estimatedMaxPrice)})
+                        </button>
+                      )}
+                    </div>
                     <div role="group" aria-label="Budget ranges" className="grid grid-cols-2 gap-2">
                       {BUDGET_OPTIONS_LIST.map(option => {
                         const isActive = form.budgetMin === option.min && form.budgetMax === option.max;
@@ -766,8 +846,8 @@ export default function UserIntentForm() {
                 </div>
               )}
 
-              {/* STEP 3: Timeline, Optional Must-Haves & Collapsible Weights */}
-              {step === 3 && (
+              {/* STEP 4: Timeline, Optional Must-Haves & Collapsible Weights */}
+              {step === 4 && (
                 <div className="space-y-6">
                   <div className="space-y-1.5">
                     <h2 className="text-2xl font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
@@ -884,7 +964,7 @@ export default function UserIntentForm() {
 
                   {/* Consent checkbox preserved verbatim for signed-in users saving to profile/lead */}
                   {isSignedIn && (
-                    <div className="pt-4 border-t border-[var(--border)]">
+                    <div className="space-y-3 pt-4 border-t border-[var(--border)]">
                       <label className="flex items-start gap-3 cursor-pointer group">
                         <input
                           type="checkbox"
@@ -906,6 +986,20 @@ export default function UserIntentForm() {
                           this consent at any time from my profile or by contacting Propcinity.
                         </span>
                       </label>
+
+                      {financeReady && (
+                        <label className="flex items-start gap-3 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={shareFinanceSnapshot}
+                            onChange={e => setShareFinanceSnapshot(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--primary-strong)]"
+                          />
+                          <span className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                            <strong className="font-semibold text-[var(--text-primary)]">Optional:</strong> Share a coarse finance summary (affordability band, down-payment readiness, and credit band) with my Propcinity advisor. Your exact income, savings, and EMIs are never shared.
+                          </span>
+                        </label>
+                      )}
                     </div>
                   )}
 
@@ -944,14 +1038,25 @@ export default function UserIntentForm() {
                 {isLoading ? 'Ordering recommendations...' : 'View recommended projects'}
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={next}
-                disabled={!canNext()}
-                className="min-h-12 flex-1 sm:flex-initial sm:min-w-[180px] flex items-center justify-center px-6 py-3 bg-[var(--primary-strong)] text-white font-semibold rounded-[var(--radius-sm)] text-sm hover:bg-[var(--primary-hover)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Continue
-              </button>
+              <div className="flex flex-1 sm:flex-initial items-center gap-2.5">
+                {step === 2 && (
+                  <button
+                    type="button"
+                    onClick={next}
+                    className="min-h-12 flex-1 sm:flex-initial px-4 py-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
+                  >
+                    Skip for now
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={next}
+                  disabled={!canNext()}
+                  className="min-h-12 flex-1 sm:flex-initial sm:min-w-[180px] flex items-center justify-center px-6 py-3 bg-[var(--primary-strong)] text-white font-semibold rounded-[var(--radius-sm)] text-sm hover:bg-[var(--primary-hover)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Continue
+                </button>
+              </div>
             )}
           </div>
         </div>

@@ -165,7 +165,13 @@ function CompareContent() {
   const [diffOnly, setDiffOnly] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [financeFormOpen, setFinanceFormOpen] = useState(false);
-  const { finance, update: updateFinance, ready: financeReady } = useFinanceProfile();
+  const {
+    finance,
+    update: updateFinance,
+    saveToAccount,
+    setSaveToAccount,
+    ready: financeReady,
+  } = useFinanceProfile();
   // Stable timestamp for date comparisons, captured once instead of calling Date.now() during render.
   const [nowMs] = useState(() => Date.now());
   const nowDate = useMemo(() => new Date(nowMs), [nowMs]);
@@ -320,10 +326,10 @@ function CompareContent() {
   const financeByProject = useMemo(() => {
     const map = new Map<string, CompareFinanceSummary>();
     for (const p of projects) {
-      map.set(p.id, financeRowsFor(p, finance, nowDate));
+      map.set(p.id, financeRowsFor(p, finance, nowDate, intent));
     }
     return map;
-  }, [projects, finance, nowDate]);
+  }, [projects, finance, nowDate, intent]);
 
   const pageHero = (
     <div className="sr-only border-b border-[var(--border)] bg-[var(--surface)] md:not-sr-only">
@@ -381,7 +387,12 @@ function CompareContent() {
   const selectedBhks = intent?.bhkType?.length ? intent.bhkType : [];
   const hasIntent = !!intent;
 
-  const fitByProject = new Map(projects.map((p) => [p.id, evaluateProjectFit(p, intent, { now: nowDate })]));
+  const fitByProject = new Map(
+    projects.map((p) => [
+      p.id,
+      evaluateProjectFit(p, intent, { now: nowDate, finance: financeReady ? finance : null }),
+    ]),
+  );
 
   const renderFitCell = (p: Project, key: 'budget' | 'location' | 'timeline') => {
     const check = fitByProject.get(p.id)?.checks.find((c) => c.key === key);
@@ -725,7 +736,13 @@ function CompareContent() {
             </div>
             {financeFormOpen && (
               <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-white p-4">
-                <FinanceProfileForm finance={finance} onChange={updateFinance} />
+                <FinanceProfileForm
+                  finance={finance}
+                  onChange={updateFinance}
+                  showAccountSync={!isGuest}
+                  saveToAccount={saveToAccount}
+                  onSaveToAccountChange={setSaveToAccount}
+                />
               </div>
             )}
           </div>

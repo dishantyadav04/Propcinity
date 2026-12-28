@@ -2,10 +2,12 @@ import { storage, STORAGE_KEYS } from '@/lib/storage'
 import type { CreditBand, EmploymentType, FinanceProfile } from '@/lib/finance-engine'
 
 export const FINANCE_EVENT = 'financeProfileUpdated'
+export const FINANCE_SYNC_EVENT = 'financeSyncOptInUpdated'
 
 export interface StoredFinance extends FinanceProfile {
   ratePct: number
   tenureYears: number
+  updatedAt?: string
   v: 2
 }
 
@@ -29,6 +31,10 @@ const num = (v: unknown, min: number, max: number, fallback: number): number => 
 export function normalizeFinance(raw: unknown): StoredFinance {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const d = DEFAULT_FINANCE
+  const updatedAt =
+    typeof r.updatedAt === 'string' && Number.isFinite(Date.parse(r.updatedAt))
+      ? r.updatedAt
+      : undefined
   return {
     v: 2,
     monthlyIncome: num(r.monthlyIncome ?? r.income, 0, 100_000_000, d.monthlyIncome),
@@ -41,6 +47,7 @@ export function normalizeFinance(raw: unknown): StoredFinance {
     monthlyRent: num(r.monthlyRent, 0, 100_000_000, 0),
     ratePct: num(r.ratePct, 3, 25, d.ratePct),
     tenureYears: num(r.tenureYears ?? r.tenure, 1, 30, d.tenureYears),
+    ...(updatedAt ? { updatedAt } : {}),
   }
 }
 
@@ -53,9 +60,34 @@ export function readFinance(): StoredFinance {
   return normalizeFinance(storage.get<unknown>(STORAGE_KEYS.FINANCE, null))
 }
 
-export function writeFinance(patch: Partial<StoredFinance>): StoredFinance {
-  const next = normalizeFinance({ ...readFinance(), ...patch })
+export function writeFinance(
+  patch: Partial<StoredFinance>,
+  opts?: { preserveUpdatedAt?: boolean },
+): StoredFinance {
+  const base = readFinance()
+  const updatedAt = opts?.preserveUpdatedAt
+    ? (patch.updatedAt ?? base.updatedAt)
+    : (patch.updatedAt ?? new Date().toISOString())
+  const next = normalizeFinance({ ...base, ...patch, updatedAt })
   storage.set(STORAGE_KEYS.FINANCE, next)
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(FINANCE_EVENT))
   return next
+}
+
+export function clearFinance(): void {
+  storage.remove(STORAGE_KEYS.FINANCE)
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(FINANCE_EVENT))
+}
+
+export function readFinanceSyncOptIn(): boolean {
+  return storage.get<boolean>(STORAGE_KEYS.FINANCE_SYNC_OPT_IN, false) === true
+}
+
+export function writeFinanceSyncOptIn(enabled: boolean): void {
+  if (enabled) {
+    storage.set(STORAGE_KEYS.FINANCE_SYNC_OPT_IN, true)
+  } else {
+    storage.remove(STORAGE_KEYS.FINANCE_SYNC_OPT_IN)
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(FINANCE_SYNC_EVENT))
 }

@@ -11,6 +11,8 @@ import {
   type FinanceProfile,
 } from '@/lib/finance-engine'
 import { calculateEMI } from '@/lib/finance-calculations'
+import { ltvForPrice } from '@/lib/cost-of-ownership'
+import { isFinanceReady, type StoredFinance } from '@/lib/finance-profile'
 import { rateAgeDays } from '@/lib/loan-product-schema'
 import type { Blog } from '@/types/blog'
 
@@ -57,6 +59,39 @@ const HFC_KEYWORDS = [
   'indiabulls',
   'sammaan',
 ]
+
+/**
+ * Computes a sensible default loan amount for loan calculators:
+ * 1. When opened from a project page (`projectPrice > 0`), uses the RBI LTV loan for that price.
+ * 2. Otherwise, when the buyer's finance profile is ready, uses their estimated eligible loan
+ *    rounded to the nearest lakh.
+ * 3. Falls back to Rs 50L when neither is known.
+ */
+export function deriveDefaultLoanAmount(
+  finance: StoredFinance,
+  ready: boolean,
+  projectPrice?: number | null,
+): number {
+  if (typeof projectPrice === 'number' && Number.isFinite(projectPrice) && projectPrice > 0) {
+    return Math.max(500_000, Math.round((projectPrice * ltvForPrice(projectPrice)) / 100_000) * 100_000)
+  }
+  if (ready && isFinanceReady(finance)) {
+    const months = Math.min(Math.round(finance.tenureYears * 12), maxTenureMonths(finance))
+    if (months > 0) {
+      const incomeLoan = incomeBasedLoan(finance, finance.ratePct, months)
+      const maxPrice = maxAffordablePrice(finance, {
+        ratePct: finance.ratePct,
+        tenureYears: finance.tenureYears,
+      })
+      const ltvLoan = maxPrice > 0 ? Math.round(maxPrice * ltvForPrice(maxPrice)) : incomeLoan
+      const eligible = Math.max(0, Math.min(incomeLoan, ltvLoan))
+      if (eligible >= 500_000) {
+        return Math.round(eligible / 100_000) * 100_000
+      }
+    }
+  }
+  return 5_000_000
+}
 
 /** Classifies an Indian home-loan lender into PSU bank, Private bank, or HFC. */
 export function classifyBankCategory(bankName: string): BankCategory {

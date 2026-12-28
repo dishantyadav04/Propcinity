@@ -4,6 +4,7 @@ import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/sup
 import { generateBookingRef } from '@/lib/booking-ref'
 import { leadsColdLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
 import { toIndianMobile } from '@/lib/phone'
+import { financeSnapshotSchema } from '@/lib/finance-snapshot-schema'
 
 const TIMELINE_MAP: Record<string, string> = {
   under_1_year: 'within_3_months',
@@ -32,6 +33,8 @@ const schema = z.object({
   subLocations: z.array(z.string()).max(20).optional(),
   propertyType: z.array(z.string()).max(5).optional(),
   preferences:  z.array(z.string()).max(20).optional(),
+  financeSnapshot: financeSnapshotSchema.optional(),
+  financeConsent:  z.boolean().optional(),
 })
 
 export async function POST(request: NextRequest) {
@@ -59,7 +62,23 @@ export async function POST(request: NextRequest) {
     name, email, timeline, purpose, city,
     budgetMin, budgetMax, isOpenBudget,
     bhkTypes, subLocations, propertyType, preferences,
+    financeSnapshot, financeConsent,
   } = parsed.data
+
+  if (financeSnapshot && financeConsent !== true) {
+    return NextResponse.json(
+      { error: 'Explicit consent is required to include a finance summary' },
+      { status: 400 },
+    )
+  }
+
+  const consentedFinanceFields =
+    financeConsent === true && financeSnapshot
+      ? {
+          finance_snapshot: financeSnapshot,
+          finance_consent_at: new Date().toISOString(),
+        }
+      : {}
 
   // Reduce to 10 bare digits, dropping +91 / leading 0 when present.
   const phone = toIndianMobile(parsed.data.phone)
@@ -106,6 +125,7 @@ export async function POST(request: NextRequest) {
       sub_locations: subLocations  ?? [],
       property_type: propertyType  ?? [],
       preferences:   preferences   ?? [],
+      ...consentedFinanceFields,
       updated_at:    new Date().toISOString(),
     }).eq('id', existing.id)
 
@@ -129,6 +149,7 @@ export async function POST(request: NextRequest) {
       sub_locations:  subLocations  ?? [],
       property_type:  propertyType  ?? [],
       preferences:    preferences   ?? [],
+      ...consentedFinanceFields,
       budget_ready: 'no_still_planning',
       finance_type: 'unsure',
       decision_maker: 'myself',

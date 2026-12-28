@@ -8,10 +8,14 @@ import { calculateEMI, formatINR } from '@/lib/finance-calculations'
 import { ltvForPrice } from '@/lib/cost-of-ownership'
 import { exploreBudgetHref } from '@/lib/loans-helpers'
 import { useFinanceProfile } from '@/hooks/useFinanceProfile'
+import { useGuestMode } from '@/hooks/useGuestMode'
+import { useProjectPriceParam } from '@/hooks/useProjectPriceParam'
 import FinanceProfileForm from '@/components/finance/FinanceProfileForm'
 
 export default function AffordabilityCalculatorClient() {
-  const { finance, update, ready } = useFinanceProfile()
+  const { finance, update, saveToAccount, setSaveToAccount, ready } = useFinanceProfile()
+  const { isGuest, isChecking } = useGuestMode()
+  const projectPrice = useProjectPriceParam()
   const [readyToMove, setReadyToMove] = useState(false)
 
   const result = useMemo(() => {
@@ -84,7 +88,13 @@ export default function AffordabilityCalculatorClient() {
             </button>
           </div>
         </div>
-        <FinanceProfileForm finance={finance} onChange={update} />
+        <FinanceProfileForm
+          finance={finance}
+          onChange={update}
+          showAccountSync={!isChecking && !isGuest}
+          saveToAccount={saveToAccount}
+          onSaveToAccountChange={setSaveToAccount}
+        />
       </section>
 
       <section
@@ -94,6 +104,21 @@ export default function AffordabilityCalculatorClient() {
         <h2 className="border-b border-[var(--border)] pb-3 text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
           What you can afford
         </h2>
+
+        {projectPrice && (
+          <div className="rounded-[var(--radius-sm)] border border-[var(--primary-strong)]/25 bg-[var(--primary-light)] p-3 text-xs">
+            <p className="font-semibold text-[var(--text-primary)]">
+              Checking against selected home price: <span className="font-mono">{formatINR(projectPrice)}</span>
+            </p>
+            {result && result.maxPrice > 0 && (
+              <p className="mt-1 text-[var(--text-secondary)]">
+                {projectPrice <= result.maxPrice
+                  ? `Within your estimated affordable range (up to ${formatINR(result.maxPrice)}).`
+                  : `${formatINR(projectPrice - result.maxPrice)} above your current estimated range.`}
+              </p>
+            )}
+          </div>
+        )}
 
         {!result ? (
           <p className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border-strong)] bg-[var(--background)] p-4 text-sm text-[var(--text-secondary)]">
@@ -152,7 +177,7 @@ export default function AffordabilityCalculatorClient() {
                 Browse homes in this budget
               </Link>
               <Link
-                href="/loans/compare"
+                href={projectPrice ? `/loans/compare?price=${projectPrice}` : result.maxPrice > 0 ? `/loans/compare?price=${Math.round(result.maxPrice)}` : '/loans/compare'}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--text-primary)]"
               >
                 <Scale className="h-4 w-4" aria-hidden="true" />

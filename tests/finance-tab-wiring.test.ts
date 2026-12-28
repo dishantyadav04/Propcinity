@@ -64,7 +64,7 @@ describe('project, finance, and RERA sections wiring', () => {
     expect(detailSource).toContain('isReraSectionHash')
     expect(detailSource).toContain('id="section-finance"')
     expect(detailSource).toContain('id="section-rera"')
-    expect(detailSource).toContain('<FinanceTab project={project} />')
+    expect(detailSource).toMatch(/<FinanceTab[\s\S]*project=\{project\}/)
     expect(detailSource).toContain('<ReraSection project={project}')
     expect(detailSource).not.toContain("case 'finance':")
     expect(detailSource).not.toContain("case 'bank-approvals':")

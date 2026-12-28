@@ -21,11 +21,14 @@ import {
 } from '@/lib/finance-engine'
 import {
   computeConsultantDiagnosis,
+  deriveDefaultLoanAmount,
   oldestRateMeta,
   type BalanceTransferQuote,
   type LoanBoosterSuggestion,
 } from '@/lib/loans-helpers'
 import { useFinanceProfile } from '@/hooks/useFinanceProfile'
+import { useProjectPriceParam } from '@/hooks/useProjectPriceParam'
+import { formatINR } from '@/lib/finance-calculations'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import CallbackRequestSheet from '@/components/conversion/CallbackRequestSheet'
 import LoanProfileBar, { type LoanGoal } from '@/components/loans/LoanProfileBar'
@@ -91,10 +94,17 @@ export default function LoansHubClient({
   loanDocChecklist?: SiteLoanDocChecklist
 }) {
   const { finance, update, ready } = useFinanceProfile()
+  const projectPrice = useProjectPriceParam()
 
   const [goal, setGoal] = useState<LoanGoal>('new_loan')
   const [activeTab, setActiveTab] = useState<WorkspaceTabId>('offers')
-  const [loanAmount, setLoanAmount] = useState(5_000_000)
+  const [loanAmountOverride, setLoanAmountOverride] = useState<number | null>(null)
+  const defaultLoanAmount = useMemo(
+    () => deriveDefaultLoanAmount(finance, ready, projectPrice),
+    [finance, ready, projectPrice],
+  )
+  const loanAmount = loanAmountOverride ?? defaultLoanAmount
+  const setLoanAmount = (next: number) => setLoanAmountOverride(next)
   const [womanCoApplicant, setWomanCoApplicant] = useState(false)
   const [holdingYears] = useState(FINANCE_DEFAULTS.holdingYears)
   const [selectedBankId, setSelectedBankId] = useState<string | null>(null)
@@ -292,6 +302,24 @@ export default function LoansHubClient({
 
   return (
     <div className="pb-14">
+      {projectPrice && (
+        <div className="border-b border-[var(--primary-strong)]/20 bg-[var(--primary-light)] px-4 py-2 text-xs text-[var(--text-primary)]">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 sm:px-2">
+            <span>
+              Prefilled from selected project price <strong className="font-mono">{formatINR(projectPrice)}</strong> (estimated loan <strong className="font-mono">{formatINR(loanAmount)}</strong>).
+            </span>
+            {loanAmountOverride !== null && (
+              <button
+                type="button"
+                onClick={() => setLoanAmountOverride(null)}
+                className="font-semibold text-[var(--primary-strong)] hover:underline"
+              >
+                Reset to project price
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       {/* 1. Functional Borrower Profile Strip & Consultant Verdict */}
       <LoanProfileBar
         goal={goal}

@@ -2,6 +2,7 @@
 
 import { Project, UnitConfig } from "@/types/project";
 import type { UserIntent } from "@/types/user";
+import type { StoredFinance } from "@/lib/finance-profile";
 import PropertyFitBadge from "./PropertyFitBadge";
 import ProjectImage from "./ProjectImage";
 import { formatINR } from "@/lib/finance-calculations";
@@ -26,6 +27,7 @@ interface ProjectCardProps {
   hideCuratedButton?: boolean;
   priority?: boolean;
   userIntent?: UserIntent | null;
+  finance?: StoredFinance | null;
   isComparing?: boolean;
   onCompare?: () => void;
 }
@@ -65,7 +67,7 @@ function ConfigTooltip() {
 }
 
 export default function ProjectCard({
-  project, hideRiskBadge = false, hideCuratedButton, priority = false, userIntent, isComparing: isComparingProp, onCompare
+  project, hideRiskBadge = false, hideCuratedButton, priority = false, userIntent, finance, isComparing: isComparingProp, onCompare
 }: ProjectCardProps) {
   const prices = project.unitConfigs.map(u => u.price).filter((n): n is number => typeof n === 'number' && n > 0);
   const minPrice = prices.length ? Math.min(...prices) : null;
@@ -279,7 +281,7 @@ export default function ProjectCard({
 
       {/* Brief fit checks (up to 4 plain facts, or "Set your brief to check fit") */}
       <div className="border-b border-[var(--border)] px-4 py-2.5">
-        <PropertyFitBadge project={project} intent={userIntent} />
+        <PropertyFitBadge project={project} intent={userIntent} finance={finance} />
       </div>
 
       {/* Spec Body */}

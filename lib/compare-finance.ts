@@ -1,4 +1,5 @@
 import type { Project, UnitConfig } from '@/types/project'
+import type { UserIntent } from '@/types/user'
 import {
   deriveRiskFlags,
   planFunding,
@@ -7,6 +8,7 @@ import {
   type RiskLevel,
 } from '@/lib/finance-engine'
 import { isFinanceReady, type StoredFinance } from '@/lib/finance-profile'
+import { getRepresentativeUnit } from '@/lib/matched-units'
 
 export const VERDICT_LABELS: Record<FundingVerdict, string> = {
   ready: 'Fits comfortably',
@@ -58,9 +60,19 @@ export function financeRowsFor(
   project: Project,
   finance: StoredFinance,
   now: Date = new Date(),
+  intent?: UserIntent | null,
 ): CompareFinanceSummary {
   const risk = deriveRiskFlags(project, now)
-  const unit = lowestPricedUnit(project)
+  let unit: UnitConfig | null = null
+  if (intent?.bhkType?.length) {
+    const candidates = intent.bhkType
+      .map((bhk) => getRepresentativeUnit(project, bhk))
+      .filter((u): u is UnitConfig => Boolean(u && Number.isFinite(u.price) && u.price > 0))
+    if (candidates.length > 0) {
+      unit = candidates.reduce((best, u) => (u.price < best.price ? u : best), candidates[0])
+    }
+  }
+  if (!unit) unit = lowestPricedUnit(project)
 
   if (!unit || !isFinanceReady(finance)) {
     return {

@@ -8,11 +8,13 @@ import SectionContainer from "@/components/layout/SectionContainer";
 import { toast } from "sonner";
 
 import { useGuestMode } from "@/hooks/useGuestMode";
+import { useFinanceProfile } from "@/hooks/useFinanceProfile";
 import { signOut } from "@/lib/supabase-auth";
 
 export default function ProfilePrivacyPage() {
   const router = useRouter();
   const { isGuest, isChecking } = useGuestMode();
+  const { saveToAccount, setSaveToAccount } = useFinanceProfile();
   const [notifications, setNotifications] = useState({ email: true, sms: false, updates: true });
 
   useEffect(() => {
@@ -204,8 +206,39 @@ export default function ProfilePrivacyPage() {
             <ul className="text-xs text-[var(--text-secondary)] space-y-1.5 list-disc list-inside leading-relaxed">
               <li>Sell your data to third parties</li>
               <li>Share your details with builders without consent</li>
-              <li>Store financial or payment information</li>
+              <li>Store card, bank account, Aadhaar, or PAN numbers</li>
+              <li>Send exact income, savings, or EMI figures with any advisor or builder lead</li>
             </ul>
+          </div>
+
+          <div className="px-5 py-4 flex items-center justify-between gap-4">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Saved finance details</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                {saveToAccount
+                  ? 'Your finance details are saved privately to your account (only you can read them). Turn off to delete them from our servers.'
+                  : 'Your finance details stay on this device only and are not stored on our servers.'}
+              </p>
+            </div>
+            {saveToAccount ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  await setSaveToAccount(false);
+                  toast.success('Removed saved finance details from your account');
+                }}
+                className="shrink-0 min-h-9 rounded-[var(--radius-xs)] border border-[var(--danger)]/35 px-3 py-1.5 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--danger-light)] transition-colors"
+              >
+                Delete from account
+              </button>
+            ) : (
+              <Link
+                href="/profile/preferences"
+                className="shrink-0 text-xs font-semibold text-[var(--primary-strong)] hover:underline"
+              >
+                Manage
+              </Link>
+            )}
           </div>
 
           <button

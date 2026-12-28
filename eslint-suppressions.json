@@ -116,14 +116,6 @@
       "count": 1
     }
   },
-  "app/profile/preferences/page.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
   "app/projects/[slug]/layout.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1

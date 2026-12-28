@@ -35,7 +35,8 @@ export const STORAGE_KEYS = {
   SAVED_IDS:         'savedIds',
   COMPARE_ITEMS:     'compareItems',
   ONBOARDING_DONE:   'onboarding_complete',
-  PICKS_UPDATED_AT:  'propcinity_picks_updated_at',
-  FINANCE:           'financeProfile',
-  LOAN_DOCS_CHECKED: 'loanDocsChecked',
+  PICKS_UPDATED_AT:    'propcinity_picks_updated_at',
+  FINANCE:             'financeProfile',
+  FINANCE_SYNC_OPT_IN: 'financeSyncOptIn',
+  LOAN_DOCS_CHECKED:   'loanDocsChecked',
 } as const

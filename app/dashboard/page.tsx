@@ -5,7 +5,7 @@ import SectionContainer from '@/components/layout/SectionContainer';
 import ProjectCard from '@/components/property/ProjectCard';
 import { Project } from '@/types/project';
 import { UserIntent } from '@/types/user';
-import { Compass, X, Plus, AlertCircle, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { Compass, X, Plus, AlertCircle, RefreshCw, SlidersHorizontal, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import Skeleton from '@/components/ui/Skeleton';
 import { toast } from 'sonner';
@@ -320,6 +320,13 @@ export default function DashboardPage() {
 
             <div className="flex flex-wrap items-center gap-2">
               <Link
+                href="/profile/preferences#finances"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+              >
+                <Wallet className="h-4 w-4" aria-hidden="true" />
+                {financeReady ? 'My finances' : 'Add finances'}
+              </Link>
+              <Link
                 href="/brief"
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
               >
@@ -469,6 +476,7 @@ export default function DashboardPage() {
                         hideCuratedButton={true}
                         priority={index === 0}
                         userIntent={userIntent}
+                        finance={financeReady ? finance : null}
                       />
 
                       {userIntent && (() => {

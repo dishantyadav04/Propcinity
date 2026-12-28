@@ -56,6 +56,10 @@ import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { INTENT_EVENT } from "@/lib/cloud-sync";
 import { AUTH_SIGNUP_HREF } from "@/lib/auth-links";
 import { evaluateProjectFit } from "@/lib/fit-checks";
+import { planFunding, type FundingVerdict } from "@/lib/finance-engine";
+import { selectTargetUnit } from "@/lib/property-score";
+import { useFinanceProfile } from "@/hooks/useFinanceProfile";
+import FinanceProfileForm from "@/components/finance/FinanceProfileForm";
 import MatchBreakdown from "@/components/property/MatchBreakdown";
 import { useDashboardMembership } from "@/hooks/useDashboardMembership";
 import TimelineSection from "@/components/property/TimelineSection";
@@ -222,9 +226,18 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const router = useRouter();
   const { isGuest: isGuestRaw, isChecking } = useGuestMode();
   const isGuest = !isChecking && isGuestRaw;
+  const {
+    finance,
+    update: updateFinance,
+    saveToAccount,
+    setSaveToAccount,
+    ready: financeReady,
+  } = useFinanceProfile();
   const [isQualificationOpen, setIsQualificationOpen] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState<UnitConfig | undefined>();
+  const [selectedFinanceUnitId, setSelectedFinanceUnitId] = useState<string>('');
+  const [affordFormOpen, setAffordFormOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ProjectTabId>('overview');
   const [activeJumpSection, setActiveJumpSection] = useState<'finance' | 'rera' | null>(null);
   const [visitedTabs, setVisitedTabs] = useState<ProjectTabId[]>(['overview']);
@@ -350,6 +363,8 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     setVisitedTabs(['overview']);
     setExpandedFloorPlan(null);
     setSelectedUnit(undefined);
+    setSelectedFinanceUnitId('');
+    setAffordFormOpen(false);
     setIsQualificationOpen(false);
     setIsAIModalOpen(false);
     window.scrollTo(0, 0);
@@ -576,6 +591,23 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     );
   }, [project?.unitConfigs]);
 
+  const targetFinanceUnit = useMemo(() => {
+    if (!project) return null;
+    if (selectedFinanceUnitId) {
+      const found = project.unitConfigs?.find((u) => u.id === selectedFinanceUnitId);
+      if (found) return found;
+    }
+    return selectTargetUnit(project, userIntent) ?? project.unitConfigs?.[0] ?? null;
+  }, [project, selectedFinanceUnitId, userIntent]);
+
+  const aboveFoldPlan = useMemo(() => {
+    if (!project || !targetFinanceUnit || !financeReady) return null;
+    return planFunding(project, targetFinanceUnit, finance, {
+      ratePct: finance.ratePct,
+      tenureYears: finance.tenureYears,
+    });
+  }, [project, targetFinanceUnit, finance, financeReady]);
+
   if (!project) return null;
 
   const minPrice = project.unitConfigs?.length
@@ -588,7 +620,17 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const areaMin = project.unitConfigs?.length ? Math.min(...project.unitConfigs.map(u => u.area)) : 0;
   const areaMax = project.unitConfigs?.length ? Math.max(...project.unitConfigs.map(u => u.area)) : 0;
 
-  const fitSummary = evaluateProjectFit(project, userIntent as UserIntent | null);
+  const fitSummary = evaluateProjectFit(project, userIntent as UserIntent | null, {
+    finance: financeReady ? finance : null,
+    unit: targetFinanceUnit,
+  });
+
+  const verdictCopy: Record<FundingVerdict, { label: string; cls: string }> = {
+    ready: { label: 'Fits comfortably', cls: 'border-[var(--success)]/30 bg-[var(--success-light)] text-[var(--success)]' },
+    tight: { label: 'Tight budget', cls: 'border-[var(--warning)]/30 bg-[var(--warning-light)] text-[var(--warning)]' },
+    short: { label: 'Short on upfront cash', cls: 'border-[var(--danger)]/30 bg-[var(--danger-light)] text-[var(--danger)]' },
+    not_eligible: { label: 'Loan unlikely', cls: 'border-[var(--danger)]/30 bg-[var(--danger-light)] text-[var(--danger)]' },
+  };
 
   const formatReraStatus = (status?: string | null) =>
     status ? status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Not provided';
@@ -726,6 +768,128 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
             </button>
           </div>
         </div>
+
+        {/* ── Above-the-Fold Personal Affordability Strip ── */}
+        {targetFinanceUnit && (
+          <div className="mt-4 rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-4 shadow-[var(--shadow-sm)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-[var(--text-secondary)]">Affordability for</span>
+                {project.unitConfigs.length > 1 ? (
+                  <div role="group" aria-label="Choose unit to check affordability" className="flex flex-wrap items-center gap-1.5">
+                    {project.unitConfigs.map((u) => {
+                      const active = u.id === targetFinanceUnit.id;
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setSelectedFinanceUnitId(u.id)}
+                          className={`min-h-8 cursor-pointer rounded-[var(--radius-xs)] border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                            active
+                              ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
+                              : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-primary)] hover:border-[var(--primary-strong)]'
+                          }`}
+                        >
+                          {u.type} · <span className="font-mono">{formatINR(u.price)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <span className="text-xs font-bold text-[var(--text-primary)]">
+                    {targetFinanceUnit.type} · <span className="font-mono">{formatINR(targetFinanceUnit.price)}</span>
+                  </span>
+                )}
+              </div>
+
+              {financeReady && (
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <Link
+                    href="/profile/preferences#finances"
+                    className="font-semibold text-[var(--text-secondary)] hover:text-[var(--primary-strong)] hover:underline"
+                  >
+                    Edit finances
+                  </Link>
+                  <Link
+                    href={`/loans/compare?price=${Math.round(targetFinanceUnit.price)}`}
+                    className="font-semibold text-[var(--primary-strong)] hover:underline"
+                  >
+                    Compare bank offers
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {aboveFoldPlan ? (
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">Verdict</p>
+                  <span
+                    className={`mt-1 inline-flex items-center rounded-[var(--radius-xs)] border px-2 py-0.5 text-xs font-semibold ${verdictCopy[aboveFoldPlan.verdict].cls}`}
+                  >
+                    {verdictCopy[aboveFoldPlan.verdict].label}
+                  </span>
+                </div>
+                <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">Estimated loan</p>
+                  <p className="mt-1 font-mono text-sm font-bold text-[var(--text-primary)]">
+                    {formatINR(aboveFoldPlan.eligibleLoan)}
+                  </p>
+                </div>
+                <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">Monthly EMI</p>
+                  <p className="mt-1 font-mono text-sm font-bold text-[var(--text-primary)]">
+                    {formatINR(aboveFoldPlan.emi)}<span className="font-sans text-[11px] font-normal text-[var(--text-muted)]">/mo</span>
+                  </p>
+                </div>
+                <div className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5">
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                    {aboveFoldPlan.surplus < 0 && finance.savings > 0 ? 'Cash shortfall' : 'Cash needed'}
+                  </p>
+                  <p className="mt-1 font-mono text-sm font-bold text-[var(--text-primary)]">
+                    {aboveFoldPlan.surplus < 0 && finance.savings > 0
+                      ? formatINR(Math.abs(aboveFoldPlan.surplus))
+                      : formatINR(Math.max(0, aboveFoldPlan.cashNeeded))}
+                  </p>
+                  {aboveFoldPlan.surplus < 0 && finance.savings > 0 && (
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Total cash: <span className="font-mono">{formatINR(Math.max(0, aboveFoldPlan.cashNeeded))}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    See your estimated loan, monthly EMI, and upfront cash needed for {targetFinanceUnit.type}.
+                  </p>
+                  <button
+                    type="button"
+                    aria-expanded={affordFormOpen}
+                    onClick={() => setAffordFormOpen((v) => !v)}
+                    className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] transition-colors"
+                  >
+                    {affordFormOpen ? 'Hide finance form' : 'Check if you can afford this'}
+                  </button>
+                </div>
+                {affordFormOpen && (
+                  <div className="border-t border-[var(--border)] pt-4">
+                    <FinanceProfileForm
+                      finance={finance}
+                      onChange={updateFinance}
+                      showRent={project.constructionStatus !== 'ready_to_move'}
+                      showAccountSync={!isGuest}
+                      saveToAccount={saveToAccount}
+                      onSaveToAccountChange={setSaveToAccount}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ── Sticky Horizontal Section Selector (5 Unified Tabs + Quick Jumps) ── */}
@@ -1453,7 +1617,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
                   Jump to RERA Dossier
                 </button>
                 <Link
-                  href="/loans"
+                  href={`/loans?price=${Math.round(targetFinanceUnit?.price ?? minPrice)}`}
                   className="text-xs font-semibold text-[var(--primary-strong)] hover:underline"
                 >
                   Compare all banks on Loans hub
@@ -1465,7 +1629,11 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
           <div className="p-5 sm:p-6">
             <LazySection forceMount={forceMountFinance} minHeightClassName="min-h-[320px]">
               <GuestGate isGuest={isGuest && GUEST_LIMITS.project.emiLocked} label="Sign up to see your personal finance plan" blur={true}>
-                <FinanceTab project={project} />
+                <FinanceTab
+                  project={project}
+                  selectedUnitId={targetFinanceUnit?.id}
+                  onSelectUnitId={setSelectedFinanceUnitId}
+                />
               </GuestGate>
             </LazySection>
           </div>

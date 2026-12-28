@@ -23,10 +23,12 @@ import {
 } from '@/lib/fit-checks'
 import type { Project } from '@/types/project'
 import type { UserIntent } from '@/types/user'
+import type { StoredFinance } from '@/lib/finance-profile'
 
 interface PropertyFitBadgeProps {
   project: Project
   intent?: UserIntent | null
+  finance?: StoredFinance | null
   fitSummary?: ProjectFitSummary | null
   /** Compact inline mode for list rows; default shows up to 4 plain facts directly. */
   compact?: boolean
@@ -72,6 +74,7 @@ function FitFactChip({ item }: { item: FitCheckItem }) {
 export default function PropertyFitBadge({
   project,
   intent,
+  finance,
   fitSummary,
   compact = false,
 }: PropertyFitBadgeProps) {
@@ -89,7 +92,7 @@ export default function PropertyFitBadge({
   const wrapRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
-  const summary = fitSummary ?? evaluateProjectFit(project, intent)
+  const summary = fitSummary ?? evaluateProjectFit(project, intent, { finance })
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)')
@@ -167,16 +170,25 @@ export default function PropertyFitBadge({
     requestAnimationFrame(() => buttonRef.current?.focus())
   }
 
-  if (!summary.hasBrief) {
+  if (!summary.hasBrief && !summary.hasFinance) {
     return (
-      <Link
-        href="/brief"
-        onClick={(event) => event.stopPropagation()}
-        className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[var(--primary-strong)] hover:underline"
-      >
-        <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Set your brief to check fit</span>
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Link
+          href="/brief"
+          onClick={(event) => event.stopPropagation()}
+          className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[var(--primary-strong)] hover:underline"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Set your brief to check fit</span>
+        </Link>
+        <Link
+          href="/profile/preferences#finances"
+          onClick={(event) => event.stopPropagation()}
+          className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--primary-strong)] hover:underline"
+        >
+          Add finances to check affordability
+        </Link>
+      </div>
     )
   }
 
@@ -294,27 +306,38 @@ export default function PropertyFitBadge({
           <FitFactChip key={item.key} item={item} />
         ))}
       </ul>
-      {summary.checks.length > summary.cardChecks.length && (
-        <button
-          ref={buttonRef}
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={(event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            setOpen((current) => !current)
-          }}
-          className="inline-flex min-h-8 cursor-pointer items-center gap-1 text-xs font-semibold text-[var(--primary-strong)] hover:underline"
-        >
-          <span>All fit checks</span>
-          {open ? (
-            <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-        </button>
-      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {summary.checks.length > summary.cardChecks.length && (
+          <button
+            ref={buttonRef}
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              setOpen((current) => !current)
+            }}
+            className="inline-flex min-h-8 cursor-pointer items-center gap-1 text-xs font-semibold text-[var(--primary-strong)] hover:underline"
+          >
+            <span>All fit checks</span>
+            {open ? (
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+        )}
+        {!summary.hasFinance && (
+          <Link
+            href="/profile/preferences#finances"
+            onClick={(event) => event.stopPropagation()}
+            className="inline-flex min-h-8 items-center text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--primary-strong)] hover:underline"
+          >
+            Add finances to check affordability
+          </Link>
+        )}
+      </div>
       {desktopPanel}
       {isMobile && summary.checks.length > summary.cardChecks.length && (
         <Drawer.Root

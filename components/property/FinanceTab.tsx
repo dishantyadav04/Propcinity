@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import {
   Calculator,
   CheckCircle2,
@@ -28,6 +29,7 @@ import {
 import { rateAgeDays } from '@/lib/loan-product-schema'
 import { formatINR } from '@/lib/finance-calculations'
 import { useFinanceProfile } from '@/hooks/useFinanceProfile'
+import { useGuestMode } from '@/hooks/useGuestMode'
 import FinanceProfileForm from '@/components/finance/FinanceProfileForm'
 import CostOfOwnershipPanel from '@/components/property/CostOfOwnershipPanel'
 import RiskFlags from '@/components/property/RiskFlags'
@@ -63,9 +65,23 @@ const ALL_FINANCE_TABS: FinanceTabDef[] = [
   { id: 'risk', label: 'Loan Risk (RERA)', icon: ShieldAlert },
 ]
 
-export default function FinanceTab({ project }: { project: Project }) {
-  const { finance, update, ready } = useFinanceProfile()
-  const [unitId, setUnitId] = useState(project.unitConfigs[0]?.id ?? '')
+export default function FinanceTab({
+  project,
+  selectedUnitId,
+  onSelectUnitId,
+}: {
+  project: Project
+  selectedUnitId?: string
+  onSelectUnitId?: (unitId: string) => void
+}) {
+  const { finance, update, saveToAccount, setSaveToAccount, ready } = useFinanceProfile()
+  const { isGuest, isChecking } = useGuestMode()
+  const [internalUnitId, setInternalUnitId] = useState(project.unitConfigs[0]?.id ?? '')
+  const unitId = selectedUnitId ?? internalUnitId
+  const setUnitId = (nextId: string) => {
+    setInternalUnitId(nextId)
+    onSelectUnitId?.(nextId)
+  }
   const [activeFinanceTab, setActiveFinanceTab] = useState<FinanceTabId>('cost-emi')
   const [extraMonthly, setExtraMonthly] = useState(0)
   const [products, setProducts] = useState<BankProduct[]>([])
@@ -354,13 +370,24 @@ export default function FinanceTab({ project }: { project: Project }) {
         {resolvedTab === 'eligibility' && (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <section className="space-y-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4 lg:col-span-7">
-              <h3 className="border-b border-[var(--border)] pb-2.5 text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
-                Your finances
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+                <h3 className="text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
+                  Your finances
+                </h3>
+                <Link
+                  href="/profile/preferences#finances"
+                  className="text-xs font-semibold text-[var(--primary-strong)] hover:underline"
+                >
+                  Manage in Preferences
+                </Link>
+              </div>
               <FinanceProfileForm
                 finance={finance}
                 onChange={update}
                 showRent={project.constructionStatus !== 'ready_to_move'}
+                showAccountSync={!isChecking && !isGuest}
+                saveToAccount={saveToAccount}
+                onSaveToAccountChange={setSaveToAccount}
               />
             </section>
 
@@ -850,7 +877,23 @@ export default function FinanceTab({ project }: { project: Project }) {
       </div>
 
       {/* ── Advisor CTA & Disclaimer ── */}
-      <div className="space-y-2">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-xs">
+          <span className="text-[var(--text-secondary)]">
+            Open full loan calculators with {unit.type} (<span className="font-mono font-semibold text-[var(--text-primary)]">{formatINR(unit.price)}</span>) prefilled:
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={`/loans/emi-calculator?price=${Math.round(unit.price)}`} className="font-semibold text-[var(--primary-strong)] hover:underline">
+              EMI calculator
+            </Link>
+            <Link href={`/loans/compare?price=${Math.round(unit.price)}`} className="font-semibold text-[var(--primary-strong)] hover:underline">
+              Bank compare
+            </Link>
+            <Link href={`/loans/affordability?price=${Math.round(unit.price)}`} className="font-semibold text-[var(--primary-strong)] hover:underline">
+              Affordability
+            </Link>
+          </div>
+        </div>
         <button
           type="button"
           onClick={openAdvisor}

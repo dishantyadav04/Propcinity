@@ -15,6 +15,7 @@ import {
 } from '@/lib/fit-checks'
 import type { Project } from '@/types/project'
 import type { UserIntent } from '@/types/user'
+import type { StoredFinance } from '@/lib/finance-profile'
 
 const STATUS_STYLE: Record<
   FitCheckStatus,
@@ -56,6 +57,7 @@ function FitCheckRow({ item }: { item: FitCheckItem }) {
 interface MatchBreakdownProps {
   project?: Project
   intent?: UserIntent | null
+  finance?: StoredFinance | null
   fitSummary?: ProjectFitSummary | null
 }
 
@@ -67,9 +69,10 @@ interface MatchBreakdownProps {
 export default function MatchBreakdown({
   project,
   intent,
+  finance,
   fitSummary,
 }: MatchBreakdownProps) {
-  const summary = fitSummary ?? (project ? evaluateProjectFit(project, intent) : null)
+  const summary = fitSummary ?? (project ? evaluateProjectFit(project, intent, { finance }) : null)
 
   if (!summary) {
     return (
@@ -141,14 +144,21 @@ export default function MatchBreakdown({
         </div>
       )}
 
-      {summary.hasBrief && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-muted)]">
-          <span>Checks compare project records against your saved brief.</span>
-          <Link href="/brief" className="font-semibold text-[var(--primary-strong)] hover:underline">
-            Edit brief
-          </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-muted)]">
+        <span>Checks compare project records against your saved brief{summary.hasFinance ? ' and finance details' : ''}.</span>
+        <div className="flex items-center gap-3">
+          {!summary.hasFinance && (
+            <Link href="/profile/preferences#finances" className="font-semibold text-[var(--primary-strong)] hover:underline">
+              Add finances to check affordability
+            </Link>
+          )}
+          {summary.hasBrief && (
+            <Link href="/brief" className="font-semibold text-[var(--primary-strong)] hover:underline">
+              Edit brief
+            </Link>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
 }

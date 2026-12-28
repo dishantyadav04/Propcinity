@@ -1,13 +1,16 @@
-import type { Project } from '@/types/project'
+import type { Project, UnitConfig } from '@/types/project'
 import type { UserIntent } from '@/types/user'
 import { formatINR } from '@/lib/finance-calculations'
 import { formatPossession } from '@/lib/match-score'
 import { bhkMatchLevel } from '@/lib/matched-units'
 import { displayCity, sameCity } from '@/lib/cities'
+import { planFunding } from '@/lib/finance-engine'
+import { isFinanceReady, type StoredFinance } from '@/lib/finance-profile'
+import { selectTargetUnit } from '@/lib/property-score'
 
 export type FitCheckStatus = 'fits' | 'does_not_fit' | 'unknown'
 
-export type FitCheckKey = 'budget' | 'location' | 'bhk' | 'timeline' | 'rera'
+export type FitCheckKey = 'budget' | 'affordability' | 'location' | 'bhk' | 'timeline' | 'rera'
 
 export interface FitCheckItem {
   key: FitCheckKey
@@ -25,10 +28,11 @@ export interface FitWarning {
 
 export interface ProjectFitSummary {
   hasBrief: boolean
+  hasFinance: boolean
   differentCity: boolean
   /** All applicable checks for the detail / popover view. */
   checks: FitCheckItem[]
-  /** Up to 4 concise checks for project cards. Empty when no brief is set. */
+  /** Up to 4 concise checks for project cards. Empty when neither brief nor finance is set. */
   cardChecks: FitCheckItem[]
   /** Litigation and RERA risk warnings (always populated, even without a brief). */
   warnings: FitWarning[]
@@ -342,22 +346,94 @@ function checkRera(project: Project): FitCheckItem {
   }
 }
 
+function checkAffordability(
+  project: Project,
+  intent: UserIntent | null | undefined,
+  finance: StoredFinance | null | undefined,
+  explicitUnit?: UnitConfig | null,
+): FitCheckItem | null {
+  if (!finance || !isFinanceReady(finance)) return null
+  const unit = selectTargetUnit(project, intent, explicitUnit)
+  if (!unit) {
+    return {
+      key: 'affordability',
+      label: 'Affordability',
+      text: 'Price not listed to check affordability',
+      status: 'unknown',
+    }
+  }
+
+  const plan = planFunding(project, unit, finance, {
+    ratePct: finance.ratePct,
+    tenureYears: finance.tenureYears,
+  })
+
+  if (plan.verdict === 'not_eligible') {
+    return {
+      key: 'affordability',
+      label: 'Affordability',
+      text: 'Loan unlikely with current finance details',
+      status: 'does_not_fit',
+    }
+  }
+
+  if (plan.verdict === 'short' && finance.savings <= 0) {
+    return {
+      key: 'affordability',
+      label: 'Affordability',
+      text: `Loan eligible (${formatINR(plan.emi)}/mo EMI); add savings to check upfront cash`,
+      status: 'unknown',
+    }
+  }
+
+  if (plan.verdict === 'short') {
+    return {
+      key: 'affordability',
+      label: 'Affordability',
+      text: `Short by ${formatINR(Math.abs(plan.surplus))} on upfront cash`,
+      status: 'does_not_fit',
+    }
+  }
+
+  if (plan.verdict === 'tight') {
+    return {
+      key: 'affordability',
+      label: 'Affordability',
+      text: `Tight fit (${formatINR(plan.emi)}/mo EMI)`,
+      status: 'fits',
+    }
+  }
+
+  return {
+    key: 'affordability',
+    label: 'Affordability',
+    text: `Fits finances (${formatINR(plan.emi)}/mo EMI)`,
+    status: 'fits',
+  }
+}
+
 export function evaluateProjectFit(
   project: Project,
   intent: UserIntent | null | undefined,
-  options?: { now?: Date; maxCardChecks?: number },
+  options?: { now?: Date; maxCardChecks?: number; finance?: StoredFinance | null; unit?: UnitConfig | null },
 ): ProjectFitSummary {
   const now = options?.now ?? new Date()
   const maxCardChecks = options?.maxCardChecks ?? 4
   const warnings = buildWarnings(project)
   const briefPresent = hasBuyerBrief(intent)
+  const financePresent = Boolean(options?.finance && isFinanceReady(options.finance))
+  const affordabilityItem = checkAffordability(project, intent, options?.finance, options?.unit)
 
   if (!briefPresent || !intent) {
+    const checks = [affordabilityItem, checkRera(project)].filter(
+      (item): item is FitCheckItem => item !== null,
+    )
     return {
       hasBrief: false,
+      hasFinance: financePresent,
       differentCity: false,
-      checks: [checkRera(project)],
-      cardChecks: [],
+      checks,
+      cardChecks: financePresent ? checks.slice(0, maxCardChecks) : [],
       warnings,
     }
   }
@@ -370,6 +446,7 @@ export function evaluateProjectFit(
 
   const checks: FitCheckItem[] = [
     budgetItem,
+    affordabilityItem,
     locationItem,
     bhkItem,
     timelineItem,
@@ -378,6 +455,7 @@ export function evaluateProjectFit(
 
   return {
     hasBrief: true,
+    hasFinance: financePresent,
     differentCity,
     checks,
     cardChecks: checks.slice(0, maxCardChecks),

@@ -8,6 +8,15 @@
 
 import { createClient } from '@/lib/supabase'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
+import {
+  FINANCE_EVENT,
+  isFinanceReady,
+  normalizeFinance,
+  readFinance,
+  readFinanceSyncOptIn,
+  writeFinanceSyncOptIn,
+  type StoredFinance,
+} from '@/lib/finance-profile'
 
 export const INTENT_EVENT = 'intentUpdated'
 const PICKS_EVENT = 'curatedUpdated' // same event the Dashboard / Explore already listen to
@@ -247,6 +256,131 @@ export async function reconcilePicks(): Promise<SyncResult> {
   return 'same'
 }
 
+// ─── Personal Finance Profile (opt-in only) ────────────────────────────────
+
+let financePushTimer: ReturnType<typeof setTimeout> | null = null
+
+export function scheduleFinancePush(): void {
+  if (typeof window === 'undefined') return
+  if (!readFinanceSyncOptIn()) return
+  if (financePushTimer) clearTimeout(financePushTimer)
+  financePushTimer = setTimeout(() => {
+    if (!readFinanceSyncOptIn()) return
+    const current = readFinance()
+    if (isFinanceReady(current)) void pushFinance(current)
+  }, 800)
+}
+
+export async function pushFinance(finance: StoredFinance): Promise<boolean> {
+  const userId = await getUserId()
+  if (!userId) return false
+  if (!readFinanceSyncOptIn()) return false
+  if (!isFinanceReady(finance)) return false
+
+  const stamp = finance.updatedAt ?? new Date().toISOString()
+  const payload = normalizeFinance({ ...finance, updatedAt: stamp })
+
+  try {
+    const { error } = await createClient()
+      .from('user_finance_profiles')
+      .upsert(
+        {
+          user_id: userId,
+          finance_data: payload,
+          consent_at: stamp,
+          updated_at: stamp,
+        },
+        { onConflict: 'user_id' },
+      )
+    return !error
+  } catch {
+    return false
+  }
+}
+
+export async function deleteRemoteFinance(): Promise<boolean> {
+  if (financePushTimer) {
+    clearTimeout(financePushTimer)
+    financePushTimer = null
+  }
+  const userId = await getUserId()
+  if (!userId) return false
+  try {
+    const { error } = await createClient()
+      .from('user_finance_profiles')
+      .delete()
+      .eq('user_id', userId)
+    return !error
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Reconcile opt-in personal finance details on sign-in / focus.
+ * - If a remote row exists, the user previously opted in: newest `updatedAt` wins.
+ * - If no remote row exists, nothing is uploaded unless the user explicitly opted in.
+ */
+export async function reconcileFinance(): Promise<SyncResult> {
+  const userId = await getUserId()
+  if (!userId) return 'none'
+
+  let row: { finance_data?: unknown; updated_at?: string | null } | null = null
+  try {
+    const { data, error } = await createClient()
+      .from('user_finance_profiles')
+      .select('finance_data, updated_at')
+      .eq('user_id', userId)
+      .maybeSingle()
+    if (error) return 'none'
+    row = data ?? null
+  } catch {
+    return 'none'
+  }
+
+  const localRaw = storage.get<unknown>(STORAGE_KEYS.FINANCE, null)
+  const local = localRaw ? normalizeFinance(localRaw) : null
+  const localReady = Boolean(local && isFinanceReady(local))
+
+  if (!row) {
+    if (!readFinanceSyncOptIn() || !local || !localReady) return 'none'
+    const stamped = local.updatedAt ? local : normalizeFinance({ ...local, updatedAt: new Date().toISOString() })
+    if (!local.updatedAt) storage.set(STORAGE_KEYS.FINANCE, stamped)
+    return (await pushFinance(stamped)) ? 'pushed' : 'none'
+  }
+
+  // A remote row exists, meaning this account opted into saving finance details.
+  if (!readFinanceSyncOptIn()) writeFinanceSyncOptIn(true)
+
+  const remoteData =
+    row.finance_data && typeof row.finance_data === 'object'
+      ? (row.finance_data as Record<string, unknown>)
+      : {}
+  const remote = normalizeFinance({
+    ...remoteData,
+    updatedAt: typeof remoteData.updatedAt === 'string' ? remoteData.updatedAt : row.updated_at ?? undefined,
+  })
+
+  if (!local || !localReady) {
+    storage.set(STORAGE_KEYS.FINANCE, remote)
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(FINANCE_EVENT))
+    return 'adopted'
+  }
+
+  const localTs = ts(local.updatedAt)
+  const remoteTs = ts(remote.updatedAt)
+
+  if (remoteTs > localTs) {
+    storage.set(STORAGE_KEYS.FINANCE, remote)
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(FINANCE_EVENT))
+    return 'adopted'
+  }
+  if (localTs > remoteTs) {
+    return (await pushFinance(local)) ? 'pushed' : 'none'
+  }
+  return 'same'
+}
+
 export async function syncAll(): Promise<void> {
-  await Promise.all([reconcileIntent(), reconcilePicks()])
+  await Promise.all([reconcileIntent(), reconcilePicks(), reconcileFinance()])
 }

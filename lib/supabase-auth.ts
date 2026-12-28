@@ -167,6 +167,7 @@ export async function signOut() {
       'propcinity_picks_updated_at',
       'propcinity_ai_chat_cache',
       'financeProfile',
+      'financeSyncOptIn',
     ]
     keysToRemove.forEach(k => localStorage.removeItem(k))
   }

@@ -1120,6 +1120,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   hideCuratedButton={true}
                   priority={index === 0}
                   userIntent={userIntent}
+                  finance={financeReady ? finance : null}
                   isComparing={compareIds.includes(project.id)}
                   onCompare={() => {
                     const before = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
@@ -1197,7 +1198,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                             {project.location}, {project.city}
                           </p>
                         </div>
-                        <PropertyFitBadge project={project} intent={userIntent} compact />
+                        <PropertyFitBadge project={project} intent={userIntent} finance={financeReady ? finance : null} compact />
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span

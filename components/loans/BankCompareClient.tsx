@@ -4,15 +4,25 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowUpDown, CheckCircle2, ChevronDown, ChevronUp, ExternalLink, Loader2 } from 'lucide-react'
 import { FINANCE_DEFAULTS, quoteProducts, type BankProduct, type FinanceProfile, type ProductQuote } from '@/lib/finance-engine'
 import { formatINR, formatIndianNumber } from '@/lib/finance-calculations'
-import { oldestRateMeta } from '@/lib/loans-helpers'
+import { deriveDefaultLoanAmount, oldestRateMeta } from '@/lib/loans-helpers'
 import { useFinanceProfile } from '@/hooks/useFinanceProfile'
+import { useGuestMode } from '@/hooks/useGuestMode'
+import { useProjectPriceParam } from '@/hooks/useProjectPriceParam'
 import FinanceProfileForm from '@/components/finance/FinanceProfileForm'
 
 type SortKey = 'totalCostOverHolding' | 'ratePct' | 'emi' | 'processingFee'
 
 export default function BankCompareClient() {
-  const { finance, update, ready } = useFinanceProfile()
-  const [loanAmount, setLoanAmount] = useState(5_000_000)
+  const { finance, update, saveToAccount, setSaveToAccount, ready } = useFinanceProfile()
+  const { isGuest, isChecking } = useGuestMode()
+  const projectPrice = useProjectPriceParam()
+  const [loanAmountOverride, setLoanAmountOverride] = useState<number | null>(null)
+  const defaultLoanAmount = useMemo(
+    () => deriveDefaultLoanAmount(finance, ready, projectPrice),
+    [finance, ready, projectPrice],
+  )
+  const loanAmount = loanAmountOverride ?? defaultLoanAmount
+  const setLoanAmount = (next: number) => setLoanAmountOverride(next)
   const [holdingYears, setHoldingYears] = useState(FINANCE_DEFAULTS.holdingYears)
   const [sortKey, setSortKey] = useState<SortKey>('totalCostOverHolding')
   const [sortAsc, setSortAsc] = useState(true)
@@ -77,6 +87,22 @@ export default function BankCompareClient() {
     <div className="space-y-6">
       {/* Loan & profile controls */}
       <section className="space-y-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-5">
+        {projectPrice && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/25 bg-[var(--primary-light)] px-3 py-2 text-xs text-[var(--text-primary)]">
+            <span>
+              Prefilled from selected home price <strong className="font-mono">{formatINR(projectPrice)}</strong> (estimated loan <strong className="font-mono">{formatINR(loanAmount)}</strong>).
+            </span>
+            {loanAmountOverride !== null && (
+              <button
+                type="button"
+                onClick={() => setLoanAmountOverride(null)}
+                className="font-semibold text-[var(--primary-strong)] hover:underline"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <label className="space-y-1 text-xs">
             <span className="font-semibold text-[var(--text-primary)]">Loan amount (INR)</span>
@@ -127,6 +153,11 @@ export default function BankCompareClient() {
         </div>
 
         <div className="border-t border-[var(--border)] pt-3">
+          {ready && !showProfileForm && (
+            <p className="mb-2 text-xs text-[var(--text-secondary)]">
+              Using your saved finance profile (<span className="font-mono font-semibold text-[var(--text-primary)]">{formatINR(finance.monthlyIncome + (finance.coApplicantIncome ?? 0))}/mo</span>, {finance.employment === 'self_employed' ? 'self-employed' : 'salaried'}, CIBIL: {finance.creditBand}).
+            </p>
+          )}
           <button
             type="button"
             onClick={() => setShowProfileForm((prev) => !prev)}
@@ -147,7 +178,13 @@ export default function BankCompareClient() {
 
           {showProfileForm && (
             <div className="mt-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-4">
-              <FinanceProfileForm finance={finance} onChange={update} />
+              <FinanceProfileForm
+                finance={finance}
+                onChange={update}
+                showAccountSync={!isChecking && !isGuest}
+                saveToAccount={saveToAccount}
+                onSaveToAccountChange={setSaveToAccount}
+              />
             </div>
           )}
         </div>

@@ -14,6 +14,9 @@ import { useCookieConsent } from "@/components/consent/CookieConsentProvider";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { formatIndianPrice } from "@/lib/utils";
 import { useGuestMode } from "@/hooks/useGuestMode";
+import { useFinanceProfile } from "@/hooks/useFinanceProfile";
+import { maxAffordablePrice } from "@/lib/finance-engine";
+import { formatINR } from "@/lib/finance-calculations";
 import { signOut } from "@/lib/supabase-auth";
 import { createClient } from "@/lib/supabase";
 import { fetchIntentFromSupabase } from "@/lib/intent-sync";
@@ -40,6 +43,7 @@ function purposeMeta(purpose?: string) {
 export default function ProfilePage() {
   const router = useRouter();
   const { isGuest, isChecking } = useGuestMode();
+  const { finance, clear: clearFinanceProfile, saveToAccount, ready: financeReady } = useFinanceProfile();
   const { openPreferences } = useCookieConsent();
   const [activeTab, setActiveTab] = useState<AccountTab>('brief');
   const [intent, setIntent] = useState<UserIntent | null>(null);
@@ -48,7 +52,18 @@ export default function ProfilePage() {
   const [personalForm, setPersonalForm] = useState({ name: '', phone: '', email: '', city: '' });
   const [savingPersonal, setSavingPersonal] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [clearFinancesOnReset, setClearFinancesOnReset] = useState(false);
   const [resetting, setResetting] = useState(false);
+
+  const hasAnyFinanceInput =
+    finance.monthlyIncome > 0 ||
+    (finance.coApplicantIncome ?? 0) > 0 ||
+    finance.existingEmis > 0 ||
+    finance.savings > 0 ||
+    finance.age > 0;
+  const estimatedMaxPrice = financeReady
+    ? maxAffordablePrice(finance, { ratePct: finance.ratePct, tenureYears: finance.tenureYears })
+    : 0;
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -174,8 +189,16 @@ export default function ProfilePage() {
           await supabase.from('user_intents').delete().eq('user_id', user.id);
         }
       }
+      if (clearFinancesOnReset) {
+        await clearFinanceProfile();
+      }
       setShowResetConfirm(false);
-      toast.success('Buyer brief reset. You can build a fresh brief anytime.');
+      setClearFinancesOnReset(false);
+      toast.success(
+        clearFinancesOnReset
+          ? 'Buyer brief and finance details reset.'
+          : 'Buyer brief reset. Your finance details were kept.'
+      );
     } catch {
       toast.error('Reset locally, but cloud sync failed. Please try again.');
     } finally {
@@ -194,6 +217,14 @@ export default function ProfilePage() {
   const goalInfo = purposeMeta(intent?.purpose);
 
   const menuItems = [
+    {
+      icon: Wallet,
+      label: 'Preferences & My Finances',
+      href: '/profile/preferences',
+      desc: financeReady && estimatedMaxPrice > 0
+        ? `Est. affordable price ${formatINR(estimatedMaxPrice)} · Edit or clear finances`
+        : 'View and edit your buyer brief and personal finance profile',
+    },
     {
       icon: Bookmark,
       label: 'My Shortlist',
@@ -341,7 +372,7 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              {/* Budget & BHK -> exact /brief?step=2 */}
+              {/* Budget & BHK -> exact /brief?step=3 */}
               <div className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-[var(--text-secondary)]">
@@ -349,7 +380,7 @@ export default function ProfilePage() {
                     <p className="text-xs font-semibold">Budget &amp; BHK</p>
                   </div>
                   <Link
-                    href="/brief?step=2"
+                    href="/brief?step=3"
                     aria-label="Edit budget and bedrooms"
                     className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)] transition-colors"
                   >
@@ -368,7 +399,7 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              {/* Timeline & Weights -> exact /brief?step=3 */}
+              {/* Timeline & Weights -> exact /brief?step=4 */}
               <div className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-[var(--text-secondary)]">
@@ -376,7 +407,7 @@ export default function ProfilePage() {
                     <p className="text-xs font-semibold">Timeline &amp; weights</p>
                   </div>
                   <Link
-                    href="/brief?step=3"
+                    href="/brief?step=4"
                     aria-label="Edit timeline and weights"
                     className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)] transition-colors"
                   >
@@ -390,6 +421,34 @@ export default function ProfilePage() {
                   <p className="text-xs text-[var(--text-secondary)] mt-1">Purchase window &amp; recommendation priorities</p>
                 </div>
               </div>
+            </div>
+
+            {/* My finances summary card linking to /profile/preferences#finances */}
+            <div className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+                  <Landmark className="w-4 h-4 text-[var(--primary-strong)]" aria-hidden="true" />
+                  <p className="text-xs font-semibold">My finances</p>
+                </div>
+                <p className="font-semibold text-sm text-[var(--text-primary)]">
+                  {financeReady && estimatedMaxPrice > 0
+                    ? `Estimated affordable price: ${formatINR(estimatedMaxPrice)}`
+                    : 'Not added yet'}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {financeReady
+                    ? saveToAccount
+                      ? 'Saved privately to your account · Drives affordability and loan tools.'
+                      : 'Saved on this device · Drives affordability and loan tools.'
+                    : 'Add income, savings, and age once to check affordability on every project.'}
+                </p>
+              </div>
+              <Link
+                href="/profile/preferences#finances"
+                className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] transition-colors"
+              >
+                {financeReady ? 'Edit finances' : 'Add finances'}
+              </Link>
             </div>
           </section>
         )}
@@ -554,6 +613,20 @@ export default function ProfilePage() {
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
               This clears your saved city, localities, budget, and brief preferences on this device{!isGuest ? ' and across your synced account' : ''}. You can set a new brief anytime in 60 seconds.
             </p>
+            {hasAnyFinanceInput && (
+              <label className="flex items-start gap-2.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-3 text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={clearFinancesOnReset}
+                  onChange={(e) => setClearFinancesOnReset(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--danger)]"
+                />
+                <span className="leading-relaxed text-[var(--text-secondary)]">
+                  <strong className="font-semibold text-[var(--text-primary)]">Also clear my finance details</strong>
+                  {' '}(income, EMIs, savings, and age{saveToAccount ? ' — including the copy saved to your account' : ''}).
+                </span>
+              </label>
+            )}
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <button
                 type="button"
