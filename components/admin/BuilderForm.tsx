@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Save, Upload, X, Loader2 } from 'lucide-react';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 import { adminFetch } from '@/lib/admin-fetch';
+import { formatBytes, prepareImageForUpload } from '@/lib/image-to-webp';
 
 interface BuilderFormProps {
   initial?: {
@@ -41,14 +42,19 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
     setForm(prev => ({ ...prev, [key]: value }));
 
   const handleLogoUpload = async (file: File) => {
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Logo must be under 5MB');
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error('Source logo must be under 25MB');
       return;
     }
     setIsUploadingLogo(true);
-    const formData = new FormData();
-    formData.append('file', file);
     try {
+      const prepared = await prepareImageForUpload(file, { maxDimension: 1200 });
+      if (prepared.file.size > 5 * 1024 * 1024) {
+        toast.error('Converted logo must be under 5MB');
+        return;
+      }
+      const formData = new FormData();
+      formData.append('file', prepared.file);
       const res = await adminFetch('/api/admin/upload', {
         method: 'POST',
         body: formData,
@@ -56,7 +62,11 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
       if (!res.ok) throw new Error('Upload failed');
       const data = await res.json();
       set('logo_url', data.url);
-      toast.success('Logo uploaded');
+      toast.success(
+        prepared.wasConverted
+          ? `Logo uploaded as WebP (${formatBytes(prepared.originalSize)} -> ${formatBytes(prepared.convertedSize)})`
+          : 'Logo uploaded'
+      );
     } catch {
       toast.error('Logo upload failed');
     } finally {

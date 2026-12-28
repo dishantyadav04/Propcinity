@@ -134,16 +134,6 @@
       "count": 2
     }
   },
-  "components/admin/ImageUpload.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "components/admin/NearbyLocationsForm.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
   "components/admin/ProjectForm.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 4
@@ -151,11 +141,6 @@
   },
   "components/admin/Sidebar.tsx": {
     "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "components/admin/UnitConfigForm.tsx": {
-    "@typescript-eslint/no-explicit-any": {
       "count": 1
     }
   },

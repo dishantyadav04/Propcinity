@@ -19,6 +19,7 @@ import {
   Link, Upload, Table as TableIcon, Minus, Undo, Redo,
 } from 'lucide-react'
 import { adminFetch } from '@/lib/admin-fetch'
+import { prepareImageForUpload } from '@/lib/image-to-webp'
 
 interface RichTextEditorProps {
   content: string
@@ -71,9 +72,10 @@ export default function RichTextEditor({
   }, [editor, content])
 
   const handleImageUpload = async (file: File): Promise<string | null> => {
-    const formData = new FormData()
-    formData.append('file', file)
     try {
+      const prepared = await prepareImageForUpload(file)
+      const formData = new FormData()
+      formData.append('file', prepared.file)
       const res = await adminFetch('/api/admin/upload', {
         method: 'POST',
         body: formData,

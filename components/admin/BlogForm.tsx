@@ -13,6 +13,7 @@ import {
   Eye, EyeOff, Plus, Trash2, ExternalLink, X, Check, ChevronUp, ChevronDown,
 } from 'lucide-react';
 import { adminFetch } from '@/lib/admin-fetch';
+import { formatBytes, prepareImageForUpload } from '@/lib/image-to-webp';
 
 interface BlogFormProps {
   blogId?: string;
@@ -222,17 +223,21 @@ export default function BlogForm({ blogId }: BlogFormProps) {
     if (slug) checkSlug(slug);
   }, [slug]);
 
-  // Image upload handler
+  // Image upload handler (auto-converts to WebP in browser)
   const handleImageUpload = async (file: File): Promise<string | null> => {
-    const formData = new FormData();
-    formData.append('file', file);
     try {
+      const prepared = await prepareImageForUpload(file);
+      const formData = new FormData();
+      formData.append('file', prepared.file);
       const res = await adminFetch('/api/admin/upload', {
         method: 'POST',
         body: formData,
       });
       if (!res.ok) throw new Error('Upload failed');
       const json = await res.json();
+      if (prepared.wasConverted) {
+        toast.success(`Uploaded as WebP (${formatBytes(prepared.originalSize)} -> ${formatBytes(prepared.convertedSize)})`);
+      }
       return json.url || null;
     } catch {
       toast.error('Image upload failed');

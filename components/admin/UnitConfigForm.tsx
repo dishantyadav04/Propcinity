@@ -5,6 +5,7 @@ import { Plus, Trash2, Maximize, IndianRupee, ImageIcon, X, Zap, Loader2, Lightb
 import { UnitConfig } from "@/types/project";
 import { toast } from "sonner";
 import { adminFetch } from '@/lib/admin-fetch';
+import { formatBytes, prepareImageForUpload } from '@/lib/image-to-webp';
 
 interface UnitConfigFormProps {
   units: UnitConfig[];
@@ -68,13 +69,15 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
 
   const handleFloorPlanUpload = async (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
-    const formData = new FormData();
-    formData.append('file', file);
     setUploadingId(id);
 
     try {
+      const prepared = await prepareImageForUpload(file);
+      const formData = new FormData();
+      formData.append('file', prepared.file);
       const res = await adminFetch('/api/admin/upload', {
         method: 'POST',
         body: formData,
@@ -85,9 +88,12 @@ export default function UnitConfigForm({ units, onChange, errors }: UnitConfigFo
       }
       const { url } = await res.json();
       updateUnit(id, { floorPlan: url });
-    } catch (err: any) {
+      if (prepared.wasConverted) {
+        toast.success(`Floor plan uploaded as WebP (${formatBytes(prepared.originalSize)} -> ${formatBytes(prepared.convertedSize)})`);
+      }
+    } catch (err: unknown) {
       console.error('Floor plan upload failed:', err);
-      toast.error(err.message || 'Floor plan upload failed');
+      toast.error(err instanceof Error ? err.message : 'Floor plan upload failed');
     } finally {
       setUploadingId(null);
     }

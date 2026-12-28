@@ -6,6 +6,7 @@ export const SEGMENT_LABELS: Record<string, string> = {
   blogs: 'Blogs',
   banks: 'Banks',
   landmarks: 'Landmarks',
+  'webp-converter': 'WebP Converter',
   applications: 'Loan Applications',
   rera: 'RERA',
   leads: 'Leads',
