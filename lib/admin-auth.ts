@@ -182,6 +182,7 @@ export async function verifySessionToken(token: string): Promise<boolean> {
 }
 
 export async function deleteSessionToken(token: string): Promise<void> {
+  if (!verifyTokenSignature(token)) return
   const redis = getRedis()
   if (!redis) return
   const tokenId = extractTokenId(token)

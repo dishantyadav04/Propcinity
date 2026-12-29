@@ -22,9 +22,22 @@ export async function POST(request: NextRequest) {
   let rowErrors: { row: number; message: string }[] = []
 
   if (typeof (body as { csv?: unknown }).csv === 'string') {
-    const parsedCsv = parseLandmarksCsv((body as { csv: string }).csv)
+    const csvText = (body as { csv: string }).csv
+    if (csvText.length > 2_000_000) {
+      return NextResponse.json(
+        { error: 'CSV payload too large (max 2MB)' },
+        { status: 413, headers: noStore() },
+      )
+    }
+    const parsedCsv = parseLandmarksCsv(csvText)
     itemsToImport = parsedCsv.rows
     rowErrors = parsedCsv.errors
+    if (itemsToImport.length > 500) {
+      return NextResponse.json(
+        { error: 'Maximum 500 landmarks can be imported per batch' },
+        { status: 400, headers: noStore() },
+      )
+    }
     if (itemsToImport.length === 0) {
       return NextResponse.json(
         { error: rowErrors[0]?.message ?? 'No valid rows found in CSV', rowErrors },

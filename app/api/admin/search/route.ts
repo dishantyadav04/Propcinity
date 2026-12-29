@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
+import { sanitizePostgrestSearch } from '@/lib/postgrest-sanitize'
 
 const querySchema = z.string().trim().min(2).max(60)
 
@@ -32,7 +33,10 @@ export async function GET(req: NextRequest) {
   const supabase = createAdminSupabaseClient()
   if (!supabase) return NextResponse.json({ error: 'Config error' }, { status: 500 })
 
-  const term = parsed.data.replace(/[,()/]/g, '')
+  const term = sanitizePostgrestSearch(parsed.data, 60)
+  if (!term) {
+    return NextResponse.json({ leads: [], projects: [], builders: [] }, { headers: noStore() })
+  }
   const digits = parsed.data.replace(/\D/g, '')
   const last10 = digits.slice(-10)
 

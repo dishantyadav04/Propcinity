@@ -183,7 +183,20 @@ function renderResult(data) {
         ? "danger"
         : "warn";
 
-  const officialUrl = project.officialMahaReraUrl || "https://maharerait.maharashtra.gov.in/";
+  const safeOfficialUrl = (() => {
+    const fallback = "https://maharerait.maharashtra.gov.in/";
+    const raw = project.officialMahaReraUrl;
+    if (typeof raw !== "string" || !raw.trim()) return fallback;
+    try {
+      const u = new URL(raw);
+      return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : fallback;
+    } catch {
+      return fallback;
+    }
+  })();
+  const safeComplaintCount = Number(complaintCount) || 0;
+  const safeLitigationCount = Number(litigationCount) || 0;
+  const safeDocsCount = Number(docsCount) || 0;
   const primaryLabel = propcinityProject
     ? "View Project on Propcinity ↗"
     : "Open Full RERA Dossier ↗";
@@ -225,20 +238,20 @@ function renderResult(data) {
     <div class="kpi-grid">
       <div class="kpi">
         <div class="kpi-label">Complaints</div>
-        <div class="kpi-value ${escalatedCount > 0 ? "danger" : complaintCount > 0 ? "warn" : "good"}">${complaintCount}</div>
+        <div class="kpi-value ${escalatedCount > 0 ? "danger" : safeComplaintCount > 0 ? "warn" : "good"}">${safeComplaintCount}</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Litigations</div>
-        <div class="kpi-value ${injunctionCount > 0 ? "danger" : litigationCount > 0 ? "warn" : "good"}">${litigationCount}</div>
+        <div class="kpi-value ${injunctionCount > 0 ? "danger" : safeLitigationCount > 0 ? "warn" : "good"}">${safeLitigationCount}</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Docs</div>
-        <div class="kpi-value">${docsCount}</div>
+        <div class="kpi-value">${safeDocsCount}</div>
       </div>
     </div>
     <div class="result-actions">
       <button type="button" class="primary" id="open-full-btn">${primaryLabel}</button>
-      <a class="btn" href="${esc(officialUrl)}" target="_blank" rel="noreferrer">MahaRERA ↗</a>
+      <a class="btn" href="${esc(safeOfficialUrl)}" target="_blank" rel="noreferrer">MahaRERA ↗</a>
     </div>
   </div>`;
 

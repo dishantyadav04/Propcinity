@@ -176,7 +176,7 @@ export default function RootLayout({
         <SplashScreen />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema).replace(/</g, '\\u003c') }}
         />
         <CookieConsentProvider>
           <ConsentGatedGoogle />

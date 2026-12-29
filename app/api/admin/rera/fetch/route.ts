@@ -58,7 +58,15 @@ export async function POST(request: NextRequest) {
     // 1. Optional licensed vendor feed first (returns full MahaCRITI structure when configured).
     const vendorUrl = process.env.RERA_VENDOR_API_URL?.trim()
     const vendorKey = process.env.RERA_VENDOR_API_KEY?.trim()
-    if (vendorUrl && vendorKey) {
+    const vendorUrlIsHttps = (() => {
+      if (!vendorUrl) return false
+      try {
+        return new URL(vendorUrl).protocol === 'https:'
+      } catch {
+        return false
+      }
+    })()
+    if (vendorUrl && vendorKey && vendorUrlIsHttps) {
       try {
         const vRes = await fetch(
           `${vendorUrl.replace(/\/$/, '')}/${encodeURIComponent(reraId)}`,
@@ -186,7 +194,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error: 'upstream_error',
-        message: err instanceof Error ? err.message : 'Failed to fetch from MahaRERA.',
+        message: 'Failed to fetch from MahaRERA.',
       },
       { status: 502, headers: noStore() },
     )

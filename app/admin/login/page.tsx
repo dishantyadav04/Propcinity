@@ -5,13 +5,13 @@ import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Loader2, ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '@/components/brand/BrandLogo'
+import { safeInternalPath } from '@/lib/safe-redirect'
 
 type Step = 'password' | 'totp'
 
 function LoginForm() {
   const searchParams = useSearchParams()
-  const rawFrom = searchParams?.get('from') || '/'
-  const from = rawFrom.startsWith('/') && !rawFrom.startsWith('//') ? rawFrom : '/'
+  const from = safeInternalPath(searchParams?.get('from'), '/')
 
   const [step, setStep] = useState<Step>('password')
   const [password, setPassword] = useState('')

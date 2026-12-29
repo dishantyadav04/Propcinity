@@ -13,7 +13,7 @@ import {
   verifyAgentTotpCodeOnce,
 } from '@/lib/agent-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
-import { agentTotpLimiter, checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import { agentLoginIpLimiter, agentTotpLimiter, checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import { noStore } from '@/lib/cache-control'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { sendAgentSecurityAlert } from '@/lib/resend'
@@ -35,6 +35,14 @@ const verifySchema = z
  */
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request)
+  const ipRl = await checkRateLimit(agentLoginIpLimiter, `agent-totp-ip:${ip}`)
+  if (ipRl.limited) {
+    return NextResponse.json(
+      { error: 'Too many verification attempts. Try again in 15 minutes.' },
+      { status: 429, headers: noStore() },
+    )
+  }
+
   const preAuthNonce = request.cookies.get(AGENT_PRE_AUTH_COOKIE)?.value
   if (!preAuthNonce) {
     return NextResponse.json(
@@ -124,12 +132,14 @@ export async function POST(request: NextRequest) {
       .maybeSingle()
 
     if (matchedCode) {
-      const { error: burnErr } = await supabase
+      const { data: burnedRow, error: burnErr } = await supabase
         .from('advisor_recovery_codes')
         .update({ used_at: new Date().toISOString() })
         .eq('id', matchedCode.id)
         .is('used_at', null)
-      if (!burnErr) {
+        .select('id')
+        .maybeSingle()
+      if (!burnErr && burnedRow) {
         verified = true
         usedRecoveryCode = true
       }

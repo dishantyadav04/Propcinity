@@ -54,7 +54,11 @@ export const projectSchema = z.object({
   legal_notes: z.string().optional().nullable(),
   payment_plans: z.array(z.object({ name: z.string(), description: z.string() })).optional().default([]),
   bank_approvals: z.array(z.object({ bankName: z.string(), logoUrl: z.string().optional() })).optional().default([]),
-  brochure_url: z.string().optional().nullable(),
+  brochure_url: z
+    .string()
+    .refine((v) => !v.trim() || /^https?:\/\//i.test(v.trim()), 'Brochure URL must start with http:// or https://')
+    .optional()
+    .nullable(),
   is_published: z.boolean().optional(),
   publish_at: z.string().datetime({ offset: true }).optional().nullable(),
   nearby_locations: z.array(z.object({
@@ -75,7 +79,10 @@ export const projectSchema = z.object({
   rera_registrations: z.array(z.object({
     id: z.string(),
     reraId: z.string(),
-    reraLink: z.string().optional(),
+    reraLink: z
+      .string()
+      .refine((v) => !v.trim() || /^https?:\/\//i.test(v.trim()), 'RERA link must start with http:// or https://')
+      .optional(),
     description: z.string().optional(),
   })).optional().default([]),
   master_plan_images: z.array(z.string()).optional().default([]),

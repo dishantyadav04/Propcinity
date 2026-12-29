@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
+import { sanitizePostgrestSearch } from '@/lib/postgrest-sanitize'
 
 export async function GET(req: NextRequest) {
   if (!await isAdminAuthenticated(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   const { searchParams } = new URL(req.url)
-  const search = searchParams.get('search') || ''
+  const search = sanitizePostgrestSearch(searchParams.get('search'))
   const status = searchParams.get('status') || ''
 
   const supabase = createAdminSupabaseClient()

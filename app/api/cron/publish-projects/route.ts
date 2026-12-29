@@ -1,6 +1,14 @@
+import { createHash, timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { invalidateProject } from '@/lib/cache-invalidation'
+
+function isValidBearer(authHeader: string | null, secret: string | undefined): boolean {
+  if (!secret || !authHeader) return false
+  const expected = createHash('sha256').update(`Bearer ${secret}`).digest()
+  const provided = createHash('sha256').update(authHeader).digest()
+  return timingSafeEqual(expected, provided)
+}
 
 /**
  * Daily scheduled publishing. Vercel calls this with `Authorization: Bearer
@@ -10,7 +18,7 @@ import { invalidateProject } from '@/lib/cache-invalidation'
 export async function GET(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   const authHeader = request.headers.get('authorization')
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!isValidBearer(authHeader, cronSecret)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -27,7 +35,10 @@ export async function GET(request: NextRequest) {
     .lte('publish_at', now)
     .select('id, slug')
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[cron/publish-projects] DB error:', error)
+    return NextResponse.json({ error: 'Failed to publish scheduled projects' }, { status: 500 })
+  }
 
   for (const project of data ?? []) {
     await invalidateProject(project.slug)

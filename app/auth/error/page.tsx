@@ -15,10 +15,12 @@ const ERROR_MESSAGES: Record<string, string> = {
   password_recovery_expired: 'Your password reset link has expired. Please request a new one.',
 }
 
+const DEFAULT_ERROR_MESSAGE = 'Something went wrong during sign-in. Please try again.'
+
 function ErrorContent() {
   const params = useSearchParams()
   const rawMessage = params.get('message') ?? 'unknown_error'
-  const message = ERROR_MESSAGES[rawMessage] ?? decodeURIComponent(rawMessage)
+  const message = ERROR_MESSAGES[rawMessage] ?? DEFAULT_ERROR_MESSAGE
 
   return (
     <div className="min-h-[100dvh] bg-[var(--background)] architectural-grid flex flex-col items-center justify-center px-4 py-8">

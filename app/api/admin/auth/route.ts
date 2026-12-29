@@ -25,8 +25,13 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}))
   const { password, totpCode } = body
 
+  if (!process.env.ADMIN_PASSWORD) {
+    console.error('[admin-auth] ADMIN_PASSWORD is not configured')
+    return NextResponse.json({ error: 'Admin login is not configured' }, { status: 503 })
+  }
+
   // Step 1: Password check
-  if (!password || !checkAdminPassword(password)) {
+  if (typeof password !== 'string' || !password || !checkAdminPassword(password)) {
     console.warn(`[admin-auth] Failed password attempt from ${ip} at ${new Date().toISOString()}`)
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }

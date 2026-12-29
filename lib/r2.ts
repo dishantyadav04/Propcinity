@@ -57,18 +57,33 @@ export interface DeleteResult {
   error?: any
 }
 
+function getExpectedR2Origin(): string | null {
+  if (!R2_PUBLIC_URL) return null
+  try {
+    return new URL(R2_PUBLIC_URL).origin
+  } catch {
+    return null
+  }
+}
+
 export async function deleteFromR2(key: string): Promise<DeleteResult> {
   let fileKey = key
   if (key.startsWith('http://') || key.startsWith('https://')) {
     try {
       const urlObj = new URL(key)
+      const expectedOrigin = getExpectedR2Origin()
+      if (expectedOrigin && urlObj.origin !== expectedOrigin) {
+        return { success: false, key, error: new Error('Refusing to delete non-R2 URL') }
+      }
       const pathname = urlObj.pathname.startsWith('/')
         ? urlObj.pathname.substring(1)
         : urlObj.pathname
       fileKey = decodeURIComponent(pathname)
-    } catch (e) {
-      if (R2_PUBLIC_URL) {
+    } catch {
+      if (R2_PUBLIC_URL && key.startsWith(`${R2_PUBLIC_URL}/`)) {
         fileKey = key.replace(`${R2_PUBLIC_URL}/`, '')
+      } else {
+        return { success: false, key, error: new Error('Invalid R2 URL') }
       }
     }
   }
@@ -88,15 +103,23 @@ export async function deleteFromR2(key: string): Promise<DeleteResult> {
 
 /**
  * Given old and new URL arrays, delete any URLs that were removed.
- * Filters to only R2-hosted URLs (starts with http) before diffing.
+ * Filters to only R2-hosted URLs matching NEXT_PUBLIC_R2_PUBLIC_URL before diffing.
  * Safe to call even when arrays are empty or undefined.
  */
 export async function cleanupRemovedR2Files(
   oldUrls: (string | null | undefined)[],
   newUrls: (string | null | undefined)[]
 ): Promise<void> {
-  const isR2Url = (u: string | null | undefined): u is string =>
-    typeof u === 'string' && u.startsWith('http')
+  const expectedOrigin = getExpectedR2Origin()
+  const isR2Url = (u: string | null | undefined): u is string => {
+    if (typeof u !== 'string' || !u.startsWith('http')) return false
+    if (!expectedOrigin) return true
+    try {
+      return new URL(u).origin === expectedOrigin
+    } catch {
+      return false
+    }
+  }
 
   const oldSet = new Set(oldUrls.filter(isR2Url))
   const newSet = new Set(newUrls.filter(isR2Url))

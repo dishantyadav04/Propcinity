@@ -168,26 +168,37 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.type === "propelder:open") {
     (async () => {
+      const apiBase = await getApiBase();
+      let apiOrigin = "";
+      try {
+        apiOrigin = new URL(apiBase).origin;
+      } catch {
+        apiOrigin = "";
+      }
+      const isSafeInternalPath = (p) =>
+        typeof p === "string" && p.startsWith("/") && !p.startsWith("//") && !p.startsWith("/\\");
+
       let target = typeof message.url === "string" ? message.url : "";
       if (!target) {
-        const apiBase = await getApiBase();
         const reraId = String(message.reraId || "").trim().toUpperCase();
         const cleanTab =
           typeof message.tab === "string" && /^[a-z]+$/i.test(message.tab)
             ? message.tab.toLowerCase()
             : "";
 
-        let propcinityPath =
-          typeof message.propcinityPath === "string" && message.propcinityPath.startsWith("/")
-            ? message.propcinityPath
-            : null;
+        let propcinityPath = isSafeInternalPath(message.propcinityPath)
+          ? message.propcinityPath
+          : null;
         let hasCachedResolution = propcinityPath !== null || message.propcinityPath === null;
 
         if (!propcinityPath && reraId) {
           const cachedData = await getCachedLookup(`${apiBase}|${reraId}`);
           if (cachedData && "propcinityProject" in cachedData) {
             hasCachedResolution = true;
-            if (cachedData.propcinityProject && cachedData.propcinityProject.path) {
+            if (
+              cachedData.propcinityProject &&
+              isSafeInternalPath(cachedData.propcinityProject.path)
+            ) {
               propcinityPath = cachedData.propcinityProject.path;
             }
           }
@@ -213,6 +224,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const parsed = new URL(target);
         if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
           throw new Error("Only http(s) URLs can be opened.");
+        }
+        const allowedHosts = new Set(["maharerait.maharashtra.gov.in", "www.maharera.maharashtra.gov.in"]);
+        if (parsed.origin !== apiOrigin && !allowedHosts.has(parsed.hostname.toLowerCase())) {
+          throw new Error("Blocked navigation to an untrusted origin.");
         }
         await chrome.tabs.create({ url: parsed.toString() });
         sendResponse({ ok: true, url: parsed.toString() });

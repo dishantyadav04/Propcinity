@@ -8,7 +8,7 @@ import { findPublishedProjectByReraId } from '@/services/projects'
 import { lookupFullProject, MahaReraLookupError } from '@/lib/rera/maharera-live'
 import { isSnapshotFresh } from '@/lib/rera/snapshot-freshness'
 import { noStore } from '@/lib/cache-control'
-import { checkRateLimit, getClientIp, reraLookupLimiter } from '@/lib/rate-limit'
+import { checkRateLimit, getClientIp, publicReadLimiter, reraLookupLimiter } from '@/lib/rate-limit'
 
 const QuerySchema = z.object({
   q: z.string().trim().min(3, 'Enter at least 3 characters (RERA ID or project name)').max(200),
@@ -174,6 +174,21 @@ function projectToSummary(project: ReraProjectDossier) {
 }
 
 export async function GET(request: Request) {
+  const clientIp = getClientIp(request)
+  const readRl = await checkRateLimit(publicReadLimiter, `rera-lookup-read:${clientIp}`)
+  if (readRl.limited) {
+    return NextResponse.json(
+      { error: 'rate_limited', message: 'Too many requests. Please try again shortly.' },
+      {
+        status: 429,
+        headers: {
+          ...noStore(),
+          ...(readRl.retryAfter ? { 'Retry-After': String(readRl.retryAfter) } : {}),
+        },
+      },
+    )
+  }
+
   const { searchParams } = new URL(request.url)
   const parsed = QuerySchema.safeParse({ q: searchParams.get('q') || '' })
   if (!parsed.success) {
@@ -257,7 +272,7 @@ export async function GET(request: Request) {
   // never reach this limit; only live lookups/refreshes count against it.
   const { limited, retryAfter } = await checkRateLimit(
     reraLookupLimiter,
-    `rera-lookup:${getClientIp(request)}`,
+    `rera-lookup:${clientIp}`,
   )
   if (limited) {
     if (!refresh && storedMatches.length > 0) return await capturedResponse(storedMatches)
@@ -308,11 +323,12 @@ export async function GET(request: Request) {
         { status: ERROR_STATUS[err.code], headers: noStore() },
       )
     }
+    console.error('[api/lookup] unexpected upstream error:', err)
     Sentry.captureException(err)
     return NextResponse.json(
       {
         error: 'upstream_error',
-        message: err instanceof Error ? err.message : 'Failed to query MahaRERA public directory.',
+        message: 'Failed to query MahaRERA public directory.',
       },
       { status: 502, headers: noStore() },
     )

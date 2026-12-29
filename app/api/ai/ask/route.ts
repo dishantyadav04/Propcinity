@@ -180,6 +180,12 @@ export async function POST(request: NextRequest) {
       rateResult = await checkRateLimit(aiAskLimiter, ip)
     } catch (err) {
       console.error('[api/ai/ask] Rate limit check failed:', err)
+      if (process.env.NODE_ENV === 'production') {
+        return NextResponse.json(
+          { error: 'Service temporarily unavailable. Please try again shortly.' },
+          { status: 503 }
+        )
+      }
       rateResult = { limited: false }
     }
     if (rateResult.limited) {

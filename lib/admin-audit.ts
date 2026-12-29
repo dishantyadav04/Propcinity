@@ -86,7 +86,7 @@ export function auditEntityHref(
 }
 
 export function auditSearchTerm(value: string): string {
-  // Keep the PostgREST `or` filter syntax intact: commas and parentheses are
-  // structural, and the wildcard character would widen an unintended match.
-  return value.replace(/[,()%*]/g, ' ').replace(/\s+/g, ' ').trim()
+  // Keep the PostgREST `or` filter syntax intact: structural delimiters, quotes,
+  // backslashes, and LIKE wildcards cannot inject clauses or widen matches.
+  return value.replace(/[\u0000-\u001f\u007f,"'()%_*\\]/g, ' ').replace(/\s+/g, ' ').trim()
 }

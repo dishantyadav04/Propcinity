@@ -26,12 +26,15 @@ export async function POST(request: NextRequest) {
   }
 
   const { phone, token } = parsed.data
-  const [ipPhoneRate, phoneOnlyRate] = await Promise.all([
+  const [ipOnlyRate, ipPhoneRate, phoneOnlyRate] = await Promise.all([
+    checkRateLimit(loanOtpVerifyLimiter, `loans:otp:verify:ip:${ip}`),
     checkRateLimit(loanOtpVerifyLimiter, `loans:otp:verify:${ip}:${phone}`),
     checkRateLimit(loanOtpVerifyPhoneLimiter, `loans:otp:verify:phone:${phone}`),
   ])
-  if (ipPhoneRate.limited || phoneOnlyRate.limited) {
-    const retryAfter = Math.max(ipPhoneRate.retryAfter ?? 0, phoneOnlyRate.retryAfter ?? 0) || undefined
+  if (ipOnlyRate.limited || ipPhoneRate.limited || phoneOnlyRate.limited) {
+    const retryAfter =
+      Math.max(ipOnlyRate.retryAfter ?? 0, ipPhoneRate.retryAfter ?? 0, phoneOnlyRate.retryAfter ?? 0) ||
+      undefined
     return NextResponse.json(
       { error: 'Too many verification attempts. Please request a new OTP later.' },
       {

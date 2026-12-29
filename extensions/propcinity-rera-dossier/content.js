@@ -343,7 +343,11 @@
       state.activeTab = "overview";
       state.dismissed = false;
       state.collapsed = !autoShow;
-      void loadProject(state.activeId);
+      if (autoShow) {
+        void loadProject(state.activeId);
+      } else {
+        render();
+      }
     } else {
       render();
     }
@@ -450,7 +454,13 @@
   }
 
   function getComplaintStats(project) {
-    if (project.complaintsSummary) return project.complaintsSummary;
+    if (project.complaintsSummary) {
+      return {
+        total: Number(project.complaintsSummary.total) || 0,
+        escalated: Number(project.complaintsSummary.escalated) || 0,
+        recent: Array.isArray(project.complaintsSummary.recent) ? project.complaintsSummary.recent : [],
+      };
+    }
     const list = Array.isArray(project.complaints) ? project.complaints : [];
     return {
       total: list.length,
@@ -460,7 +470,13 @@
   }
 
   function getLitigationStats(project) {
-    if (project.litigationsSummary) return project.litigationsSummary;
+    if (project.litigationsSummary) {
+      return {
+        total: Number(project.litigationsSummary.total) || 0,
+        injunctions: Number(project.litigationsSummary.injunctions) || 0,
+        recent: Array.isArray(project.litigationsSummary.recent) ? project.litigationsSummary.recent : [],
+      };
+    }
     const list = Array.isArray(project.litigations) ? project.litigations : [];
     return {
       total: list.length,
@@ -1169,7 +1185,7 @@
     if (!host.isConnected) {
       (document.body || document.documentElement).appendChild(host);
     }
-    shadow = host.shadowRoot || host.attachShadow({ mode: "open" });
+    shadow = shadow || host.attachShadow({ mode: "closed" });
     shadow.innerHTML = "";
     const style = document.createElement("style");
     style.textContent = CSS;
@@ -1495,7 +1511,7 @@
                   return `<div class="pc-bar-row">
                     <div class="pc-bar-top">
                       <span class="pc-bar-name">${esc(cat)}</span>
-                      <span class="pc-bar-val ink">${count}</span>
+                      <span class="pc-bar-val ink">${Number(count) || 0}</span>
                     </div>
                     <div class="pc-bar-track"><div class="pc-bar-fill ${fillClass}" style="width:${pct}%"></div></div>
                   </div>`;
@@ -1538,10 +1554,10 @@
           ? `<div class="pc-box">
               <div class="pc-box-head">
                 <span class="pc-box-k">Registered Team &amp; SRO</span>
-                <span class="pc-mono">${prof.total} listed</span>
+                <span class="pc-mono">${Number(prof.total) || 0} listed</span>
               </div>
               <div class="pc-pill-row">${roleEntries
-                .map(([role, count]) => `<span class="pc-mini-pill">${esc(role)}: ${count}</span>`)
+                .map(([role, count]) => `<span class="pc-mini-pill">${esc(role)}: ${Number(count) || 0}</span>`)
                 .join("")}</div>
             </div>`
           : ""
@@ -1739,10 +1755,22 @@
         ? "View Project on Propcinity ↗"
         : "Open Full RERA Dossier ↗";
 
+      const safeOfficialUrl = (() => {
+        const fallback = "https://maharerait.maharashtra.gov.in/";
+        const raw = project.officialMahaReraUrl;
+        if (typeof raw !== "string" || !raw.trim()) return fallback;
+        try {
+          const u = new URL(raw);
+          return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : fallback;
+        } catch {
+          return fallback;
+        }
+      })();
+
       footerHtml = `<div class="pc-footer">
         <div class="pc-actions-row">
           <button type="button" class="pc-btn primary" data-action="open">${primaryCtaLabel}</button>
-          <a class="pc-btn" href="${esc(project.officialMahaReraUrl || "https://maharerait.maharashtra.gov.in/")}" target="_blank" rel="noreferrer">MahaRERA ↗</a>
+          <a class="pc-btn" href="${esc(safeOfficialUrl)}" target="_blank" rel="noreferrer">MahaRERA ↗</a>
         </div>
         <div class="pc-foot-meta">
           <span>${esc(sourceLabel)}</span>
@@ -1799,6 +1827,7 @@
   }
 
   function handleClick(event) {
+    if (!event.isTrusted) return;
     const target = event.target && event.target.closest ? event.target.closest("[data-action]") : null;
     if (!target) return;
     const action = target.getAttribute("data-action");
