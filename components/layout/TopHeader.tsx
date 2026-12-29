@@ -65,6 +65,7 @@ export default function TopHeader() {
     { label: 'Shortlist', href: '/shortlist', matchPaths: ['/shortlist', '/dashboard', '/saved'], badge: shortlistCount },
     { label: 'Compare', href: '/compare', badge: compareCount },
     { label: 'Loans', href: '/loans', badge: 0 },
+    { label: 'RERA', href: '/rera', badge: 0 },
     { label: 'AI Advisor', href: '/ai-chat', matchPaths: ['/ai-chat', '/advisor'], badge: 0 },
   ];
 

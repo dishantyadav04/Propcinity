@@ -5,7 +5,7 @@
 // that are easy to forget when a new field or route is added.
 
 export function projectCacheKeys(slug?: string): string[] {
-  const keys = ['projects:list:*', 'projects:count', 'projects:sitemap']
+  const keys = ['projects:list:*', 'projects:count', 'projects:sitemap', 'projects:rera-index']
   if (slug) keys.push(`projects:detail:${slug}`)
   return keys
 }

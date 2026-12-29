@@ -101,6 +101,7 @@ export default function Footer() {
               <li><Link href="/shortlist" rel="nofollow" className={linkClass}>Shortlist</Link></li>
               <li><Link href="/compare" className={linkClass}>Compare</Link></li>
               <li><Link href="/loans" className={linkClass}>Loans</Link></li>
+              <li><Link href="/rera" className={linkClass}>RERA Check</Link></li>
               <li><Link href="/ai-chat" rel="nofollow" className={linkClass}>AI Advisor</Link></li>
               <li><Link href="/blogs" className={linkClass}>Blogs</Link></li>
             </ul>

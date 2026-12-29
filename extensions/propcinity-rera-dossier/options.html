@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Propcinity RERA Dossier — Settings</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f7f5f0;
+        --surface: #ffffff;
+        --surface-raised: #efece4;
+        --surface-dark: #161513;
+        --border: rgba(22, 21, 19, 0.11);
+        --border-strong: rgba(22, 21, 19, 0.22);
+        --primary: #ff4500;
+        --primary-strong: #c93600;
+        --primary-hover: #a82c00;
+        --text: #161513;
+        --text-sec: #4a4742;
+        --text-muted: #5e5a53;
+        --success: #15803d;
+        --danger: #b91c1c;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #121110;
+        --surface: #1b1a18;
+        --surface-raised: #262421;
+        --surface-dark: #0b0a09;
+        --border: rgba(245, 242, 236, 0.12);
+        --border-strong: rgba(245, 242, 236, 0.24);
+        --primary: #ff6a33;
+        --primary-strong: #e04b14;
+        --primary-hover: #c93d0b;
+        --text: #f5f2ec;
+        --text-sec: #c5bfb4;
+        --text-muted: #9e988c;
+        --success: #4ade80;
+        --danger: #f87171;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 20px;
+        min-width: 440px;
+        font-family: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: var(--text);
+        background: var(--bg);
+        font-size: 13px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+      }
+      .brand { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+      .logo-img { height: 17px; width: auto; display: block; object-fit: contain; }
+      .logo-dark { display: none; }
+      html[data-theme="dark"] .logo-light { display: none; }
+      html[data-theme="dark"] .logo-dark { display: block; }
+      .tag {
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text-muted);
+        border-radius: 5px;
+        padding: 2px 6px;
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10px;
+      }
+      p.lead { margin: 0 0 16px; color: var(--text-sec); font-size: 12.5px; }
+      label {
+        display: block;
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+      }
+      input[type="url"], input[type="text"], select {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface-raised);
+        padding: 8px 10px;
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12.5px;
+        color: var(--text);
+        outline: none;
+      }
+      select { font-family: inherit; }
+      input[type="url"]:focus, select:focus { border-color: var(--primary-strong); background: var(--surface); }
+      .presets { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+      .preset-btn {
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text-sec);
+        border-radius: 5px;
+        padding: 3px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .preset-btn:hover { border-color: var(--primary-strong); color: var(--primary-strong); }
+      .field { margin-bottom: 16px; }
+      .hint { margin-top: 5px; font-size: 11px; color: var(--text-muted); }
+      .check-row { display: flex; align-items: flex-start; gap: 8px; }
+      .check-row input { margin-top: 3px; accent-color: var(--primary-strong); }
+      .check-row label {
+        font-family: inherit;
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text);
+        margin: 0;
+      }
+      .check-row .hint { margin-left: 24px; }
+      .actions { display: flex; gap: 8px; align-items: center; margin-top: 18px; }
+      button.action {
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--text);
+        padding: 8px 13px;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.action:hover { border-color: var(--text); }
+      button.action.primary {
+        background: var(--primary-strong);
+        border-color: var(--primary-strong);
+        color: #ffffff;
+      }
+      button.action.primary:hover {
+        background: var(--primary-hover);
+        border-color: var(--primary-hover);
+      }
+      button:disabled { opacity: 0.55; cursor: default; }
+      .status { font-size: 12px; margin-top: 12px; color: var(--text-sec); font-weight: 500; }
+      .status.ok { color: var(--success); }
+      .status.err { color: var(--danger); }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="brand">
+        <img class="logo-img logo-light" src="assets/logo.png" alt="Propcinity" />
+        <img class="logo-img logo-dark" src="assets/logo-light.png" alt="Propcinity" />
+        <span class="tag">RERA Dossier Settings</span>
+      </div>
+      <p class="lead">
+        Configure which Propcinity web instance powers summarized RERA dossiers, theme appearance, and full website links.
+      </p>
+
+      <div class="field">
+        <label for="api-base">Propcinity / Dossier Website URL</label>
+        <input id="api-base" type="url" placeholder="https://www.propcinity.in" autocomplete="off" spellcheck="false" />
+        <div class="presets">
+          <button type="button" class="preset-btn" data-preset="https://www.propcinity.in">Production (propcinity.in)</button>
+          <button type="button" class="preset-btn" data-preset="http://localhost:3000">Local dev (localhost:3000)</button>
+        </div>
+        <div class="hint">
+          Default is <code>https://www.propcinity.in</code>. Use <code>http://localhost:3000</code> when testing against
+          <code>npm run dev</code>.
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="theme-select">Appearance Theme</label>
+        <select id="theme-select">
+          <option value="auto">System (Auto Light / Dark)</option>
+          <option value="light">Propcinity Light (Warm Limestone)</option>
+          <option value="dark">Propcinity Dark (Obsidian)</option>
+        </select>
+        <div class="hint">Matches Propcinity.in&apos;s light and dark architectural themes across popup and on-page cards.</div>
+      </div>
+
+      <div class="field">
+        <div class="check-row">
+          <input id="auto-show" type="checkbox" />
+          <label for="auto-show">Automatically open the summarized dossier when a RERA number is detected</label>
+        </div>
+        <div class="hint">When off, a compact Propcinity pill appears in the corner and expands on click.</div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="action primary" id="save-btn">Save settings</button>
+        <button type="button" class="action" id="test-btn">Test connection</button>
+        <button type="button" class="action" id="reset-btn">Reset defaults</button>
+      </div>
+      <div id="status" class="status"></div>
+    </div>
+
+    <script src="options.js"></script>
+  </body>
+</html>

@@ -31,6 +31,7 @@ export function serializeJsonLd(data: unknown): string {
 export const PUBLIC_STATIC_PATHS = [
   '/explore',
   '/compare',
+  '/rera',
   '/loans',
   '/loans/apply',
   '/loans/affordability',

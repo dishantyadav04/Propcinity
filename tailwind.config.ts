@@ -36,6 +36,34 @@ const config: Config = {
         'text-secondary': 'var(--text-secondary)',
         'text-muted': 'var(--text-muted)',
         'text-inverse': 'var(--text-inverse)',
+        // RERA dossier semantic aliases (ported from PropLedger) mapped onto
+        // Propcinity's CSS variables so light/dark themes stay in sync.
+        paper: 'var(--background)',
+        ink: {
+          DEFAULT: 'var(--text-primary)',
+          secondary: 'var(--text-secondary)',
+          muted: 'var(--text-muted)',
+          inverse: 'var(--text-inverse)',
+        },
+        line: {
+          DEFAULT: 'var(--border)',
+          strong: 'var(--border-strong)',
+        },
+        brand: {
+          DEFAULT: 'var(--primary)',
+          strong: 'var(--primary-strong)',
+          hover: 'var(--primary-hover)',
+          pressed: 'var(--primary-pressed)',
+          light: 'var(--primary-light)',
+        },
+        status: {
+          success: 'var(--success)',
+          'success-light': 'var(--success-light)',
+          warning: 'var(--warning)',
+          'warning-light': 'var(--warning-light)',
+          danger: 'var(--danger)',
+          'danger-light': 'var(--danger-light)',
+        },
       },
       fontFamily: {
         // The full self-hosted stack (latin, latin-ext, system fallbacks) lives
@@ -50,9 +78,16 @@ const config: Config = {
       },
       borderRadius: {
         DEFAULT: 'var(--radius)',
+        xs: 'var(--radius-xs)',
+        card: 'var(--radius)',
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+      },
+      boxShadow: {
+        'pc-sm': 'var(--shadow-sm)',
+        pc: 'var(--shadow)',
+        'pc-md': 'var(--shadow-md)',
       },
       keyframes: {
         'fade-in-up': {

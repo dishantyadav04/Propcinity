@@ -10,7 +10,6 @@ import { adminFetch } from '@/lib/admin-fetch';
 import { publicSiteUrl } from '@/lib/admin-host';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
 import ProjectCsvImport from '@/components/admin/ProjectCsvImport';
-import HousieyExtensionImport from '@/components/admin/HousieyExtensionImport';
 import { toast } from 'sonner';
 
 export default function AdminProjectsPage() {
@@ -124,7 +123,6 @@ export default function AdminProjectsPage() {
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <HousieyExtensionImport onImported={() => loadProjects(1, debouncedLocation)} />
           <ProjectCsvImport onImported={() => loadProjects(1, debouncedLocation)} />
           <Link
             href="/projects/new"

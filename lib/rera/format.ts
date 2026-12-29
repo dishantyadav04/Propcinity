@@ -23,6 +23,10 @@ export function formatReraNumber(n: number): string {
   return new Intl.NumberFormat('en-IN').format(n)
 }
 
+/** Dossier UI aliases (ported from PropLedger) — keep existing Rera* names intact. */
+export const formatDate = formatReraDate
+export const formatNumber = formatReraNumber
+
 export function computePossessionDelta(originalIso: string, revisedIso: string): {
   isKnown: boolean
   isExtended: boolean

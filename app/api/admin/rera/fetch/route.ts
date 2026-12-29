@@ -13,6 +13,7 @@ import {
   lookupMahaReraPublic,
 } from '@/lib/rera/maharera-lookup'
 import { normalizeMahaCritiPayload } from '@/lib/rera/mahacriti-normalizer'
+import { fetchMahaReraProject } from '@/lib/rera/maharera-any'
 import { adminSaveReraDossier } from '@/services/rera-dossiers'
 import type { ReraProjectDossier } from '@/lib/rera/types'
 
@@ -51,6 +52,8 @@ export async function POST(request: NextRequest) {
     let dossier: ReraProjectDossier | null = null
     let source: 'vendor-feed' | 'admin-upload' = 'admin-upload'
     let sourceLabel: 'licensed_vendor' | 'maharera_public_live' = 'maharera_public_live'
+    let rawEnvelope: Record<string, unknown> | null = null
+    let capturedAt = nowIso
 
     // 1. Optional licensed vendor feed first (returns full MahaCRITI structure when configured).
     const vendorUrl = process.env.RERA_VENDOR_API_URL?.trim()
@@ -109,8 +112,8 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      const match =
-        matches.find((m) => m.reraId.toUpperCase() === reraId) ?? matches[0]
+      const exactMatch = matches.find((m) => m.reraId.toUpperCase() === reraId)
+      const match = exactMatch ?? matches[0]
       if (!match) {
         return NextResponse.json(
           {
@@ -121,13 +124,37 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      const complaintCount = await lookupComplaintCount(match.name)
-      dossier = buildDossierFromPublicMatch(match, complaintCount)
+      // 2a. Full statutory dossier through MahaRERA's public project API (api-anything, no CAPTCHA).
+      if (exactMatch && exactMatch.viewId !== null) {
+        try {
+          const full = await fetchMahaReraProject({
+            viewId: exactMatch.viewId,
+            reraIdHint: reraId,
+          })
+          if (full.reraId === reraId) {
+            dossier = full.dossier
+            rawEnvelope = full.envelope as unknown as Record<string, unknown>
+            capturedAt = full.envelope.capturedAt
+          }
+        } catch (liveErr) {
+          console.warn(
+            `[admin/rera/fetch] full public API fetch failed for ${reraId}, falling back to directory summary:`,
+            liveErr instanceof Error ? liveErr.message : liveErr,
+          )
+        }
+      }
+
+      // 2b. Fallback: partial dossier from the public directory listing.
+      if (!dossier) {
+        const complaintCount = await lookupComplaintCount(match.name)
+        dossier = buildDossierFromPublicMatch(match, complaintCount)
+      }
     }
 
     const result = await adminSaveReraDossier(dossier, {
-      capturedAt: nowIso,
+      capturedAt,
       source,
+      rawEnvelope,
     })
 
     await Promise.all(reraCacheKeys(result.reraId).map((key) => invalidateCache(key)))

@@ -1051,3 +1051,97 @@ export const getPublishedProjectsCached = cache(
     )
   }
 )
+
+export interface PublishedProjectReraMatch {
+  slug: string
+  name: string
+  location: string
+  path: string
+}
+
+async function buildPublishedProjectReraIndex(): Promise<Record<string, PublishedProjectReraMatch>> {
+  const index: Record<string, PublishedProjectReraMatch> = {}
+
+  const addEntry = (
+    rawId: unknown,
+    match: PublishedProjectReraMatch,
+  ) => {
+    if (typeof rawId !== 'string') return
+    const normalized = rawId.trim().toUpperCase()
+    if (!normalized || normalized.length < 4) return
+    if (!index[normalized]) index[normalized] = match
+  }
+
+  const supabase = createStaticSupabaseClient()
+  if (!supabase) {
+    if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true') {
+      for (const p of MOCK_PROJECTS) {
+        if (!p.isPublished) continue
+        const match: PublishedProjectReraMatch = {
+          slug: p.slug,
+          name: p.name,
+          location: p.location,
+          path: `/projects/${encodeURIComponent(p.slug)}`,
+        }
+        addEntry(p.reraId, match)
+        for (const reg of p.reraRegistrations ?? []) {
+          addEntry(reg?.reraId, match)
+        }
+      }
+    }
+    return index
+  }
+
+  const { data, error } = await supabase
+    .from('projects_public')
+    .select('slug, name, location, rera_id, rera_registrations')
+
+  if (error || !data) return index
+
+  for (const row of data as Array<{
+    slug?: string | null
+    name?: string | null
+    location?: string | null
+    rera_id?: string | null
+    rera_registrations?: unknown
+  }>) {
+    if (!row.slug || !row.name) continue
+    const match: PublishedProjectReraMatch = {
+      slug: row.slug,
+      name: row.name,
+      location: row.location ?? '',
+      path: `/projects/${encodeURIComponent(row.slug)}`,
+    }
+    addEntry(row.rera_id, match)
+    if (Array.isArray(row.rera_registrations)) {
+      for (const reg of row.rera_registrations) {
+        if (reg && typeof reg === 'object' && 'reraId' in reg) {
+          addEntry((reg as { reraId?: unknown }).reraId, match)
+        }
+      }
+    }
+  }
+
+  return index
+}
+
+/**
+ * Looks up whether a published Propcinity project matches the given Maharashtra RERA ID
+ * (checking both primary `rera_id` and multi-phase `rera_registrations`).
+ * Cookie-free and cached so it can be called safely from public APIs and server pages.
+ */
+export async function findPublishedProjectByReraId(
+  rawReraId: string,
+): Promise<PublishedProjectReraMatch | null> {
+  const normalized = rawReraId.trim().toUpperCase()
+  if (!normalized || normalized.length < 4) return null
+
+  const index = await cached(
+    'projects:rera-index',
+    5 * 60 * 1000,
+    buildPublishedProjectReraIndex,
+    { staleWhileRevalidateMs: 60 * 60 * 1000 },
+  )
+
+  return index[normalized] ?? null
+}

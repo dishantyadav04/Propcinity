@@ -48,7 +48,7 @@ const STATIC_COMMANDS: PaletteItem[] = [
   { id: 'banks', label: 'Banks', href: '/banks', group: 'Go to', icon: Landmark },
   { id: 'landmarks', label: 'Nearby Landmarks', href: '/landmarks', group: 'Go to', icon: MapPin },
   { id: 'webp-converter', label: 'WebP Converter', href: '/webp-converter', group: 'Go to', icon: ImageIcon },
-  { id: 'rera', label: 'RERA Weekly Sync', href: '/rera', group: 'Go to', icon: QrCode },
+  { id: 'rera', label: 'RERA Dossiers', href: '/rera', group: 'Go to', icon: QrCode },
   { id: 'users', label: 'Users', href: '/users', group: 'Go to', icon: Users },
   { id: 'team', label: 'Team', href: '/team', group: 'Go to', icon: UsersRound },
   { id: 'activity', label: 'Activity log', href: '/activity', group: 'Go to', icon: History },

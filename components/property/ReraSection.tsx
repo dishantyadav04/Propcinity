@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import type { Project } from '@/types/project'
-import type { ReraTabId } from '@/lib/project-tabs'
+import { RERA_TAB_IDS, type ReraTabId } from '@/lib/project-tabs'
 import type { ReraProjectDossier } from '@/lib/rera/types'
 import {
   computePossessionDelta,
@@ -123,10 +123,24 @@ export default function ReraSection({
     [registrations],
   )
 
-  const [selectedRegIndex, setSelectedRegIndex] = useState(0)
+  const [selectedRegIndex, setSelectedRegIndex] = useState(() => {
+    if (typeof window === 'undefined') return 0
+    const paramId = new URLSearchParams(window.location.search).get('reraId')?.trim().toUpperCase()
+    if (!paramId) return 0
+    const idx = registrations.findIndex(
+      (r) => r.normalizedId === paramId || r.reraId.trim().toUpperCase() === paramId,
+    )
+    return idx >= 0 ? idx : 0
+  })
   const [dossiersById, setDossiersById] = useState<Record<string, ReraProjectDossier>>({})
   const [loading, setLoading] = useState(() => queryIds.length > 0)
-  const [activeTab, setActiveTab] = useState<ReraTabId>('overview')
+  const [activeTab, setActiveTab] = useState<ReraTabId>(() => {
+    if (typeof window === 'undefined') return 'overview'
+    const raw = new URLSearchParams(window.location.search).get('reraTab')?.trim().toLowerCase()
+    if (!raw) return 'overview'
+    const mapped = raw === 'activity' ? 'changelog' : raw
+    return (RERA_TAB_IDS as readonly string[]).includes(mapped) ? (mapped as ReraTabId) : 'overview'
+  })
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [expandedBuildings, setExpandedBuildings] = useState<Record<number, boolean>>({ 0: true })
   const [docCategory, setDocCategory] = useState<string>('All')

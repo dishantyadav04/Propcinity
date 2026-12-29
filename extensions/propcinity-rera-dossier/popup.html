@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Propcinity RERA Dossier</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f7f5f0;
+        --surface: #ffffff;
+        --surface-raised: #efece4;
+        --surface-dark: #161513;
+        --border: rgba(22, 21, 19, 0.11);
+        --border-strong: rgba(22, 21, 19, 0.22);
+        --primary: #ff4500;
+        --primary-strong: #c93600;
+        --primary-hover: #a82c00;
+        --primary-light: #fff0eb;
+        --text: #161513;
+        --text-sec: #4a4742;
+        --text-muted: #5e5a53;
+        --success: #15803d;
+        --success-light: #ecfdf5;
+        --warning: #b45309;
+        --warning-light: #fef3c7;
+        --danger: #b91c1c;
+        --danger-light: #fef2f2;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #121110;
+        --surface: #1b1a18;
+        --surface-raised: #262421;
+        --surface-dark: #0b0a09;
+        --border: rgba(245, 242, 236, 0.12);
+        --border-strong: rgba(245, 242, 236, 0.24);
+        --primary: #ff6a33;
+        --primary-strong: #e04b14;
+        --primary-hover: #c93d0b;
+        --primary-light: rgba(255, 106, 51, 0.16);
+        --text: #f5f2ec;
+        --text-sec: #c5bfb4;
+        --text-muted: #9e988c;
+        --success: #4ade80;
+        --success-light: rgba(74, 222, 128, 0.14);
+        --warning: #fbbf24;
+        --warning-light: rgba(251, 191, 36, 0.14);
+        --danger: #f87171;
+        --danger-light: rgba(248, 113, 113, 0.15);
+      }
+      * { box-sizing: border-box; }
+      body {
+        width: 390px;
+        margin: 0;
+        font-family: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+        background: var(--bg);
+        font-size: 13px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 9px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .brand { display: flex; align-items: center; gap: 8px; }
+      .logo-img { height: 15px; width: auto; display: block; object-fit: contain; }
+      .logo-dark { display: none; }
+      html[data-theme="dark"] .logo-light { display: none; }
+      html[data-theme="dark"] .logo-dark { display: block; }
+      .head-right { display: flex; align-items: center; gap: 6px; }
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--text-sec);
+        cursor: pointer;
+      }
+      .icon-btn:hover { border-color: var(--border-strong); color: var(--text); }
+      .icon-btn svg { width: 13px; height: 13px; }
+      .tag {
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text-muted);
+        border-radius: 5px;
+        padding: 2px 6px;
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10px;
+        font-weight: 500;
+      }
+      main { padding: 13px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+      .status-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 10.5px;
+        color: var(--text-muted);
+      }
+      .status-line code {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        color: var(--text);
+      }
+      .section-label {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+      }
+      form { display: flex; gap: 6px; }
+      input[type="text"] {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface-raised);
+        padding: 7px 10px;
+        font-family: inherit;
+        font-size: 12.5px;
+        color: var(--text);
+        outline: none;
+      }
+      input[type="text"]:focus { border-color: var(--primary-strong); background: var(--surface); }
+      button, .btn {
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--text);
+        padding: 7px 10px;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+      }
+      button:hover, .btn:hover { border-color: var(--text); }
+      button:disabled { opacity: 0.55; cursor: default; }
+      button.primary, .btn.primary {
+        background: var(--primary-strong);
+        border-color: var(--primary-strong);
+        color: #ffffff;
+      }
+      button.primary:hover, .btn.primary:hover {
+        background: var(--primary-hover);
+        border-color: var(--primary-hover);
+        color: #ffffff;
+      }
+      button.dark {
+        background: var(--surface-dark);
+        border-color: var(--surface-dark);
+        color: #ffffff;
+      }
+      html[data-theme="dark"] button.dark {
+        background: var(--surface-raised);
+        border-color: var(--border-strong);
+      }
+      button.dark:hover { background: var(--primary-strong); border-color: var(--primary-strong); color: #ffffff; }
+      .detected-list { display: flex; flex-direction: column; gap: 6px; }
+      .detected-empty {
+        font-size: 11.5px;
+        color: var(--text-muted);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 9px 10px;
+      }
+      .detected-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        padding: 7px 10px;
+      }
+      .mono {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .row-actions { display: flex; gap: 5px; }
+      .row-actions button { padding: 4px 8px; font-size: 10.5px; }
+      .message { font-size: 11.5px; color: var(--danger); font-weight: 500; }
+      .message.info { color: var(--text-sec); font-weight: 400; }
+      .result {
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        padding: 12px;
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .result-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px 8px;
+      }
+      .result-strip-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .badge {
+        border-radius: 5px;
+        border: 1px solid rgba(21, 128, 61, 0.28);
+        background: var(--success-light);
+        color: var(--success);
+        padding: 1px 6px;
+        font-size: 10px;
+        font-weight: 600;
+      }
+      .badge.warn { background: var(--warning-light); color: var(--warning); border-color: rgba(180, 83, 9, 0.28); }
+      .badge.danger { background: var(--danger-light); color: var(--danger); border-color: rgba(185, 28, 28, 0.28); }
+      .badge.propcinity { background: var(--primary-light); color: var(--primary-strong); border-color: rgba(201, 54, 0, 0.28); }
+      .result-name {
+        font-family: "Bricolage Grotesque", "Hanken Grotesk", sans-serif;
+        font-size: 15.5px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.22;
+      }
+      .result-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+      .gauges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .gauge {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 8px 6px 7px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .ring-wrap { position: relative; width: 48px; height: 48px; }
+      .ring { width: 48px; height: 48px; display: block; }
+      .ring-val {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .gauge-label { margin-top: 4px; font-size: 10px; font-weight: 700; }
+      .gauge-sub {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 9px;
+        color: var(--text-muted);
+      }
+      .tl-box {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 7px 9px;
+      }
+      .tl-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10px; }
+      .tl-dates {
+        margin-top: 5px;
+        display: flex;
+        justify-content: space-between;
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 9.5px;
+        color: var(--text-muted);
+      }
+      .tl-dates strong { color: var(--text); }
+      .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .kpi {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px 7px;
+        min-width: 0;
+      }
+      .kpi-label { font-size: 9.5px; color: var(--text-muted); font-weight: 500; }
+      .kpi-value {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11.5px;
+        font-weight: 700;
+        margin-top: 2px;
+        line-height: 1.2;
+      }
+      .kpi-value.good { color: var(--success); }
+      .kpi-value.warn { color: var(--warning); }
+      .kpi-value.danger { color: var(--danger); }
+      .result-actions { display: flex; gap: 6px; }
+      .result-actions .primary { flex: 1; }
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
+      }
+      .footer-links { display: flex; align-items: center; gap: 12px; }
+      footer button {
+        border: none;
+        background: transparent;
+        color: var(--primary-strong);
+        padding: 2px 0;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      footer button:hover { color: var(--primary-hover); text-decoration: underline; border: none; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img class="logo-img logo-light" src="assets/logo.png" alt="Propcinity" />
+        <img class="logo-img logo-dark" src="assets/logo-light.png" alt="Propcinity" />
+        <span class="tag">RERA Dossier</span>
+      </div>
+      <div class="head-right">
+        <span id="backend-state" class="tag" hidden></span>
+        <button type="button" id="theme-toggle" class="icon-btn" title="Switch theme" aria-label="Switch theme"></button>
+      </div>
+    </header>
+    <main>
+      <div class="status-line">
+        <span>Connected to <code id="api-base">…</code></span>
+      </div>
+
+      <div>
+        <div class="section-label">Detected on this page</div>
+        <div id="detected" class="detected-list">
+          <div class="detected-empty">Scanning page for Maharashtra RERA numbers…</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Check any RERA number</div>
+        <form id="check-form">
+          <input
+            id="rera-input"
+            type="text"
+            placeholder="e.g. PR1260002400020 or P52100018529"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Maharashtra RERA number"
+          />
+          <button type="submit" class="primary" id="check-btn">Inspect</button>
+        </form>
+      </div>
+
+      <div id="message" class="message" hidden></div>
+      <div id="result"></div>
+
+      <footer>
+        <button type="button" id="open-rera-hub">Open RERA Lookup ↗</button>
+        <div class="footer-links">
+          <button type="button" id="open-options">Settings</button>
+        </div>
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

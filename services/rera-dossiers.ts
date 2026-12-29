@@ -125,6 +125,120 @@ export async function getReraDossiersByIds(
   return result
 }
 
+/**
+ * Searches stored dossiers by RERA ID, MahaRERA view URL/ID, project name, promoter or builder
+ * brand. Returns full hydrated dossiers ordered by freshest capture (max 10).
+ */
+export async function searchReraDossiers(query: string): Promise<ReraProjectDossier[]> {
+  const trimmed = query.trim()
+  if (!trimmed) return []
+
+  const exact = await getReraDossier(trimmed)
+  if (exact) return [exact]
+
+  const supabase = createStaticSupabaseClient()
+  if (!supabase) return []
+
+  const viewIdMatch = trimmed.match(/\/public\/project\/view\/(\d+)/i)
+  const viewId = viewIdMatch
+    ? Number(viewIdMatch[1])
+    : /^\d{4,}$/.test(trimmed)
+      ? Number(trimmed)
+      : null
+
+  const selectIds = () =>
+    supabase.from('rera_dossiers').select('rera_id').order('captured_at', { ascending: false }).limit(10)
+
+  const loadIds = (rows: unknown[] | null): string[] =>
+    (rows ?? [])
+      .map((row) => normalizeReraId(String((row as { rera_id?: unknown }).rera_id ?? '')))
+      .filter((id): id is string => id !== null)
+
+  let ids: string[] = []
+
+  if (viewId !== null) {
+    const { data, error } = await selectIds().eq('maharera_view_id', viewId)
+    if (error) {
+      if (error.code === '42P01' || error.code === 'PGRST205') return []
+      throw error
+    }
+    ids = loadIds(data)
+  } else {
+    const needle = trimmed.replace(/[,"'()%_\\]/g, ' ').replace(/\s+/g, ' ').trim()
+    if (!needle) return []
+    const pattern = `%${needle}%`
+    const { data, error } = await selectIds().or(
+      [
+        `rera_id.ilike.${pattern}`,
+        `project_name.ilike.${pattern}`,
+        `dossier->>promoterRawName.ilike.${pattern}`,
+        `dossier->>builderBrand.ilike.${pattern}`,
+      ].join(','),
+    )
+    if (error) {
+      if (error.code === '42P01' || error.code === 'PGRST205') return []
+      // Older PostgREST builds may reject JSON-path filters inside `or()` — retry the
+      // plain text columns rather than failing the whole public search.
+      const fallback = await selectIds().or(
+        [`rera_id.ilike.${pattern}`, `project_name.ilike.${pattern}`].join(','),
+      )
+      if (fallback.error) {
+        if (fallback.error.code === '42P01' || fallback.error.code === 'PGRST205') return []
+        throw fallback.error
+      }
+      ids = loadIds(fallback.data)
+    } else {
+      ids = loadIds(data)
+    }
+  }
+
+  if (ids.length === 0) return []
+  const dossiers = await getReraDossiersByIds(ids)
+  return ids.map((id) => dossiers[id]).filter((d): d is ReraProjectDossier => Boolean(d))
+}
+
+export interface RecentReraDossierItem {
+  reraId: string
+  projectName: string
+  status: string | null
+  revisedCompletionDate: string | null
+  capturedAt: string | null
+}
+
+/**
+ * Lists recently synced public RERA dossiers for quick discovery on the `/rera` page.
+ */
+export async function listRecentReraDossiers(limit = 6): Promise<RecentReraDossierItem[]> {
+  return cached(
+    `rera:dossiers:list`,
+    DOSSIER_TTL_MS,
+    async () => {
+      const supabase = createStaticSupabaseClient()
+      if (!supabase) return []
+
+      const { data, error } = await supabase
+        .from('rera_dossiers')
+        .select('rera_id, project_name, status, revised_completion_date, captured_at')
+        .order('captured_at', { ascending: false })
+        .limit(Math.max(1, Math.min(limit, 24)))
+
+      if (error || !data) return []
+
+      return (data as Array<Record<string, unknown>>)
+        .map((row) => ({
+          reraId: String(row.rera_id ?? '').toUpperCase(),
+          projectName: String(row.project_name ?? row.rera_id ?? ''),
+          status: typeof row.status === 'string' ? row.status : null,
+          revisedCompletionDate:
+            typeof row.revised_completion_date === 'string' ? row.revised_completion_date : null,
+          capturedAt: typeof row.captured_at === 'string' ? row.captured_at : null,
+        }))
+        .filter((item) => Boolean(item.reraId))
+    },
+    { staleWhileRevalidateMs: DOSSIER_SWR_MS },
+  )
+}
+
 // ─── ADMIN READS & WRITES (service role) ─────────────────────────────────────
 
 function requireAdminClient() {

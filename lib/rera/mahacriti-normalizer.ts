@@ -346,7 +346,13 @@ export function normalizeMahaCritiPayload(
   const apiProgress = actList.map((b) => {
     const rawActs = Array.isArray(b.activities) ? (b.activities as AnyRecord[]) : [];
     const activities = rawActs
-      .filter((a) => a.isProposed !== 0 && a.isProposedText !== "No")
+      // MahaRERA encodes "isProposed" inconsistently across projects (0/1 with isProposedText
+      // Yes/No, or vice-versa), so prefer the human-readable flag when it is present.
+      .filter((a) => {
+        const proposedText = String(a.isProposedText ?? "").trim().toLowerCase();
+        if (proposedText) return proposedText !== "no";
+        return Number(a.isProposed) !== 0;
+      })
       .map((a, idx) => ({
         activityName: String(
           a.projectActivityParticularTypeName ||

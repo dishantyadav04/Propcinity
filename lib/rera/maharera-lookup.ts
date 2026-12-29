@@ -31,6 +31,7 @@ function stripHtml(html: string): string {
 
 export function parseMahaReraSearchHtml(html: string): LiveSearchMatch[] {
   const matches: LiveSearchMatch[] = []
+  // Split around each result card containing a MahaRERA registration number (# P... or # PR/PC/PM/PP...)
   const blocks = html.split(/(?=#\s*(?:P\d{11}|P[RCMP]\d{13}))/g)
 
   for (const block of blocks) {
@@ -41,6 +42,7 @@ export function parseMahaReraSearchHtml(html: string): LiveSearchMatch[] {
     const viewMatch = block.match(/maharerait\.maharashtra\.gov\.in\/public\/project\/view\/(\d+)/)
     const viewId = viewMatch ? Number(viewMatch[1]) : null
 
+    // Extract project title (h4) and promoter (p) right after the registration number
     const h4Match = block.match(/<h4[^>]*>([\s\S]*?)<\/h4>/i)
     const name = h4Match ? stripHtml(h4Match[1]) : reraId
 
@@ -205,12 +207,12 @@ export function buildDossierFromPublicMatch(
     originalCompletionDate: '',
     revisedCompletionDate: '',
 
-    trackingTier: 'weekly',
+    trackingTier: 'indexed',
     lastSyncedAt: nowIso,
     trackingSince: null,
     subscriberCount: 0,
     sourceLabel:
-      'Live MahaRERA Public Directory (www.maharera.maharashtra.gov.in). Deep MahaCRITI tabs require browser capture or a licensed RERA feed.',
+      'Live MahaRERA Public Directory (www.maharera.maharashtra.gov.in). Deep MahaCRITI tabs (inventory, sales, Form 1/2/3 costs, milestones, litigation) are CAPTCHA-gated on MahaCRITI and require an official feed, licensed RERA API, or JSON import.',
     officialMahaReraUrl: m.mahacritiUrl,
     isSampleData: false,
     fieldCompleteness: 'partial',
@@ -222,7 +224,7 @@ export function buildDossierFromPublicMatch(
     promoterAddress: `${m.taluka ? m.taluka + ', ' : ''}${m.district}, ${m.state}`,
 
     land: {
-      ulbType: 'Available on MahaCRITI',
+      ulbType: 'Available on MahaCRITI (CAPTCHA-gated)',
       landAreaSqm: 0,
       proposedLandAreaSqm: 0,
       plotNumber: 'Verify on MahaCRITI',
@@ -268,15 +270,15 @@ export function buildDossierFromPublicMatch(
     parking: [],
     sales: [],
     financials: {
-      engineerName: '',
-      engineerLicenseNo: '',
+      engineerName: 'Available via MahaCRITI / Licensed API',
+      engineerLicenseNo: '—',
       buildingCosts: [],
       developmentCost: { estimatedCostInr: 0, costIncurredInr: 0, workDonePct: 0, balanceCostInr: 0 },
       designatedBank: {
-        bankName: '',
-        branchName: '',
-        bankAddress: '',
-        accountStatusNote: 'Deep MahaCRITI financial disclosures require browser capture or a licensed RERA feed.',
+        bankName: 'Available via MahaCRITI / Licensed API',
+        branchName: '—',
+        bankAddress: '—',
+        accountStatusNote: 'Deep MahaCRITI financial disclosures require official API/feed or manual JSON import.',
       },
       encumbrances: [],
     },

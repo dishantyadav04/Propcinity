@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import {
   CaptureEnvelopeSchema,
@@ -13,29 +13,30 @@ import type { ReraProjectDossier } from '@/lib/rera/types'
 
 const {
   isAdminAuthenticated,
-  adminIngestReraCapture,
   adminSaveReraDossier,
   invalidateCache,
   logAdminAction,
   captureException,
   lookupMahaReraPublic,
   lookupComplaintCount,
+  fetchMahaReraProject,
 } = vi.hoisted(() => ({
   isAdminAuthenticated: vi.fn(),
-  adminIngestReraCapture: vi.fn(),
   adminSaveReraDossier: vi.fn(),
   invalidateCache: vi.fn(),
   logAdminAction: vi.fn(),
   captureException: vi.fn(),
   lookupMahaReraPublic: vi.fn(),
   lookupComplaintCount: vi.fn(),
+  fetchMahaReraProject: vi.fn(),
 }))
 
 vi.mock('@sentry/nextjs', () => ({ captureException }))
 vi.mock('@/lib/admin-auth', () => ({ isAdminAuthenticated }))
-vi.mock('@/services/rera-dossiers', () => ({ adminIngestReraCapture, adminSaveReraDossier }))
+vi.mock('@/services/rera-dossiers', () => ({ adminSaveReraDossier }))
 vi.mock('@/lib/server-cache', () => ({ invalidateCache }))
 vi.mock('@/lib/admin-audit-server', () => ({ logAdminAction }))
+vi.mock('@/lib/rera/maharera-any', () => ({ fetchMahaReraProject }))
 vi.mock('@/lib/rera/maharera-lookup', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/rera/maharera-lookup')>()
   return {
@@ -45,9 +46,7 @@ vi.mock('@/lib/rera/maharera-lookup', async (importOriginal) => {
   }
 })
 
-import { POST as ingestPost } from '@/app/api/admin/rera/ingest/route'
 import { POST as fetchPost } from '@/app/api/admin/rera/fetch/route'
-import { POST as captureLocalPost } from '@/app/api/admin/rera/capture-local/route'
 
 function makeEnvelope(overrides: Record<string, unknown> = {}) {
   return {
@@ -194,102 +193,13 @@ describe('RERA weekly snapshot diff engine', () => {
   })
 })
 
-describe('POST /api/admin/rera/ingest', () => {
-  const originalToken = process.env.RERA_INGEST_TOKEN
-
-  beforeEach(() => {
-    vi.clearAllMocks()
-    isAdminAuthenticated.mockResolvedValue(false)
-    invalidateCache.mockResolvedValue(undefined)
-    logAdminAction.mockResolvedValue(undefined)
-    process.env.RERA_INGEST_TOKEN = 'test-weekly-rera-token-123'
-  })
-
-  afterEach(() => {
-    if (originalToken === undefined) {
-      delete process.env.RERA_INGEST_TOKEN
-    } else {
-      process.env.RERA_INGEST_TOKEN = originalToken
-    }
-  })
-
-  it('rejects unauthenticated requests with 401', async () => {
-    const req = new NextRequest('http://localhost/api/admin/rera/ingest', {
-      method: 'POST',
-      body: JSON.stringify(makeEnvelope()),
-    })
-    const res = await ingestPost(req)
-    expect(res.status).toBe(401)
-  })
-
-  it('returns 400 on invalid capture envelope', async () => {
-    isAdminAuthenticated.mockResolvedValue(true)
-    const req = new NextRequest('http://localhost/api/admin/rera/ingest', {
-      method: 'POST',
-      body: JSON.stringify({ reraId: 'BAD!', capturedAt: 'not-a-date' }),
-    })
-    const res = await ingestPost(req)
-    expect(res.status).toBe(400)
-    expect(adminIngestReraCapture).not.toHaveBeenCalled()
-  })
-
-  it('accepts admin session upload, busts RERA cache, and writes audit log', async () => {
-    isAdminAuthenticated.mockResolvedValue(true)
-    adminIngestReraCapture.mockResolvedValue({
-      reraId: 'P52100045678',
-      projectName: 'Skyline Residency Phase 1',
-      status: 'promoted',
-      changesCount: 2,
-      snapshotCount: 3,
-      capturedAt: '2026-12-19T10:00:00.000Z',
-    })
-
-    const req = new NextRequest('http://localhost/api/admin/rera/ingest', {
-      method: 'POST',
-      body: JSON.stringify(makeEnvelope()),
-    })
-    const res = await ingestPost(req)
-    expect(res.status).toBe(201)
-    expect(invalidateCache).toHaveBeenCalledWith('rera:dossiers:list')
-    expect(invalidateCache).toHaveBeenCalledWith('rera:dossier:P52100045678')
-    expect(logAdminAction).toHaveBeenCalledWith(
-      req,
-      expect.objectContaining({
-        action: 'rera_dossier.ingested',
-        entityType: 'rera_dossier',
-        entityId: 'P52100045678',
-      }),
-    )
-  })
-
-  it('accepts weekly CLI upload with RERA_INGEST_TOKEN bearer header and returns 200 for archived_older', async () => {
-    adminIngestReraCapture.mockResolvedValue({
-      reraId: 'P52100045678',
-      projectName: 'Skyline Residency Phase 1',
-      status: 'archived_older',
-      changesCount: 0,
-      snapshotCount: 4,
-      capturedAt: '2026-12-01T10:00:00.000Z',
-    })
-
-    const req = new NextRequest('http://localhost/api/admin/rera/ingest', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer test-weekly-rera-token-123' },
-      body: JSON.stringify(makeEnvelope({ capturedAt: '2026-12-01T10:00:00.000Z' })),
-    })
-    const res = await ingestPost(req)
-    expect(res.status).toBe(200)
-    expect(isAdminAuthenticated).not.toHaveBeenCalled()
-    expect(invalidateCache).toHaveBeenCalledWith('rera:dossier:P52100045678')
-  })
-})
-
-describe('POST /api/admin/rera/fetch & /api/admin/rera/capture-local', () => {
+describe('POST /api/admin/rera/fetch', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     isAdminAuthenticated.mockResolvedValue(true)
     invalidateCache.mockResolvedValue(undefined)
     logAdminAction.mockResolvedValue(undefined)
+    fetchMahaReraProject.mockRejectedValue(new Error('offline'))
   })
 
   it('rejects unauthenticated fetch requests with 401', async () => {
@@ -363,15 +273,65 @@ describe('POST /api/admin/rera/fetch & /api/admin/rera/capture-local', () => {
     )
   })
 
-  it('rejects non-localhost capture-local calls with 403 local_only', async () => {
-    const req = new NextRequest('https://propcinity.in/api/admin/rera/capture-local', {
-      method: 'POST',
-      headers: { host: 'propcinity.in' },
-      body: JSON.stringify({ reraId: 'P52100045678' }),
+  it('prefers the full MahaRERA public API fetch when a view ID is resolved', async () => {
+    lookupMahaReraPublic.mockResolvedValue({
+      blockedByCaptcha: false,
+      matches: [
+        {
+          reraId: 'P52100045678',
+          viewId: 999111,
+          name: 'Skyline Residency',
+          promoter: 'Skyline Builders',
+          taluka: 'Haveli',
+          state: 'MAHARASHTRA',
+          district: 'Pune',
+          pincode: '411045',
+          lastModified: '2026-12-18',
+          hasCertificate: true,
+          hasExtensionCertificate: false,
+          mahacritiUrl: 'https://maharerait.maharashtra.gov.in/public/project/view/999111',
+        },
+      ],
     })
-    const res = await captureLocalPost(req)
-    expect(res.status).toBe(403)
-    const body = await res.json()
-    expect(body.error).toBe('local_only')
+    const dossier = captureToDossier(
+      CaptureEnvelopeSchema.parse(makeEnvelope({ reraId: 'P52100045678' })),
+    )
+    const envelope = makeEnvelope({
+      reraId: 'P52100045678',
+      capturedAt: '2026-12-20T09:00:00.000Z',
+    })
+    fetchMahaReraProject.mockResolvedValue({
+      reraId: 'P52100045678',
+      viewId: 999111,
+      dossier,
+      envelope,
+      rawPayload: {},
+      endpointCount: 30,
+      plannedCount: 31,
+      failed: [],
+    })
+    adminSaveReraDossier.mockResolvedValue({
+      reraId: 'P52100045678',
+      projectName: 'Skyline Residency',
+      status: 'promoted',
+      changesCount: 0,
+      snapshotCount: 1,
+      capturedAt: '2026-12-20T09:00:00.000Z',
+    })
+
+    const req = new NextRequest('http://localhost/api/admin/rera/fetch', {
+      method: 'POST',
+      body: JSON.stringify({ reraId: 'p52100045678' }),
+    })
+    const res = await fetchPost(req)
+    expect(res.status).toBe(200)
+    expect(fetchMahaReraProject).toHaveBeenCalledWith({ viewId: 999111, reraIdHint: 'P52100045678' })
+    expect(adminSaveReraDossier).toHaveBeenCalledWith(
+      dossier,
+      expect.objectContaining({
+        capturedAt: '2026-12-20T09:00:00.000Z',
+        rawEnvelope: envelope,
+      }),
+    )
   })
 })

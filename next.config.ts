@@ -18,7 +18,8 @@ const configuredDevOrigins = (process.env.ALLOWED_DEV_ORIGINS?.split(',') ?? ['l
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
-  serverExternalPackages: ['openai', 'posthog-node'],
+  // api-anything is a Node library that loads its own site specs from disk and must not be bundled.
+  serverExternalPackages: ['openai', 'posthog-node', 'api-anything'],
 
   allowedDevOrigins: Array.from(new Set([...configuredDevOrigins, 'admin.localhost', 'agent.localhost'])),
 
