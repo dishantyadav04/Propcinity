@@ -567,11 +567,15 @@ function evaluateFinancialPillar(
     fundingScore = Math.max(15, Math.round(56 - shortfallRatio * 75))
     fundingReason = `Short by ${formatINR(shortfall)} for down payment, stamp duty & taxes`
 
+    // Record upfront cash shortfall as an advisory warning (cap: 100) rather than
+    // a hard 55% ceiling. Funding readiness already penalizes the Financial pillar
+    // proportionally; hard-capping at 55% flattens every project to "55% Review Flag"
+    // whenever a buyer's current liquid savings are below upfront cash needed.
     if (shortfallRatio > 0.25) {
       caps.push({
         code: 'major_cash_shortfall',
         severity: 'warning',
-        cap: 55,
+        cap: 100,
         pillar: 'financial',
         label: 'Major cash shortfall',
         detail: `Current savings are short by ${formatINR(shortfall)} (${Math.round(shortfallRatio * 100)}% of upfront cash needed).`,
@@ -580,7 +584,7 @@ function evaluateFinancialPillar(
       caps.push({
         code: 'moderate_cash_shortfall',
         severity: 'warning',
-        cap: 65,
+        cap: 100,
         pillar: 'financial',
         label: 'Cash shortfall',
         detail: `Current savings are short by ${formatINR(shortfall)} for down payment & statutory taxes.`,

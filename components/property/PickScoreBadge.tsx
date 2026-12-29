@@ -4,14 +4,38 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { Drawer } from 'vaul'
-import { AlertTriangle, ChevronDown, ChevronUp, ShieldAlert, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  Building2,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Home,
+  IndianRupee,
+  Landmark,
+  MapPin,
+  Minus,
+  Ruler,
+  Scale,
+  ShieldAlert,
+  ShieldCheck,
+  Star,
+  Target,
+  TrendingUp,
+  Wallet,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { TIER_FAIR, TIER_GREAT, type CriterionKey } from '@/lib/match-score'
 import {
   getPropertyScoreTier,
-  PILLAR_LABELS,
   PILLAR_ORDER,
+  type PillarKey,
   type PropertyScoreBreakdown,
   type ScoreTone,
+  type SubFactorScore,
 } from '@/lib/property-score'
 
 interface PickScoreBadgeProps {
@@ -38,6 +62,313 @@ const TONE_STYLES: Record<ScoreTone, { className: string; barClass: string }> = 
   },
 }
 
+const CRITERIA_ICONS: Record<CriterionKey, LucideIcon> = {
+  location: MapPin,
+  budget: IndianRupee,
+  bhk: Home,
+  timeline: Clock,
+  propertyType: Building2,
+  preferences: Star,
+  pricePerSqft: Ruler,
+}
+
+const PILLAR_ICONS: Record<PillarKey, LucideIcon> = {
+  preferences: Target,
+  financial: Wallet,
+  maharera: ShieldCheck,
+}
+
+const FACTOR_ICONS: Record<string, LucideIcon> = {
+  ...CRITERIA_ICONS,
+  fundingReadiness: Wallet,
+  emiComfort: IndianRupee,
+  carryExposure: Clock,
+  marketValue: TrendingUp,
+  bankFinancing: Landmark,
+  allInEfficiency: Scale,
+  reraStanding: ShieldCheck,
+  deliveryHealth: Clock,
+  legalRecord: ShieldAlert,
+  executionTrust: Building2,
+}
+
+function statusOf(score: number, noPreference: boolean) {
+  if (noPreference) {
+    return { Icon: Minus, label: 'Not set', className: 'text-[var(--text-muted)]' }
+  }
+  if (score >= TIER_GREAT) {
+    return { Icon: Check, label: 'Strong', className: 'text-[var(--success)]' }
+  }
+  if (score >= TIER_FAIR) {
+    return { Icon: Minus, label: 'Moderate', className: 'text-[var(--warning)]' }
+  }
+  return { Icon: X, label: 'Weak', className: 'text-[var(--danger)]' }
+}
+
+function barColorOf(score: number, inactive: boolean): string {
+  if (inactive) return 'bg-[var(--border-strong)]'
+  if (score >= TIER_GREAT) return 'bg-[var(--success)]'
+  if (score >= TIER_FAIR) return 'bg-[var(--warning)]'
+  return 'bg-[var(--danger)]'
+}
+
+function modeBadgeText(breakdown: PropertyScoreBreakdown): string {
+  const parts: string[] = []
+  if (breakdown.pillars.preferences.active) parts.push('Brief')
+  if (breakdown.pillars.financial.active) {
+    parts.push(breakdown.dataCoverage.hasFinance ? 'Finance' : 'Market Value')
+  }
+  if (breakdown.pillars.maharera.active) {
+    parts.push(breakdown.dataCoverage.hasReraDossier ? 'MahaRERA' : 'RERA Flag')
+  }
+  return parts.length > 0 ? parts.join(' + ') : 'Basic Listing'
+}
+
+function FactorRow({ factor }: { factor: SubFactorScore }) {
+  const inactive = !factor.specified
+  const { Icon, label: statusLabel, className: statusClass } = statusOf(factor.score, inactive)
+  const FactorIcon = FACTOR_ICONS[factor.key] ?? Target
+  const barColor = barColorOf(factor.score, inactive)
+
+  return (
+    <div className={cn(inactive && 'opacity-60')}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <FactorIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">{factor.label}</p>
+            <p className="mt-0.5 text-xs leading-snug text-[var(--text-secondary)]">
+              {inactive ? 'Not specified' : factor.reason}
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <Icon className={cn('h-3.5 w-3.5', statusClass)} aria-hidden="true" />
+          <span className={cn('text-xs font-semibold', statusClass)}>{statusLabel}</span>
+        </div>
+      </div>
+      <div className="mt-1.5 flex items-center gap-2">
+        <div className="h-2 flex-1 overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--surface)] p-[1px]">
+          <div
+            className={cn('h-full w-full origin-left rounded-full transition-transform duration-200', barColor)}
+            style={{ transform: `scaleX(${inactive ? 0 : Math.min(100, factor.score) / 100})` }}
+          />
+        </div>
+        <span className="inline-flex min-w-[2.75rem] items-center justify-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-[var(--text-primary)] tabular-nums">
+          {inactive ? '-' : `${factor.score}%`}
+        </span>
+        {factor.weight > 0 && (
+          <span className="w-14 text-right font-mono text-[11px] text-[var(--text-muted)]">
+            Wt {Math.round(factor.weight)}%
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ScoreBreakdownBody({ breakdown }: { breakdown: PropertyScoreBreakdown }) {
+  const activePillars = PILLAR_ORDER.map((k) => breakdown.pillars[k]).filter((p) => p.active)
+
+  return (
+    <div className="space-y-4">
+      {/* Scoring Mode Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-secondary)]">
+          {modeBadgeText(breakdown)}
+        </span>
+        {breakdown.dataCoverage.hasReraDossier && (
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--success)]">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            MahaRERA dossier synced
+          </span>
+        )}
+      </div>
+
+      {/* Warning / Cap Callout */}
+      {breakdown.safetyCaps.length > 0 && (
+        <div
+          role="alert"
+          className={cn(
+            'space-y-1.5 rounded-[var(--radius-xs)] border p-3',
+            breakdown.safetyCaps.some((c) => c.severity === 'critical')
+              ? 'border-[var(--danger)]/35 bg-[var(--danger-light)]/70'
+              : 'border-[var(--warning)]/35 bg-[var(--warning-light)]/70',
+          )}
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle
+              className={cn(
+                'mt-0.5 h-4 w-4 shrink-0',
+                breakdown.safetyCaps.some((c) => c.severity === 'critical')
+                  ? 'text-[var(--danger)]'
+                  : 'text-[var(--warning)]',
+              )}
+              aria-hidden="true"
+            />
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-bold text-[var(--text-primary)]">
+                {breakdown.appliedCap
+                  ? `Score capped at ${breakdown.appliedCap.cap}% (raw ${breakdown.uncappedScore}%) — ${breakdown.appliedCap.label}`
+                  : breakdown.safetyCaps[0].label}
+              </p>
+              {breakdown.safetyCaps.map((cap) => (
+                <p key={cap.code} className="text-xs leading-snug text-[var(--text-secondary)]">
+                  {cap.detail}
+                </p>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {breakdown.differentCity ? (
+        <p className="text-sm text-[var(--text-secondary)]">
+          This project is in a different city than the one saved in your buyer brief.
+        </p>
+      ) : (
+        <>
+          {/* Active Pillar Overview Cards */}
+          {activePillars.length > 0 && (
+            <div
+              className={cn(
+                'grid gap-2',
+                activePillars.length === 3
+                  ? 'grid-cols-3'
+                  : activePillars.length === 2
+                    ? 'grid-cols-2'
+                    : 'grid-cols-1',
+              )}
+            >
+              {activePillars.map((pillar) => {
+                const PillarIcon = PILLAR_ICONS[pillar.key]
+                return (
+                  <div
+                    key={pillar.key}
+                    className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--background)] p-2.5"
+                  >
+                    <div className="flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)]">
+                      <PillarIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{pillar.label}</span>
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between gap-1">
+                      <span className="inline-flex items-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-xs font-bold leading-none text-[var(--text-primary)] tabular-nums">
+                        {pillar.score}%
+                      </span>
+                      <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                        {pillar.weight}% wt
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--surface)] p-[1px]">
+                      <div
+                        className={cn('h-full rounded-full', barColorOf(pillar.score, false))}
+                        style={{ width: `${Math.min(100, pillar.score)}%` }}
+                      />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Detailed Pillar Sections */}
+          <div className="space-y-4">
+            {activePillars.map((pillar) => {
+              const PillarIcon = PILLAR_ICONS[pillar.key]
+              const visibleFactors = pillar.factors.filter(
+                (f) => f.specified || pillar.key === 'preferences',
+              )
+              return (
+                <div
+                  key={pillar.key}
+                  className="space-y-2.5 border-t border-[var(--border)] pt-3 first:border-t-0 first:pt-0"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <PillarIcon
+                        className="h-3.5 w-3.5 text-[var(--primary-strong)]"
+                        aria-hidden="true"
+                      />
+                      <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--text-primary)]">
+                        {pillar.label}
+                      </h3>
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-[var(--text-secondary)]">
+                      {pillar.score}% ({pillar.weight}% weight)
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)]">{pillar.summary}</p>
+                  <div className="space-y-2.5 pt-1">
+                    {visibleFactors.map((factor) => (
+                      <FactorRow key={`${pillar.key}-${factor.key}`} factor={factor} />
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
+
+      {/* Contextual enrichment prompts */}
+      {(!breakdown.dataCoverage.hasBrief || !breakdown.dataCoverage.hasFinance) && (
+        <div className="space-y-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)]/70 p-3 text-xs text-[var(--text-secondary)]">
+          {!breakdown.dataCoverage.hasBrief && (
+            <p>
+              Want a personal Match %?{' '}
+              <Link
+                href="/brief"
+                onClick={(e) => e.stopPropagation()}
+                className="font-semibold text-[var(--primary-strong)] underline"
+              >
+                Add your 60-second brief
+              </Link>
+              .
+            </p>
+          )}
+          {!breakdown.dataCoverage.hasFinance && (
+            <p>
+              Check EMI comfort &amp; cash readiness:{' '}
+              <Link
+                href="/profile/preferences#finances"
+                onClick={(e) => e.stopPropagation()}
+                className="font-semibold text-[var(--primary-strong)] underline"
+              >
+                Add your finance profile
+              </Link>
+              .
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-muted)]">
+        <span>Indicative decision support — not legal or investment advice.</span>
+        <div className="flex items-center gap-3">
+          {breakdown.dataCoverage.hasFinance && (
+            <Link
+              href="/profile/preferences#finances"
+              onClick={(e) => e.stopPropagation()}
+              className="font-semibold text-[var(--primary-strong)] hover:underline"
+            >
+              Update finances
+            </Link>
+          )}
+          {breakdown.dataCoverage.hasBrief && (
+            <Link
+              href="/brief"
+              onClick={(e) => e.stopPropagation()}
+              className="font-semibold text-[var(--primary-strong)] hover:underline"
+            >
+              Edit brief
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function subscribeMobile(cb: () => void) {
   const mq = window.matchMedia('(max-width: 767px)')
   mq.addEventListener('change', cb)
@@ -52,124 +383,6 @@ function getMobileServerSnapshot() {
   return false
 }
 
-function ScoreBreakdownBody({ breakdown }: { breakdown: PropertyScoreBreakdown }) {
-  const activePillars = PILLAR_ORDER.map((key) => breakdown.pillars[key]).filter(
-    (pillar) => pillar && pillar.active && pillar.weight > 0,
-  )
-
-  return (
-    <div className="space-y-4">
-      {breakdown.safetyCaps.length > 0 && (
-        <div className="space-y-2">
-          {breakdown.safetyCaps.map((cap) => {
-            const isCritical = cap.severity === 'critical'
-            const WarnIcon = isCritical ? ShieldAlert : AlertTriangle
-            return (
-              <div
-                key={cap.code}
-                role="alert"
-                className={cn(
-                  'flex items-start gap-2.5 rounded-[var(--radius-xs)] border p-3 text-xs',
-                  isCritical
-                    ? 'border-[var(--danger)]/35 bg-[var(--danger-light)]/75 text-[var(--danger)]'
-                    : 'border-[var(--warning)]/35 bg-[var(--warning-light)]/75 text-[var(--warning)]',
-                )}
-              >
-                <WarnIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <div className="space-y-0.5">
-                  <p className="font-bold text-[var(--text-primary)]">{cap.label}</p>
-                  <p className="leading-snug text-[var(--text-secondary)]">{cap.detail}</p>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      {breakdown.differentCity ? (
-        <p className="text-sm text-[var(--text-secondary)]">
-          This project is in a different city than the one saved in your buyer brief.
-        </p>
-      ) : (
-        <ul className="divide-y divide-[var(--border)]">
-          {activePillars.map((pillar) => {
-            const pct = Math.max(0, Math.min(100, Math.round(pillar.score)))
-            const tone = getPropertyScoreTier(pct, false).tone
-            return (
-              <li key={pillar.key} className="space-y-2 py-3 first:pt-0 last:pb-0">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[var(--text-primary)]">
-                      {PILLAR_LABELS[pillar.key] ?? pillar.label}
-                    </p>
-                    {pillar.summary && (
-                      <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{pillar.summary}</p>
-                    )}
-                  </div>
-                  <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
-                    {pct}%
-                  </span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-[var(--surface-raised)]">
-                  <div
-                    className={cn('h-full rounded-full', TONE_STYLES[tone].barClass)}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                {pillar.factors.length > 0 && (
-                  <ul className="space-y-1 pt-0.5">
-                    {pillar.factors.slice(0, 4).map((factor) => (
-                      <li
-                        key={factor.key}
-                        className="flex items-start justify-between gap-2 text-[11px] text-[var(--text-secondary)]"
-                      >
-                        <span className="min-w-0">
-                          <span className="font-semibold text-[var(--text-primary)]">{factor.label}:</span>{' '}
-                          {factor.reason}
-                        </span>
-                        <span className="shrink-0 font-mono tabular-nums text-[var(--text-muted)]">
-                          {Math.round(factor.score)}%
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-muted)]">
-        <span>
-          {breakdown.dataCoverage.hasBrief
-            ? 'Personalized to your saved brief'
-            : 'Score based on market & RERA data'}
-          {breakdown.dataCoverage.hasFinance ? ' & finances' : ''}.
-        </span>
-        <div className="flex items-center gap-3">
-          {!breakdown.dataCoverage.hasFinance && (
-            <Link
-              href="/profile/preferences#finances"
-              onClick={(e) => e.stopPropagation()}
-              className="font-semibold text-[var(--primary-strong)] hover:underline"
-            >
-              Add finances
-            </Link>
-          )}
-          <Link
-            href="/brief"
-            onClick={(e) => e.stopPropagation()}
-            className="font-semibold text-[var(--primary-strong)] hover:underline"
-          >
-            {breakdown.dataCoverage.hasBrief ? 'Edit brief' : 'Set brief'}
-          </Link>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export default function PickScoreBadge({ score, breakdown }: PickScoreBadgeProps) {
   const [open, setOpen] = useState(false)
   const isMobile = useSyncExternalStore(
@@ -177,17 +390,8 @@ export default function PickScoreBadge({ score, breakdown }: PickScoreBadgeProps
     getMobileSnapshot,
     getMobileServerSnapshot,
   )
-  const [popover, setPopover] = useState<{
-    left: number
-    top?: number
-    bottom?: number
-    width: number
-    maxHeight: number
-  } | null>(null)
   const panelId = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
 
   const hasAppliedCap = Boolean(breakdown?.appliedCap)
   const scoreLabel = breakdown?.scoreLabel ?? 'Score'
@@ -201,8 +405,13 @@ export default function PickScoreBadge({ score, breakdown }: PickScoreBadgeProps
     ? 'text-[var(--text-muted)] bg-[var(--surface-raised)] border-[var(--text-muted)]'
     : tier.className
 
+  // Lock background page scroll and listen for Escape while the desktop modal is open
+  // so scrolling inside the breakdown never jumps, flips, or scrolls the page behind it.
   useEffect(() => {
-    if (!open) return
+    if (!open || isMobile) return
+
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
@@ -211,57 +420,10 @@ export default function PickScoreBadge({ score, breakdown }: PickScoreBadgeProps
       requestAnimationFrame(() => buttonRef.current?.focus())
     }
 
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (wrapRef.current?.contains(target) || panelRef.current?.contains(target)) return
-      setOpen(false)
-    }
-
     document.addEventListener('keydown', onKeyDown)
-    document.addEventListener('mousedown', onPointerDown)
     return () => {
+      document.body.style.overflow = prevOverflow
       document.removeEventListener('keydown', onKeyDown)
-      document.removeEventListener('mousedown', onPointerDown)
-    }
-  }, [open])
-
-  useEffect(() => {
-    if (!open || isMobile) return
-
-    const update = () => {
-      const rect = buttonRef.current?.getBoundingClientRect()
-      if (!rect) return
-
-      const width = Math.min(380, window.innerWidth - 32)
-      const left = Math.max(16, Math.min(rect.left, window.innerWidth - width - 16))
-      const spaceBelow = window.innerHeight - rect.bottom - 16
-      const spaceAbove = rect.top - 16
-      const openAbove = spaceBelow < 360 && spaceAbove > spaceBelow
-
-      setPopover(
-        openAbove
-          ? {
-              left,
-              bottom: window.innerHeight - rect.top + 8,
-              width,
-              maxHeight: Math.max(200, spaceAbove - 8),
-            }
-          : {
-              left,
-              top: rect.bottom + 8,
-              width,
-              maxHeight: Math.max(200, spaceBelow - 8),
-            },
-      )
-    }
-
-    const raf = requestAnimationFrame(update)
-    window.addEventListener('resize', update)
-    window.addEventListener('scroll', update, true)
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('resize', update)
-      window.removeEventListener('scroll', update, true)
     }
   }, [open, isMobile])
 
@@ -272,55 +434,61 @@ export default function PickScoreBadge({ score, breakdown }: PickScoreBadgeProps
 
   const clampedScore = Math.max(0, Math.min(100, Math.round(score)))
 
-  const desktopPanel =
-    open && breakdown && !isMobile && popover && typeof document !== 'undefined'
+  const desktopModal =
+    open && breakdown && !isMobile && typeof document !== 'undefined'
       ? createPortal(
           <div
-            ref={panelRef}
-            id={panelId}
-            role="dialog"
-            aria-label={
-              differentCity
-                ? 'Different city explanation'
-                : `Why this project scores ${clampedScore}%`
-            }
-            className="fixed z-[100] overflow-y-auto rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-4 shadow-[var(--shadow-lg)]"
-            style={{
-              left: popover.left,
-              top: popover.top,
-              bottom: popover.bottom,
-              width: popover.width,
-              maxHeight: popover.maxHeight,
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4"
+            onClick={(event) => {
+              event.stopPropagation()
+              if (event.target === event.currentTarget) closeAndFocus()
             }}
           >
-            <div className="mb-3 flex items-start justify-between gap-3 border-b border-[var(--border)] pb-2.5">
-              <div>
-                <h2 className="text-sm font-bold text-[var(--text-primary)]">
-                  {differentCity
-                    ? 'Different city'
-                    : `Propcinity ${scoreLabel} (${clampedScore}%)`}
-                </h2>
-                {!differentCity && (
-                  <p className="text-xs font-medium text-[var(--text-muted)]">{tier.word}</p>
-                )}
+            <div
+              id={panelId}
+              role="dialog"
+              aria-modal="true"
+              aria-label={
+                differentCity
+                  ? 'Different city explanation'
+                  : `Why this project scores ${clampedScore}%`
+              }
+              className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
+                <div>
+                  <h2 className="text-base font-bold text-[var(--text-primary)]">
+                    {differentCity
+                      ? 'Different city'
+                      : `Propcinity ${scoreLabel} (${clampedScore}%)`}
+                  </h2>
+                  {!differentCity && (
+                    <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)]">
+                      {tier.word}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={closeAndFocus}
+                  aria-label="Close score explanation"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={closeAndFocus}
-                aria-label="Close score explanation"
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+                <ScoreBreakdownBody breakdown={breakdown} />
+              </div>
             </div>
-            <ScoreBreakdownBody breakdown={breakdown} />
           </div>,
           document.body,
         )
       : null
 
   return (
-    <div ref={wrapRef} className="relative shrink-0">
+    <div className="relative shrink-0">
       <button
         ref={buttonRef}
         type="button"
@@ -375,7 +543,7 @@ export default function PickScoreBadge({ score, breakdown }: PickScoreBadgeProps
           ))}
       </button>
 
-      {desktopPanel}
+      {desktopModal}
 
       {breakdown && isMobile && (
         <Drawer.Root
@@ -413,7 +581,7 @@ export default function PickScoreBadge({ score, breakdown }: PickScoreBadgeProps
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
-              <div className="overflow-y-auto px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
+              <div className="overflow-y-auto overscroll-contain px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
                 <ScoreBreakdownBody breakdown={breakdown} />
               </div>
             </Drawer.Content>

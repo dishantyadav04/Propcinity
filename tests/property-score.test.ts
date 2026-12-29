@@ -276,25 +276,36 @@ describe('Strict safety caps (MahaRERA and Financial red flags)', () => {
     expect(res.appliedCap?.code).toBe('loan_not_eligible')
   })
 
-  it('caps score at 55% for major upfront cash shortfall (>25% short) and 65% for moderate shortfall', () => {
+  it('flags upfront cash shortfall as a warning and reduces score proportionally without flattening all projects to 55%', () => {
     // 80L unit → ~92L all-in, ~60L loan → ~32L cash needed.
-    const majorShort = scoreProperty(mkProject(), {
+    const ready = scoreProperty(mkProject(), {
       intent: mkIntent(),
-      finance: mkFinance({ savings: 1_000_000 }),
+      finance: mkFinance({ savings: 4_500_000 }),
       now: NOW,
     })
-    expect(majorShort.fundingPlan?.verdict).toBe('short')
-    expect(majorShort.totalScore).toBeLessThanOrEqual(55)
-    expect(majorShort.appliedCap?.code).toBe('major_cash_shortfall')
-
     const moderateShort = scoreProperty(mkProject(), {
       intent: mkIntent(),
       finance: mkFinance({ savings: 2_800_000 }),
       now: NOW,
     })
+    const majorShort = scoreProperty(mkProject(), {
+      intent: mkIntent(),
+      finance: mkFinance({ savings: 1_000_000 }),
+      now: NOW,
+    })
+
+    expect(majorShort.fundingPlan?.verdict).toBe('short')
+    expect(majorShort.safetyCaps.some((c) => c.code === 'major_cash_shortfall')).toBe(true)
+    expect(majorShort.appliedCap).toBeNull()
+
     expect(moderateShort.fundingPlan?.verdict).toBe('short')
-    expect(moderateShort.totalScore).toBeLessThanOrEqual(65)
-    expect(moderateShort.appliedCap?.code).toBe('moderate_cash_shortfall')
+    expect(moderateShort.safetyCaps.some((c) => c.code === 'moderate_cash_shortfall')).toBe(true)
+    expect(moderateShort.appliedCap).toBeNull()
+
+    // Scores remain differentiated instead of collapsing to a flat 55%
+    expect(ready.totalScore).toBeGreaterThan(moderateShort.totalScore)
+    expect(moderateShort.totalScore).toBeGreaterThan(majorShort.totalScore)
+    expect(majorShort.totalScore).toBeGreaterThan(55)
   })
 
   it('omits upfront cash shortfall cap when savings has not been entered (savings = 0)', () => {
@@ -617,7 +628,7 @@ describe('Ranking & per-unit scoring across users', () => {
     expect(s2.percent).toBeGreaterThan(s4.percent)
     expect(s2.budgetFit).toBe('within')
     expect(s4.budgetFit).toBe('over')
-    expect(s4.breakdown.appliedCap).not.toBeNull()
+    expect(s4.breakdown.safetyCaps.length).toBeGreaterThan(0)
   })
 })
 
