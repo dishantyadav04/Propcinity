@@ -113,7 +113,7 @@ export default function AdminUserDetailPage() {
   if (error) {
     return (
       <div className="space-y-4">
-        <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary-strong)] hover:underline">
+        <Link href="/users" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary-strong)] hover:underline">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to users
         </Link>
         <p className="text-sm font-semibold text-[var(--danger)]">{error}</p>
@@ -128,7 +128,7 @@ export default function AdminUserDetailPage() {
   return (
     <div className="max-w-5xl space-y-6">
       <div className="border-b border-[var(--border)] pb-4">
-        <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary-strong)] hover:underline">
+        <Link href="/users" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary-strong)] hover:underline">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to users
         </Link>
         <h1
@@ -225,7 +225,7 @@ export default function AdminUserDetailPage() {
                   <tr key={lead.id}>
                     <td className="px-4 py-3">
                       {lead.project?.slug ? (
-                        <Link href={`/admin/leads?q=${encodeURIComponent(lead.name)}`} className="font-semibold text-[var(--text-primary)] hover:text-[var(--primary-strong)]">
+                        <Link href={`/leads?q=${encodeURIComponent(lead.name)}`} className="font-semibold text-[var(--text-primary)] hover:text-[var(--primary-strong)]">
                           {lead.project.name || 'Project'}
                         </Link>
                       ) : (

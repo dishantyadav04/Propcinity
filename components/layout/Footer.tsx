@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSelectedLayoutSegment } from 'next/navigation'
 import { useCookieConsent } from '@/components/consent/CookieConsentProvider'
 import { BrandLogo } from '@/components/brand/BrandLogo'
 import { DEFAULT_CONTACT_SETTINGS, type SiteContactSettings } from '@/lib/site-settings-defaults'
@@ -12,6 +12,7 @@ const NO_BOTTOM_NAV_ROUTES = ['/onboarding', '/brief', '/privacy-policy', '/term
 
 export default function Footer() {
   const pathname = usePathname()
+  const topSegment = useSelectedLayoutSegment()
   const year = new Date().getFullYear()
   const { openPreferences } = useCookieConsent()
   const [contact, setContact] = useState<SiteContactSettings>(DEFAULT_CONTACT_SETTINGS)
@@ -29,9 +30,10 @@ export default function Footer() {
     }
   }, [])
 
-  if (pathname.startsWith('/admin') || pathname.startsWith('/auth')) return null
+  if (topSegment === 'admin' || pathname.startsWith('/admin') || pathname.startsWith('/auth')) return null
 
   const hasBottomNav =
+    topSegment !== 'admin' &&
     !pathname.startsWith('/admin') &&
     !pathname.startsWith('/auth') &&
     !NO_BOTTOM_NAV_ROUTES.includes(pathname)

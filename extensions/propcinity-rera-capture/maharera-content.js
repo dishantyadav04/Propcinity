@@ -403,7 +403,7 @@
     statusEl.style.minHeight = '15px'
     statusEl.textContent = targetOriginLabel
       ? `Target: ${targetOriginLabel}`
-      : 'Open Propcinity /admin/rera once to link target URL.'
+      : 'Open admin.propcinity.in/rera once to link target URL.'
 
     syncBtn = document.createElement('button')
     syncBtn.type = 'button'

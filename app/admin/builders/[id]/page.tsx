@@ -65,7 +65,7 @@ export default function BuilderDetailPage() {
         <button
           type="button"
           aria-label="Back to builders"
-          onClick={() => router.push('/admin/builders')}
+          onClick={() => router.push('/builders')}
           className="rounded-[var(--radius-xs)] p-2 text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-raised)]">
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -76,7 +76,7 @@ export default function BuilderDetailPage() {
             <p className="text-sm text-[var(--text-muted)]">{builder.headquartered}</p>
           )}
         </div>
-        <Link href={`/admin/builders/${id}/edit`}
+        <Link href={`/builders/${id}/edit`}
           className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--surface-raised)]">
           <Edit2 className="h-4 w-4" aria-hidden="true" /> Edit
         </Link>

@@ -33,7 +33,10 @@ export async function adminFetch(input: RequestInfo | URL, init?: RequestInit): 
   const res = await fetch(input, { credentials: 'include', ...init, headers })
 
   if (res.status === 401 && typeof window !== 'undefined') {
-    if (window.location.pathname.startsWith('/admin/login')) {
+    if (
+      window.location.pathname.startsWith('/login') ||
+      window.location.pathname.startsWith('/admin/login')
+    ) {
       throw new Error('Unauthorized')
     }
     const KEY = 'admin_401_redirects'
@@ -46,7 +49,7 @@ export async function adminFetch(input: RequestInfo | URL, init?: RequestInit): 
     if (recent.length >= 2) throw new Error('Unauthorized — redirect loop stopped')
     toast.error('Your session expired — signing you back in.')
     const from = window.location.pathname + window.location.search
-    window.location.replace(`/admin/login?from=${encodeURIComponent(from)}`)
+    window.location.replace(`/login?from=${encodeURIComponent(from)}`)
     throw new Error('Unauthorized — redirecting to login')
   }
 

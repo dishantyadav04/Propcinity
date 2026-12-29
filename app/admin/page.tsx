@@ -84,13 +84,13 @@ export default function AdminOverviewPage() {
               Refresh
             </Button>
             <Link
-              href="/admin/projects/new"
+              href="/projects/new"
               className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-3.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00]"
             >
               New project
             </Link>
             <Link
-              href="/admin/leads"
+              href="/leads"
               className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
             >
               Open leads
@@ -116,7 +116,7 @@ export default function AdminOverviewPage() {
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">Work these first. Every card opens the matching lead view.</p>
           </div>
           {stats && stats.unreadContact > 0 && (
-            <Link href="/admin/contact" className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">
+            <Link href="/contact" className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">
               {stats.unreadContact} unread {stats.unreadContact === 1 ? 'message' : 'messages'}
             </Link>
           )}
@@ -124,7 +124,7 @@ export default function AdminOverviewPage() {
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <AttentionCard
-            href="/admin/leads?view=today&followUp=due"
+            href="/leads?view=today&followUp=due"
             icon={CalendarCheck}
             label="Follow-ups due"
             value={leads ? leads.overdue + leads.dueToday : null}
@@ -132,7 +132,7 @@ export default function AdminOverviewPage() {
             tone="danger"
           />
           <AttentionCard
-            href="/admin/leads?view=hot&intent=hot&uncontacted=1"
+            href="/leads?view=hot&intent=hot&uncontacted=1"
             icon={Flame}
             label="Hot, never contacted"
             value={leads?.hotUncontacted ?? null}
@@ -140,7 +140,7 @@ export default function AdminOverviewPage() {
             tone="warning"
           />
           <AttentionCard
-            href="/admin/leads?view=unassigned&assigned=unassigned"
+            href="/leads?view=unassigned&assigned=unassigned"
             icon={UserRound}
             label="Unassigned"
             value={leads?.unassigned ?? null}
@@ -148,7 +148,7 @@ export default function AdminOverviewPage() {
             tone="primary"
           />
           <AttentionCard
-            href="/admin/leads?view=site_visits&status=site_visit_scheduled&sort=follow_up"
+            href="/leads?view=site_visits&status=site_visit_scheduled&sort=follow_up"
             icon={Building2}
             label="Site visits"
             value={leads?.siteVisitsThisWeek ?? null}
@@ -161,12 +161,12 @@ export default function AdminOverviewPage() {
       <section aria-labelledby="kpi-heading" className="space-y-3">
         <h2 id="kpi-heading" className="sr-only">Key numbers</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <KpiCard href="/admin/leads?view=all&scope=all" icon={MessageSquare} label="Total leads" value={leads?.total ?? null} tone="primary" />
-          <KpiCard href="/admin/leads?view=all&scope=all" icon={UserRound} label="New in 7 days" value={leads?.new7d ?? null} tone="neutral" />
-          <KpiCard href="/admin/leads?view=closed&scope=closed" icon={Trophy} label="Won" value={leads?.won ?? null} tone="success" />
-          <KpiCard href="/admin/leads?view=closed&scope=closed" icon={XCircle} label="Lost" value={leads?.lost ?? null} tone="danger" />
-          <KpiCard href="/admin/projects" icon={Building2} label="Projects" value={stats?.projects ?? null} tone="neutral" />
-          <KpiCard href="/admin/builders" icon={HardHat} label="Builders" value={stats?.builders ?? null} tone="neutral" />
+          <KpiCard href="/leads?view=all&scope=all" icon={MessageSquare} label="Total leads" value={leads?.total ?? null} tone="primary" />
+          <KpiCard href="/leads?view=all&scope=all" icon={UserRound} label="New in 7 days" value={leads?.new7d ?? null} tone="neutral" />
+          <KpiCard href="/leads?view=closed&scope=closed" icon={Trophy} label="Won" value={leads?.won ?? null} tone="success" />
+          <KpiCard href="/leads?view=closed&scope=closed" icon={XCircle} label="Lost" value={leads?.lost ?? null} tone="danger" />
+          <KpiCard href="/projects" icon={Building2} label="Projects" value={stats?.projects ?? null} tone="neutral" />
+          <KpiCard href="/builders" icon={HardHat} label="Builders" value={stats?.builders ?? null} tone="neutral" />
         </div>
       </section>
 
@@ -191,7 +191,7 @@ export default function AdminOverviewPage() {
               return (
                 <li key={stage.value}>
                   <Link
-                    href={`/admin/leads?view=custom&status=${stage.value}`}
+                    href={`/leads?view=custom&status=${stage.value}`}
                     className="group grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-3 rounded-[var(--radius-xs)] py-0.5"
                   >
                     <span className="truncate text-xs font-semibold text-[var(--text-secondary)] transition-colors duration-150 group-hover:text-[var(--primary-strong)]">
@@ -216,7 +216,7 @@ export default function AdminOverviewPage() {
             <p className="text-xs text-[var(--text-muted)]">
               {leads ? `${leads.uncontacted} leads have never been contacted.` : 'Loading lead counts.'}
             </p>
-            <Link href="/admin/leads?view=all&scope=all" className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">
+            <Link href="/leads?view=all&scope=all" className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">
               View all leads
             </Link>
           </div>
@@ -263,7 +263,7 @@ export default function AdminOverviewPage() {
       <section aria-labelledby="recent-heading" className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)]">
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-raised)]/40 px-5 py-3.5">
           <h2 id="recent-heading" className="text-sm font-bold text-[var(--text-primary)]">Recent leads</h2>
-          <Link href="/admin/leads?view=all&scope=all" className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">
+          <Link href="/leads?view=all&scope=all" className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">
             View all
           </Link>
         </div>
@@ -289,7 +289,7 @@ export default function AdminOverviewPage() {
             {stats?.recentLeads.map((lead) => (
               <li key={lead.id}>
                 <Link
-                  href={`/admin/leads?view=all&scope=all&lead=${lead.id}`}
+                  href={`/leads?view=all&scope=all&lead=${lead.id}`}
                   className="flex items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-[var(--surface-raised)]/60"
                 >
                   <div className="min-w-0 flex-1">

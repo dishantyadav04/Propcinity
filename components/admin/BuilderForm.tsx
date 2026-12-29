@@ -101,7 +101,7 @@ export default function BuilderForm({ initial, mode }: BuilderFormProps) {
 
     if (res.ok) {
       toast.success(mode === 'new' ? 'Builder created' : 'Builder updated');
-      router.push('/admin/builders');
+      router.push('/builders');
     } else {
       const err = await res.json().catch(() => ({}));
       toast.error(err.error || 'Failed');

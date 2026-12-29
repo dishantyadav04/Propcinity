@@ -34,7 +34,7 @@ export default async function AdminProjectPreviewPage({
           </span>
         </div>
         <Link
-          href={`/admin/projects/${id}/edit`}
+          href={`/projects/${id}/edit`}
           className="inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)] transition-colors duration-150 hover:bg-[var(--primary-light)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />

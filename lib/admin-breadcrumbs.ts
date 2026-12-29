@@ -25,15 +25,16 @@ export const SEGMENT_LABELS: Record<string, string> = {
 export type Crumb = { label: string; href?: string }
 
 export function buildBreadcrumbs(pathname: string, detailLabel: string | null): Crumb[] {
-  const crumbs: Crumb[] = [{ label: 'Admin', href: '/admin' }]
-  const segments = pathname.split('/').filter(Boolean).slice(1)
+  const crumbs: Crumb[] = [{ label: 'Admin', href: '/' }]
+  const rawSegments = pathname.split('/').filter(Boolean)
+  const segments = rawSegments[0] === 'admin' ? rawSegments.slice(1) : rawSegments
 
   if (segments.length === 0) {
     crumbs.push({ label: 'Overview' })
     return crumbs
   }
 
-  let path = '/admin'
+  let path = ''
   segments.forEach((segment, index) => {
     path += `/${segment}`
     const known = SEGMENT_LABELS[segment]

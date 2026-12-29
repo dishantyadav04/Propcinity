@@ -26,6 +26,11 @@ async function getConfig() {
   }
 }
 
+function isAdminUrl(u) {
+  const host = u.hostname.toLowerCase()
+  return host === 'admin.propcinity.in' || host === 'admin.localhost' || host.startsWith('admin.')
+}
+
 async function findAdminTab(origin, preferredPrefix) {
   const tabs = await chrome.tabs.query({})
   const matching = tabs.filter((t) => {
@@ -33,7 +38,7 @@ async function findAdminTab(origin, preferredPrefix) {
     try {
       const u = new URL(t.url)
       if (origin && u.origin !== origin) return false
-      return u.pathname.startsWith('/admin')
+      return isAdminUrl(u)
     } catch {
       return false
     }
@@ -66,14 +71,14 @@ async function postToPropcinity({ endpoint, payload, preferredAdminPrefix, relay
     }
   }
 
-  // Also check any open Propcinity tab if no /admin tab is open yet.
+  // Also check any open admin tab if no matching origin was saved yet.
   if (!propcinityOrigin) {
     const allTabs = await chrome.tabs.query({})
     const propTab = allTabs.find((t) => {
       if (!t.url) return false
       try {
         const u = new URL(t.url)
-        return /propcinity/i.test(u.hostname) || u.hostname === 'localhost' || u.hostname === '127.0.0.1'
+        return isAdminUrl(u)
       } catch {
         return false
       }
@@ -83,7 +88,7 @@ async function postToPropcinity({ endpoint, payload, preferredAdminPrefix, relay
     }
   }
 
-  // Prefer same-origin relay through an open /admin/* tab so admin session cookies work with zero extra config.
+  // Prefer same-origin relay through an open admin tab so admin session cookies work with zero extra config.
   if (resolvedTab?.id) {
     try {
       const relayRes = await chrome.tabs.sendMessage(resolvedTab.id, {
@@ -108,7 +113,7 @@ async function postToPropcinity({ endpoint, payload, preferredAdminPrefix, relay
       ok: false,
       needsOrigin: true,
       error:
-        'Set your Propcinity Admin URL below (or refresh your open /admin/projects tab once) so the extension knows where to send the draft.',
+        'Set your Propcinity Admin URL below (e.g. https://admin.propcinity.in) or refresh your open admin tab once so the extension knows where to send the draft.',
     }
   }
 
@@ -130,7 +135,7 @@ async function postToPropcinity({ endpoint, payload, preferredAdminPrefix, relay
         ok: false,
         error:
           res.status === 401
-            ? `Not signed in on ${propcinityOrigin}. Refresh your logged-in /admin/projects tab once (or add RERA_INGEST_TOKEN in the extension popup).`
+            ? `Not signed in on ${propcinityOrigin}. Refresh your logged-in admin tab once (or add RERA_INGEST_TOKEN in the extension popup).`
             : body.error || `Server rejected request (HTTP ${res.status}).`,
       }
     }
@@ -154,7 +159,7 @@ async function ingestReraEnvelope(envelope) {
   const res = await postToPropcinity({
     endpoint: '/api/admin/rera/ingest',
     payload: envelope,
-    preferredAdminPrefix: '/admin/rera',
+    preferredAdminPrefix: '/rera',
     relayType: 'PROPCINITY_RELAY_POST',
     notifyType: 'PROPCINITY_RERA_NOTIFY_SYNCED',
   })
@@ -176,7 +181,7 @@ async function importHousieyCapture(capture) {
   const res = await postToPropcinity({
     endpoint: '/api/admin/projects/import-housiey',
     payload: capture,
-    preferredAdminPrefix: '/admin/projects',
+    preferredAdminPrefix: '/projects',
     relayType: 'PROPCINITY_RELAY_POST',
     notifyType: 'PROPCINITY_HOUSIEY_NOTIFY_IMPORTED',
   })

@@ -16,6 +16,7 @@ import { useAdminCounts } from '@/hooks/useAdminCounts'
 import { useBreadcrumbValue } from '@/components/admin/BreadcrumbLabel'
 import ActingAsSelector from '@/components/admin/ActingAsSelector'
 import { buildBreadcrumbs } from '@/lib/admin-breadcrumbs'
+import { publicSiteUrl } from '@/lib/admin-host'
 
 function useDismissOnOutside(ref: React.RefObject<HTMLElement | null>, open: boolean, close: () => void) {
   useEffect(() => {
@@ -56,7 +57,7 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
     } catch {
       // Redirect even if the request fails.
     }
-    router.replace('/admin/login')
+    router.replace('/login')
   }
 
   return (
@@ -136,7 +137,7 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
               </p>
               <button
                 type="button"
-                onClick={() => { setBellOpen(false); router.push('/admin/leads?view=custom&status=new') }}
+                onClick={() => { setBellOpen(false); router.push('/leads?view=custom&status=new') }}
                 className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm transition-colors duration-150 hover:bg-[var(--surface-raised)]"
               >
                 <span className="font-medium text-[var(--text-primary)]">New leads</span>
@@ -146,7 +147,7 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
               </button>
               <button
                 type="button"
-                onClick={() => { setBellOpen(false); router.push('/admin/leads?view=overdue&followUp=overdue') }}
+                onClick={() => { setBellOpen(false); router.push('/leads?view=overdue&followUp=overdue') }}
                 className="flex w-full items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3 text-left text-sm transition-colors duration-150 hover:bg-[var(--surface-raised)]"
               >
                 <span className="font-medium text-[var(--text-primary)]">Overdue follow-ups</span>
@@ -155,7 +156,7 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
                 </span>
               </button>
               <Link
-                href="/admin/contact"
+                href="/contact"
                 onClick={() => setBellOpen(false)}
                 className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3 text-sm transition-colors duration-150 hover:bg-[var(--surface-raised)]"
               >
@@ -186,15 +187,16 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
                 <p className="text-sm font-bold text-[var(--text-primary)]">Admin</p>
                 <p className="text-xs text-[var(--text-muted)]">Shared admin session</p>
               </div>
-              <Link
-                href="/"
+              <a
+                href={publicSiteUrl('/')}
                 target="_blank"
+                rel="noopener noreferrer"
                 onClick={() => setMenuOpen(false)}
                 className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]"
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 View live site
-              </Link>
+              </a>
               <button
                 type="button"
                 onClick={signOut}

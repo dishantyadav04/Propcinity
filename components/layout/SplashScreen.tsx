@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSelectedLayoutSegment } from 'next/navigation'
 import {
   SPLASH_EXIT_MS,
   SPLASH_HOLD_MS,
@@ -102,7 +102,9 @@ function CitySkylineSilhouette() {
 
 export default function SplashScreen() {
   const pathname = usePathname()
-  const [phase, setPhase] = useState<SplashPhase>('visible')
+  const topSegment = useSelectedLayoutSegment()
+  const skipForSegment = topSegment === 'admin' || topSegment === 'auth'
+  const [phase, setPhase] = useState<SplashPhase>(skipForSegment ? 'hidden' : 'visible')
   const exitTimerRef = useRef<number | null>(null)
   const holdTimerRef = useRef<number | null>(null)
   const initialPathnameRef = useRef(pathname)
@@ -128,6 +130,7 @@ export default function SplashScreen() {
 
   useEffect(() => {
     const alreadyDone =
+      skipForSegment ||
       document.documentElement.getAttribute('data-splash') === 'done' ||
       shouldSkipSplashPath(initialPathnameRef.current)
 
@@ -169,9 +172,9 @@ export default function SplashScreen() {
         window.clearTimeout(exitTimerRef.current)
       }
     }
-  }, [dismiss])
+  }, [dismiss, skipForSegment])
 
-  if (phase === 'hidden') return null
+  if (skipForSegment || phase === 'hidden') return null
 
   const isExiting = phase === 'exiting'
 

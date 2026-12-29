@@ -508,7 +508,7 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
       } catch {
         // Ignore storage failures after a successful server save.
       }
-      router.push('/admin/projects');
+      router.push('/projects');
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Unable to save project. Check your inputs and try again.");

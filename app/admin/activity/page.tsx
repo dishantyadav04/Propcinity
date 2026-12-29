@@ -261,7 +261,7 @@ function ActivityContent() {
       <PageHeader
         title="Activity"
         description="An append-only record of every admin change, attributed through the Acting as selector."
-        breadcrumbs={[{ label: 'Admin', href: '/admin' }, { label: 'Activity' }]}
+        breadcrumbs={[{ label: 'Admin', href: '/' }, { label: 'Activity' }]}
         actions={
           <Button variant="secondary" size="sm" onClick={refresh} loading={loading}>
             <RefreshCcw className="h-4 w-4" aria-hidden="true" />

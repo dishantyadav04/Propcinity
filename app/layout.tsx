@@ -170,7 +170,7 @@ export default function RootLayout({
         </a>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('propcinity_theme');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark');}var p=location.pathname;if(sessionStorage.getItem('propcinity_splash_seen')==='1'||p==='/admin'||p.indexOf('/admin/')===0||p==='/auth'||p.indexOf('/auth/')===0){document.documentElement.setAttribute('data-splash','done');}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('propcinity_theme');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark');}var p=location.pathname;var h=location.hostname.toLowerCase();if(sessionStorage.getItem('propcinity_splash_seen')==='1'||h.indexOf('admin.')===0||p==='/admin'||p.indexOf('/admin/')===0||p==='/auth'||p.indexOf('/auth/')===0){document.documentElement.setAttribute('data-splash','done');}}catch(e){}})();`,
           }}
         />
         <SplashScreen />

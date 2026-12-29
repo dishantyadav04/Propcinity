@@ -1,7 +1,7 @@
 'use client';
 
 import { Search, X } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useGuestMode } from "@/hooks/useGuestMode";
@@ -12,6 +12,7 @@ import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 export default function TopHeader() {
   const pathname = usePathname();
+  const topSegment = useSelectedLayoutSegment();
   const router = useRouter();
   const { isGuest: isGuestRaw, isChecking } = useGuestMode();
   const isGuest = !isChecking && isGuestRaw;
@@ -41,6 +42,7 @@ export default function TopHeader() {
   }, [pathname]);
 
   if (
+    topSegment === 'admin' ||
     pathname.startsWith('/admin') ||
     pathname.startsWith('/auth') ||
     pathname === '/onboarding' ||

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Plus, Edit, Trash2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { adminFetch } from '@/lib/admin-fetch';
+import { publicSiteUrl } from '@/lib/admin-host';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
 
 export default function AdminBlogsPage() {
@@ -83,7 +84,7 @@ export default function AdminBlogsPage() {
           </p>
         </div>
         <Link
-          href="/admin/blogs/new"
+          href="/blogs/new"
           className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-4 text-sm font-semibold leading-none text-white transition-colors duration-150 hover:bg-[#AD2E00] sm:w-auto"
         >
           <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -152,16 +153,17 @@ export default function AdminBlogsPage() {
                 <td className="px-5 py-3.5">
                   <div className="flex justify-end gap-1">
                     {blog.status === 'published' && (
-                      <Link
-                        href={`/blogs/${blog.slug}`}
+                      <a
+                        href={publicSiteUrl(`/blogs/${blog.slug}`)}
                         target="_blank"
+                        rel="noopener noreferrer"
                         aria-label={`View live post ${blog.title}`}
                         className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]">
                         <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                      </Link>
+                      </a>
                     )}
                     <Link
-                      href={`/admin/blogs/${blog.id}/edit`}
+                      href={`/blogs/${blog.id}/edit`}
                       aria-label={`Edit ${blog.title}`}
                       className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]">
                       <Edit className="h-4 w-4" aria-hidden="true" />

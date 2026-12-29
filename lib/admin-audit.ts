@@ -81,7 +81,7 @@ export function auditEntityHref(
   entityId: string | null,
 ): string | null {
   if (!entityId) return null
-  if (entity === 'lead') return `/admin/leads?view=all&scope=all&lead=${encodeURIComponent(entityId)}`
+  if (entity === 'lead') return `/leads?view=all&scope=all&lead=${encodeURIComponent(entityId)}`
   return null
 }
 

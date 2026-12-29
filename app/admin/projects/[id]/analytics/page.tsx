@@ -60,13 +60,13 @@ export default function ProjectAnalyticsPage() {
         title="Project analytics"
         description="First-party page views and lead conversion for this project."
         breadcrumbs={[
-          { label: 'Admin', href: '/admin' },
-          { label: 'Projects', href: '/admin/projects' },
+          { label: 'Admin', href: '/' },
+          { label: 'Projects', href: '/projects' },
           { label: 'Analytics' },
         ]}
         actions={
           <Link
-            href={`/admin/projects/${id}/edit`}
+            href={`/projects/${id}/edit`}
             className="inline-flex h-10 items-center gap-2 rounded-[var(--radius)] border border-[var(--border)] px-4 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--surface-raised)]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />

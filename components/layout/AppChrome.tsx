@@ -1,6 +1,6 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
+import { usePathname, useSelectedLayoutSegment } from 'next/navigation'
 import TopHeader from '@/components/layout/TopHeader'
 import BottomNav from '@/components/layout/BottomNav'
 import Footer from '@/components/layout/Footer'
@@ -20,7 +20,8 @@ function matchesPrefix(pathname: string, prefixes: string[]) {
 
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const hideChrome = matchesPrefix(pathname, CHROME_HIDDEN_PREFIXES)
+  const topSegment = useSelectedLayoutSegment()
+  const hideChrome = topSegment === 'admin' || matchesPrefix(pathname, CHROME_HIDDEN_PREFIXES)
   const hideFooter = hideChrome || matchesPrefix(pathname, FOOTER_HIDDEN_PREFIXES)
   const isAIChat = matchesPrefix(pathname, ['/ai-chat', '/advisor'])
   const isProjectDetail = /^\/projects\/[^/]+$/.test(pathname)

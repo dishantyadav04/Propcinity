@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { adminFetch } from '@/lib/admin-fetch'
+import { publicSiteUrl } from '@/lib/admin-host'
 import { formatReraDate, formatRelativeSync } from '@/lib/rera/format'
 import type { ReraAdminRow, ReraIngestResult } from '@/services/rera-dossiers'
 
@@ -294,7 +295,7 @@ export default function ReraDossierManager() {
 
     // 2. On production without the extension installed, show the 1-minute Chrome extension install guide.
     const host = typeof window !== 'undefined' ? window.location.hostname : ''
-    const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1'
+    const isLocal = host === 'localhost' || host === 'admin.localhost' || host === '127.0.0.1' || host === '::1'
     if (!isLocal) {
       setShowExtensionGuide(true)
       toast.info('Install the Propcinity Chrome Extension (1 min) to capture full MahaRERA tabs on production.')
@@ -594,7 +595,7 @@ export default function ReraDossierManager() {
                 Click <strong>Load unpacked</strong> and select the folder <code className="rounded bg-[var(--surface)] px-1.5 py-0.5 font-mono">extensions/propcinity-rera-capture</code> from this repo.
               </li>
               <li>
-                Refresh this <code className="rounded bg-[var(--surface)] px-1.5 py-0.5 font-mono">/admin/rera</code> page. The green <strong>Chrome Extension Connected</strong> badge will appear, and clicking <strong>Capture in browser</strong> will sync full 9-tab MahaRERA dossiers straight to production Supabase.
+                Refresh this <code className="rounded bg-[var(--surface)] px-1.5 py-0.5 font-mono">/rera</code> page. The green <strong>Chrome Extension Connected</strong> badge will appear, and clicking <strong>Capture in browser</strong> will sync full 9-tab MahaRERA dossiers straight to production Supabase.
               </li>
             </ol>
           </div>
@@ -755,13 +756,14 @@ export default function ReraDossierManager() {
                           <div className="space-y-1">
                             {row.projects.map((p) => (
                               <div key={p.id} className="flex items-center gap-1.5">
-                                <Link
-                                  href={`/projects/${p.slug}#rera`}
+                                <a
+                                  href={publicSiteUrl(`/projects/${p.slug}#rera`)}
                                   target="_blank"
+                                  rel="noopener noreferrer"
                                   className="font-semibold text-[var(--text-primary)] hover:text-[var(--primary-strong)] hover:underline"
                                 >
                                   {p.name}
-                                </Link>
+                                </a>
                                 {!p.isPublished && (
                                   <span className="rounded bg-[var(--surface-raised)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
                                     Draft

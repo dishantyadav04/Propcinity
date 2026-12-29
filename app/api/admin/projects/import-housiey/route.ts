@@ -222,7 +222,7 @@ export async function POST(request: NextRequest) {
         id,
         slug,
         name: normalized.payload.name,
-        editUrl: `/admin/projects/${id}/edit`,
+        editUrl: `/projects/${id}/edit`,
         summary: {
           ...normalized.stats,
           mirroredImagesCount: mirroredMap.size,

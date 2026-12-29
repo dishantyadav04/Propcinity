@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Plus, Edit, Trash2, ExternalLink, Search, Circle, CircleDot, Copy, Eye, BarChart3 } from "lucide-react";
 import { formatINR } from "@/lib/finance-calculations";
 import { adminFetch } from '@/lib/admin-fetch';
+import { publicSiteUrl } from '@/lib/admin-host';
 import { useConfirm } from '@/components/admin/ui/ConfirmDialog';
 import ProjectCsvImport from '@/components/admin/ProjectCsvImport';
 import HousieyExtensionImport from '@/components/admin/HousieyExtensionImport';
@@ -95,7 +96,7 @@ export default function AdminProjectsPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.id) throw new Error(data.error || 'Clone failed');
       toast.success('Project cloned as a draft');
-      router.push(`/admin/projects/${data.id}/edit`);
+      router.push(`/projects/${data.id}/edit`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Clone failed');
     } finally {
@@ -126,7 +127,7 @@ export default function AdminProjectsPage() {
           <HousieyExtensionImport onImported={() => loadProjects(1, debouncedLocation)} />
           <ProjectCsvImport onImported={() => loadProjects(1, debouncedLocation)} />
           <Link
-            href="/admin/projects/new"
+            href="/projects/new"
             className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-4 text-sm font-semibold leading-none text-white transition-colors duration-150 hover:bg-[#AD2E00] sm:w-auto"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -220,7 +221,7 @@ export default function AdminProjectsPage() {
                   <td className="px-5 py-3.5">
                     <div className="flex justify-end gap-1">
                       <Link
-                        href={`/admin/projects/${project.id}/preview`}
+                        href={`/projects/${project.id}/preview`}
                         target="_blank"
                         aria-label={`Preview ${project.name}`}
                         title="Preview"
@@ -228,13 +229,14 @@ export default function AdminProjectsPage() {
                         <Eye className="h-4 w-4" />
                       </Link>
                       {project.isPublished && (
-                        <Link
-                          href={`/projects/${project.slug}`}
+                        <a
+                          href={publicSiteUrl(`/projects/${project.slug}`)}
                           target="_blank"
+                          rel="noopener noreferrer"
                           aria-label={`View live page for ${project.name}`}
                           className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]">
                           <ExternalLink className="h-4 w-4" />
-                        </Link>
+                        </a>
                       )}
                       <button
                         type="button"
@@ -246,14 +248,14 @@ export default function AdminProjectsPage() {
                         <Copy className="h-4 w-4" />
                       </button>
                       <Link
-                        href={`/admin/projects/${project.id}/analytics`}
+                        href={`/projects/${project.id}/analytics`}
                         aria-label={`Analytics for ${project.name}`}
                         title="Analytics"
                         className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]">
                         <BarChart3 className="h-4 w-4" />
                       </Link>
                       <Link
-                        href={`/admin/projects/${project.id}/edit`}
+                        href={`/projects/${project.id}/edit`}
                         aria-label={`Edit ${project.name}`}
                         className="rounded-[var(--radius-xs)] p-2 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]">
                         <Edit className="h-4 w-4" />

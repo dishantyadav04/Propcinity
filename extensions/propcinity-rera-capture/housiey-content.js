@@ -721,7 +721,7 @@
     statusEl.style.minHeight = '15px'
     statusEl.textContent = targetOriginLabel
       ? `Target: ${targetOriginLabel} (imports as Draft)`
-      : 'Link your Propcinity URL below (or open /admin/projects).'
+      : 'Link your Propcinity Admin URL below (or open admin.propcinity.in/projects).'
 
     actionLinkEl = document.createElement('a')
     actionLinkEl.target = '_blank'
@@ -743,8 +743,8 @@
     })
     originInputEl = document.createElement('input')
     originInputEl.type = 'url'
-    originInputEl.placeholder = 'https://propcinity.in or http://localhost:3000'
-    originInputEl.value = targetOriginLabel || 'https://propcinity.in'
+    originInputEl.placeholder = 'https://admin.propcinity.in or http://admin.localhost:3000'
+    originInputEl.value = targetOriginLabel || 'https://admin.propcinity.in'
     Object.assign(originInputEl.style, {
       flex: '1',
       padding: '6px 8px',
@@ -776,7 +776,7 @@
             targetOriginLabel = res.origin
             updatePreview(`Linked to ${res.origin}`, 'success')
           } else {
-            updatePreview('Enter a valid URL like https://propcinity.in', 'error')
+            updatePreview('Enter a valid URL like https://admin.propcinity.in', 'error')
           }
         },
       )

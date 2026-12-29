@@ -148,7 +148,7 @@ export default function AdminUsersPage() {
               <li key={user.id} className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <Link href={`/admin/users/${user.id}`} className="block truncate text-sm font-bold text-[var(--text-primary)] hover:text-[var(--primary-strong)]">{user.display_name || '-'}</Link>
+                    <Link href={`/users/${user.id}`} className="block truncate text-sm font-bold text-[var(--text-primary)] hover:text-[var(--primary-strong)]">{user.display_name || '-'}</Link>
                     <p className="truncate text-xs text-[var(--text-muted)]">{user.email || '-'}</p>
                     {user.phone && <p className="font-mono text-xs text-[var(--text-muted)]">{user.phone}</p>}
                   </div>
@@ -193,7 +193,7 @@ export default function AdminUsersPage() {
                           </span>
                         </div>
                         <div className="min-w-0">
-                          <Link href={`/admin/users/${user.id}`} className="block truncate text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--primary-strong)]">
+                          <Link href={`/users/${user.id}`} className="block truncate text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--primary-strong)]">
                             {user.display_name || '-'}
                           </Link>
                           <p className="truncate text-xs text-[var(--text-muted)]">{user.email || '-'}</p>
@@ -241,7 +241,7 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link
-                        href={`/admin/users/${user.id}`}
+                        href={`/users/${user.id}`}
                         aria-label={`View ${user.display_name || user.email || 'user'}`}
                         className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)]"
                       >

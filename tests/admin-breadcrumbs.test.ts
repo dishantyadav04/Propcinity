@@ -36,15 +36,24 @@ describe('admin breadcrumbs', () => {
   })
 
   it('uses route labels instead of the "Detail" fallback', () => {
-    expect(buildBreadcrumbs('/admin/team', null)).toEqual([
-      { label: 'Admin', href: '/admin' },
+    expect(buildBreadcrumbs('/', null)).toEqual([
+      { label: 'Admin', href: '/' },
+      { label: 'Overview' },
+    ])
+    expect(buildBreadcrumbs('/team', null)).toEqual([
+      { label: 'Admin', href: '/' },
       { label: 'Team' },
     ])
-    expect(buildBreadcrumbs('/admin/projects/abc/analytics', 'VTP Volare')).toEqual([
-      { label: 'Admin', href: '/admin' },
-      { label: 'Projects', href: '/admin/projects' },
+    expect(buildBreadcrumbs('/projects/abc/analytics', 'VTP Volare')).toEqual([
+      { label: 'Admin', href: '/' },
+      { label: 'Projects', href: '/projects' },
       { label: 'VTP Volare' },
       { label: 'Analytics' },
+    ])
+    // Also normalizes legacy /admin-prefixed paths cleanly
+    expect(buildBreadcrumbs('/admin/team', null)).toEqual([
+      { label: 'Admin', href: '/' },
+      { label: 'Team' },
     ])
   })
 })

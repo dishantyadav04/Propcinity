@@ -213,7 +213,7 @@ describe('POST /api/admin/projects/import-housiey', () => {
     expect(res.status).toBe(201)
     const body = await res.json()
     expect(body.id).toBe('11111111-2222-3333-4444-555555555555')
-    expect(body.editUrl).toBe('/admin/projects/11111111-2222-3333-4444-555555555555/edit')
+    expect(body.editUrl).toBe('/projects/11111111-2222-3333-4444-555555555555/edit')
     expect(adminCreateProject).toHaveBeenCalledWith(
       expect.objectContaining({
         name: 'Skyline Heights',

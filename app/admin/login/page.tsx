@@ -10,8 +10,8 @@ type Step = 'password' | 'totp'
 
 function LoginForm() {
   const searchParams = useSearchParams()
-  const rawFrom = searchParams?.get('from') || '/admin'
-  const from = rawFrom.startsWith('/') && !rawFrom.startsWith('//') ? rawFrom : '/admin'
+  const rawFrom = searchParams?.get('from') || '/'
+  const from = rawFrom.startsWith('/') && !rawFrom.startsWith('//') ? rawFrom : '/'
 
   const [step, setStep] = useState<Step>('password')
   const [password, setPassword] = useState('')

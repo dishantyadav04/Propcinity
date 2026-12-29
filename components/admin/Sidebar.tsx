@@ -28,6 +28,7 @@ import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAdminCounts } from '@/hooks/useAdminCounts'
 import { BrandLogo, BrandMark } from '@/components/brand/BrandLogo'
+import { publicSiteUrl } from '@/lib/admin-host'
 
 type NavItem = {
   label: string
@@ -39,34 +40,34 @@ type NavItem = {
 type NavGroup = { label: string | null; items: NavItem[] }
 
 const ADMIN_NAV_GROUPS: NavGroup[] = [
-  { label: null, items: [{ label: 'Overview', href: '/admin', icon: LayoutDashboard }] },
+  { label: null, items: [{ label: 'Overview', href: '/', icon: LayoutDashboard }] },
   {
     label: 'Sales',
     items: [
-      { label: 'Leads', href: '/admin/leads', icon: MessageSquare, badgeKey: 'leadsAttention' },
-      { label: 'Loan Apps', href: '/admin/applications', icon: ClipboardList },
-      { label: 'Contact', href: '/admin/contact', icon: Mail, badgeKey: 'unreadContact' },
-      { label: 'Users', href: '/admin/users', icon: Users },
-      { label: 'Team', href: '/admin/team', icon: UsersRound },
+      { label: 'Leads', href: '/leads', icon: MessageSquare, badgeKey: 'leadsAttention' },
+      { label: 'Loan Apps', href: '/applications', icon: ClipboardList },
+      { label: 'Contact', href: '/contact', icon: Mail, badgeKey: 'unreadContact' },
+      { label: 'Users', href: '/users', icon: Users },
+      { label: 'Team', href: '/team', icon: UsersRound },
     ],
   },
   {
     label: 'Content',
     items: [
-      { label: 'Projects', href: '/admin/projects', icon: Building2 },
-      { label: 'Builders', href: '/admin/builders', icon: HardHat },
-      { label: 'Blogs', href: '/admin/blogs', icon: Newspaper },
-      { label: 'Banks', href: '/admin/banks', icon: Landmark },
-      { label: 'Landmarks', href: '/admin/landmarks', icon: MapPin },
-      { label: 'WebP Converter', href: '/admin/webp-converter', icon: ImageIcon },
-      { label: 'RERA', href: '/admin/rera', icon: QrCode },
+      { label: 'Projects', href: '/projects', icon: Building2 },
+      { label: 'Builders', href: '/builders', icon: HardHat },
+      { label: 'Blogs', href: '/blogs', icon: Newspaper },
+      { label: 'Banks', href: '/banks', icon: Landmark },
+      { label: 'Landmarks', href: '/landmarks', icon: MapPin },
+      { label: 'WebP Converter', href: '/webp-converter', icon: ImageIcon },
+      { label: 'RERA', href: '/rera', icon: QrCode },
     ],
   },
   {
     label: 'System',
     items: [
-      { label: 'Settings', href: '/admin/settings', icon: Settings },
-      { label: 'Activity', href: '/admin/activity', icon: History },
+      { label: 'Settings', href: '/settings', icon: Settings },
+      { label: 'Activity', href: '/activity', icon: History },
     ],
   },
 ]
@@ -109,13 +110,13 @@ function SidebarContent({
   const counts = useAdminCounts()
 
   const isActive = (href: string) =>
-    href === '/admin' ? pathname === href : pathname.startsWith(href)
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
 
   return (
     <>
       {showHeader && (
         <div className={cn('flex h-14 items-center border-b border-white/10', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
-          <Link href="/admin" className="flex items-center gap-2.5 text-white" onClick={onNavClick} aria-label="Propcinity admin home">
+          <Link href="/" className="flex items-center gap-2.5 text-white" onClick={onNavClick} aria-label="Propcinity admin home">
             {collapsed ? (
               <BrandMark variant="light" className="h-3.5 shrink-0" />
             ) : (
@@ -189,9 +190,10 @@ function SidebarContent({
       </nav>
 
       <div className={cn('space-y-0.5 border-t border-white/10 py-3', collapsed ? 'px-2' : 'px-2.5')}>
-        <Link
-          href="/"
+        <a
+          href={publicSiteUrl('/')}
           target="_blank"
+          rel="noopener noreferrer"
           onClick={onNavClick}
           title={collapsed ? 'View live site' : undefined}
           className={cn(
@@ -201,7 +203,7 @@ function SidebarContent({
         >
           <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
           {!collapsed && 'View live site'}
-        </Link>
+        </a>
         {onToggleCollapse && (
           <button
             type="button"
@@ -272,7 +274,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
         )}
       >
         <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
-          <Link href="/admin" className="flex items-center text-white" onClick={onClose} aria-label="Propcinity admin home">
+          <Link href="/" className="flex items-center text-white" onClick={onClose} aria-label="Propcinity admin home">
             <div className="space-y-0.5 leading-tight">
               <BrandLogo variant="light" className="h-[15px]" />
               <span className="block text-[11px] font-medium text-white/50">Operations</span>

@@ -45,7 +45,7 @@ describe('audit helpers', () => {
   })
 
   it('deep-links leads and leaves other records unlinked', () => {
-    expect(auditEntityHref('lead', 'abc-123')).toBe('/admin/leads?view=all&scope=all&lead=abc-123')
+    expect(auditEntityHref('lead', 'abc-123')).toBe('/leads?view=all&scope=all&lead=abc-123')
     expect(auditEntityHref('blog', 'abc-123')).toBeNull()
     expect(auditEntityHref('lead', null)).toBeNull()
   })

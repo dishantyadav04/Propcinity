@@ -1,7 +1,7 @@
 'use client';
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Compass, Bookmark, GitCompareArrows, Landmark, MessageSquareText } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,7 @@ import { storage, STORAGE_KEYS } from "@/lib/storage";
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const topSegment = useSelectedLayoutSegment();
   const [shortlistCount, setShortlistCount] = useState(0);
   const [compareCount, setCompareCount] = useState(0);
 
@@ -34,6 +35,7 @@ export default function BottomNav() {
   const isProjectDetail = /^\/projects\/[^/]+$/.test(pathname);
 
   if (
+    topSegment === 'admin' ||
     pathname.startsWith('/admin') ||
     pathname.startsWith('/auth') ||
     pathname === '/onboarding' ||

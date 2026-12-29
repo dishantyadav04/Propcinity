@@ -71,7 +71,7 @@ export default function BuildersPage() {
             <span className="font-mono font-semibold text-[var(--text-primary)]">{builders.length}</span> builder profile{builders.length !== 1 ? 's' : ''}
           </p>
         </div>
-        <Link href="/admin/builders/new"
+        <Link href="/builders/new"
           className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-4 text-sm font-semibold leading-none text-white transition-colors duration-150 hover:bg-[#AD2E00] sm:w-auto">
           <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Add builder</span>
@@ -99,7 +99,7 @@ export default function BuildersPage() {
         <div className="space-y-3 py-20 text-center">
           <HardHat className="mx-auto h-10 w-10 text-[var(--text-muted)]" aria-hidden="true" />
           <h3 className="font-bold text-[var(--text-primary)]">No builders yet</h3>
-          <Link href="/admin/builders/new"
+          <Link href="/builders/new"
             className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#AD2E00]">
             <Plus className="h-4 w-4" aria-hidden="true" /> Add your first builder
           </Link>
@@ -136,12 +136,12 @@ export default function BuildersPage() {
               </div>
 
               <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-raised)]/30 px-5 py-3">
-                <Link href={`/admin/builders/${builder.id}`}
+                <Link href={`/builders/${builder.id}`}
                   className="text-xs font-semibold text-[var(--primary-strong)] hover:underline">
                   View details
                 </Link>
                 <div className="flex items-center gap-1">
-                  <Link href={`/admin/builders/${builder.id}/edit`}
+                  <Link href={`/builders/${builder.id}/edit`}
                     aria-label={`Edit ${builder.name}`}
                     className="rounded-[var(--radius-xs)] p-1.5 text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)]">
                     <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />

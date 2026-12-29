@@ -27,7 +27,7 @@ saveBtn.addEventListener('click', () => {
       normalized = new URL(raw).origin
     } catch {
       statusEl.style.color = '#b91c1c'
-      statusEl.textContent = 'Enter a valid URL like https://propcinity.in'
+      statusEl.textContent = 'Enter a valid URL like https://admin.propcinity.in'
       return
     }
   }
@@ -59,5 +59,5 @@ function openAdminPath(pathname) {
   }
 }
 
-openProjectsBtn.addEventListener('click', () => openAdminPath('/admin/projects'))
-openReraBtn.addEventListener('click', () => openAdminPath('/admin/rera'))
+openProjectsBtn.addEventListener('click', () => openAdminPath('/projects'))
+openReraBtn.addEventListener('click', () => openAdminPath('/rera'))

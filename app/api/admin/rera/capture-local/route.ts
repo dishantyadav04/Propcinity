@@ -41,7 +41,7 @@ const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401,
 function isLocalhost(request: NextRequest): boolean {
   const hostHeader = (request.headers.get('host') ?? '').toLowerCase()
   const host = hostHeader.replace(/:\d+$/, '').replace(/^\[|\]$/g, '')
-  return host === 'localhost' || host === '127.0.0.1' || host === '::1'
+  return host === 'localhost' || host === 'admin.localhost' || host === '127.0.0.1' || host === '::1'
 }
 
 function safePortalUrl(candidate: string | undefined): string | null {

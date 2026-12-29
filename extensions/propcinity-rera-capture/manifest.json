@@ -11,6 +11,7 @@
     "https://*.housiey.com/*",
     "https://*/*",
     "http://localhost/*",
+    "http://admin.localhost/*",
     "http://127.0.0.1/*"
   ],
   "background": {
@@ -61,9 +62,8 @@
     },
     {
       "matches": [
-        "https://*/admin*",
-        "http://localhost/admin*",
-        "http://127.0.0.1/admin*"
+        "https://admin.propcinity.in/*",
+        "http://admin.localhost/*"
       ],
       "js": ["admin-bridge.js"],
       "run_at": "document_idle",

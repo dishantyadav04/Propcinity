@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSelectedLayoutSegment } from 'next/navigation'
 import Sidebar from '@/components/admin/Sidebar'
 import AdminHeader from '@/components/admin/AdminHeader'
 import { ConfirmProvider } from '@/components/admin/ui/ConfirmDialog'
@@ -10,11 +10,18 @@ import CommandPalette from '@/components/admin/CommandPalette'
 
 export default function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const segment = useSelectedLayoutSegment()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   // The login page must not mount Sidebar/AdminHeader: they poll authed APIs,
   // get 401, and bounce back to login in a loop.
-  if (pathname === '/admin/login' || pathname.startsWith('/admin/login/')) {
+  if (
+    segment === 'login' ||
+    pathname === '/login' ||
+    pathname.startsWith('/login/') ||
+    pathname === '/admin/login' ||
+    pathname.startsWith('/admin/login/')
+  ) {
     return <>{children}</>
   }
 

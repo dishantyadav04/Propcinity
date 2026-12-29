@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { isAdminAuthenticatedEdge } from '@/lib/admin-auth-edge'
+import { isAdminHost } from '@/lib/admin-host'
 
 // ── Dynamic-page slug guard ────────────────────────────────────────────────
 // `notFound()`/`permanentRedirect()` thrown while rendering a streamed page
@@ -150,29 +151,91 @@ function notFoundResponse(): NextResponse {
   })
 }
 
+function adminRobotsResponse(): NextResponse {
+  return new NextResponse('User-agent: *\nDisallow: /\n', {
+    status: 200,
+    headers: {
+      'content-type': 'text/plain; charset=utf-8',
+      'x-robots-tag': 'noindex, nofollow',
+      'cache-control': 'public, max-age=3600',
+    },
+  })
+}
+
 export async function proxy(request: NextRequest) {
+  const host = request.headers.get('host') ?? request.nextUrl.host
+  const { pathname } = request.nextUrl
+
+  // ── Dedicated Admin Subdomain (admin.propcinity.in / admin.localhost) ────
+  if (isAdminHost(host)) {
+    // Never let search engines crawl or index the admin subdomain.
+    if (pathname === '/robots.txt') {
+      return adminRobotsResponse()
+    }
+    if (pathname === '/sitemap.xml' || pathname === '/llms.txt') {
+      const res = notFoundResponse()
+      res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+      return res
+    }
+
+    // API routes live at /api/* on the same origin; pass through without rewriting.
+    if (pathname.startsWith('/api/')) {
+      const res = NextResponse.next({ request })
+      res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+      return res
+    }
+
+    // Redirect legacy /admin or /admin/* paths on the subdomain to clean root URLs.
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      const cleanPath = pathname === '/admin' ? '/' : pathname.slice('/admin'.length)
+      const cleanUrl = new URL(`${cleanPath}${request.nextUrl.search}`, request.url)
+      const res = NextResponse.redirect(cleanUrl, 308)
+      res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+      return res
+    }
+
+    // Enforce admin session before rewriting to internal /admin/* pages.
+    const isLoginRoute = pathname === '/login' || pathname.startsWith('/login/')
+    if (!isLoginRoute) {
+      const isAdminAuthenticated = await isAdminAuthenticatedEdge(request)
+      if (!isAdminAuthenticated) {
+        const loginUrl = new URL('/login', request.url)
+        const from = `${pathname}${request.nextUrl.search}`
+        if (from && from !== '/') {
+          loginUrl.searchParams.set('from', from)
+        }
+        const res = NextResponse.redirect(loginUrl)
+        res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+        return res
+      }
+    }
+
+    // Rewrite clean subdomain paths (/, /leads, /login) → internal app/admin/* routes.
+    const rewriteUrl = request.nextUrl.clone()
+    rewriteUrl.pathname = pathname === '/' ? '/admin' : `/admin${pathname}`
+    const res = NextResponse.rewrite(rewriteUrl)
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    return res
+  }
+
+  // ── Public Domain (propcinity.in) — Hide admin UI & API completely (404) ──
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    return notFoundResponse()
+  }
+  if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
+    return NextResponse.json(
+      { error: 'Not found' },
+      { status: 404, headers: { 'cache-control': 'no-store' } }
+    )
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   })
 
-  const { pathname: earlyPathname } = request.nextUrl
-
-  if (earlyPathname.startsWith('/admin')) {
-    const isAdminRoute = earlyPathname === '/admin/login' || earlyPathname.startsWith('/admin/login/')
-    if (!isAdminRoute) {
-      const isAdminAuthenticated = await isAdminAuthenticatedEdge(request)
-      if (!isAdminAuthenticated) {
-        const loginUrl = new URL('/admin/login', request.url)
-        loginUrl.searchParams.set('from', earlyPathname)
-        return NextResponse.redirect(loginUrl)
-      }
-    }
-  }
-
   // Public detail pages: validate the slug before rendering so unknown slugs get
   // a real 404 and renamed ones a real 308 (see the note above `checkSlug`).
   // Router prefetches are allowed through; the real navigation re-runs the check.
-  const { pathname } = request.nextUrl
   const isPrefetch = request.headers.get('next-router-prefetch') === '1'
 
   if (!isPrefetch) {
@@ -209,7 +272,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/profile') ||
     pathname.startsWith('/saved')
 
-  if (pathname !== '/' && !isProtectedRoute && !pathname.startsWith('/admin')) {
+  if (pathname !== '/' && !isProtectedRoute) {
     return NextResponse.next({ request })
   }
 
@@ -284,15 +347,11 @@ export async function proxy(request: NextRequest) {
   return supabaseResponse
 }
 
-// Strictly scope the proxy (middleware) to match only the target routes to avoid performance overhead
+// Match app routes, API routes (for host-scoped /api/admin 404), and crawler files
+// (/robots.txt, /sitemap.xml, /llms.txt) while skipping Next internals, Sentry tunnel,
+// and static asset files from public/. Public routes that don't need auth return immediately.
 export const config = {
   matcher: [
-    '/',
-    '/dashboard/:path*',
-    '/profile/:path*',
-    '/saved/:path*',
-    '/admin/:path*',
-    '/projects/:path*',
-    '/blogs/:path*',
+    '/((?!_next/static|_next/image|monitoring|.*\\.(?:png|jpe?g|gif|webp|svg|ico|woff2?|ttf|otf|css|m?js|map|webmanifest)$).*)',
   ],
 }

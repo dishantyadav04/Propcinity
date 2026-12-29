@@ -318,7 +318,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
         throw new Error(errData.error || 'Failed');
       }
       toast.success(isEditing ? 'Blog updated' : 'Blog created');
-      router.push('/admin/blogs');
+      router.push('/blogs');
     } catch (err: any) {
       toast.error(err.message || 'Failed to save');
     } finally {

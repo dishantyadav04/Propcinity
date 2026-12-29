@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 
 /**
  * Provides smooth, jank-free page transitions:
@@ -14,6 +14,7 @@ import { usePathname } from "next/navigation";
  */
 export default function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const topSegment = useSelectedLayoutSegment();
   const [navState, setNavState] = useState<'idle' | 'loading' | 'finishing'>('idle');
   const finishTimerRef = useRef<number | null>(null);
   const failsafeTimerRef = useRef<number | null>(null);
@@ -124,7 +125,7 @@ export default function PageTransition({ children }: { children: React.ReactNode
   );
 
   // Admin has its own persistent shell — remounting it on every route change causes flicker.
-  if (pathname.startsWith('/admin')) {
+  if (topSegment === 'admin' || pathname.startsWith('/admin')) {
     return (
       <>
         {progressBar}

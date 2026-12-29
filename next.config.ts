@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 import { buildApiHeaderRules } from './lib/http-headers-config'
+import { getAdminHostname } from './lib/admin-host'
 import { withSentryConfig } from '@sentry/nextjs'
 import withSerwistInit from '@serwist/next'
 
@@ -9,12 +10,16 @@ const withSerwist = withSerwistInit({
   disable: process.env.NODE_ENV === 'development',
 })
 
+const configuredDevOrigins = (process.env.ALLOWED_DEV_ORIGINS?.split(',') ?? ['localhost'])
+  .map(s => s.trim())
+  .filter(Boolean)
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
   serverExternalPackages: ['openai', 'posthog-node'],
 
-  allowedDevOrigins: (process.env.ALLOWED_DEV_ORIGINS?.split(',') ?? ['localhost']).map(s => s.trim()),
+  allowedDevOrigins: Array.from(new Set([...configuredDevOrigins, 'admin.localhost'])),
 
   images: {
     remotePatterns: [
@@ -120,6 +125,11 @@ const nextConfig: NextConfig = {
             { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }
           ] : []),
         ],
+      },
+      {
+        source: '/(.*)',
+        has: [{ type: 'host', value: getAdminHostname() }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
       {
         source: '/admin/(.*)',

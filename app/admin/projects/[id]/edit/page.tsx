@@ -113,14 +113,14 @@ export default function EditProjectPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={`/admin/projects/${id}/analytics`}
+            href={`/projects/${id}/analytics`}
             className="inline-flex h-10 items-center gap-2 rounded-[var(--radius)] border border-[var(--border)] px-4 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--surface-raised)]"
           >
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
             Analytics
           </Link>
           <Link
-            href={`/admin/projects/${id}/preview`}
+            href={`/projects/${id}/preview`}
             target="_blank"
             className="inline-flex h-10 items-center gap-2 rounded-[var(--radius)] border border-[var(--border)] px-4 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--surface-raised)]"
           >

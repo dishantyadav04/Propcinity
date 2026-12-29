@@ -174,7 +174,7 @@ export default function NearbyLocationsForm({
             Auto-calculate (OSRM)
           </button>
           <Link
-            href="/admin/landmarks"
+            href="/landmarks"
             target="_blank"
             className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >

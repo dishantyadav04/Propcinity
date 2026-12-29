@@ -229,7 +229,7 @@ export default function SiteSettingsManager() {
           <div>
             <h2 className="text-sm font-bold text-[var(--text-primary)]">Income-to-EMI (FOIR) caps by credit band</h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Enter as decimal share of monthly income (e.g. 0.50 = 50%). Per-bank woman co-applicant discounts are configured per product in /admin/banks; the fallback default below applies when not set per bank.
+              Enter as decimal share of monthly income (e.g. 0.50 = 50%). Per-bank woman co-applicant discounts are configured per product in /banks; the fallback default below applies when not set per bank.
             </p>
           </div>
 
