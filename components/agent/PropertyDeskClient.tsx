@@ -90,29 +90,33 @@ export default function PropertyDeskClient() {
 
   const canClaimPool = agent?.visibilityScope === 'team_pool'
 
+  const fetchLeads = useCallback(async () => {
+    const params = new URLSearchParams()
+    if (poolMode === 'unassigned') params.set('pool', 'unassigned')
+    if (search.trim()) params.set('search', search.trim())
+    if (tab === 'visits') {
+      params.set('status', 'site_visit_scheduled,site_visit_done')
+    } else {
+      if (preset === 'due') params.set('followUp', 'due')
+      if (preset === 'uncontacted') params.set('uncontacted', '1')
+      if (preset === 'hot') params.set('intent', 'hot')
+    }
+    const res = await agentFetch(`/api/agent/property/leads?${params.toString()}`)
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || 'Could not load leads')
+    return Array.isArray(data.leads) ? (data.leads as AdminLead[]) : []
+  }, [poolMode, search, preset, tab])
+
   const loadLeads = useCallback(async () => {
     setLoadingLeads(true)
     try {
-      const params = new URLSearchParams()
-      if (poolMode === 'unassigned') params.set('pool', 'unassigned')
-      if (search.trim()) params.set('search', search.trim())
-      if (tab === 'visits') {
-        params.set('status', 'site_visit_scheduled,site_visit_done')
-      } else {
-        if (preset === 'due') params.set('followUp', 'due')
-        if (preset === 'uncontacted') params.set('uncontacted', '1')
-        if (preset === 'hot') params.set('intent', 'hot')
-      }
-      const res = await agentFetch(`/api/agent/property/leads?${params.toString()}`)
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not load leads')
-      setLeads(Array.isArray(data.leads) ? data.leads : [])
+      setLeads(await fetchLeads())
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to load property leads')
     } finally {
       setLoadingLeads(false)
     }
-  }, [poolMode, search, preset, tab])
+  }, [fetchLeads])
 
   const loadLeadDetail = useCallback(async (id: string) => {
     setDetailLoading(true)
@@ -129,27 +133,45 @@ export default function PropertyDeskClient() {
     }
   }, [])
 
-  const loadProjects = useCallback(async () => {
-    setProjectsLoading(true)
-    try {
-      const params = new URLSearchParams()
-      if (projectSearch.trim()) params.set('q', projectSearch.trim())
-      const qs = params.toString()
-      const res = await agentFetch(`/api/agent/property/projects${qs ? `?${qs}` : ''}`)
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not load projects')
-      setProjects(Array.isArray(data.projects) ? data.projects : [])
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load project catalog')
-    } finally {
-      setProjectsLoading(false)
-    }
+  const fetchProjects = useCallback(async () => {
+    const params = new URLSearchParams()
+    if (projectSearch.trim()) params.set('q', projectSearch.trim())
+    const qs = params.toString()
+    const res = await agentFetch(`/api/agent/property/projects${qs ? `?${qs}` : ''}`)
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || 'Could not load projects')
+    return Array.isArray(data.projects) ? (data.projects as ShareProject[]) : []
   }, [projectSearch])
 
   useEffect(() => {
-    if (tab === 'leads' || tab === 'visits') void loadLeads()
-    if (tab === 'projects') void loadProjects()
-  }, [tab, loadLeads, loadProjects])
+    let active = true
+    if (tab === 'leads' || tab === 'visits') {
+      void (async () => {
+        try {
+          const rows = await fetchLeads()
+          if (active) setLeads(rows)
+        } catch (err) {
+          if (active) toast.error(err instanceof Error ? err.message : 'Failed to load property leads')
+        } finally {
+          if (active) setLoadingLeads(false)
+        }
+      })()
+    } else if (tab === 'projects') {
+      void (async () => {
+        try {
+          const rows = await fetchProjects()
+          if (active) setProjects(rows)
+        } catch (err) {
+          if (active) toast.error(err instanceof Error ? err.message : 'Failed to load project catalog')
+        } finally {
+          if (active) setProjectsLoading(false)
+        }
+      })()
+    }
+    return () => {
+      active = false
+    }
+  }, [tab, fetchLeads, fetchProjects])
 
   const selectLead = (lead: AdminLead) => {
     setSelectedLeadId(lead.id)

@@ -20,9 +20,11 @@ function AgentSetupContent() {
   const searchParams = useSearchParams()
   const token = searchParams?.get('token')?.trim() ?? ''
 
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(token))
   const [invite, setInvite] = useState<InviteDetails | null>(null)
-  const [loadError, setLoadError] = useState('')
+  const [loadError, setLoadError] = useState(
+    token ? '' : 'Missing invite token. Open the setup link sent by your administrator.',
+  )
 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -38,11 +40,7 @@ function AgentSetupContent() {
   const [copiedCodes, setCopiedCodes] = useState(false)
 
   useEffect(() => {
-    if (!token) {
-      setLoadError('Missing invite token. Open the setup link sent by your administrator.')
-      setLoading(false)
-      return
-    }
+    if (!token) return
     let active = true
     void (async () => {
       try {

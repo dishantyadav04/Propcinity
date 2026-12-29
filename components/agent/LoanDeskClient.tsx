@@ -96,61 +96,99 @@ export default function LoanDeskClient() {
 
   const canClaimPool = agent?.visibilityScope === 'team_pool'
 
+  const fetchApplications = useCallback(async () => {
+    const params = new URLSearchParams()
+    if (statusFilter !== 'all') params.set('status', statusFilter)
+    if (search.trim()) params.set('q', search.trim())
+    if (poolMode === 'unassigned') params.set('pool', 'unassigned')
+    const qs = params.toString()
+    const res = await agentFetch(`/api/agent/loan/applications${qs ? `?${qs}` : ''}`)
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || 'Could not load applications')
+    return Array.isArray(data.applications)
+      ? (data.applications as AdminLoanApplicationRecord[])
+      : []
+  }, [statusFilter, search, poolMode])
+
   const loadApplications = useCallback(async () => {
     setAppsLoading(true)
     try {
-      const params = new URLSearchParams()
-      if (statusFilter !== 'all') params.set('status', statusFilter)
-      if (search.trim()) params.set('q', search.trim())
-      if (poolMode === 'unassigned') params.set('pool', 'unassigned')
-      const qs = params.toString()
-      const res = await agentFetch(`/api/agent/loan/applications${qs ? `?${qs}` : ''}`)
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not load applications')
-      setApplications(Array.isArray(data.applications) ? data.applications : [])
+      setApplications(await fetchApplications())
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to load applications')
     } finally {
       setAppsLoading(false)
     }
-  }, [statusFilter, search, poolMode])
+  }, [fetchApplications])
+
+  const fetchCallbacks = useCallback(async () => {
+    const params = new URLSearchParams()
+    if (poolMode === 'unassigned') params.set('pool', 'unassigned')
+    const qs = params.toString()
+    const res = await agentFetch(`/api/agent/loan/callbacks${qs ? `?${qs}` : ''}`)
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || 'Could not load loan callbacks')
+    return Array.isArray(data.leads) ? (data.leads as AdminLead[]) : []
+  }, [poolMode])
 
   const loadCallbacks = useCallback(async () => {
     setCallbacksLoading(true)
     try {
-      const params = new URLSearchParams()
-      if (poolMode === 'unassigned') params.set('pool', 'unassigned')
-      const qs = params.toString()
-      const res = await agentFetch(`/api/agent/loan/callbacks${qs ? `?${qs}` : ''}`)
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not load loan callbacks')
-      setCallbacks(Array.isArray(data.leads) ? data.leads : [])
+      setCallbacks(await fetchCallbacks())
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to load callbacks')
     } finally {
       setCallbacksLoading(false)
     }
-  }, [poolMode])
+  }, [fetchCallbacks])
 
-  const loadProducts = useCallback(async () => {
-    setProductsLoading(true)
-    try {
-      const res = await agentFetch('/api/agent/loan/products')
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not load lender products')
-      setProducts(Array.isArray(data.products) ? data.products : [])
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load lender rates')
-    } finally {
-      setProductsLoading(false)
-    }
+  const fetchProducts = useCallback(async () => {
+    const res = await agentFetch('/api/agent/loan/products')
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || 'Could not load lender products')
+    return Array.isArray(data.products) ? (data.products as LoanProductRow[]) : []
   }, [])
 
   useEffect(() => {
-    if (tab === 'applications') void loadApplications()
-    if (tab === 'callbacks') void loadCallbacks()
-    if (tab === 'rates' && products.length === 0) void loadProducts()
-  }, [tab, loadApplications, loadCallbacks, loadProducts, products.length])
+    let active = true
+    if (tab === 'applications') {
+      void (async () => {
+        try {
+          const rows = await fetchApplications()
+          if (active) setApplications(rows)
+        } catch (err) {
+          if (active) toast.error(err instanceof Error ? err.message : 'Failed to load applications')
+        } finally {
+          if (active) setAppsLoading(false)
+        }
+      })()
+    } else if (tab === 'callbacks') {
+      void (async () => {
+        try {
+          const rows = await fetchCallbacks()
+          if (active) setCallbacks(rows)
+        } catch (err) {
+          if (active) toast.error(err instanceof Error ? err.message : 'Failed to load callbacks')
+        } finally {
+          if (active) setCallbacksLoading(false)
+        }
+      })()
+    } else if (tab === 'rates' && products.length === 0) {
+      void (async () => {
+        try {
+          const rows = await fetchProducts()
+          if (active) setProducts(rows)
+        } catch (err) {
+          if (active) toast.error(err instanceof Error ? err.message : 'Failed to load lender rates')
+        } finally {
+          if (active) setProductsLoading(false)
+        }
+      })()
+    }
+    return () => {
+      active = false
+    }
+  }, [tab, fetchApplications, fetchCallbacks, fetchProducts, products.length])
 
   const selected = useMemo(
     () => applications.find((a) => a.id === selectedId) ?? null,

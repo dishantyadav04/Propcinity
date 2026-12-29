@@ -47,6 +47,19 @@ const AgentContext = createContext<AgentContextValue>({
   refresh: async () => {},
 })
 
+async function fetchAgentMe(): Promise<{
+  agent: AgentProfile | null
+  summary: AgentSummary | null
+}> {
+  const res = await agentFetch('/api/agent/me', { cache: 'no-store' })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || 'Could not load agent profile')
+  return {
+    agent: (data.agent as AgentProfile | null) ?? null,
+    summary: (data.summary as AgentSummary | null) ?? null,
+  }
+}
+
 export function AgentProvider({ children }: { children: React.ReactNode }) {
   const [agent, setAgent] = useState<AgentProfile | null>(null)
   const [summary, setSummary] = useState<AgentSummary | null>(null)
@@ -55,11 +68,9 @@ export function AgentProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await agentFetch('/api/agent/me', { cache: 'no-store' })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not load agent profile')
-      setAgent(data.agent ?? null)
-      setSummary(data.summary ?? null)
+      const result = await fetchAgentMe()
+      setAgent(result.agent)
+      setSummary(result.summary)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load agent profile')
@@ -69,8 +80,25 @@ export function AgentProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+    let active = true
+    void (async () => {
+      try {
+        const result = await fetchAgentMe()
+        if (!active) return
+        setAgent(result.agent)
+        setSummary(result.summary)
+        setError(null)
+      } catch (err) {
+        if (!active) return
+        setError(err instanceof Error ? err.message : 'Could not load agent profile')
+      } finally {
+        if (active) setLoading(false)
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
     <AgentContext.Provider value={{ agent, summary, loading, error, refresh }}>
