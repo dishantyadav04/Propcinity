@@ -1,5 +1,10 @@
+import { Suspense } from 'react'
 import LoanDeskClient from '@/components/agent/LoanDeskClient'
 
 export default function AgentLoanPage() {
-  return <LoanDeskClient />
+  return (
+    <Suspense fallback={null}>
+      <LoanDeskClient />
+    </Suspense>
+  )
 }

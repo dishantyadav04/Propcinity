@@ -13,6 +13,31 @@ export interface AgentProfile {
   visibilityScope: 'assigned_only' | 'team_pool'
 }
 
+export interface UrgentPropertyLead {
+  id: string
+  name: string
+  phone: string | null
+  status: string
+  intent_label: string | null
+  intent_score: number | null
+  next_follow_up_at: string | null
+  first_contacted_at: string | null
+  created_at: string
+  site_visit_at: string | null
+  project_name: string | null
+}
+
+export interface UrgentLoanApplication {
+  id: string
+  applicantName: string
+  applicantPhone: string
+  bankName: string
+  amount: number
+  status: string
+  createdAt: string
+  nextFollowUpAt: string | null
+}
+
 export interface AgentSummary {
   property: {
     active: number
@@ -20,14 +45,21 @@ export interface AgentSummary {
     uncontacted: number
     upcomingVisits: number
     unassignedPool: number
+    won: number
+    stageCounts: Record<string, number>
+    urgentLeads: UrgentPropertyLead[]
   } | null
   loan: {
     openApplications: number
     documentsPending: number
     sanctioned: number
+    disbursed: number
+    pipelineVolume: number
     activeCallbacks: number
     unassignedApplications: number
     unassignedCallbacks: number
+    stageCounts: Record<string, { count: number; volume: number }>
+    urgentApplications: UrgentLoanApplication[]
   } | null
 }
 

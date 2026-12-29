@@ -1,5 +1,10 @@
+import { Suspense } from 'react'
 import PropertyDeskClient from '@/components/agent/PropertyDeskClient'
 
 export default function AgentPropertyPage() {
-  return <PropertyDeskClient />
+  return (
+    <Suspense fallback={null}>
+      <PropertyDeskClient />
+    </Suspense>
+  )
 }
