@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next'
 import { buildApiHeaderRules } from './lib/http-headers-config'
 import { getAdminHostname } from './lib/admin-host'
+import { getAgentHostname } from './lib/agent-host'
 import { withSentryConfig } from '@sentry/nextjs'
 import withSerwistInit from '@serwist/next'
 
@@ -19,7 +20,7 @@ const nextConfig: NextConfig = {
 
   serverExternalPackages: ['openai', 'posthog-node'],
 
-  allowedDevOrigins: Array.from(new Set([...configuredDevOrigins, 'admin.localhost'])),
+  allowedDevOrigins: Array.from(new Set([...configuredDevOrigins, 'admin.localhost', 'agent.localhost'])),
 
   images: {
     remotePatterns: [
@@ -133,6 +134,15 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/admin/(.*)',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+      {
+        source: '/(.*)',
+        has: [{ type: 'host', value: getAgentHostname() }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+      {
+        source: '/agent/(.*)',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
       // NOTE: we intentionally do NOT apply a blanket Cache-Control rule to

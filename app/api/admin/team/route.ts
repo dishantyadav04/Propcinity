@@ -3,6 +3,10 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { ACTIVE_STATUSES } from '@/lib/lead-crm'
+import { OPEN_LOAN_APPLICATION_STATUSES } from '@/lib/loan-application-schema'
+
+const SAFE_ADVISOR_SELECT =
+  'id, name, phone, email, is_active, can_access_loan, can_access_property, visibility_scope, portal_status, totp_enabled, totp_enabled_at, last_login_at, created_at'
 
 export async function GET(request: NextRequest) {
   if (!await isAdminAuthenticated(request)) {
@@ -14,7 +18,7 @@ export async function GET(request: NextRequest) {
 
   const { data: advisors, error } = await supabase
     .from('advisors')
-    .select('*')
+    .select(SAFE_ADVISOR_SELECT)
     .order('is_active', { ascending: false })
     .order('name', { ascending: true })
 
@@ -25,11 +29,13 @@ export async function GET(request: NextRequest) {
 
   const now = new Date().toISOString()
   const countBase = () => supabase.from('leads').select('id', { count: 'exact', head: true })
+  const loanCountBase = () =>
+    supabase.from('loan_applications').select('id', { count: 'exact', head: true })
 
   try {
     const team = await Promise.all(
       (advisors ?? []).map(async (advisor) => {
-        const [active, overdue, won, total] = await Promise.all([
+        const [active, overdue, won, total, loanActive, loanDisbursed] = await Promise.all([
           countBase().eq('assigned_to', advisor.id).in('status', [...ACTIVE_STATUSES]),
           countBase()
             .eq('assigned_to', advisor.id)
@@ -38,6 +44,10 @@ export async function GET(request: NextRequest) {
             .lt('next_follow_up_at', now),
           countBase().eq('assigned_to', advisor.id).eq('status', 'closed_won'),
           countBase().eq('assigned_to', advisor.id),
+          loanCountBase()
+            .eq('assigned_to', advisor.id)
+            .in('status', [...OPEN_LOAN_APPLICATION_STATUSES]),
+          loanCountBase().eq('assigned_to', advisor.id).eq('status', 'disbursed'),
         ])
 
         return {
@@ -47,6 +57,8 @@ export async function GET(request: NextRequest) {
             overdue: overdue.count ?? 0,
             won: won.count ?? 0,
             total: total.count ?? 0,
+            loanActive: loanActive.count ?? 0,
+            loanDisbursed: loanDisbursed.count ?? 0,
           },
         }
       })

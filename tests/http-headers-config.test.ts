@@ -6,6 +6,7 @@ describe('buildApiHeaderRules()', () => {
     const rules = buildApiHeaderRules()
     expect(rules.map(r => r.source)).toEqual([
       '/api/admin/(.*)',
+      '/api/agent/(.*)',
       '/api/leads/(.*)',
       '/api/contact/(.*)',
       '/api/onboarding/(.*)',

@@ -128,3 +128,72 @@ export async function sendOpsAlert(data: {
     `,
   })
 }
+
+export async function sendAgentInviteEmail(data: {
+  name: string
+  email: string
+  setupUrl: string
+  roles: string[]
+  isReset?: boolean
+}): Promise<boolean> {
+  if (!process.env.RESEND_API_KEY) return false
+
+  const roleText = data.roles.join(' & ')
+  const subject = data.isReset
+    ? 'Reset your Propcinity Agent 2FA & password'
+    : 'You are invited to Propcinity Agent Portal'
+
+  await getResendClient().emails.send({
+    from: 'Propcinity <hello@propcinity.com>',
+    to: data.email,
+    subject,
+    html: `
+      <div style="font-family:sans-serif;max-width:580px;margin:0 auto;color:#111;">
+        <h2>Hi ${e(data.name)},</h2>
+        <p>${
+          data.isReset
+            ? 'An administrator reset your two-factor authenticator for the Propcinity Agent Portal. Use the one-time link below to set up a new password and authenticator app.'
+            : `You have been invited to the Propcinity Agent Portal with access to: <strong>${e(roleText)}</strong>.`
+        }</p>
+        <p style="margin:24px 0;">
+          <a href="${e(data.setupUrl)}" style="display:inline-block;background:#C83600;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:8px;">
+            ${data.isReset ? 'Re-enroll Authenticator' : 'Activate Agent Account'}
+          </a>
+        </p>
+        <p style="font-size:13px;color:#555;">This single-use link expires in 48 hours. You will be asked to create a strong password and scan a QR code with Google Authenticator, Authy, or 1Password.</p>
+        <p style="font-size:12px;color:#777;word-break:break-all;">Direct link: ${e(data.setupUrl)}</p>
+      </div>
+    `,
+  })
+  return true
+}
+
+export async function sendAgentSecurityAlert(data: {
+  subject: string
+  agentName: string
+  agentEmail: string
+  detail: string
+  ip?: string
+}): Promise<void> {
+  if (!process.env.RESEND_API_KEY || !process.env.OPS_EMAIL) return
+  try {
+    await getResendClient().emails.send({
+      from: 'Propcinity Security <hello@propcinity.com>',
+      to: process.env.OPS_EMAIL,
+      subject: `[Agent Security] ${e(data.subject)}`,
+      html: `
+        <div style="font-family:sans-serif;max-width:580px;margin:0 auto;color:#111;">
+          <h2>${e(data.subject)}</h2>
+          <table style="width:100%;border-collapse:collapse;">
+            <tr><td style="padding:6px;color:#666;">Agent</td><td style="padding:6px;"><strong>${e(data.agentName)}</strong> (${e(data.agentEmail)})</td></tr>
+            <tr><td style="padding:6px;color:#666;">Detail</td><td style="padding:6px;">${e(data.detail)}</td></tr>
+            ${data.ip ? `<tr><td style="padding:6px;color:#666;">IP</td><td style="padding:6px;">${e(data.ip)}</td></tr>` : ''}
+            <tr><td style="padding:6px;color:#666;">Time (UTC)</td><td style="padding:6px;">${new Date().toISOString()}</td></tr>
+          </table>
+        </div>
+      `,
+    })
+  } catch (err) {
+    console.error('[resend] Failed to send agent security alert:', err)
+  }
+}

@@ -48,6 +48,7 @@ export const PUBLIC_STATIC_PATHS = [
 
 export const PRIVATE_PATHS = [
   '/admin',
+  '/agent',
   '/api',
   '/auth',
   '/dashboard',

@@ -36,6 +36,12 @@ export interface AdminLoanApplicationRecord extends LoanApplicationRecord {
   applicantPhone: string
   phoneVerified: boolean
   userId: string | null
+  assignedTo?: string | null
+  assignedAt?: string | null
+  nextFollowUpAt?: string | null
+  lastContactedAt?: string | null
+  leadId?: string | null
+  assignedAdvisorName?: string | null
 }
 
 function requireAdminClient() {
@@ -50,7 +56,10 @@ function mapEvent(row: Record<string, unknown>): LoanApplicationEventItem {
     status: String(row.status) as LoanApplicationStatus,
     note: typeof row.note === 'string' ? row.note : null,
     createdAt: String(row.created_at),
-  }
+    ...(typeof row.actor_name === 'string' && row.actor_name
+      ? { actorName: row.actor_name }
+      : {}),
+  } as LoanApplicationEventItem
 }
 
 function mapApplication(
@@ -60,6 +69,10 @@ function mapApplication(
   const snapshot = (row.offer_snapshot && typeof row.offer_snapshot === 'object'
     ? row.offer_snapshot
     : {}) as Partial<OfferSnapshot>
+  const advisor =
+    row.advisors && typeof row.advisors === 'object'
+      ? (row.advisors as { id?: string; name?: string })
+      : null
 
   return {
     id: String(row.id),
@@ -82,6 +95,12 @@ function mapApplication(
     consentAt: String(row.consent_at ?? ''),
     createdAt: String(row.created_at ?? ''),
     updatedAt: String(row.updated_at ?? ''),
+    assignedTo: typeof row.assigned_to === 'string' ? row.assigned_to : null,
+    assignedAt: typeof row.assigned_at === 'string' ? row.assigned_at : null,
+    nextFollowUpAt: typeof row.next_follow_up_at === 'string' ? row.next_follow_up_at : null,
+    lastContactedAt: typeof row.last_contacted_at === 'string' ? row.last_contacted_at : null,
+    leadId: typeof row.lead_id === 'string' ? row.lead_id : null,
+    assignedAdvisorName: advisor?.name ?? null,
     events,
   }
 }
@@ -241,18 +260,25 @@ export async function listUserLoanApplications(userId: string): Promise<LoanAppl
 export async function adminListLoanApplications(opts?: {
   status?: LoanApplicationStatus
   search?: string
+  assignedTo?: string | 'unassigned'
+  limit?: number
 }): Promise<AdminLoanApplicationRecord[]> {
   const supabase = requireAdminClient()
   let query = supabase
     .from('loan_applications')
     .select(
-      'id, user_id, product_id, name, phone, amount, property_price, tenure_years, offer_snapshot, status, consent_version, consent_at, created_at, updated_at',
+      'id, user_id, product_id, name, phone, amount, property_price, tenure_years, offer_snapshot, status, consent_version, consent_at, created_at, updated_at, assigned_to, assigned_at, next_follow_up_at, last_contacted_at, lead_id, advisors(id, name)',
     )
     .order('created_at', { ascending: false })
-    .limit(200)
+    .limit(opts?.limit ?? 200)
 
   if (opts?.status) {
     query = query.eq('status', opts.status)
+  }
+  if (opts?.assignedTo === 'unassigned') {
+    query = query.is('assigned_to', null)
+  } else if (opts?.assignedTo) {
+    query = query.eq('assigned_to', opts.assignedTo)
   }
 
   const { data, error } = await query
@@ -264,7 +290,7 @@ export async function adminListLoanApplications(opts?: {
   const appIds = rows.map((r) => String(r.id))
   const { data: eventsData, error: eventsErr } = await supabase
     .from('loan_application_events')
-    .select('id, application_id, status, note, created_at')
+    .select('id, application_id, status, note, actor_name, created_at')
     .in('application_id', appIds)
     .order('created_at', { ascending: true })
 
@@ -296,13 +322,19 @@ export async function adminListLoanApplications(opts?: {
 
 export async function adminUpdateLoanApplication(
   id: string,
-  input: { status: LoanApplicationStatus; note?: string | null },
+  input: {
+    status?: LoanApplicationStatus
+    note?: string | null
+    assigned_to?: string | null
+    next_follow_up_at?: string | null
+    actor?: { id: string | null; name: string }
+  },
 ): Promise<{ previousStatus: LoanApplicationStatus; application: AdminLoanApplicationRecord } | null> {
   const supabase = requireAdminClient()
 
   const { data: existing, error: fetchErr } = await supabase
     .from('loan_applications')
-    .select('id, status')
+    .select('id, status, assigned_to')
     .eq('id', id)
     .maybeSingle()
 
@@ -310,31 +342,62 @@ export async function adminUpdateLoanApplication(
   if (!existing) return null
 
   const previousStatus = String((existing as Record<string, unknown>).status) as LoanApplicationStatus
+  const nextStatus = input.status ?? previousStatus
+  const now = new Date().toISOString()
+
+  const updatePayload: Record<string, unknown> = {
+    updated_at: now,
+  }
+  if (input.status !== undefined) updatePayload.status = input.status
+  if (input.assigned_to !== undefined) {
+    updatePayload.assigned_to = input.assigned_to
+    updatePayload.assigned_at = input.assigned_to ? now : null
+  }
+  if (input.next_follow_up_at !== undefined) {
+    updatePayload.next_follow_up_at = input.next_follow_up_at
+  }
+  if (input.note?.trim() || input.status !== undefined) {
+    updatePayload.last_contacted_at = now
+  }
 
   const { data: updated, error: updateErr } = await supabase
     .from('loan_applications')
-    .update({
-      status: input.status,
-      updated_at: new Date().toISOString(),
-    })
+    .update(updatePayload)
     .eq('id', id)
     .select(
-      'id, user_id, product_id, name, phone, amount, property_price, tenure_years, offer_snapshot, status, consent_version, consent_at, created_at, updated_at',
+      'id, user_id, product_id, name, phone, amount, property_price, tenure_years, offer_snapshot, status, consent_version, consent_at, created_at, updated_at, assigned_to, assigned_at, next_follow_up_at, last_contacted_at, lead_id, advisors(id, name)',
     )
     .single()
 
   if (updateErr) throw new Error(updateErr.message)
 
-  const { error: eventErr } = await supabase.from('loan_application_events').insert({
-    application_id: id,
-    status: input.status,
-    note: input.note?.trim() || null,
-  })
-  if (eventErr) throw new Error(eventErr.message)
+  const shouldLogEvent =
+    input.status !== undefined ||
+    Boolean(input.note?.trim()) ||
+    input.assigned_to !== undefined
+
+  if (shouldLogEvent) {
+    const autoNote =
+      input.note?.trim() ||
+      (input.assigned_to !== undefined && input.status === undefined
+        ? input.assigned_to
+          ? 'Assigned to loan agent'
+          : 'Unassigned loan application'
+        : null)
+
+    const { error: eventErr } = await supabase.from('loan_application_events').insert({
+      application_id: id,
+      status: nextStatus,
+      note: autoNote,
+      actor_id: input.actor?.id ?? null,
+      actor_name: input.actor?.name ?? 'Admin',
+    })
+    if (eventErr) throw new Error(eventErr.message)
+  }
 
   const { data: eventsData } = await supabase
     .from('loan_application_events')
-    .select('id, status, note, created_at')
+    .select('id, status, note, actor_name, created_at')
     .eq('application_id', id)
     .order('created_at', { ascending: true })
 

@@ -44,6 +44,13 @@ export interface Advisor {
   phone: string | null
   email: string | null
   is_active: boolean
+  can_access_loan?: boolean
+  can_access_property?: boolean
+  visibility_scope?: 'assigned_only' | 'team_pool'
+  portal_status?: 'uninvited' | 'invited' | 'active' | 'locked'
+  totp_enabled?: boolean
+  totp_enabled_at?: string | null
+  last_login_at?: string | null
   created_at: string
 }
 

@@ -120,7 +120,14 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const isLoanVertical =
+    isLoansAdvisorSource ||
+    leadData.requestedLoanAmount != null ||
+    Boolean(leadData.bankProductId) ||
+    Boolean(leadData.chosenBank)
+
   const loanLeadFields = {
+    lead_vertical: isLoanVertical ? 'loan' : 'property',
     ...(leadData.requestedLoanAmount != null
       ? { requested_loan_amount: leadData.requestedLoanAmount }
       : {}),

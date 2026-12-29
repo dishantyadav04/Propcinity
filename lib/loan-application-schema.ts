@@ -96,9 +96,19 @@ export type LoanApplicationCreateInput = z.infer<typeof loanApplicationCreateSch
 
 export const adminApplicationPatchSchema = z
   .object({
-    status: z.enum(LOAN_APPLICATION_STATUSES),
+    status: z.enum(LOAN_APPLICATION_STATUSES).optional(),
     note: z.string().trim().max(500).nullable().optional(),
+    assigned_to: z.string().uuid().nullable().optional(),
+    next_follow_up_at: z.string().datetime({ offset: true }).nullable().optional(),
   })
   .strict()
+  .refine(
+    (d) =>
+      d.status !== undefined ||
+      d.assigned_to !== undefined ||
+      d.next_follow_up_at !== undefined ||
+      Boolean(d.note?.trim()),
+    { message: 'Provide at least one field to update' },
+  )
 
 export type AdminApplicationPatchInput = z.infer<typeof adminApplicationPatchSchema>

@@ -4,6 +4,8 @@ import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { isAdminAuthenticatedEdge } from '@/lib/admin-auth-edge'
 import { isAdminHost } from '@/lib/admin-host'
+import { getAgentSessionEdge } from '@/lib/agent-auth-edge'
+import { isAgentHost } from '@/lib/agent-host'
 
 // ── Dynamic-page slug guard ────────────────────────────────────────────────
 // `notFound()`/`permanentRedirect()` thrown while rendering a streamed page
@@ -168,6 +170,17 @@ export async function proxy(request: NextRequest) {
 
   // ── Dedicated Admin Subdomain (admin.propcinity.in / admin.localhost) ────
   if (isAdminHost(host)) {
+    // Never expose agent portal paths on the admin host.
+    if (pathname === '/agent' || pathname.startsWith('/agent/')) {
+      return notFoundResponse()
+    }
+    if (pathname === '/api/agent' || pathname.startsWith('/api/agent/')) {
+      return NextResponse.json(
+        { error: 'Not found' },
+        { status: 404, headers: { 'cache-control': 'no-store' } }
+      )
+    }
+
     // Never let search engines crawl or index the admin subdomain.
     if (pathname === '/robots.txt') {
       return adminRobotsResponse()
@@ -218,11 +231,113 @@ export async function proxy(request: NextRequest) {
     return res
   }
 
-  // ── Public Domain (propcinity.in) — Hide admin UI & API completely (404) ──
-  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+  // ── Dedicated Agent Subdomain (agent.propcinity.in / agent.localhost) ────
+  if (isAgentHost(host)) {
+    // Never expose admin UI or API on the agent host.
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      const res = notFoundResponse()
+      res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+      return res
+    }
+    if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
+      return NextResponse.json(
+        { error: 'Not found' },
+        { status: 404, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } }
+      )
+    }
+
+    // Never let search engines crawl or index the private agent portal.
+    if (pathname === '/robots.txt') {
+      return adminRobotsResponse()
+    }
+    if (pathname === '/sitemap.xml' || pathname === '/llms.txt') {
+      const res = notFoundResponse()
+      res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+      return res
+    }
+
+    // Agent API routes pass through on the same origin without rewriting.
+    if (pathname.startsWith('/api/agent/')) {
+      const res = NextResponse.next({ request })
+      res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+      return res
+    }
+
+    // Block unrelated API endpoints on the agent host.
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json(
+        { error: 'Not found' },
+        { status: 404, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } }
+      )
+    }
+
+    // Redirect legacy /agent or /agent/* paths on the subdomain to clean root URLs.
+    if (pathname === '/agent' || pathname.startsWith('/agent/')) {
+      const cleanPath = pathname === '/agent' ? '/' : pathname.slice('/agent'.length)
+      const cleanUrl = new URL(`${cleanPath}${request.nextUrl.search}`, request.url)
+      const res = NextResponse.redirect(cleanUrl, 308)
+      res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+      return res
+    }
+
+    // Public agent routes (login & one-time invite onboarding) do not require a session.
+    const isPublicAgentRoute =
+      pathname === '/login' ||
+      pathname.startsWith('/login/') ||
+      pathname === '/setup' ||
+      pathname.startsWith('/setup/')
+
+    if (!isPublicAgentRoute) {
+      const session = await getAgentSessionEdge(request)
+      if (!session) {
+        const loginUrl = new URL('/login', request.url)
+        const from = `${pathname}${request.nextUrl.search}`
+        if (from && from !== '/') {
+          loginUrl.searchParams.set('from', from)
+        }
+        const res = NextResponse.redirect(loginUrl)
+        res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+        return res
+      }
+
+      // Enforce vertical access at the edge before rewriting.
+      if ((pathname === '/loan' || pathname.startsWith('/loan/')) && !session.canAccessLoan) {
+        const target = session.canAccessProperty ? '/property' : '/'
+        const res = NextResponse.redirect(new URL(target, request.url))
+        res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+        return res
+      }
+      if ((pathname === '/property' || pathname.startsWith('/property/')) && !session.canAccessProperty) {
+        const target = session.canAccessLoan ? '/loan' : '/'
+        const res = NextResponse.redirect(new URL(target, request.url))
+        res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+        return res
+      }
+    }
+
+    // Rewrite clean subdomain paths (/, /loan, /property, /login, /setup) → internal app/agent/* routes.
+    const rewriteUrl = request.nextUrl.clone()
+    rewriteUrl.pathname = pathname === '/' ? '/agent' : `/agent${pathname}`
+    const res = NextResponse.rewrite(rewriteUrl)
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    return res
+  }
+
+  // ── Public Domain (propcinity.in) — Hide admin & agent UI/API completely (404) ──
+  if (
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname === '/agent' ||
+    pathname.startsWith('/agent/')
+  ) {
     return notFoundResponse()
   }
-  if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
+  if (
+    pathname === '/api/admin' ||
+    pathname.startsWith('/api/admin/') ||
+    pathname === '/api/agent' ||
+    pathname.startsWith('/api/agent/')
+  ) {
     return NextResponse.json(
       { error: 'Not found' },
       { status: 404, headers: { 'cache-control': 'no-store' } }

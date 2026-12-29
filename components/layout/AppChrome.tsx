@@ -7,7 +7,7 @@ import Footer from '@/components/layout/Footer'
 
 // Routes that render their own full-height, chrome-free experience —
 // no header, no bottom nav, no footer at all.
-const CHROME_HIDDEN_PREFIXES = ['/auth', '/admin']
+const CHROME_HIDDEN_PREFIXES = ['/auth', '/admin', '/agent']
 
 // Routes that keep the header + bottom nav for navigation, but skip the
 // full marketing footer because it doesn't fit a full-height, fixed-input
@@ -21,7 +21,10 @@ function matchesPrefix(pathname: string, prefixes: string[]) {
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const topSegment = useSelectedLayoutSegment()
-  const hideChrome = topSegment === 'admin' || matchesPrefix(pathname, CHROME_HIDDEN_PREFIXES)
+  const hideChrome =
+    topSegment === 'admin' ||
+    topSegment === 'agent' ||
+    matchesPrefix(pathname, CHROME_HIDDEN_PREFIXES)
   const hideFooter = hideChrome || matchesPrefix(pathname, FOOTER_HIDDEN_PREFIXES)
   const isAIChat = matchesPrefix(pathname, ['/ai-chat', '/advisor'])
   const isProjectDetail = /^\/projects\/[^/]+$/.test(pathname)

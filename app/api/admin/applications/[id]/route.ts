@@ -6,11 +6,13 @@ import { logAdminAction } from '@/lib/admin-audit-server'
 import { shallowDiff } from '@/lib/audit'
 import { uuidParamSchema } from '@/lib/bank-schema'
 import { adminApplicationPatchSchema } from '@/lib/loan-application-schema'
+import { getActor } from '@/lib/lead-crm'
+import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { adminUpdateLoanApplication } from '@/services/loan-applications'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
-/** PATCH /api/admin/applications/[id] — update status, add note, log event + audit */
+/** PATCH /api/admin/applications/[id] — update status/assignment, add note, log event + audit */
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
@@ -33,20 +35,32 @@ export async function PATCH(
   }
 
   try {
-    const result = await adminUpdateLoanApplication(idParsed.data, parsed.data)
+    const supabase = createAdminSupabaseClient()
+    const actor = supabase ? await getActor(request, supabase) : { id: null, name: 'Admin' }
+    const result = await adminUpdateLoanApplication(idParsed.data, {
+      ...parsed.data,
+      actor,
+    })
     if (!result) {
       return NextResponse.json({ error: 'Application not found' }, { status: 404, headers: noStore() })
     }
 
     await logAdminAction(request, {
-      action: 'loan_application.status_updated',
+      action:
+        parsed.data.assigned_to !== undefined && parsed.data.status === undefined
+          ? 'loan_application.assigned'
+          : 'loan_application.status_updated',
       entityType: 'loan_application',
       entityId: result.application.id,
-      summary: `Updated loan application ${result.application.id.slice(0, 8)} to ${result.application.status}`,
+      summary:
+        parsed.data.assigned_to !== undefined && parsed.data.status === undefined
+          ? `Assigned loan application ${result.application.id.slice(0, 8)} to ${result.application.assignedAdvisorName ?? 'Unassigned'}`
+          : `Updated loan application ${result.application.id.slice(0, 8)} to ${result.application.status}`,
       meta: {
         bankName: result.application.bankName,
         previousStatus: result.previousStatus,
         status: result.application.status,
+        assignedTo: result.application.assignedTo ?? null,
         hasNote: Boolean(parsed.data.note?.trim()),
       },
       diff: shallowDiff(

@@ -15,6 +15,7 @@ import { adminFetch } from '@/lib/admin-fetch'
 import { formatINR } from '@/lib/finance-calculations'
 import { formatIndianMobile } from '@/lib/phone'
 import { LOAN_APPLICATION_STATUSES, type LoanApplicationStatusValue } from '@/lib/loan-application-schema'
+import { useAdvisors } from '@/hooks/useAdvisors'
 import type { AdminLoanApplicationRecord } from '@/services/loan-applications'
 
 const STATUS_LABELS: Record<LoanApplicationStatusValue, string> = {
@@ -34,8 +35,12 @@ export default function LoanApplicationsManager() {
   const [statusFilter, setStatusFilter] = useState<'all' | LoanApplicationStatusValue>('all')
   const [search, setSearch] = useState('')
 
+  const advisors = useAdvisors()
+  const loanAgents = advisors.filter((a) => a.is_active && a.can_access_loan !== false)
+
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [nextStatus, setNextStatus] = useState<LoanApplicationStatusValue>('submitted')
+  const [assignedTo, setAssignedTo] = useState<string>('')
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -88,6 +93,7 @@ export default function LoanApplicationsManager() {
   const openEditor = (app: AdminLoanApplicationRecord) => {
     setSelectedId(app.id)
     setNextStatus(app.status)
+    setAssignedTo(app.assignedTo ?? '')
     setNote('')
   }
 
@@ -101,6 +107,7 @@ export default function LoanApplicationsManager() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           status: nextStatus,
+          assigned_to: assignedTo || null,
           note: note.trim() || null,
         }),
       })
@@ -207,7 +214,7 @@ export default function LoanApplicationsManager() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <label className="space-y-1 text-xs">
               <span className="font-bold text-[var(--text-primary)]">New status</span>
               <select
@@ -218,6 +225,22 @@ export default function LoanApplicationsManager() {
                 {LOAN_APPLICATION_STATUSES.map((st) => (
                   <option key={st} value={st}>
                     {STATUS_LABELS[st]}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="space-y-1 text-xs">
+              <span className="font-bold text-[var(--text-primary)]">Assign loan agent</span>
+              <select
+                value={assignedTo}
+                onChange={(e) => setAssignedTo(e.target.value)}
+                className="min-h-10 w-full rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              >
+                <option value="">Unassigned</option>
+                {loanAgents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>
+                    {agent.name}
                   </option>
                 ))}
               </select>
@@ -302,6 +325,7 @@ export default function LoanApplicationsManager() {
                 <th className="px-4 py-3">Lender &amp; Offer</th>
                 <th className="px-4 py-3">Loan / Property</th>
                 <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Loan Agent</th>
                 <th className="px-4 py-3">Consent</th>
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
@@ -342,6 +366,15 @@ export default function LoanApplicationsManager() {
                       {STATUS_LABELS[app.status]}
                     </span>
                     <p className="mt-1 text-[11px] text-[var(--text-muted)]">{app.events.length} event(s)</p>
+                  </td>
+                  <td className="px-4 py-3 text-xs">
+                    {app.assignedAdvisorName ? (
+                      <span className="font-semibold text-[var(--text-primary)]">
+                        {app.assignedAdvisorName}
+                      </span>
+                    ) : (
+                      <span className="text-[var(--text-muted)]">Unassigned</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 font-mono text-[11px] text-[var(--text-muted)]">
                     <p>v{app.consentVersion}</p>

@@ -11,18 +11,25 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope
 
-const isAdminRequestUrl = (url: URL) =>
-  url.hostname.toLowerCase().startsWith('admin.') || url.pathname.startsWith('/admin')
+const isPortalRequestUrl = (url: URL) => {
+  const host = url.hostname.toLowerCase()
+  return (
+    host.startsWith('admin.') ||
+    host.startsWith('agent.') ||
+    url.pathname.startsWith('/admin') ||
+    url.pathname.startsWith('/agent')
+  )
+}
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
-  // Never cache admin pages or any API response — cached redirects caused a mobile login loop.
+  // Never cache admin/agent pages or any API response — cached redirects caused a mobile login loop.
   runtimeCaching: [
     {
-      matcher: ({ url }) => isAdminRequestUrl(url) || url.pathname.startsWith('/api/'),
+      matcher: ({ url }) => isPortalRequestUrl(url) || url.pathname.startsWith('/api/'),
       handler: new NetworkOnly(),
     },
     ...defaultCache,
@@ -32,7 +39,7 @@ const serwist = new Serwist({
       {
         url: '/offline',
         matcher({ request }) {
-          return request.destination === 'document' && !isAdminRequestUrl(new URL(request.url))
+          return request.destination === 'document' && !isPortalRequestUrl(new URL(request.url))
         },
       },
     ],
