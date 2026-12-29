@@ -41,6 +41,17 @@ export default function AdminOverviewPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [todayLabel, setTodayLabel] = useState('')
+
+  useEffect(() => {
+    setTodayLabel(
+      new Date().toLocaleDateString('en-IN', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+      })
+    )
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -76,7 +87,7 @@ export default function AdminOverviewPage() {
     <div className="space-y-5">
       <PageHeader
         title="Overview"
-        description={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+        description={todayLabel || undefined}
         actions={
           <>
             <Button variant="secondary" size="sm" onClick={() => void load()} loading={loading} aria-label="Refresh dashboard">

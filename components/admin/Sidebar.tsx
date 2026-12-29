@@ -109,8 +109,19 @@ function SidebarContent({
   const pathname = usePathname()
   const counts = useAdminCounts()
 
+  // Normalize /admin prefix so SSR (which may see the rewritten /admin path)
+  // and client hydration (which sees the clean subdomain path) always match.
+  const normalizedPathname =
+    pathname === '/admin'
+      ? '/'
+      : pathname.startsWith('/admin/')
+        ? pathname.slice('/admin'.length)
+        : pathname
+
   const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
+    href === '/'
+      ? normalizedPathname === '/'
+      : normalizedPathname === href || normalizedPathname.startsWith(`${href}/`)
 
   return (
     <>

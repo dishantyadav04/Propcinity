@@ -3,10 +3,9 @@
 import { Project, UnitConfig } from "@/types/project";
 import type { UserIntent } from "@/types/user";
 import type { StoredFinance } from "@/lib/finance-profile";
-import PropertyFitBadge from "./PropertyFitBadge";
 import ProjectImage from "./ProjectImage";
 import { formatINR } from "@/lib/finance-calculations";
-import { MapPin, ShieldAlert, ShieldCheck, Bookmark, Building2, TriangleAlert, Info } from "lucide-react";
+import { MapPin, ShieldAlert, ShieldCheck, Bookmark, Building2, Info } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { addToCompare } from "@/lib/utils";
@@ -67,7 +66,7 @@ function ConfigTooltip() {
 }
 
 export default function ProjectCard({
-  project, hideRiskBadge = false, hideCuratedButton, priority = false, userIntent, finance, isComparing: isComparingProp, onCompare
+  project, hideCuratedButton, priority = false, isComparing: isComparingProp, onCompare
 }: ProjectCardProps) {
   const prices = project.unitConfigs.map(u => u.price).filter((n): n is number => typeof n === 'number' && n > 0);
   const minPrice = prices.length ? Math.min(...prices) : null;
@@ -229,7 +228,7 @@ export default function ProjectCard({
           </div>
           <div className="absolute inset-0 bg-gradient-to-t from-[#161513]/80 via-[#161513]/20 to-transparent" />
 
-          {/* RERA + Litigation status labels — top-left overlay */}
+          {/* RERA status label — top-left overlay */}
           <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-1.5 pr-14">
             {project.reraStatus === 'registered' && (
               <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[#161513]/85 px-2.5 py-1 text-xs font-semibold text-white">
@@ -241,12 +240,6 @@ export default function ProjectCard({
               <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-[var(--danger)] px-2.5 py-1 text-xs font-semibold text-white">
                 <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{project.reraStatus === 'expired' ? 'RERA expired' : 'RERA not registered'}</span>
-              </div>
-            )}
-            {!hideRiskBadge && project.litigation && (
-              <div className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] bg-[var(--warning)] px-2 py-1 text-xs font-semibold text-white">
-                <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Litigation noted</span>
               </div>
             )}
           </div>
@@ -278,11 +271,6 @@ export default function ProjectCard({
           </div>
         </div>
       )}
-
-      {/* Brief fit checks (up to 4 plain facts, or "Set your brief to check fit") */}
-      <div className="border-b border-[var(--border)] px-4 py-2.5">
-        <PropertyFitBadge project={project} intent={userIntent} finance={finance} />
-      </div>
 
       {/* Spec Body */}
       <div className="flex flex-1 flex-col space-y-3.5 px-4 pb-4 pt-3.5">

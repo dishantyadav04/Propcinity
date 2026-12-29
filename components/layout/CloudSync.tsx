@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { createClient } from '@/lib/supabase'
+import { tryCreateClient } from '@/lib/supabase'
 import { syncAll } from '@/lib/cloud-sync'
 
 const MIN_GAP_MS = 20 * 1000
@@ -22,7 +22,8 @@ export default function CloudSync() {
     }
     const onVisible = () => { if (document.visibilityState === 'visible') run() }
 
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    const supabase = tryCreateClient()
+    if (!supabase) {
       return
     }
 
@@ -31,7 +32,7 @@ export default function CloudSync() {
     window.addEventListener('online', run)
     document.addEventListener('visibilitychange', onVisible)
 
-    const { data: sub } = createClient().auth.onAuthStateChange((event) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN') { last = 0; setTimeout(run, 0) }
     })
 
