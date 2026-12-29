@@ -116,15 +116,11 @@ export function useGuestMode() {
 
   const fromStorage: boolean | null =
     flag === 'done' ? false : flag === 'pending' ? true : null
-  const isGuest = verified ?? fromStorage
+  const isGuest = verified ?? freshVerified() ?? fromStorage
 
   useEffect(() => {
     let cancelled = false
-    const cached = freshVerified()
-    if (cached !== null) {
-      setVerified(cached)
-      return
-    }
+    if (freshVerified() !== null) return
 
     void runSharedVerification().then((result) => {
       if (!cancelled) setVerified(result)

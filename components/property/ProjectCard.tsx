@@ -3,6 +3,8 @@
 import { Project, UnitConfig } from "@/types/project";
 import type { UserIntent } from "@/types/user";
 import type { StoredFinance } from "@/lib/finance-profile";
+import type { PropertyScoreBreakdown } from "@/lib/property-score";
+import PickScoreBadge from "./PickScoreBadge";
 import ProjectImage from "./ProjectImage";
 import { formatINR } from "@/lib/finance-calculations";
 import { MapPin, ShieldAlert, ShieldCheck, Bookmark, Building2, Info } from "lucide-react";
@@ -27,6 +29,8 @@ interface ProjectCardProps {
   priority?: boolean;
   userIntent?: UserIntent | null;
   finance?: StoredFinance | null;
+  matchScore?: number;
+  matchBreakdown?: PropertyScoreBreakdown | null;
   isComparing?: boolean;
   onCompare?: () => void;
 }
@@ -66,7 +70,7 @@ function ConfigTooltip() {
 }
 
 export default function ProjectCard({
-  project, hideCuratedButton, priority = false, isComparing: isComparingProp, onCompare
+  project, hideCuratedButton, priority = false, matchScore, matchBreakdown, isComparing: isComparingProp, onCompare
 }: ProjectCardProps) {
   const prices = project.unitConfigs.map(u => u.price).filter((n): n is number => typeof n === 'number' && n > 0);
   const minPrice = prices.length ? Math.min(...prices) : null;
@@ -260,17 +264,24 @@ export default function ProjectCard({
         </div>
       </Link>
 
-      {/* Builder row */}
-      {project.builderName && (
+      {/* Pick score + Builder row */}
+      {(typeof matchScore === 'number' && matchScore >= 0) || project.builderName ? (
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--background)]/60 px-4 py-2">
-          <div className="flex min-w-0 items-center gap-1.5 text-[var(--text-secondary)]">
-            <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-            <span className="truncate text-xs font-medium">
-              {project.builderName}
-            </span>
-          </div>
+          {typeof matchScore === 'number' && matchScore >= 0 ? (
+            <PickScoreBadge score={matchScore} breakdown={matchBreakdown} />
+          ) : (
+            <span className="text-xs font-medium text-[var(--text-muted)]">Project dossier</span>
+          )}
+          {project.builderName && (
+            <div className="flex min-w-0 items-center gap-1.5 text-[var(--text-secondary)]">
+              <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+              <span className="max-w-[140px] truncate text-xs font-medium">
+                {project.builderName}
+              </span>
+            </div>
+          )}
         </div>
-      )}
+      ) : null}
 
       {/* Spec Body */}
       <div className="flex flex-1 flex-col space-y-3.5 px-4 pb-4 pt-3.5">

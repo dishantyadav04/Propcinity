@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import {
   ArrowUpRight,
@@ -37,21 +37,21 @@ const TONE: Record<Tone, { icon: string; border: string }> = {
   neutral: { icon: 'text-[var(--text-muted)]', border: 'border-l-[var(--border-strong)]' },
 }
 
+const noopSubscribe = () => () => {}
+
+function getTodayLabel() {
+  return new Date().toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+}
+
 export default function AdminOverviewPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [todayLabel, setTodayLabel] = useState('')
-
-  useEffect(() => {
-    setTodayLabel(
-      new Date().toLocaleDateString('en-IN', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-      })
-    )
-  }, [])
+  const todayLabel = useSyncExternalStore(noopSubscribe, getTodayLabel, () => '')
 
   const load = useCallback(async () => {
     setLoading(true)

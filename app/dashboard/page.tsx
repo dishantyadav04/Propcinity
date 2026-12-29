@@ -39,15 +39,6 @@ function getSmartMatchLabel(project: Project, intent: UserIntent | null): string
   if (!hasExactBHK && types.length > 0) return null;
   if (slightlyOver) return 'Slightly above budget';
 
-  if (intent.subLocations?.length > 0) {
-    const pLoc = (project.location || '').toLowerCase();
-    const exactLoc = intent.subLocations.some((sl: string) => {
-      const s = sl.toLowerCase();
-      return pLoc.includes(s) || s.includes(pLoc);
-    });
-    if (!exactLoc) return 'Nearby area';
-  }
-
   return null;
 }
 
@@ -72,19 +63,21 @@ export default function DashboardPage() {
     () => (typeof window === 'undefined' ? '' : ((storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null)?.name)?.split(' ')[0] || ''))
   );
 
-  const { rankedList } = useMemo(() => {
+  const { rankedList, scoreMap, breakdownMap } = useMemo(() => {
     const activeFinance = financeReady ? finance : null;
-    const { breakdownMap } = scoreProjectCatalog(projects, {
+    const { scoreMap: nextScores, breakdownMap: nextBreakdowns } = scoreProjectCatalog(projects, {
       intent: userIntent,
       finance: activeFinance,
     });
     const ranked = rankProjectsUnified(projects, {
       intent: userIntent,
       finance: activeFinance,
-      precomputed: breakdownMap,
+      precomputed: nextBreakdowns,
     });
     return {
       rankedList: ranked,
+      scoreMap: nextScores,
+      breakdownMap: nextBreakdowns,
     };
   }, [projects, userIntent, finance, financeReady]);
 
@@ -477,6 +470,8 @@ export default function DashboardPage() {
                         priority={index === 0}
                         userIntent={userIntent}
                         finance={financeReady ? finance : null}
+                        matchScore={scoreMap.get(project.id)}
+                        matchBreakdown={breakdownMap.get(project.id)}
                       />
 
                       {userIntent && (() => {

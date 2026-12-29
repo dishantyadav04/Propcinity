@@ -7,7 +7,7 @@ import { formatINR } from '@/lib/finance-calculations';
 import Skeleton from '@/components/ui/Skeleton';
 import Button from '@/components/ui/Button';
 import ProjectCard from '@/components/property/ProjectCard';
-import PropertyFitBadge from '@/components/property/PropertyFitBadge';
+import PickScoreBadge from '@/components/property/PickScoreBadge';
 import { useGuestMode } from '@/hooks/useGuestMode';
 import { useFinanceProfile } from '@/hooks/useFinanceProfile';
 import { GUEST_LIMITS, MAX_COMPARE_PROJECTS } from '@/lib/guest-config';
@@ -1121,6 +1121,8 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                   priority={index === 0}
                   userIntent={userIntent}
                   finance={financeReady ? finance : null}
+                  matchScore={scoreMap.get(project.id)}
+                  matchBreakdown={breakdownMap.get(project.id)}
                   isComparing={compareIds.includes(project.id)}
                   onCompare={() => {
                     const before = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
@@ -1198,7 +1200,12 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
                             {project.location}, {project.city}
                           </p>
                         </div>
-                        <PropertyFitBadge project={project} intent={userIntent} finance={financeReady ? finance : null} compact />
+                        {scoreMap.has(project.id) && (
+                          <PickScoreBadge
+                            score={scoreMap.get(project.id)!}
+                            breakdown={breakdownMap.get(project.id)}
+                          />
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span
