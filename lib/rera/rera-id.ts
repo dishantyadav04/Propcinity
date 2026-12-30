@@ -6,3 +6,12 @@ export function parseMahaReraNumber(query: string): string | null {
   const candidate = query.trim().toUpperCase()
   return RERA_NUMBER_RE.test(candidate) ? candidate : null
 }
+
+/** Accepts a MahaRERA public view URL or a bare numeric view ID. */
+export function parseMahaReraViewId(query: string): number | null {
+  const trimmed = query.trim()
+  const urlMatch = trimmed.match(/\/public\/project\/view\/(\d+)/i)
+  if (urlMatch) return Number(urlMatch[1])
+  if (/^\d{4,}$/.test(trimmed)) return Number(trimmed)
+  return null
+}

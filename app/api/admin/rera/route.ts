@@ -6,6 +6,7 @@ import { invalidateCache } from '@/lib/server-cache'
 import { reraCacheKeys } from '@/lib/cache-keys'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { normalizeReraId } from '@/lib/rera/capture-format'
+import { getReraCacheStats } from '@/lib/rera/rera-cache'
 import { adminDeleteReraDossier, adminListReraStatus } from '@/services/rera-dossiers'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
@@ -14,8 +15,11 @@ const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401,
 export async function GET(request: NextRequest) {
   if (!(await isAdminAuthenticated(request))) return unauth()
   try {
-    const data = await adminListReraStatus()
-    return NextResponse.json(data, { headers: noStore() })
+    const [data, cacheStats] = await Promise.all([
+      adminListReraStatus(),
+      getReraCacheStats().catch(() => ({})),
+    ])
+    return NextResponse.json({ ...data, cacheStats }, { headers: noStore() })
   } catch (err) {
     console.error('[admin/rera] list error:', err)
     Sentry.captureException(err)

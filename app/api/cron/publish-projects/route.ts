@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { invalidateProject } from '@/lib/cache-invalidation'
+import { refreshDueReraDossiers } from '@/lib/rera/cron-refresh'
+
+export const maxDuration = 60
+export const dynamic = 'force-dynamic'
 
 /**
  * Daily scheduled publishing. Vercel calls this with `Authorization: Bearer
  * $CRON_SECRET`. Projects with a due `publish_at` become visible and the
- * schedule is cleared so the row is not picked up again.
+ * schedule is cleared so the row is not picked up again. Also pre-warms a
+ * daily batch of due MahaRERA dossiers to keep lookups fast.
  */
 export async function GET(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
@@ -33,5 +38,13 @@ export async function GET(request: NextRequest) {
     await invalidateProject(project.slug)
   }
 
-  return NextResponse.json({ published: data?.length ?? 0, items: data })
+  let reraRefresh: Awaited<ReturnType<typeof refreshDueReraDossiers>> | { error: string }
+  try {
+    reraRefresh = await refreshDueReraDossiers()
+  } catch (error) {
+    console.error('[cron/publish-projects] RERA pre-warm failed:', error)
+    reraRefresh = { error: error instanceof Error ? error.message : 'RERA pre-warm failed' }
+  }
+
+  return NextResponse.json({ published: data?.length ?? 0, items: data, reraRefresh })
 }

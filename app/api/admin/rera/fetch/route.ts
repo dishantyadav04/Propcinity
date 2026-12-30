@@ -10,10 +10,11 @@ import { RERA_ID_RE } from '@/lib/rera/capture-format'
 import {
   buildDossierFromPublicMatch,
   lookupComplaintCount,
-  lookupMahaReraPublic,
 } from '@/lib/rera/maharera-lookup'
 import { normalizeMahaCritiPayload } from '@/lib/rera/mahacriti-normalizer'
 import { fetchMahaReraProject } from '@/lib/rera/maharera-any'
+import { lookupDirectoryCached } from '@/lib/rera/maharera-live'
+import { setCachedViewId } from '@/lib/rera/rera-cache'
 import { adminSaveReraDossier } from '@/services/rera-dossiers'
 import type { ReraProjectDossier } from '@/lib/rera/types'
 
@@ -102,7 +103,7 @@ export async function POST(request: NextRequest) {
 
     // 2. Public MahaRERA directory lookup (never solves or bypasses CAPTCHA).
     if (!dossier) {
-      const { matches, blockedByCaptcha } = await lookupMahaReraPublic(reraId)
+      const { matches, blockedByCaptcha } = await lookupDirectoryCached(reraId)
       if (blockedByCaptcha) {
         return NextResponse.json(
           {
@@ -124,6 +125,9 @@ export async function POST(request: NextRequest) {
           },
           { status: 404, headers: noStore() },
         )
+      }
+      if (match.viewId !== null) {
+        await setCachedViewId(match.reraId, match.viewId)
       }
 
       // 2a. Full statutory dossier through MahaRERA's public project API (api-anything, no CAPTCHA).

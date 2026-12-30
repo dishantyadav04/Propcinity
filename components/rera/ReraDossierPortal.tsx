@@ -28,6 +28,11 @@ import {
 } from '@/lib/rera/format'
 import { parseMahaReraNumber } from '@/lib/rera/rera-id'
 import { isSnapshotFresh } from '@/lib/rera/snapshot-freshness'
+import {
+  getPortalLookupCache,
+  putPortalLookupCache,
+  type PortalLookupPayload,
+} from '@/lib/rera/portal-lookup-cache'
 import { DisclosureTabs, type DisclosureTabId } from '@/components/rera/DisclosureTabs'
 import type { PublishedProjectReraMatch } from '@/services/projects'
 import type { RecentReraDossierItem } from '@/services/rera-dossiers'
@@ -97,6 +102,45 @@ export function ReraDossierPortal({
       lookupAbortRef.current = controller
 
       const seq = ++lookupSeqRef.current
+
+      const applyLookupData = (data: PortalLookupPayload) => {
+        if (!data.project) return
+        const nextProject = data.project
+        setProject(nextProject)
+        setPropcinityProject((data.propcinityProject ?? null) as PublishedProjectReraMatch | null)
+        lastAutoLookupRef.current = nextProject.reraId.toUpperCase()
+        setSearchQuery((current) => {
+          const trimmed = current.trim()
+          return trimmed.length === 0 || trimmed.toUpperCase() === q.toUpperCase()
+            ? nextProject.reraId
+            : current
+        })
+        setSearchMatches(Array.isArray(data.matches) ? data.matches : [])
+
+        if (data.source === 'maharera_public_api' && typeof data.endpointCount === 'number') {
+          setLookupNotice(
+            `Live MahaRERA sync complete — ${data.endpointCount} statutory sections loaded.`,
+          )
+        } else if (options.auto && data.source === 'maharera_captured') {
+          setLookupNotice(
+            `Live refresh is unavailable right now — showing the stored snapshot from ${formatRelativeSync(nextProject.lastSyncedAt)}.`,
+          )
+        } else {
+          setLookupNotice(null)
+        }
+
+        window.history.replaceState(null, '', `/rera/${encodeURIComponent(nextProject.reraId)}`)
+      }
+
+      if (!options.refresh) {
+        const cached = getPortalLookupCache(q)
+        if (cached) {
+          setSearchError(null)
+          applyLookupData(cached)
+          return
+        }
+      }
+
       setSearchLoading(true)
       setSearchMode(options.refresh ? 'refresh' : options.auto ? 'auto' : 'lookup')
       setSearchError(null)
@@ -124,31 +168,9 @@ export function ReraDossierPortal({
         }
 
         if (data.project) {
-          const nextProject = data.project as ProjectDossier
-          setProject(nextProject)
-          setPropcinityProject((data.propcinityProject ?? null) as PublishedProjectReraMatch | null)
-          lastAutoLookupRef.current = nextProject.reraId.toUpperCase()
-          setSearchQuery((current) => {
-            const trimmed = current.trim()
-            return trimmed.length === 0 || trimmed.toUpperCase() === q.toUpperCase()
-              ? nextProject.reraId
-              : current
-          })
-          setSearchMatches(Array.isArray(data.matches) ? data.matches : [])
-
-          if (data.source === 'maharera_public_api' && typeof data.endpointCount === 'number') {
-            setLookupNotice(
-              `Live MahaRERA sync complete — ${data.endpointCount} statutory sections loaded.`,
-            )
-          } else if (options.auto && data.source === 'maharera_captured') {
-            setLookupNotice(
-              `Live refresh is unavailable right now — showing the stored snapshot from ${formatRelativeSync(nextProject.lastSyncedAt)}.`,
-            )
-          } else {
-            setLookupNotice(null)
-          }
-
-          window.history.replaceState(null, '', `/rera/${encodeURIComponent(nextProject.reraId)}`)
+          const payload = data as PortalLookupPayload
+          applyLookupData(payload)
+          putPortalLookupCache(q, payload)
         }
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return
@@ -181,7 +203,7 @@ export function ReraDossierPortal({
   // Background freshness refresh for stale stored snapshots.
   useEffect(() => {
     if (!project || project.isSampleData) return
-    if (isSnapshotFresh(project.lastSyncedAt)) return
+    if (isSnapshotFresh(project.lastSyncedAt, Date.now(), project.fieldCompleteness)) return
     const token = `${project.reraId}:${project.lastSyncedAt ?? ''}`
     if (autoRefreshedRef.current === token) return
     autoRefreshedRef.current = token

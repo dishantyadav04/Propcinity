@@ -9,6 +9,12 @@ import {
   normalizeReraId,
 } from '@/lib/rera/capture-format'
 import { changesToEvents, diffDossiers, mergeChangelogEvents } from '@/lib/rera/snapshot-diff'
+import {
+  PARTIAL_SNAPSHOT_TTL_MS,
+  SNAPSHOT_TTL_MS,
+  isSnapshotFresh,
+  snapshotTtlMs,
+} from '@/lib/rera/snapshot-freshness'
 import type { ReraProjectDossier } from '@/lib/rera/types'
 
 const {
@@ -116,6 +122,17 @@ describe('RERA capture normalization & freshness', () => {
 
     expect(isReraStale(null, now, 7)).toBe(true)
     expect(daysSinceSync(null, now)).toBeNull()
+  })
+
+  it('uses a short freshness TTL for partial directory-only snapshots', () => {
+    const now = Date.parse('2026-12-19T12:00:00.000Z')
+    const synced = '2026-12-19T11:40:00.000Z' // 20 minutes old
+    expect(snapshotTtlMs('full')).toBe(SNAPSHOT_TTL_MS)
+    expect(snapshotTtlMs('partial')).toBe(PARTIAL_SNAPSHOT_TTL_MS)
+    expect(isSnapshotFresh(synced, now, 'full')).toBe(true)
+    expect(isSnapshotFresh(synced, now, 'partial')).toBe(true)
+    expect(isSnapshotFresh(synced, now + 20 * 60 * 1000, 'partial')).toBe(false)
+    expect(isSnapshotFresh(synced, now + 20 * 60 * 1000, 'full')).toBe(true)
   })
 
   it('computes average construction percentage cleanly', () => {

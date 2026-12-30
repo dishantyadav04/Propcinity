@@ -5,11 +5,20 @@
 
 const DEFAULT_API_BASE = "https://www.propcinity.in";
 const RERA_EXACT = /^P(?:\d{11}|[RCMP]\d{13})$/;
-const CACHE_TTL_MS = 5 * 60 * 1000;
-const SESSION_CACHE_PREFIX = "pc_cache_v4:";
+// Aligned with the server's snapshot freshness: full dossiers 6h, partial summaries 30m.
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const PARTIAL_CACHE_TTL_MS = 30 * 60 * 1000;
+const SESSION_CACHE_PREFIX = "pc_cache_v5:";
 const MAX_MEM_CACHE = 64;
 const lookupCache = new Map(); // `${apiBase}|${reraId}` -> { at, data }
 const inFlightLookups = new Map(); // `${cacheKey}|${refresh ? 1 : 0}` -> Promise
+
+function isCacheEntryFresh(entry, now) {
+  if (!entry || !entry.data) return false;
+  const isPartial = entry.data?.project?.fieldCompleteness === "partial";
+  const ttl = isPartial ? PARTIAL_CACHE_TTL_MS : CACHE_TTL_MS;
+  return now - entry.at < ttl;
+}
 
 function setMemCache(key, entry) {
   if (lookupCache.has(key)) lookupCache.delete(key);
@@ -24,7 +33,7 @@ function setMemCache(key, entry) {
 async function getCachedLookup(cacheKey) {
   const now = Date.now();
   const mem = lookupCache.get(cacheKey);
-  if (mem && now - mem.at < CACHE_TTL_MS) {
+  if (isCacheEntryFresh(mem, now)) {
     return mem.data;
   }
   if (chrome.storage && chrome.storage.session) {
@@ -32,7 +41,7 @@ async function getCachedLookup(cacheKey) {
       const storageKey = SESSION_CACHE_PREFIX + cacheKey;
       const stored = await chrome.storage.session.get(storageKey);
       const entry = stored && stored[storageKey];
-      if (entry && now - entry.at < CACHE_TTL_MS && entry.data) {
+      if (isCacheEntryFresh(entry, now)) {
         setMemCache(cacheKey, entry);
         return entry.data;
       }

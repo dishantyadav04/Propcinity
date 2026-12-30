@@ -5,7 +5,12 @@ import { getProjectByReraId } from '@/lib/rera/sample-projects'
 import type { ReraProjectDossier } from '@/lib/rera/types'
 import { searchReraDossiers } from '@/services/rera-dossiers'
 import { findPublishedProjectByReraId } from '@/services/projects'
-import { lookupFullProject, MahaReraLookupError } from '@/lib/rera/maharera-live'
+import {
+  lookupFullProject,
+  MahaReraLookupError,
+  tryCachedLookup,
+  type FullLookupResult,
+} from '@/lib/rera/maharera-live'
 import { isSnapshotFresh } from '@/lib/rera/snapshot-freshness'
 import { noStore } from '@/lib/cache-control'
 import { checkRateLimit, getClientIp, reraLookupLimiter } from '@/lib/rate-limit'
@@ -216,6 +221,29 @@ export async function GET(request: Request) {
     )
   }
 
+  async function liveResponse(result: FullLookupResult) {
+    const propcinityProject = await resolvePropcinityProject(result.project.reraId)
+    return NextResponse.json(
+      {
+        source: result.source,
+        project: formatProject(result.project),
+        propcinityProject,
+        matches: result.matches,
+        endpointCount: result.endpointCount,
+        plannedCount: result.plannedCount,
+        failedCount: result.failedCount,
+      },
+      { headers: noStore() },
+    )
+  }
+
+  function errorResponse(code: MahaReraLookupError['code'], message: string) {
+    return NextResponse.json(
+      { error: code, message },
+      { status: ERROR_STATUS[code], headers: noStore() },
+    )
+  }
+
   // Always check the stored index first so refreshes can reuse the cached mahareraViewId
   // and skip the directory HTML scrape.
   let storedMatches: ReraProjectDossier[] = []
@@ -227,7 +255,14 @@ export async function GET(request: Request) {
   }
 
   if (!refresh) {
-    if (storedMatches.length > 0 && isSnapshotFresh(storedMatches[0].lastSyncedAt)) {
+    if (
+      storedMatches.length > 0 &&
+      isSnapshotFresh(
+        storedMatches[0].lastSyncedAt,
+        Date.now(),
+        storedMatches[0].fieldCompleteness,
+      )
+    ) {
       return await capturedResponse(storedMatches)
     }
 
@@ -251,6 +286,17 @@ export async function GET(request: Request) {
         },
         { headers: noStore() },
       )
+    }
+  }
+
+  // Redis cache shortcut: fresh/SWR hits and brief cached errors never touch the rate limiter
+  // or upstream MahaRERA. Only genuine cache misses proceed to rate limiting + live fetch.
+  if (!refresh) {
+    const cached = await tryCachedLookup(q)
+    if (cached) {
+      if (cached.kind === 'hit') return await liveResponse(cached.result)
+      if (storedMatches.length > 0) return await capturedResponse(storedMatches)
+      return errorResponse(cached.error.code, cached.error.message)
     }
   }
 
@@ -284,19 +330,7 @@ export async function GET(request: Request) {
       refresh,
       storedFallback: storedMatches[0] ?? null,
     })
-    const propcinityProject = await resolvePropcinityProject(result.project.reraId)
-    return NextResponse.json(
-      {
-        source: result.source,
-        project: formatProject(result.project),
-        propcinityProject,
-        matches: result.matches,
-        endpointCount: result.endpointCount,
-        plannedCount: result.plannedCount,
-        failedCount: result.failedCount,
-      },
-      { headers: noStore() },
-    )
+    return await liveResponse(result)
   } catch (err) {
     // If a stored snapshot exists but the live refresh failed, keep serving what we have.
     if (!refresh && storedMatches.length > 0) {
@@ -304,10 +338,7 @@ export async function GET(request: Request) {
     }
     if (err instanceof MahaReraLookupError) {
       if (err.code === 'upstream_error') Sentry.captureException(err)
-      return NextResponse.json(
-        { error: err.code, message: err.message },
-        { status: ERROR_STATUS[err.code], headers: noStore() },
-      )
+      return errorResponse(err.code, err.message)
     }
     Sentry.captureException(err)
     return NextResponse.json(
