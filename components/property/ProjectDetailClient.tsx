@@ -255,8 +255,9 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const reraSectionRef = useRef<HTMLElement>(null);
   const scrollSpyPausedRef = useRef(false);
   const scrollSpyTimerRef = useRef<number | null>(null);
+  const jumpCleanupRef = useRef<(() => void) | null>(null);
 
-  const pauseScrollSpy = () => {
+  const pauseScrollSpy = (durationMs = 700) => {
     scrollSpyPausedRef.current = true;
     if (scrollSpyTimerRef.current !== null) {
       window.clearTimeout(scrollSpyTimerRef.current);
@@ -264,8 +265,17 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     scrollSpyTimerRef.current = window.setTimeout(() => {
       scrollSpyPausedRef.current = false;
       scrollSpyTimerRef.current = null;
-    }, 700);
+    }, durationMs);
   };
+
+  useEffect(() => {
+    return () => {
+      jumpCleanupRef.current?.();
+      if (scrollSpyTimerRef.current !== null) {
+        window.clearTimeout(scrollSpyTimerRef.current);
+      }
+    };
+  }, []);
 
   const centerTabButton = (key: string) => {
     const container = tabsRef.current;
@@ -273,25 +283,87 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     centerItemInScrollStrip(container, tabEl);
   };
 
-  const scrollToFinanceSection = () => {
+  const scrollToStandaloneSection = (target: 'finance' | 'rera') => {
+    // Always mount the Finance section before jumping to RERA too: otherwise
+    // LazySection mounts FinanceTab mid-scroll (expanding height by ~1000px+)
+    // and pushes #section-rera down so the scroll stops halfway inside Loan.
     setForceMountFinance(true);
-    const el = financeSectionRef.current ?? document.getElementById('section-finance');
-    if (!el) return;
-    setActiveJumpSection('finance');
-    pauseScrollSpy();
-    centerTabButton('finance');
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (target === 'rera') setForceMountRera(true);
+    setActiveJumpSection(target);
+    pauseScrollSpy(2300);
+    centerTabButton(target);
+
+    jumpCleanupRef.current?.();
+
+    const getTargetEl = () =>
+      target === 'finance'
+        ? financeSectionRef.current ?? document.getElementById('section-finance')
+        : reraSectionRef.current ?? document.getElementById('section-rera');
+
+    const getStickyOffset = () => (window.innerWidth >= 1024 ? 136 : 124);
+
+    const alignToTarget = (behavior: ScrollBehavior) => {
+      const el = getTargetEl();
+      if (!el) return;
+      const top = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - getStickyOffset()));
+      window.scrollTo({ top, behavior });
+    };
+
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    let observer: ResizeObserver | null = null;
+    let releaseTimer = 0;
+
+    const cleanup = () => {
+      if (cancelled) return;
+      cancelled = true;
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+      if (releaseTimer) window.clearTimeout(releaseTimer);
+      observer?.disconnect();
+      window.removeEventListener('wheel', cleanup);
+      window.removeEventListener('touchstart', cleanup);
+      window.removeEventListener('pointerdown', cleanup);
+      if (jumpCleanupRef.current === cleanup) jumpCleanupRef.current = null;
+    };
+    jumpCleanupRef.current = cleanup;
+
+    window.addEventListener('wheel', cleanup, { passive: true });
+    window.addEventListener('touchstart', cleanup, { passive: true });
+    window.addEventListener('pointerdown', cleanup, { passive: true });
+
+    // Wait two frames so React commits forceMount before measuring target Y.
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        if (cancelled) return;
+        alignToTarget('smooth');
+
+        // If preceding lazy/async sections (e.g. FinanceTab offers) resize while
+        // jumping to RERA, re-align cleanly until settled or user scrolls manually.
+        if (target === 'rera' && typeof ResizeObserver !== 'undefined') {
+          const observedEl = financeSectionRef.current ?? document.getElementById('section-finance');
+          if (observedEl) {
+            let lastHeight = observedEl.getBoundingClientRect().height;
+            observer = new ResizeObserver(() => {
+              if (cancelled) return;
+              const nextHeight = observedEl.getBoundingClientRect().height;
+              if (Math.abs(nextHeight - lastHeight) > 8) {
+                lastHeight = nextHeight;
+                alignToTarget('auto');
+              }
+            });
+            observer.observe(observedEl);
+          }
+        }
+
+        releaseTimer = window.setTimeout(cleanup, 2200);
+      });
+    });
   };
 
-  const scrollToReraSection = () => {
-    setForceMountRera(true);
-    const el = reraSectionRef.current ?? document.getElementById('section-rera');
-    if (!el) return;
-    setActiveJumpSection('rera');
-    pauseScrollSpy();
-    centerTabButton('rera');
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  const scrollToFinanceSection = () => scrollToStandaloneSection('finance');
+  const scrollToReraSection = () => scrollToStandaloneSection('rera');
 
   const visibleTabs = useMemo(() => ALL_TABS, []);
 
@@ -374,19 +446,11 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   useEffect(() => {
     const syncFromHash = () => {
       if (isFinanceSectionHash(window.location.hash)) {
-        setForceMountFinance(true);
-        setActiveJumpSection('finance');
-        pauseScrollSpy();
-        const el = financeSectionRef.current ?? document.getElementById('section-finance');
-        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        scrollToStandaloneSection('finance');
         return;
       }
       if (isReraSectionHash(window.location.hash)) {
-        setForceMountRera(true);
-        setActiveJumpSection('rera');
-        pauseScrollSpy();
-        const el = reraSectionRef.current ?? document.getElementById('section-rera');
-        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        scrollToStandaloneSection('rera');
         return;
       }
       const raw = resolveProjectTabHash(window.location.hash);
@@ -399,6 +463,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
     syncFromHash();
     window.addEventListener('hashchange', syncFromHash);
     return () => window.removeEventListener('hashchange', syncFromHash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visibleTabs]);
 
   // Highlight Loan & EMI or RERA Dossier when scrolled into those standalone sections
@@ -1588,7 +1653,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
         id="section-finance"
         ref={financeSectionRef}
         aria-labelledby="project-finance-heading"
-        className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-8 sm:px-6"
+        className="mx-auto max-w-6xl scroll-mt-36 px-4 pb-8 sm:px-6"
       >
         <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
           <div className="border-b border-[var(--border)] bg-[var(--background)] px-5 py-4 sm:px-6">
@@ -1645,7 +1710,7 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
         id="section-rera"
         ref={reraSectionRef}
         aria-labelledby="project-rera-heading"
-        className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-24 sm:px-6 lg:pb-12"
+        className="mx-auto max-w-6xl scroll-mt-36 px-4 pb-24 sm:px-6 lg:pb-12"
       >
         <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
           <div className="border-b border-[var(--border)] bg-[var(--background)] px-5 py-4 sm:px-6">

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as Sentry from '@sentry/nextjs'
 import { getReraDossiersByIds } from '@/services/rera-dossiers'
-import { publicCache } from '@/lib/cache-control'
+import { isSnapshotFresh } from '@/lib/rera/snapshot-freshness'
+import { scheduleReraPrewarm } from '@/lib/rera/auto-prewarm'
+import { noStore, publicCache } from '@/lib/cache-control'
 import { checkRateLimit, getClientIp, publicReadLimiter } from '@/lib/rate-limit'
 
 /**
@@ -39,10 +41,24 @@ export async function GET(request: NextRequest) {
 
   try {
     const dossiers = await getReraDossiersByIds(rawIds)
-    return NextResponse.json(
-      { dossiers },
-      { headers: publicCache({ sMaxAge: 300, staleWhileRevalidate: 3600 }) },
-    )
+    const foundCount = Object.keys(dossiers).length
+
+    // Silently refresh any stale stored dossiers (>7 days old or partial) in the
+    // background so data stays current without requiring manual admin fetches.
+    const staleIds = Object.entries(dossiers)
+      .filter(([, d]) => !isSnapshotFresh(d.lastSyncedAt, Date.now(), d.fieldCompleteness))
+      .map(([id]) => id)
+    if (staleIds.length > 0) {
+      scheduleReraPrewarm(staleIds, { refreshStale: true })
+    }
+
+    // Do not CDN-cache empty or partial misses for up to an hour — otherwise
+    // a newly live-synced MahaRERA dossier stays hidden behind a stale `{}` response.
+    const cacheHeaders =
+      foundCount > 0 && foundCount >= Math.min(rawIds.length, 12)
+        ? publicCache({ sMaxAge: 300, staleWhileRevalidate: 3600 })
+        : noStore()
+    return NextResponse.json({ dossiers }, { headers: cacheHeaders })
   } catch (err) {
     console.error('[api/rera-dossiers] read error:', err)
     Sentry.captureException(err)

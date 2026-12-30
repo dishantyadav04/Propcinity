@@ -7,6 +7,7 @@ import AdminHeader from '@/components/admin/AdminHeader'
 import { ConfirmProvider } from '@/components/admin/ui/ConfirmDialog'
 import { BreadcrumbLabelProvider } from '@/components/admin/BreadcrumbLabel'
 import CommandPalette from '@/components/admin/CommandPalette'
+import ThemeToggle from '@/components/theme/ThemeToggle'
 
 export default function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -22,7 +23,14 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
     pathname === '/admin/login' ||
     pathname.startsWith('/admin/login/')
   ) {
-    return <>{children}</>
+    return (
+      <>
+        <div className="fixed right-4 top-4 z-50 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
+          <ThemeToggle />
+        </div>
+        {children}
+      </>
+    )
   }
 
   return (

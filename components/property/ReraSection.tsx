@@ -36,6 +36,11 @@ import {
   formatRelativeSync,
 } from '@/lib/rera/format'
 import { normalizeReraId } from '@/lib/rera/capture-format'
+import {
+  fetchAndCacheLiveReraDossier,
+  getCachedReraDossiers,
+  setCachedReraDossiers,
+} from '@/lib/rera-client-cache'
 import { deriveRiskFlags } from '@/lib/finance-engine'
 import { centerItemInScrollStrip } from '@/lib/scroll-strip'
 import RiskFlags from '@/components/property/RiskFlags'
@@ -132,8 +137,17 @@ export default function ReraSection({
     )
     return idx >= 0 ? idx : 0
   })
-  const [dossiersById, setDossiersById] = useState<Record<string, ReraProjectDossier>>({})
-  const [loading, setLoading] = useState(() => queryIds.length > 0)
+  const [dossiersById, setDossiersById] = useState<Record<string, ReraProjectDossier>>(() =>
+    getCachedReraDossiers(queryIds),
+  )
+  const [loadedQueryKey, setLoadedQueryKey] = useState<string | null>(() => {
+    if (queryIds.length === 0) return ''
+    const initial = getCachedReraDossiers(queryIds)
+    return queryIds.every((id) => Boolean(initial[id])) ? queryIds.join(',') : null
+  })
+  const [liveRetryTick, setLiveRetryTick] = useState(0)
+  const [settledLiveTick, setSettledLiveTick] = useState<Record<string, number>>({})
+  const [liveSyncError, setLiveSyncError] = useState<Record<string, string>>({})
   const [activeTab, setActiveTab] = useState<ReraTabId>(() => {
     if (typeof window === 'undefined') return 'overview'
     const raw = new URLSearchParams(window.location.search).get('reraTab')?.trim().toLowerCase()
@@ -148,29 +162,94 @@ export default function ReraSection({
 
   const queryKey = queryIds.join(',')
 
+  const missingFromBrowserCache = useMemo(
+    () => queryIds.filter((id) => !dossiersById[id]),
+    [queryIds, dossiersById],
+  )
+  const storedLoaded = !queryKey || loadedQueryKey === queryKey || missingFromBrowserCache.length === 0
+  const loading = Boolean(queryKey) && !storedLoaded
+
   useEffect(() => {
     if (!queryKey) return
+    const cachedLocally = getCachedReraDossiers(queryIds)
+    const missingIds = queryIds.filter((id) => !cachedLocally[id])
+    if (missingIds.length === 0) return
+
     let alive = true
-    fetch(`/api/rera-dossiers?ids=${encodeURIComponent(queryKey)}`)
+    fetch(`/api/rera-dossiers?ids=${encodeURIComponent(missingIds.join(','))}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Failed to load RERA dossiers'))))
       .then((payload: { dossiers?: Record<string, ReraProjectDossier> }) => {
         if (!alive) return
-        setDossiersById(payload.dossiers ?? {})
+        const fetched = payload.dossiers ?? {}
+        setCachedReraDossiers(fetched)
+        setDossiersById((prev) => ({ ...cachedLocally, ...prev, ...fetched }))
       })
       .catch(() => {
-        if (!alive) return
-        setDossiersById({})
+        // Keep any cached dossiers intact; automatic live fallback below handles missing IDs.
       })
       .finally(() => {
-        if (alive) setLoading(false)
+        if (alive) setLoadedQueryKey(queryKey)
       })
     return () => {
       alive = false
     }
-  }, [queryKey])
+  }, [queryKey, queryIds])
 
   const activeReg = registrations[selectedRegIndex] ?? registrations[0]
-  const dossier = activeReg?.normalizedId ? dossiersById[activeReg.normalizedId] ?? null : null
+  const activeNormalizedId = activeReg?.normalizedId ?? null
+  const dossier = activeNormalizedId ? dossiersById[activeNormalizedId] ?? null : null
+  const needsLiveSync = Boolean(storedLoaded && activeNormalizedId && !dossier)
+  const isLiveSettled = activeNormalizedId ? settledLiveTick[activeNormalizedId] === liveRetryTick : true
+  const isLiveSyncing = needsLiveSync && !isLiveSettled
+  const activeSyncError = activeNormalizedId ? liveSyncError[activeNormalizedId] ?? null : null
+
+  // Automatically fetch once per unsynced RERA ID via `/api/lookup` (which persists to
+  // Supabase + Redis for all users) and store in the browser/webapp cache — no manual
+  // admin Fetch button required.
+  useEffect(() => {
+    if (!needsLiveSync || isLiveSettled || !activeNormalizedId) return
+    let alive = true
+    const reraId = activeNormalizedId
+    const tick = liveRetryTick
+
+    fetchAndCacheLiveReraDossier(reraId)
+      .then((fetchedDossier) => {
+        if (!alive) return
+        setDossiersById((prev) => ({ ...prev, [reraId]: fetchedDossier }))
+        setLiveSyncError((prev) => {
+          if (!prev[reraId]) return prev
+          const next = { ...prev }
+          delete next[reraId]
+          return next
+        })
+      })
+      .catch((err) => {
+        if (!alive) return
+        const message =
+          err instanceof Error ? err.message : 'Live MahaRERA lookup is temporarily unavailable.'
+        setLiveSyncError((prev) => ({ ...prev, [reraId]: message }))
+      })
+      .finally(() => {
+        if (alive) {
+          setSettledLiveTick((prev) => ({ ...prev, [reraId]: tick }))
+        }
+      })
+
+    return () => {
+      alive = false
+    }
+  }, [needsLiveSync, isLiveSettled, activeNormalizedId, liveRetryTick])
+
+  const retryLiveSync = (reraId: string) => {
+    setLiveSyncError((prev) => {
+      if (!prev[reraId]) return prev
+      const next = { ...prev }
+      delete next[reraId]
+      return next
+    })
+    setLiveRetryTick((n) => n + 1)
+  }
+
   const reraRisk = useMemo(() => deriveRiskFlags(project), [project])
 
   const tabs = useMemo<ReraTabDef[]>(() => {
@@ -321,7 +400,9 @@ export default function ReraSection({
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
             {loading ? (
-              <span>Checking weekly MahaRERA dossier...</span>
+              <span>Checking MahaRERA dossier...</span>
+            ) : isLiveSyncing ? (
+              <span>Syncing live MahaRERA dossier...</span>
             ) : dossier ? (
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
                 <Clock className="h-3.5 w-3.5 text-[var(--primary-strong)]" aria-hidden="true" />
@@ -665,19 +746,45 @@ export default function ReraSection({
                   </dl>
                 </div>
               </div>
+            ) : isLiveSyncing ? (
+              <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-4 text-xs text-[var(--text-secondary)]">
+                <p className="font-bold text-[var(--text-primary)]">
+                  Fetching live MahaRERA statutory dossier for{' '}
+                  <span className="font-mono">{activeReg?.reraId}</span>...
+                </p>
+                <p className="mt-1 text-[var(--text-muted)]">
+                  Loading building-level construction milestones, unit sales ledger, escrow bank details, statutory documents, and complaints directly from MahaRERA.
+                </p>
+              </div>
             ) : (
               !loading && (
                 <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border-strong)] bg-[var(--background)] p-4 text-xs text-[var(--text-secondary)]">
-                  <p className="font-bold text-[var(--text-primary)]">
-                    Detailed MahaRERA Dossier Pending Weekly Sync
-                  </p>
-                  <p className="mt-1 text-[var(--text-muted)]">
-                    Building-level construction milestones, unit sales ledger, designated 70% RERA escrow bank, statutory documents, complaints, and weekly changelog will appear here automatically after the next weekly admin MahaRERA sync for{' '}
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">
-                      {activeReg?.reraId}
-                    </span>
-                    .
-                  </p>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-[var(--text-primary)]">
+                        Detailed MahaRERA Dossier Pending Sync
+                      </p>
+                      <p className="mt-1 text-[var(--text-muted)]">
+                        {activeSyncError
+                          ? `${activeSyncError} `
+                          : ''}
+                        Building-level construction milestones, unit sales ledger, designated 70% RERA escrow bank, statutory documents, complaints, and weekly changelog will appear here once synced for{' '}
+                        <span className="font-mono font-semibold text-[var(--text-primary)]">
+                          {activeReg?.reraId}
+                        </span>
+                        .
+                      </p>
+                    </div>
+                    {activeNormalizedId && (
+                      <button
+                        type="button"
+                        onClick={() => retryLiveSync(activeNormalizedId)}
+                        className="inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
+                      >
+                        Retry live sync
+                      </button>
+                    )}
+                  </div>
                 </div>
               )
             )}

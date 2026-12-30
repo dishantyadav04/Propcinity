@@ -17,6 +17,7 @@ import { useBreadcrumbValue } from '@/components/admin/BreadcrumbLabel'
 import ActingAsSelector from '@/components/admin/ActingAsSelector'
 import { buildBreadcrumbs } from '@/lib/admin-breadcrumbs'
 import { publicSiteUrl } from '@/lib/admin-host'
+import ThemeToggle from '@/components/theme/ThemeToggle'
 
 function useDismissOnOutside(ref: React.RefObject<HTMLElement | null>, open: boolean, close: () => void) {
   useEffect(() => {
@@ -112,6 +113,8 @@ export default function AdminHeader({ onToggleSidebar }: { onToggleSidebar: () =
           <span className="hidden lg:inline">Search</span>
           <kbd className="hidden rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-muted)] lg:inline">Ctrl K</kbd>
         </button>
+
+        <ThemeToggle />
 
         <div ref={bellRef} className="relative">
           <button

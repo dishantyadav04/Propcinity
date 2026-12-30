@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { BrandLogo, BrandMark } from '@/components/brand/BrandLogo'
 import { AgentProvider, useAgent } from '@/components/agent/AgentContext'
+import ThemeToggle from '@/components/theme/ThemeToggle'
 import { publicSiteUrl } from '@/lib/admin-host'
 import { cn } from '@/lib/utils'
 
@@ -302,6 +303,7 @@ function AgentShell({ children }: { children: React.ReactNode }) {
                 {agent.visibilityScope === 'team_pool' ? 'Assigned + Team Pool' : 'Assigned Only'}
               </span>
             )}
+            <ThemeToggle />
           </div>
         </header>
 
@@ -330,7 +332,14 @@ export default function AgentLayoutClient({ children }: { children: React.ReactN
     pathname.startsWith('/agent/setup/')
 
   if (isAuthRoute) {
-    return <>{children}</>
+    return (
+      <>
+        <div className="fixed right-4 top-4 z-50 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)]">
+          <ThemeToggle />
+        </div>
+        {children}
+      </>
+    )
   }
 
   return (
