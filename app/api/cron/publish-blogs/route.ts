@@ -1,19 +1,10 @@
-import { createHash, timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
-
-function isValidBearer(authHeader: string | null, secret: string | undefined): boolean {
-  if (!secret || !authHeader) return false
-  const expected = createHash('sha256').update(`Bearer ${secret}`).digest()
-  const provided = createHash('sha256').update(authHeader).digest()
-  return timingSafeEqual(expected, provided)
-}
+import { verifyCronAuthorization } from '@/lib/cron-auth'
 
 export async function GET(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  if (!isValidBearer(authHeader, cronSecret)) {
+  if (!verifyCronAuthorization(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

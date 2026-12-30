@@ -1,24 +1,20 @@
-import { createHash, timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { invalidateProject } from '@/lib/cache-invalidation'
+import { refreshDueReraDossiers } from '@/lib/rera/cron-refresh'
+import { verifyCronAuthorization } from '@/lib/cron-auth'
 
-function isValidBearer(authHeader: string | null, secret: string | undefined): boolean {
-  if (!secret || !authHeader) return false
-  const expected = createHash('sha256').update(`Bearer ${secret}`).digest()
-  const provided = createHash('sha256').update(authHeader).digest()
-  return timingSafeEqual(expected, provided)
-}
+export const maxDuration = 60
+export const dynamic = 'force-dynamic'
 
 /**
  * Daily scheduled publishing. Vercel calls this with `Authorization: Bearer
  * $CRON_SECRET`. Projects with a due `publish_at` become visible and the
- * schedule is cleared so the row is not picked up again.
+ * schedule is cleared so the row is not picked up again. Also pre-warms a
+ * daily batch of due MahaRERA dossiers to keep lookups fast.
  */
 export async function GET(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  if (!isValidBearer(authHeader, cronSecret)) {
+  if (!verifyCronAuthorization(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -44,5 +40,13 @@ export async function GET(request: NextRequest) {
     await invalidateProject(project.slug)
   }
 
-  return NextResponse.json({ published: data?.length ?? 0, items: data })
+  let reraRefresh: Awaited<ReturnType<typeof refreshDueReraDossiers>> | { error: string }
+  try {
+    reraRefresh = await refreshDueReraDossiers()
+  } catch (error) {
+    console.error('[cron/publish-projects] RERA pre-warm failed:', error)
+    reraRefresh = { error: 'RERA pre-warm failed' }
+  }
+
+  return NextResponse.json({ published: data?.length ?? 0, items: data, reraRefresh })
 }

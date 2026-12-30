@@ -432,6 +432,12 @@ html[data-splash="done"] #propcinity-splash {
   animation: splash-failsafe 350ms ease-out 3.5s forwards;
 }
 
+/* Opt-in off-screen rendering skip for heavy below-the-fold sections */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
 /* Global reduced-motion safety net */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

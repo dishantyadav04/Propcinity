@@ -3,6 +3,7 @@ import type { ReraProjectDossier } from '@/lib/rera/types'
 import { normalizeMahaCritiPayload } from '@/lib/rera/mahacriti-normalizer'
 
 export const RERA_ID_RE = /^[A-Z0-9]{4,24}$/
+const MAHARERA_TOKEN_GLOBAL_RE = /\bP(?:\d{11}|[RCMP]\d{13})\b/gi
 
 export const CaptureEnvelopeSchema = z.object({
   reraId: z.string().trim().transform((v) => v.toUpperCase()).refine((v) => RERA_ID_RE.test(v), 'Invalid RERA ID'),
@@ -23,9 +24,36 @@ export const CaptureEnvelopeSchema = z.object({
 
 export type CaptureEnvelope = z.infer<typeof CaptureEnvelopeSchema>
 
+/**
+ * Extracts all Maharashtra RERA numbers embedded in a free-form string (e.g.
+ * `"P52100077322, P52100018788"` or `"Phase 1: P52100077322"`). Falls back to
+ * strict alphanumeric normalization when the entire trimmed string is a valid ID.
+ */
+export function extractReraIdsFromString(raw: string | null | undefined): string[] {
+  if (!raw) return []
+  const upper = raw.trim().toUpperCase()
+  if (!upper) return []
+  if (RERA_ID_RE.test(upper)) return [upper]
+
+  const found = new Set<string>()
+  MAHARERA_TOKEN_GLOBAL_RE.lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = MAHARERA_TOKEN_GLOBAL_RE.exec(upper)) !== null) {
+    found.add(match[0])
+  }
+  if (found.size > 0) return Array.from(found)
+
+  // Handle single IDs with stray spaces/hyphens (e.g. "P521-0007-7322")
+  const compact = upper.replace(/[\s\-_]+/g, '')
+  if (/^P(?:\d{11}|[RCMP]\d{13})$/.test(compact)) return [compact]
+  return []
+}
+
 export function normalizeReraId(reraId: string): string | null {
   const id = reraId.trim().toUpperCase()
-  return RERA_ID_RE.test(id) ? id : null
+  if (RERA_ID_RE.test(id)) return id
+  const extracted = extractReraIdsFromString(id)
+  return extracted[0] ?? null
 }
 
 /** True when last sync is missing or older than maxDays (default 7 for weekly refresh). */

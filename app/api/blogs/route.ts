@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
 import { getPublishedBlogs } from '@/services/blogs'
 import { cached } from '@/lib/server-cache'
 import { CACHE_PRESETS } from '@/lib/cache-control'
+import { jsonWithEtag } from '@/lib/http-etag'
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
@@ -17,5 +18,5 @@ export async function GET(request: NextRequest) {
     () => getPublishedBlogs(page, limit, { category, tag }),
     { staleWhileRevalidateMs: 5 * 60 * 1000 }
   )
-  return NextResponse.json(result, { headers: CACHE_PRESETS.LISTING })
+  return jsonWithEtag(request, result, { headers: CACHE_PRESETS.LISTING })
 }

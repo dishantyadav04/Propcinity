@@ -1,4 +1,5 @@
 import { Resend } from 'resend'
+import { withRetry } from '@/lib/resilience'
 
 function getResendClient() {
   const apiKey = process.env.RESEND_API_KEY
@@ -7,6 +8,24 @@ function getResendClient() {
   }
 
   return new Resend(apiKey)
+}
+
+async function sendEmailWithRetry(
+  payload: Parameters<Resend['emails']['send']>[0],
+): Promise<void> {
+  await withRetry(
+    async () => {
+      const result = await getResendClient().emails.send(payload)
+      if (result.error) {
+        const err = new Error(result.error.message || 'Resend API error') as Error & {
+          statusCode?: number
+        }
+        err.statusCode = (result.error as { statusCode?: number }).statusCode
+        throw err
+      }
+    },
+    { maxAttempts: 3, baseDelayMs: 300, maxDelayMs: 2500 },
+  )
 }
 
 function e(str: string | undefined | null): string {
@@ -30,7 +49,7 @@ export async function sendBuyerConfirmation(data: {
 }): Promise<void> {
   if (!data.email) return
 
-  await getResendClient().emails.send({
+  await sendEmailWithRetry({
     from: 'Propcinity <hello@propcinity.com>',
     to: data.email,
     subject: `Consultation Confirmed - ${e(data.projectName)}`,
@@ -59,7 +78,7 @@ export async function sendContactMessageAlert(data: {
   subject?: string | null
   message: string
 }): Promise<void> {
-  await getResendClient().emails.send({
+  await sendEmailWithRetry({
     from: 'Propcinity <hello@propcinity.com>',
     to: process.env.OPS_EMAIL!,
     subject: `New contact message - ${e(data.name)}${data.subject ? ` - ${e(data.subject)}` : ''}`,
@@ -99,7 +118,7 @@ export async function sendOpsAlert(data: {
     ? '<p style="color:#EF4444;font-weight:bold;font-size:18px;">CALL WITHIN 2 HOURS</p>'
     : ''
 
-  await getResendClient().emails.send({
+  await sendEmailWithRetry({
     from: 'Propcinity Leads <leads@propcinity.com>',
     to: process.env.OPS_EMAIL!,
     subject: `[${data.intentLabel.toUpperCase()}] New Lead - ${e(data.name)} - ${e(data.projectName)}`,
@@ -143,7 +162,7 @@ export async function sendAgentInviteEmail(data: {
     ? 'Reset your Propcinity Agent 2FA & password'
     : 'You are invited to Propcinity Agent Portal'
 
-  await getResendClient().emails.send({
+  await sendEmailWithRetry({
     from: 'Propcinity <hello@propcinity.com>',
     to: data.email,
     subject,
@@ -177,7 +196,7 @@ export async function sendAgentSecurityAlert(data: {
 }): Promise<void> {
   if (!process.env.RESEND_API_KEY || !process.env.OPS_EMAIL) return
   try {
-    await getResendClient().emails.send({
+    await sendEmailWithRetry({
       from: 'Propcinity Security <hello@propcinity.com>',
       to: process.env.OPS_EMAIL,
       subject: `[Agent Security] ${e(data.subject)}`,

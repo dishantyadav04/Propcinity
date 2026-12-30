@@ -1,6 +1,6 @@
 import type { Project, ReraDossierSummary } from '@/types/project'
 import type { ReraProjectDossier } from '@/lib/rera/types'
-import { averageConstructionPct, normalizeReraId } from '@/lib/rera/capture-format'
+import { averageConstructionPct, extractReraIdsFromString } from '@/lib/rera/capture-format'
 import { computePossessionDelta } from '@/lib/rera/format'
 
 export interface ReraDossierDbRow {
@@ -48,14 +48,12 @@ export function collectProjectReraIds(
   project: Pick<Project, 'reraId' | 'reraRegistrations'>,
 ): string[] {
   const ids = new Set<string>()
-  if (project.reraId) {
-    const norm = normalizeReraId(project.reraId)
-    if (norm) ids.add(norm)
+  for (const norm of extractReraIdsFromString(project.reraId)) {
+    ids.add(norm)
   }
   for (const reg of project.reraRegistrations ?? []) {
-    if (reg?.reraId) {
-      const norm = normalizeReraId(reg.reraId)
-      if (norm) ids.add(norm)
+    for (const norm of extractReraIdsFromString(reg?.reraId)) {
+      ids.add(norm)
     }
   }
   return Array.from(ids)

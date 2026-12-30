@@ -66,12 +66,18 @@ describe('loanCacheKeys()', () => {
 
 describe('reraCacheKeys()', () => {
   it('uses wildcard when no reraId is provided', () => {
-    expect(reraCacheKeys()).toEqual(expect.arrayContaining(['rera:dossiers:list', 'rera:dossier:*']))
+    expect(reraCacheKeys()).toEqual(
+      expect.arrayContaining(['rera:dossiers:list', 'rera:dossier:*', 'rera:lookup:*'])
+    )
   })
 
   it('normalizes reraId to uppercase when provided', () => {
     expect(reraCacheKeys('p52100000001')).toEqual(
-      expect.arrayContaining(['rera:dossiers:list', 'rera:dossier:P52100000001']),
+      expect.arrayContaining([
+        'rera:dossiers:list',
+        'rera:dossier:P52100000001',
+        'rera:lookup:*',
+      ]),
     )
   })
 })

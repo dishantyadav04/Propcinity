@@ -162,4 +162,11 @@ describe('Propcinity RERA Dossier Chrome extension integrity', () => {
     expect(bg).toContain('/rera/${encodeURIComponent(reraId)}')
     expect(bg).not.toContain('/project/${reraId}')
   })
+
+  it('aligns the extension cache TTL with the 6h server snapshot freshness', () => {
+    const bg = fs.readFileSync(path.join(extDir, 'background.js'), 'utf8')
+    expect(bg).toMatch(/CACHE_TTL_MS\s*=\s*6 \* 60 \* 60 \* 1000/)
+    expect(bg).toContain('PARTIAL_CACHE_TTL_MS')
+    expect(bg).toContain('pc_cache_v5:')
+  })
 })

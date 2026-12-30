@@ -10,12 +10,16 @@ import { RERA_ID_RE } from '@/lib/rera/capture-format'
 import {
   buildDossierFromPublicMatch,
   lookupComplaintCount,
-  lookupMahaReraPublic,
 } from '@/lib/rera/maharera-lookup'
 import { normalizeMahaCritiPayload } from '@/lib/rera/mahacriti-normalizer'
 import { fetchMahaReraProject } from '@/lib/rera/maharera-any'
+import { lookupDirectoryCached } from '@/lib/rera/maharera-live'
+import { setCachedViewId } from '@/lib/rera/rera-cache'
 import { adminSaveReraDossier } from '@/services/rera-dossiers'
+import { parseSafeOutboundUrl } from '@/lib/ssrf'
 import type { ReraProjectDossier } from '@/lib/rera/types'
+
+export const maxDuration = 60
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
@@ -58,18 +62,15 @@ export async function POST(request: NextRequest) {
     // 1. Optional licensed vendor feed first (returns full MahaCRITI structure when configured).
     const vendorUrl = process.env.RERA_VENDOR_API_URL?.trim()
     const vendorKey = process.env.RERA_VENDOR_API_KEY?.trim()
-    const vendorUrlIsHttps = (() => {
-      if (!vendorUrl) return false
+    const safeVendorBase = vendorUrl ? parseSafeOutboundUrl(vendorUrl) : null
+    if (vendorUrl && !safeVendorBase) {
+      console.warn('[admin/rera/fetch] Blocked unsafe RERA_VENDOR_API_URL (must be public HTTPS)')
+    }
+    if (safeVendorBase && vendorKey) {
       try {
-        return new URL(vendorUrl).protocol === 'https:'
-      } catch {
-        return false
-      }
-    })()
-    if (vendorUrl && vendorKey && vendorUrlIsHttps) {
-      try {
+        const targetUrl = `${safeVendorBase.toString().replace(/\/$/, '')}/${encodeURIComponent(reraId)}`
         const vRes = await fetch(
-          `${vendorUrl.replace(/\/$/, '')}/${encodeURIComponent(reraId)}`,
+          targetUrl,
           {
             headers: { Authorization: `Bearer ${vendorKey}`, Accept: 'application/json' },
             signal: AbortSignal.timeout(15000),
@@ -108,13 +109,13 @@ export async function POST(request: NextRequest) {
 
     // 2. Public MahaRERA directory lookup (never solves or bypasses CAPTCHA).
     if (!dossier) {
-      const { matches, blockedByCaptcha } = await lookupMahaReraPublic(reraId)
+      const { matches, blockedByCaptcha } = await lookupDirectoryCached(reraId)
       if (blockedByCaptcha) {
         return NextResponse.json(
           {
             error: 'captcha_required',
             message:
-              'MahaRERA returned a CAPTCHA gate, so automated fetch stopped. Click "Capture in Browser" (on localhost) to complete the CAPTCHA yourself and auto-save to Supabase, or upload a capture JSON.',
+              "MahaRERA's directory is showing a CAPTCHA gate right now, so the automated lookup was paused. Try again shortly.",
           },
           { status: 503, headers: noStore() },
         )
@@ -130,6 +131,9 @@ export async function POST(request: NextRequest) {
           },
           { status: 404, headers: noStore() },
         )
+      }
+      if (match.viewId !== null) {
+        await setCachedViewId(match.reraId, match.viewId)
       }
 
       // 2a. Full statutory dossier through MahaRERA's public project API (api-anything, no CAPTCHA).

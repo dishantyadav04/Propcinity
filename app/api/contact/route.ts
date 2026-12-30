@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { contactLimiter, checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import { sendContactMessageAlert } from '@/lib/resend'
+import { withIdempotency } from '@/lib/idempotency'
 
 const contactSchema = z.object({
   name:    z.string().trim().min(2).max(100),
@@ -32,31 +33,33 @@ export async function POST(req: NextRequest) {
 
   const { name, email, phone, subject, message } = parsed.data
 
-  const supabase = createAdminSupabaseClient()
-  if (!supabase) {
-    return NextResponse.json({ error: 'Database not configured' }, { status: 500 })
-  }
-
-  const { error } = await supabase.from('contact_messages').insert({
-    name,
-    email: email || null,
-    phone: phone || null,
-    subject: subject || null,
-    message,
-  })
-
-  if (error) {
-    console.error('Contact insert error:', error)
-    return NextResponse.json({ error: 'Failed to submit message' }, { status: 500 })
-  }
-
-  after(async () => {
-    try {
-      await sendContactMessageAlert({ name, email, phone, subject, message })
-    } catch (err) {
-      console.error('Contact alert email error:', err)
+  return withIdempotency(req, { scope: 'contact', payload: parsed.data }, async () => {
+    const supabase = createAdminSupabaseClient()
+    if (!supabase) {
+      return NextResponse.json({ error: 'Database not configured' }, { status: 500 })
     }
-  })
 
-  return NextResponse.json({ success: true })
+    const { error } = await supabase.from('contact_messages').insert({
+      name,
+      email: email || null,
+      phone: phone || null,
+      subject: subject || null,
+      message,
+    })
+
+    if (error) {
+      console.error('Contact insert error:', error)
+      return NextResponse.json({ error: 'Failed to submit message' }, { status: 500 })
+    }
+
+    after(async () => {
+      try {
+        await sendContactMessageAlert({ name, email, phone, subject, message })
+      } catch (err) {
+        console.error('Contact alert email error:', err)
+      }
+    })
+
+    return NextResponse.json({ success: true })
+  })
 }

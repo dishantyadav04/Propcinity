@@ -31,7 +31,7 @@ export function loanCacheKeys(): string[] {
 }
 
 export function reraCacheKeys(reraId?: string): string[] {
-  const keys = ['rera:dossiers:list']
+  const keys = ['rera:dossiers:list', 'rera:lookup:*']
   keys.push(reraId ? `rera:dossier:${reraId.trim().toUpperCase()}` : 'rera:dossier:*')
   return keys
 }

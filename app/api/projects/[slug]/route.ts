@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getProjectBySlug } from '@/services/projects'
 import { cached } from '@/lib/server-cache'
 import { CACHE_PRESETS, noStore } from '@/lib/cache-control'
+import { jsonWithEtag } from '@/lib/http-etag'
 import { publicReadLimiter, checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -25,7 +26,7 @@ export async function GET(
       { staleWhileRevalidateMs: 10 * 60 * 1000 }
     )
     if (!project) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: noStore() })
-    return NextResponse.json(project, { headers: CACHE_PRESETS.DETAIL })
+    return jsonWithEtag(req, project, { headers: CACHE_PRESETS.DETAIL })
   } catch {
     return NextResponse.json({ error: 'Service unavailable' }, { status: 503, headers: noStore() })
   }

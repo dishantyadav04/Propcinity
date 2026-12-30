@@ -57,22 +57,37 @@ export async function cached<T>(
     if (swrMs > 0 && age <= ttlMs + swrMs) {
       // Serve stale immediately; refresh in the background without
       // blocking (or failing) the current request.
-      void dedupedFetch(key, fetcher).catch(() => {})
+      void dedupedFetch(key, fetcher, computeRedisTtlMs(ttlMs, swrMs)).catch(() => {})
       return entry.value
     }
   }
 
-  return dedupedFetch(key, fetcher)
+  return dedupedFetch(key, fetcher, computeRedisTtlMs(ttlMs, options.staleWhileRevalidateMs ?? 0))
 }
 
-async function dedupedFetch<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
+/**
+ * Compute a bounded Redis key expiry with ±10% jitter so keys don't live
+ * forever in Upstash and synchronized bursts don't expire at the exact same
+ * millisecond (cache stampede protection).
+ */
+function computeRedisTtlMs(ttlMs: number, swrMs: number): number {
+  const baseMs = Math.max(10_000, ttlMs + swrMs + Math.min(ttlMs, 5 * 60 * 1000))
+  const jitterFactor = 0.9 + Math.random() * 0.2
+  return Math.round(baseMs * jitterFactor)
+}
+
+async function dedupedFetch<T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  redisTtlMs: number,
+): Promise<T> {
   const existing = inFlight.get(key) as Promise<T> | undefined
   if (existing) return existing
 
   const promise = (async () => {
     try {
       const value = await fetcher()
-      await store(key, value)
+      await store(key, value, redisTtlMs)
       return value
     } finally {
       inFlight.delete(key)
@@ -83,13 +98,15 @@ async function dedupedFetch<T>(key: string, fetcher: () => Promise<T>): Promise<
   return promise
 }
 
-async function store<T>(key: string, value: T): Promise<void> {
+async function store<T>(key: string, value: T, redisTtlMs: number): Promise<void> {
   const redis = getRedis()
   if (!redis) return
   // Never cache "not found" — otherwise a freshly published post 404s until the TTL expires
   if (value === null || value === undefined) return
   try {
-    await redis.set(key, { value, storedAt: Date.now() } satisfies CacheEntry<T>)
+    await redis.set(key, { value, storedAt: Date.now() } satisfies CacheEntry<T>, {
+      px: redisTtlMs,
+    })
   } catch {
     // Cache writes are best-effort — never fail the request over this.
   }
@@ -97,17 +114,33 @@ async function store<T>(key: string, value: T): Promise<void> {
 
 /**
  * Bust one exact key, or every key under a prefix when given a trailing `*`
- * (e.g. `projects:list:*`). Call this from every admin mutation route that
- * touches cached data — see lib/cache-keys.ts for the canonical key list
- * per resource.
+ * (e.g. `projects:list:*`). Prefers non-blocking `SCAN` when available and
+ * falls back to `KEYS` for minimal test mocks.
  */
 export async function invalidateCache(keyOrPattern: string): Promise<void> {
   const redis = getRedis()
   if (!redis) return
   try {
     if (keyOrPattern.endsWith('*')) {
-      const keys = await redis.keys(keyOrPattern)
-      if (keys.length) await redis.del(...keys)
+      const matchedKeys: string[] = []
+      if (typeof redis.scan === 'function') {
+        let cursor: string | number = 0
+        let iterations = 0
+        do {
+          const scanResult: [string, string[]] = await redis.scan(cursor, {
+            match: keyOrPattern,
+            count: 100,
+          })
+          const [nextCursor, batch] = scanResult
+          if (Array.isArray(batch)) matchedKeys.push(...batch)
+          cursor = nextCursor
+          iterations++
+        } while (String(cursor) !== '0' && iterations < 50)
+      } else {
+        const keys = await redis.keys(keyOrPattern)
+        matchedKeys.push(...keys)
+      }
+      if (matchedKeys.length) await redis.del(...matchedKeys)
     } else {
       await redis.del(keyOrPattern)
     }

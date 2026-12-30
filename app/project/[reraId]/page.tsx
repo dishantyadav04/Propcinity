@@ -9,6 +9,7 @@ import { DISCLOSURE_TAB_IDS, type DisclosureTabId } from '@/lib/rera/disclosure-
 
 // Dossiers come from Supabase or a live MahaRERA API fetch, so never serve a stale render.
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 // Deduplicate the stored lookup between generateMetadata() and ProjectRoutePage() per request.
 const getCachedStoredProject = cache((reraId: string) => getReraDossier(reraId))

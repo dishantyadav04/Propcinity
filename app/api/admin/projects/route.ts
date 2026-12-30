@@ -18,6 +18,7 @@ import {
 } from '@/services/projects'
 import { computeProjectNearbyFromCatalog } from '@/services/landmarks'
 import { isValidCoordinate } from '@/lib/landmarks'
+import { extractProjectReraIds, scheduleReraPrewarm } from '@/lib/rera/auto-prewarm'
 import type { ManualNearbyLocation } from '@/types/project'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -80,6 +81,7 @@ export async function POST(request: NextRequest) {
 
     const id = await adminCreateProject(payload)
     await invalidateProject(payload.slug)
+    scheduleReraPrewarm(extractProjectReraIds(payload))
     await logAdminAction(request, {
       action: 'project.created',
       entityType: 'project',
@@ -156,6 +158,7 @@ export async function PUT(request: NextRequest) {
     await adminUpdateProject(idParsed.data.id, payload)
     await invalidateProject(payload.slug)
     if (oldSlug && oldSlug !== payload.slug) await invalidateProject(oldSlug)
+    scheduleReraPrewarm(extractProjectReraIds(payload))
     await logAdminAction(request, {
       action: 'project.updated',
       entityType: 'project',

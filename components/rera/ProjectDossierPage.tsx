@@ -28,6 +28,11 @@ import {
 import { parseMahaReraNumber } from "@/lib/rera/rera-id";
 import { isSnapshotFresh } from "@/lib/rera/snapshot-freshness";
 import {
+  getPortalLookupCache,
+  putPortalLookupCache,
+  type PortalLookupPayload,
+} from "@/lib/rera/portal-lookup-cache";
+import {
   DisclosureTabs,
   type DisclosureTabId,
 } from "@/components/rera/DisclosureTabs";
@@ -92,6 +97,48 @@ export function ProjectDossierPage({ initialProject, initialTab }: ProjectDossie
     lookupAbortRef.current = controller;
 
     const seq = ++lookupSeqRef.current;
+
+    const applyLookupData = (data: PortalLookupPayload) => {
+      if (!data.project) return;
+      const nextProject = data.project;
+      setProject(nextProject);
+      lastAutoLookupRef.current = nextProject.reraId.toUpperCase();
+      setSearchQuery((current) => {
+        const currentInput = current.trim();
+        return currentInput.length === 0 || currentInput.toUpperCase() === q.toUpperCase()
+          ? nextProject.reraId
+          : current;
+      });
+      setSearchMatches(Array.isArray(data.matches) ? data.matches : []);
+      if (data.source === "maharera_public_api" && typeof data.endpointCount === "number") {
+        setLookupNotice(
+          `Live fetch complete — ${data.endpointCount} MahaRERA sections answered${
+            typeof data.plannedCount === "number" ? ` (${data.plannedCount} API calls)` : ""
+          }.`
+        );
+      } else if (options.auto && data.source === "maharera_captured") {
+        setLookupNotice(
+          `MahaRERA live refresh is unavailable right now — showing the stored snapshot from ${formatRelativeSync(nextProject.lastSyncedAt)}.`
+        );
+      } else {
+        setLookupNotice(null);
+      }
+      window.history.replaceState(
+        null,
+        "",
+        `/project/${encodeURIComponent(nextProject.reraId)}`
+      );
+    };
+
+    if (!options.refresh) {
+      const cached = getPortalLookupCache(q);
+      if (cached) {
+        setSearchError(null);
+        applyLookupData(cached);
+        return;
+      }
+    }
+
     setSearchLoading(true);
     setSearchMode(options.refresh ? "refresh" : options.auto ? "auto" : "lookup");
     setSearchError(null);
@@ -115,34 +162,9 @@ export function ProjectDossierPage({ initialProject, initialTab }: ProjectDossie
         return;
       }
       if (data.project) {
-        const nextProject = data.project as ProjectDossier;
-        setProject(nextProject);
-        lastAutoLookupRef.current = nextProject.reraId.toUpperCase();
-        setSearchQuery((current) => {
-          const currentInput = current.trim();
-          return currentInput.length === 0 || currentInput.toUpperCase() === q.toUpperCase()
-            ? nextProject.reraId
-            : current;
-        });
-        setSearchMatches(Array.isArray(data.matches) ? data.matches : []);
-        if (data.source === "maharera_public_api" && typeof data.endpointCount === "number") {
-          setLookupNotice(
-            `Live fetch complete — ${data.endpointCount} MahaRERA sections answered${
-              typeof data.plannedCount === "number" ? ` (${data.plannedCount} API calls)` : ""
-            }.`
-          );
-        } else if (options.auto && data.source === "maharera_captured") {
-          setLookupNotice(
-            `MahaRERA live refresh is unavailable right now — showing the stored snapshot from ${formatRelativeSync(nextProject.lastSyncedAt)}.`
-          );
-        } else {
-          setLookupNotice(null);
-        }
-        window.history.replaceState(
-          null,
-          "",
-          `/project/${encodeURIComponent(nextProject.reraId)}`
-        );
+        const payload = data as PortalLookupPayload;
+        applyLookupData(payload);
+        putPortalLookupCache(q, payload);
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
@@ -171,7 +193,7 @@ export function ProjectDossierPage({ initialProject, initialTab }: ProjectDossie
 
   useEffect(() => {
     if (project.isSampleData) return;
-    if (isSnapshotFresh(project.lastSyncedAt)) return;
+    if (isSnapshotFresh(project.lastSyncedAt, Date.now(), project.fieldCompleteness)) return;
     const token = `${project.reraId}:${project.lastSyncedAt ?? ""}`;
     if (autoRefreshedRef.current === token) return;
     autoRefreshedRef.current = token;
@@ -179,7 +201,7 @@ export function ProjectDossierPage({ initialProject, initialTab }: ProjectDossie
       void runLookup(project.reraId, { auto: true });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [project.reraId, project.lastSyncedAt, project.isSampleData]);
+  }, [project.reraId, project.lastSyncedAt, project.fieldCompleteness, project.isSampleData]);
 
   function handleLiveLookup(e: React.FormEvent, overrideQuery?: string) {
     e.preventDefault();

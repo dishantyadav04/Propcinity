@@ -15,6 +15,7 @@ import {
   summarizeReraDbRow,
   type ReraDossierDbRow,
 } from '@/lib/rera/summary'
+import { extractReraIdsFromString } from '@/lib/rera/capture-format'
 import sanitizeHtml from 'sanitize-html'
 import * as Sentry from '@sentry/nextjs'
 
@@ -1067,6 +1068,13 @@ async function buildPublishedProjectReraIndex(): Promise<Record<string, Publishe
     match: PublishedProjectReraMatch,
   ) => {
     if (typeof rawId !== 'string') return
+    const extracted = extractReraIdsFromString(rawId)
+    if (extracted.length > 0) {
+      for (const normalized of extracted) {
+        if (!index[normalized]) index[normalized] = match
+      }
+      return
+    }
     const normalized = rawId.trim().toUpperCase()
     if (!normalized || normalized.length < 4) return
     if (!index[normalized]) index[normalized] = match

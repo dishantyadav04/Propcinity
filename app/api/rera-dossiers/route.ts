@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as Sentry from '@sentry/nextjs'
 import { getReraDossiersByIds } from '@/services/rera-dossiers'
-import { publicCache } from '@/lib/cache-control'
+import { isWebsiteProjectReraFresh } from '@/lib/rera/snapshot-freshness'
+import { scheduleReraPrewarm } from '@/lib/rera/auto-prewarm'
+import { normalizeReraId } from '@/lib/rera/capture-format'
+import { noStore, publicCache } from '@/lib/cache-control'
 import { checkRateLimit, getClientIp, publicReadLimiter } from '@/lib/rate-limit'
 
 /**
@@ -39,10 +42,30 @@ export async function GET(request: NextRequest) {
 
   try {
     const dossiers = await getReraDossiersByIds(rawIds)
-    return NextResponse.json(
-      { dossiers },
-      { headers: publicCache({ sMaxAge: 300, staleWhileRevalidate: 3600 }) },
-    )
+    const normalizedRequested = Array.from(
+      new Set(rawIds.map((id) => normalizeReraId(id)).filter((id): id is string => id !== null)),
+    ).slice(0, 12)
+    const foundCount = Object.keys(dossiers).length
+
+    // Website property 1-day (24h) crowd-powered refresh policy:
+    // if a visitor views a project whose stored MahaRERA dossier is missing or >= 1 day old
+    // (or partial >= 30m), silently fetch fresh data in the background and update Supabase.
+    const idsToRefresh = normalizedRequested.filter((id) => {
+      const stored = dossiers[id]
+      if (!stored) return true
+      return !isWebsiteProjectReraFresh(stored.lastSyncedAt, Date.now(), stored.fieldCompleteness)
+    })
+    if (idsToRefresh.length > 0) {
+      scheduleReraPrewarm(idsToRefresh, { refreshStale: true })
+    }
+
+    // Do not CDN-cache empty or partial misses for up to an hour — otherwise
+    // a newly live-synced MahaRERA dossier stays hidden behind a stale `{}` response.
+    const cacheHeaders =
+      foundCount > 0 && foundCount >= normalizedRequested.length
+        ? publicCache({ sMaxAge: 300, staleWhileRevalidate: 3600 })
+        : noStore()
+    return NextResponse.json({ dossiers }, { headers: cacheHeaders })
   } catch (err) {
     console.error('[api/rera-dossiers] read error:', err)
     Sentry.captureException(err)

@@ -10,6 +10,7 @@ import { DISCLOSURE_TAB_IDS, type DisclosureTabId } from '@/lib/rera/disclosure-
 import { canonicalUrl } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 const getCachedStoredProject = cache((reraId: string) => getReraDossier(reraId))
 const getCachedPublishedMatch = cache((reraId: string) => findPublishedProjectByReraId(reraId))

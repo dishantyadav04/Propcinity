@@ -12,7 +12,11 @@ function getClient() {
     throw new Error('OPENAI_API_KEY is not configured')
   }
 
-  return new OpenAI({ apiKey })
+  return new OpenAI({
+    apiKey,
+    timeout: 25_000,
+    maxRetries: 2,
+  })
 }
 
 function buildMessages(

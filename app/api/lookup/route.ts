@@ -5,8 +5,14 @@ import { getProjectByReraId } from '@/lib/rera/sample-projects'
 import type { ReraProjectDossier } from '@/lib/rera/types'
 import { searchReraDossiers } from '@/services/rera-dossiers'
 import { findPublishedProjectByReraId } from '@/services/projects'
-import { lookupFullProject, MahaReraLookupError } from '@/lib/rera/maharera-live'
+import {
+  lookupFullProject,
+  MahaReraLookupError,
+  tryCachedLookup,
+  type FullLookupResult,
+} from '@/lib/rera/maharera-live'
 import { isSnapshotFresh } from '@/lib/rera/snapshot-freshness'
+import { invalidateCache } from '@/lib/server-cache'
 import { noStore } from '@/lib/cache-control'
 import { checkRateLimit, getClientIp, publicReadLimiter, reraLookupLimiter } from '@/lib/rate-limit'
 
@@ -15,6 +21,7 @@ const QuerySchema = z.object({
 })
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 const ERROR_STATUS: Record<MahaReraLookupError['code'], number> = {
   invalid_query: 400,
@@ -175,20 +182,6 @@ function projectToSummary(project: ReraProjectDossier) {
 
 export async function GET(request: Request) {
   const clientIp = getClientIp(request)
-  const readRl = await checkRateLimit(publicReadLimiter, `rera-lookup-read:${clientIp}`)
-  if (readRl.limited) {
-    return NextResponse.json(
-      { error: 'rate_limited', message: 'Too many requests. Please try again shortly.' },
-      {
-        status: 429,
-        headers: {
-          ...noStore(),
-          ...(readRl.retryAfter ? { 'Retry-After': String(readRl.retryAfter) } : {}),
-        },
-      },
-    )
-  }
-
   const { searchParams } = new URL(request.url)
   const parsed = QuerySchema.safeParse({ q: searchParams.get('q') || '' })
   if (!parsed.success) {
@@ -230,6 +223,62 @@ export async function GET(request: Request) {
     )
   }
 
+  async function liveResponse(result: FullLookupResult) {
+    const propcinityProject = await resolvePropcinityProject(result.project.reraId)
+    // Whenever a live lookup (from either the Chrome extension or website) updates
+    // Supabase `rera_dossiers`, bust the linked Propcinity project detail/list cache
+    // so website pages immediately reflect the refreshed RERA dossier too.
+    if (propcinityProject && result.source !== 'maharera_captured') {
+      void Promise.all([
+        invalidateCache(`projects:detail:${propcinityProject.slug}`),
+        invalidateCache('projects:list:*'),
+      ]).catch(() => {})
+    }
+    return NextResponse.json(
+      {
+        source: result.source,
+        project: formatProject(result.project),
+        propcinityProject,
+        matches: result.matches,
+        endpointCount: result.endpointCount,
+        plannedCount: result.plannedCount,
+        failedCount: result.failedCount,
+      },
+      { headers: noStore() },
+    )
+  }
+
+  function errorResponse(code: MahaReraLookupError['code'], message: string) {
+    return NextResponse.json(
+      { error: code, message },
+      { status: ERROR_STATUS[code], headers: noStore() },
+    )
+  }
+
+  // Redis cache shortcut: fresh/SWR hits and brief cached errors never touch the rate limiter,
+  // Supabase search, or upstream MahaRERA. Only genuine cache misses proceed below.
+  if (!refresh) {
+    const cached = await tryCachedLookup(q)
+    if (cached) {
+      if (cached.kind === 'hit') return await liveResponse(cached.result)
+      return errorResponse(cached.error.code, cached.error.message)
+    }
+  }
+
+  const readRl = await checkRateLimit(publicReadLimiter, `rera-lookup-read:${clientIp}`)
+  if (readRl.limited) {
+    return NextResponse.json(
+      { error: 'rate_limited', message: 'Too many requests. Please try again shortly.' },
+      {
+        status: 429,
+        headers: {
+          ...noStore(),
+          ...(readRl.retryAfter ? { 'Retry-After': String(readRl.retryAfter) } : {}),
+        },
+      },
+    )
+  }
+
   // Always check the stored index first so refreshes can reuse the cached mahareraViewId
   // and skip the directory HTML scrape.
   let storedMatches: ReraProjectDossier[] = []
@@ -241,7 +290,14 @@ export async function GET(request: Request) {
   }
 
   if (!refresh) {
-    if (storedMatches.length > 0 && isSnapshotFresh(storedMatches[0].lastSyncedAt)) {
+    if (
+      storedMatches.length > 0 &&
+      isSnapshotFresh(
+        storedMatches[0].lastSyncedAt,
+        Date.now(),
+        storedMatches[0].fieldCompleteness,
+      )
+    ) {
       return await capturedResponse(storedMatches)
     }
 
@@ -298,19 +354,7 @@ export async function GET(request: Request) {
       refresh,
       storedFallback: storedMatches[0] ?? null,
     })
-    const propcinityProject = await resolvePropcinityProject(result.project.reraId)
-    return NextResponse.json(
-      {
-        source: result.source,
-        project: formatProject(result.project),
-        propcinityProject,
-        matches: result.matches,
-        endpointCount: result.endpointCount,
-        plannedCount: result.plannedCount,
-        failedCount: result.failedCount,
-      },
-      { headers: noStore() },
-    )
+    return await liveResponse(result)
   } catch (err) {
     // If a stored snapshot exists but the live refresh failed, keep serving what we have.
     if (!refresh && storedMatches.length > 0) {
@@ -318,10 +362,7 @@ export async function GET(request: Request) {
     }
     if (err instanceof MahaReraLookupError) {
       if (err.code === 'upstream_error') Sentry.captureException(err)
-      return NextResponse.json(
-        { error: err.code, message: err.message },
-        { status: ERROR_STATUS[err.code], headers: noStore() },
-      )
+      return errorResponse(err.code, err.message)
     }
     console.error('[api/lookup] unexpected upstream error:', err)
     Sentry.captureException(err)
