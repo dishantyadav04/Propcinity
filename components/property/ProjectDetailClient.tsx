@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Project, UnitConfig } from "@/types/project";
+import type { ReraProjectDossier } from "@/lib/rera/types";
 import type { UserIntent } from "@/types/user";
 const GallerySlider = dynamic(() => import("@/components/property/GallerySlider"), {
   ssr: false,
@@ -13,7 +14,20 @@ const FinanceTab = dynamic(() => import("@/components/property/FinanceTab"), {
   loading: () => <div className="h-64 w-full shimmer rounded-[var(--radius)]" />,
 });
 const ReraSection = dynamic(() => import("@/components/property/ReraSection"), {
-  loading: () => <div className="h-64 w-full shimmer rounded-[var(--radius)]" />,
+  loading: () => (
+    <div className="space-y-5" aria-busy="true" aria-label="Loading MahaRERA dossier">
+      <div className="h-12 w-full shimmer rounded-[var(--radius-sm)]" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className={`h-20 shimmer rounded-[var(--radius-sm)] ${i === 4 ? 'col-span-2 sm:col-span-1' : ''}`} />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="h-44 shimmer rounded-[var(--radius-sm)]" />
+        <div className="h-44 shimmer rounded-[var(--radius-sm)]" />
+      </div>
+    </div>
+  ),
 });
 const LocationSection = dynamic(() => import("@/components/map/LocationSection"), {
   ssr: false,
@@ -222,7 +236,15 @@ function possessionLabel(possessionDate: string | null | undefined): string {
   return '5+ Years'
 }
 
-export default function ProjectDetailClient({ project, benchmark }: { project: Project; benchmark?: PriceBenchmark | null }) {
+export default function ProjectDetailClient({
+  project,
+  benchmark,
+  initialReraDossiers,
+}: {
+  project: Project;
+  benchmark?: PriceBenchmark | null;
+  initialReraDossiers?: Record<string, ReraProjectDossier>;
+}) {
   const router = useRouter();
   const { isGuest: isGuestRaw, isChecking } = useGuestMode();
   const isGuest = !isChecking && isGuestRaw;
@@ -248,7 +270,9 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
   const { isShortlisted, toggleShortlist: toggleDashboard } = useDashboardMembership();
   const addedToDashboard = isShortlisted(project.id);
   const [forceMountFinance, setForceMountFinance] = useState(false);
-  const [forceMountRera, setForceMountRera] = useState(false);
+  const [forceMountRera, setForceMountRera] = useState(() =>
+    Boolean(initialReraDossiers && Object.keys(initialReraDossiers).length > 0),
+  );
   const tabsRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const financeSectionRef = useRef<HTMLElement>(null);
@@ -1741,8 +1765,22 @@ export default function ProjectDetailClient({ project, benchmark }: { project: P
           </div>
 
           <div className="p-5 sm:p-6">
-            <LazySection forceMount={forceMountRera} minHeightClassName="min-h-[260px]">
-              <ReraSection project={project} onOpenFinance={scrollToFinanceSection} />
+            <LazySection forceMount={forceMountRera} rootMargin="900px 0px" minHeightClassName="min-h-[480px]" fallback={
+                <div className="space-y-5" aria-busy="true" aria-label="Loading MahaRERA dossier">
+                  <div className="h-12 w-full shimmer rounded-[var(--radius-sm)]" />
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                    {[0, 1, 2, 3, 4].map((i) => (
+                      <div key={i} className={`h-20 shimmer rounded-[var(--radius-sm)] ${i === 4 ? 'col-span-2 sm:col-span-1' : ''}`} />
+                    ))}
+                  </div>
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="h-44 shimmer rounded-[var(--radius-sm)]" />
+                    <div className="h-44 shimmer rounded-[var(--radius-sm)]" />
+                  </div>
+                </div>
+              }
+            >
+              <ReraSection project={project} key={project.id} initialDossiers={initialReraDossiers} onOpenFinance={scrollToFinanceSection} />
             </LazySection>
           </div>
         </div>

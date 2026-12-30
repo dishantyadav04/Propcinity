@@ -148,19 +148,30 @@ export function setCachedReraDossiers(map: Record<string, ReraProjectDossier>): 
  * Fetches a MahaRERA dossier live via `/api/lookup` (which also persists it into
  * Supabase + Redis for all users), deduplicating concurrent in-flight requests and
  * storing the result in the client/webapp cache.
+ *
+ * Pass `{ refresh: true }` when a website property page detects a stored dossier
+ * that is >= 1 day old so the server refreshes MahaRERA and updates Supabase.
  */
-export async function fetchAndCacheLiveReraDossier(rawId: string): Promise<ReraProjectDossier> {
+export async function fetchAndCacheLiveReraDossier(
+  rawId: string,
+  options: { refresh?: boolean } = {},
+): Promise<ReraProjectDossier> {
   const id = normalizeReraId(rawId)
   if (!id) throw new Error('Invalid RERA ID')
 
-  const cached = getCachedReraDossier(id)
-  if (cached && cached.fieldCompleteness !== 'partial') return cached
+  const refresh = Boolean(options.refresh)
+  if (!refresh) {
+    const cached = getCachedReraDossier(id)
+    if (cached && cached.fieldCompleteness !== 'partial') return cached
+  }
 
-  const existing = inFlightLiveLookups.get(id)
+  const flightKey = `${refresh ? 'refresh:' : ''}${id}`
+  const existing = inFlightLiveLookups.get(flightKey)
   if (existing) return existing
 
   const promise = (async () => {
-    const res = await fetch(`/api/lookup?q=${encodeURIComponent(id)}`)
+    const url = `/api/lookup?q=${encodeURIComponent(id)}${refresh ? '&refresh=1' : ''}`
+    const res = await fetch(url)
     const data = (await res.json().catch(() => null)) as
       | { project?: ReraProjectDossier; message?: string; error?: string }
       | null
@@ -170,10 +181,10 @@ export async function fetchAndCacheLiveReraDossier(rawId: string): Promise<ReraP
     setCachedReraDossier(id, data.project)
     return data.project
   })().finally(() => {
-    inFlightLiveLookups.delete(id)
+    inFlightLiveLookups.delete(flightKey)
   })
 
-  inFlightLiveLookups.set(id, promise)
+  inFlightLiveLookups.set(flightKey, promise)
   return promise
 }
 

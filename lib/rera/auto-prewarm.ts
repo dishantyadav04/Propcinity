@@ -1,8 +1,8 @@
 import { after } from 'next/server'
-import { normalizeReraId } from '@/lib/rera/capture-format'
+import { extractReraIdsFromString, normalizeReraId } from '@/lib/rera/capture-format'
 import { lookupFullProject } from '@/lib/rera/maharera-live'
 import { getReraDossier } from '@/services/rera-dossiers'
-import { isSnapshotFresh } from '@/lib/rera/snapshot-freshness'
+import { isWebsiteProjectReraFresh } from '@/lib/rera/snapshot-freshness'
 
 /**
  * Extracts all valid normalized MahaRERA IDs from a project payload (`rera_id`
@@ -13,8 +13,9 @@ export function extractProjectReraIds(input: {
   rera_registrations?: Array<{ reraId?: string | null; rera_id?: string | null }> | unknown[] | null
 }): string[] {
   const ids = new Set<string>()
-  const primary = normalizeReraId(input.rera_id ?? '')
-  if (primary) ids.add(primary)
+  for (const norm of extractReraIdsFromString(input.rera_id)) {
+    ids.add(norm)
+  }
 
   if (Array.isArray(input.rera_registrations)) {
     for (const entry of input.rera_registrations) {
@@ -26,18 +27,19 @@ export function extractProjectReraIds(input: {
           : typeof row.rera_id === 'string'
             ? row.rera_id
             : ''
-      const normalized = normalizeReraId(candidate)
-      if (normalized) ids.add(normalized)
+      for (const norm of extractReraIdsFromString(candidate)) {
+        ids.add(norm)
+      }
     }
   }
   return Array.from(ids).slice(0, 6)
 }
 
 /**
- * Schedules a non-blocking background MahaRERA pre-warm via Next.js `after()`.
- * Skips RERA IDs that already have a fresh stored dossier (unless `refreshIfStale`
- * is true and the snapshot is stale). Safe to call from API routes — never delays
- * the HTTP response and never throws if called outside a request scope (e.g. tests).
+ * Schedules a non-blocking background MahaRERA pre-warm / 1-day refresh via Next.js `after()`.
+ * Skips RERA IDs that already have a fresh website snapshot (<24h full, <30m partial).
+ * Safe to call from API routes — never delays the HTTP response and never throws outside
+ * a request scope (e.g. unit tests).
  */
 export function scheduleReraPrewarm(
   rawIds: string[],
@@ -55,7 +57,10 @@ export function scheduleReraPrewarm(
     for (const reraId of uniqueIds) {
       try {
         const stored = await getReraDossier(reraId)
-        if (stored && isSnapshotFresh(stored.lastSyncedAt, Date.now(), stored.fieldCompleteness)) {
+        if (
+          stored &&
+          isWebsiteProjectReraFresh(stored.lastSyncedAt, Date.now(), stored.fieldCompleteness)
+        ) {
           continue
         }
         if (stored && !options.refreshStale) continue

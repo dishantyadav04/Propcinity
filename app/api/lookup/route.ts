@@ -12,6 +12,7 @@ import {
   type FullLookupResult,
 } from '@/lib/rera/maharera-live'
 import { isSnapshotFresh } from '@/lib/rera/snapshot-freshness'
+import { invalidateCache } from '@/lib/server-cache'
 import { noStore } from '@/lib/cache-control'
 import { checkRateLimit, getClientIp, reraLookupLimiter } from '@/lib/rate-limit'
 
@@ -223,6 +224,15 @@ export async function GET(request: Request) {
 
   async function liveResponse(result: FullLookupResult) {
     const propcinityProject = await resolvePropcinityProject(result.project.reraId)
+    // Whenever a live lookup (from either the Chrome extension or website) updates
+    // Supabase `rera_dossiers`, bust the linked Propcinity project detail/list cache
+    // so website pages immediately reflect the refreshed RERA dossier too.
+    if (propcinityProject && result.source !== 'maharera_captured') {
+      void Promise.all([
+        invalidateCache(`projects:detail:${propcinityProject.slug}`),
+        invalidateCache('projects:list:*'),
+      ]).catch(() => {})
+    }
     return NextResponse.json(
       {
         source: result.source,

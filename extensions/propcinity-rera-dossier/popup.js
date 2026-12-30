@@ -250,6 +250,55 @@ function renderResult(data) {
   }
 }
 
+function renderLoadingSkeleton(reraId) {
+  els.result.innerHTML = `<div class="result" role="status" aria-live="polite" aria-label="Loading MahaRERA dossier">
+    <div class="skel-status">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Fetching live MahaRERA dossier for <span class="mono">${esc(reraId)}</span>…</span>
+    </div>
+    <div class="result-strip" aria-hidden="true">
+      <div class="skel skel-line" style="width: 55%"></div>
+      <div class="skel skel-line" style="width: 22%"></div>
+    </div>
+    <div aria-hidden="true" style="display:flex;flex-direction:column;gap:6px">
+      <div class="skel skel-line lg" style="width: 72%"></div>
+      <div class="skel skel-line sm" style="width: 52%"></div>
+    </div>
+    <div class="gauges" aria-hidden="true">
+      ${[0, 1, 2]
+        .map(
+          () => `<div class="gauge">
+            <div class="skel skel-ring"></div>
+            <div class="skel skel-line sm" style="width: 66%; margin-top: 6px"></div>
+            <div class="skel skel-line sm" style="width: 44%; margin-top: 4px"></div>
+          </div>`
+        )
+        .join("")}
+    </div>
+    <div class="tl-box" aria-hidden="true" style="display:flex;flex-direction:column;gap:6px">
+      <div class="tl-top">
+        <div class="skel skel-line sm" style="width: 38%"></div>
+        <div class="skel skel-line sm" style="width: 24%"></div>
+      </div>
+      <div class="skel" style="height: 8px; width: 100%; border-radius: 999px"></div>
+    </div>
+    <div class="kpi-grid" aria-hidden="true">
+      ${[0, 1, 2]
+        .map(
+          () => `<div class="kpi" style="display:flex;flex-direction:column;gap:5px">
+            <div class="skel skel-line sm" style="width: 65%"></div>
+            <div class="skel skel-line lg" style="width: 35%"></div>
+          </div>`
+        )
+        .join("")}
+    </div>
+    <div class="result-actions" aria-hidden="true">
+      <div class="skel" style="flex: 1; height: 30px"></div>
+      <div class="skel" style="width: 82px; height: 30px"></div>
+    </div>
+  </div>`;
+}
+
 function lookup(reraId) {
   const id = String(reraId || "").trim().toUpperCase();
   if (!RERA_EXACT.test(id)) {
@@ -258,16 +307,18 @@ function lookup(reraId) {
   }
   els.checkBtn.disabled = true;
   els.checkBtn.textContent = "Checking…";
-  showMessage("Fetching the summarized MahaRERA dossier via Propcinity. First lookup can take 5–15 seconds.", "info");
-  els.result.innerHTML = "";
+  showMessage("");
+  renderLoadingSkeleton(id);
   chrome.runtime.sendMessage({ type: "propelder:lookup", reraId: id }, (response) => {
     els.checkBtn.disabled = false;
     els.checkBtn.textContent = "Inspect";
     if (chrome.runtime.lastError) {
+      els.result.innerHTML = "";
       showMessage("Extension background worker is unavailable. Reload the extension and retry.");
       return;
     }
     if (!response || !response.ok) {
+      els.result.innerHTML = "";
       showMessage((response && response.message) || "Lookup failed.");
       return;
     }

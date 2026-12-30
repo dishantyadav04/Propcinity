@@ -1101,7 +1101,7 @@
       color: var(--text-muted);
     }
 
-    /* Loading & Error */
+    /* Loading Skeleton & Error */
     .pc-state { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .pc-state p { margin: 4px 0 0; color: var(--text-sec); font-size: 11.5px; }
     .pc-state strong { font-size: 13px; color: var(--text); }
@@ -1117,6 +1117,37 @@
       animation: pc-spin 0.8s linear infinite;
     }
     @keyframes pc-spin { to { transform: rotate(360deg); } }
+    @keyframes pc-shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .pc-skel {
+      border-radius: 6px;
+      background: linear-gradient(90deg, var(--surface-raised) 0%, var(--border-strong) 50%, var(--surface-raised) 100%);
+      background-size: 200% 100%;
+      animation: pc-shimmer 1.4s ease-in-out infinite;
+    }
+    .pc-skel-banner {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 11px;
+      color: var(--text-sec);
+    }
+    .pc-skel-banner strong { color: var(--text); font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+    .pc-skel-ring { width: 54px; height: 54px; border-radius: 999px; }
+    .pc-skel-line { height: 10px; }
+    .pc-skel-line.lg { height: 16px; }
+    .pc-skel-line.sm { height: 8px; }
+    .pc-skel-pill { height: 22px; width: 62px; border-radius: 6px; }
+    .pc-skel-stack { display: flex; flex-direction: column; gap: 7px; }
+    @media (prefers-reduced-motion: reduce) {
+      .pc-spinner, .pc-skel { animation: none; }
+    }
     .pc-state-actions { display: flex; gap: 7px; margin-top: 10px; }
 
     /* Collapsed Pill */
@@ -1594,13 +1625,74 @@
     let footerHtml = "";
 
     if (state.status === "loading") {
-      bodyHtml = `<div class="pc-state">
-        <div class="pc-spinner"></div>
-        <div>
-          <strong>Checking ${esc(state.activeId)}</strong>
-          <p>Fetching the live MahaRERA statutory dossier through Propcinity — first lookup can take 5–15 seconds.</p>
+      bodyHtml = `
+        <div class="pc-skel-banner" role="status" aria-live="polite">
+          <div class="pc-spinner" style="margin-top:0"></div>
+          <div>
+            Fetching live MahaRERA dossier for <strong>${esc(state.activeId)}</strong>…
+          </div>
         </div>
-      </div>`;
+
+        <div class="pc-hero pc-skel-stack" aria-hidden="true">
+          <div class="pc-id-strip">
+            <div class="pc-skel pc-skel-line" style="width:52%"></div>
+            <div class="pc-skel pc-skel-line" style="width:20%"></div>
+          </div>
+          <div class="pc-skel pc-skel-line lg" style="width:74%;margin-top:2px"></div>
+          <div class="pc-skel pc-skel-line sm" style="width:56%"></div>
+        </div>
+
+        <div class="pc-gauges" aria-hidden="true">
+          ${[0, 1, 2]
+            .map(
+              () => `<div class="pc-gauge">
+                <div class="pc-skel pc-skel-ring"></div>
+                <div class="pc-skel pc-skel-line sm" style="width:68%;margin-top:7px"></div>
+                <div class="pc-skel pc-skel-line sm" style="width:46%;margin-top:4px"></div>
+              </div>`
+            )
+            .join("")}
+        </div>
+
+        <div class="pc-timeline-card pc-skel-stack" aria-hidden="true">
+          <div class="pc-tl-head">
+            <div class="pc-skel pc-skel-line sm" style="width:36%"></div>
+            <div class="pc-skel pc-skel-line sm" style="width:24%"></div>
+          </div>
+          <div class="pc-skel" style="height:8px;width:100%;border-radius:999px;margin:4px 0"></div>
+          <div class="pc-tl-dates">
+            <div class="pc-skel pc-skel-line sm" style="width:26%"></div>
+            <div class="pc-skel pc-skel-line sm" style="width:28%"></div>
+          </div>
+        </div>
+
+        <div class="pc-health-strip" aria-hidden="true">
+          ${[0, 1, 2]
+            .map(
+              () => `<div class="pc-stat-tile pc-skel-stack">
+                <div class="pc-skel pc-skel-line sm" style="width:64%"></div>
+                <div class="pc-skel pc-skel-line lg" style="width:34%"></div>
+                <div class="pc-skel pc-skel-line sm" style="width:52%"></div>
+              </div>`
+            )
+            .join("")}
+        </div>
+
+        <div class="pc-tabs" aria-hidden="true">
+          ${[72, 62, 74, 58, 66]
+            .map((w) => `<div class="pc-skel pc-skel-pill" style="width:${w}px"></div>`)
+            .join("")}
+        </div>
+
+        <div class="pc-box pc-skel-stack" aria-hidden="true">
+          <div class="pc-skel pc-skel-line sm" style="width:34%"></div>
+          <div class="pc-skel" style="height:10px;width:100%;border-radius:999px"></div>
+          <div class="pc-kv-grid">
+            <div class="pc-skel" style="height:38px"></div>
+            <div class="pc-skel" style="height:38px"></div>
+          </div>
+        </div>
+      `;
     } else if (state.status === "error") {
       bodyHtml = `<div class="pc-state pc-error">
         <div>
