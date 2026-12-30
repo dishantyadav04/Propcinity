@@ -27,7 +27,8 @@ function normalizeBase(value) {
   if (!raw) return DEFAULT_API_BASE;
   try {
     const url = new URL(raw);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    const isLocal = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && isLocal)) return null;
     return url.toString().replace(/\/+$/, "");
   } catch {
     return null;

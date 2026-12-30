@@ -164,7 +164,7 @@ export async function searchReraDossiers(query: string): Promise<ReraProjectDoss
     }
     ids = loadIds(data)
   } else {
-    const needle = trimmed.replace(/[,"'()%_\\]/g, ' ').replace(/\s+/g, ' ').trim()
+    const needle = trimmed.replace(/[\u0000-\u001f\u007f,"'()%_*\\]/g, ' ').replace(/\s+/g, ' ').trim()
     if (!needle) return []
     const pattern = `%${needle}%`
     const { data, error } = await selectIds().or(

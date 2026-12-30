@@ -31,7 +31,10 @@ export async function GET(request: NextRequest) {
     .lte('publish_at', now)
     .select('id, slug')
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[cron/publish-projects] DB error:', error)
+    return NextResponse.json({ error: 'Failed to publish scheduled projects' }, { status: 500 })
+  }
 
   for (const project of data ?? []) {
     await invalidateProject(project.slug)
@@ -42,7 +45,7 @@ export async function GET(request: NextRequest) {
     reraRefresh = await refreshDueReraDossiers()
   } catch (error) {
     console.error('[cron/publish-projects] RERA pre-warm failed:', error)
-    reraRefresh = { error: error instanceof Error ? error.message : 'RERA pre-warm failed' }
+    reraRefresh = { error: 'RERA pre-warm failed' }
   }
 
   return NextResponse.json({ published: data?.length ?? 0, items: data, reraRefresh })

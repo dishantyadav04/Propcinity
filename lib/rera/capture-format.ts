@@ -10,7 +10,13 @@ export const CaptureEnvelopeSchema = z.object({
   capturedAt: z.string().refine((v) => Number.isFinite(Date.parse(v)), 'Invalid capturedAt ISO timestamp'),
   source: z.enum(['manual-capture', 'vendor-feed', 'admin-upload']).default('manual-capture'),
   mahareraViewId: z.number().nullable().optional(),
-  officialUrl: z.string().url().optional().or(z.literal('')).transform((v) => (v ? v : undefined)),
+  officialUrl: z
+    .string()
+    .url()
+    .refine((v) => /^https?:\/\//i.test(v), 'Official URL must use http:// or https://')
+    .optional()
+    .or(z.literal(''))
+    .transform((v) => (v ? v : undefined)),
   notes: z.string().max(1000).optional(),
   rawPayload: z.record(z.string(), z.unknown()).default({}),
   dossierOverrides: z.record(z.string(), z.unknown()).optional(),

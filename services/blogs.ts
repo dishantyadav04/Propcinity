@@ -62,7 +62,7 @@ function mapBlogRow(row: SupabaseBlogRow): Blog {
     slug: row.slug,
     title: row.title,
     excerpt: row.excerpt ?? undefined,
-    contentHtml: row.content_html,
+    contentHtml: sanitizeHtml(row.content_html || '', SANITIZE_CONFIG),
     contentJson: row.content_json ?? undefined,
     coverImage: row.cover_image ?? undefined,
     coverImageAlt: row.cover_image_alt ?? undefined,

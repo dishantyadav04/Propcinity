@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ACTIVE_STATUSES, CLOSED_STATUSES } from '@/lib/lead-crm'
+import { sanitizePostgrestSearch } from '@/lib/postgrest-sanitize'
 
 export type LeadSelectQuery = ReturnType<ReturnType<SupabaseClient['from']>['select']>
 
@@ -29,7 +30,7 @@ export function applyLeadFilters(query: LeadSelectQuery, searchParams: URLSearch
   let next = query
   const now = new Date()
 
-  const search = (searchParams.get('search') ?? '').replace(/[,()/]/g, '').trim()
+  const search = sanitizePostgrestSearch(searchParams.get('search'))
   if (search) {
     const digits = search.replace(/\D/g, '')
     const parts = [

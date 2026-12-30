@@ -13,7 +13,10 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await supabase.rpc('publish_due_blogs')
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[cron/publish-blogs] DB error:', error)
+    return NextResponse.json({ error: 'Failed to publish scheduled blogs' }, { status: 500 })
+  }
 
   if (data && data.length > 0) {
     revalidatePath('/blogs')

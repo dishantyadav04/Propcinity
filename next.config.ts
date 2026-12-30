@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
   },
 
   compress: true,
+  productionBrowserSourceMaps: false,
 
   async redirects() {
     return [
@@ -70,43 +71,73 @@ const nextConfig: NextConfig = {
 
   async headers() {
     const isDev = process.env.NODE_ENV === 'development'
+    const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || 'https://cdkuhqdpmawbqplhzrob.supabase.co'
+    const r2Origin = process.env.NEXT_PUBLIC_R2_PUBLIC_URL?.trim() || 'https://images.propcinity.in'
+    const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || 'https://ingest.propcinity.in'
+    const cartoTileHosts = [
+      'https://basemaps.cartocdn.com',
+      'https://a.basemaps.cartocdn.com',
+      'https://b.basemaps.cartocdn.com',
+      'https://c.basemaps.cartocdn.com',
+      'https://d.basemaps.cartocdn.com',
+    ]
+
+    const uniqueSources = (sources: string[]) => Array.from(new Set(sources.filter(Boolean))).join(' ')
 
     const cspDirectives = [
       "default-src 'self'",
-      // TODO: Replace 'unsafe-inline' with nonce-based CSP post-launch
-      // See: https://nextjs.org/docs/app/building-your-application/configuring/content-security-policy
-      // PostHog SDK requires unsafe-eval for session recording and feature flags.
-      // blob: is needed for PostHog's worker-based session recording scripts.
-      // Both us-assets.i.posthog.com and us.i.posthog.com host lazy-loaded SDK bundles.
-      // https://tagassistant.google.com is required for GTM Preview mode's
-      // debug connector — without it, Preview mode fails to connect at all.
-      `script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.googletagmanager.com https://tagassistant.google.com https://us-assets.i.posthog.com https://us.i.posthog.com ${process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://ingest.propcinity.in'}`,
-      // Styles: self + inline (Tailwind requires this)
-      "style-src 'self' 'unsafe-inline'",
-      // Images: self, data URIs, R2 bucket, Supabase storage, Carto mapcn basemaps
-      `img-src 'self' data: blob: ${process.env.NEXT_PUBLIC_R2_PUBLIC_URL || ''} https://*.supabase.co https://*.supabase.in https://*.r2.dev https://*.r2.cloudflarestorage.com https://images.propcinity.in https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org ${process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://ingest.propcinity.in'} https://us.i.posthog.com https://www.googletagmanager.com https://www.google-analytics.com`,
-      // API connections
-      [
-        "connect-src 'self'",
-        process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-        // PostHog ingestion host (events)
-        process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://ingest.propcinity.in',
-        // PostHog assets host (decide endpoint — feature flags, session recording)
+      // TODO: Migrate to nonce-based or SRI hash-based CSP once static/ISR SEO pages
+      // and inline theme script are updated to support per-request nonces or SRI hashes.
+      // Note: 'unsafe-eval' is only needed by React dev error stacks, never in production.
+      // Worker blob: URLs are scoped to worker-src rather than script-src.
+      `script-src ${uniqueSources([
+        "'self'",
+        "'unsafe-inline'",
+        isDev ? "'unsafe-eval'" : '',
+        'https://www.googletagmanager.com',
+        'https://tagassistant.google.com',
         'https://us-assets.i.posthog.com',
-        // PostHog UI host (toolbar, debug, project dashboard)
+        'https://us.i.posthog.com',
+        posthogHost,
+      ])}`,
+      // Styles: self + inline (Tailwind / runtime styles)
+      "style-src 'self' 'unsafe-inline'",
+      // Images: explicit project origins only (no wildcard *.supabase.co / *.r2.dev)
+      `img-src ${uniqueSources([
+        "'self'",
+        'data:',
+        'blob:',
+        r2Origin,
+        'https://images.propcinity.in',
+        supabaseOrigin,
+        ...cartoTileHosts,
+        posthogHost,
+        'https://us.i.posthog.com',
+        'https://www.googletagmanager.com',
+        'https://www.google-analytics.com',
+      ])}`,
+      // API connections: explicit origins only (Overpass is server-side only)
+      `connect-src ${uniqueSources([
+        "'self'",
+        supabaseOrigin,
+        posthogHost,
+        'https://us-assets.i.posthog.com',
         'https://us.posthog.com',
-        'https://overpass-api.de',
-        'https://basemaps.cartocdn.com',
-        'https://*.basemaps.cartocdn.com',
-        'https://*.tile.openstreetmap.org',
+        ...cartoTileHosts,
         'https://www.googletagmanager.com',
         'https://tagassistant.google.com',
         'https://www.google-analytics.com',
         'https://analytics.google.com',
         isDev ? 'ws://localhost:*' : '',
-      ].filter(Boolean).join(' '),
+      ])}`,
       "font-src 'self' data:",
-      `worker-src 'self' blob: ${process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://ingest.propcinity.in'} https://us-assets.i.posthog.com https://us.i.posthog.com`,
+      `worker-src ${uniqueSources([
+        "'self'",
+        'blob:',
+        posthogHost,
+        'https://us-assets.i.posthog.com',
+        'https://us.i.posthog.com',
+      ])}`,
       "frame-src 'self' https://www.googletagmanager.com https://tagassistant.google.com https://www.youtube.com https://player.vimeo.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
@@ -168,11 +199,9 @@ export default withSentryConfig(configWithPwa, {
   silent: !process.env.CI,
   widenClientFileUpload: true,
   tunnelRoute: "/monitoring",
-  // @ts-expect-error — still respected at runtime by @sentry/nextjs 10.x;
-  // the installed type defs just haven't caught up to their own docs yet.
-  // (This was silently untyped before too — next.config.mjs wasn't
-  // type-checked. Converting to next.config.ts is what surfaced it.)
-  hideSourceMaps: true,
+  sourcemaps: {
+    deleteSourcemapsAfterUpload: true,
+  },
   telemetry: false,
 
   webpack: {

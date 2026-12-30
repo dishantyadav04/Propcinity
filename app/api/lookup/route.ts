@@ -14,7 +14,7 @@ import {
 import { isSnapshotFresh } from '@/lib/rera/snapshot-freshness'
 import { invalidateCache } from '@/lib/server-cache'
 import { noStore } from '@/lib/cache-control'
-import { checkRateLimit, getClientIp, reraLookupLimiter } from '@/lib/rate-limit'
+import { checkRateLimit, getClientIp, publicReadLimiter, reraLookupLimiter } from '@/lib/rate-limit'
 
 const QuerySchema = z.object({
   q: z.string().trim().min(3, 'Enter at least 3 characters (RERA ID or project name)').max(200),
@@ -181,6 +181,7 @@ function projectToSummary(project: ReraProjectDossier) {
 }
 
 export async function GET(request: Request) {
+  const clientIp = getClientIp(request)
   const { searchParams } = new URL(request.url)
   const parsed = QuerySchema.safeParse({ q: searchParams.get('q') || '' })
   if (!parsed.success) {
@@ -254,6 +255,30 @@ export async function GET(request: Request) {
     )
   }
 
+  // Redis cache shortcut: fresh/SWR hits and brief cached errors never touch the rate limiter,
+  // Supabase search, or upstream MahaRERA. Only genuine cache misses proceed below.
+  if (!refresh) {
+    const cached = await tryCachedLookup(q)
+    if (cached) {
+      if (cached.kind === 'hit') return await liveResponse(cached.result)
+      return errorResponse(cached.error.code, cached.error.message)
+    }
+  }
+
+  const readRl = await checkRateLimit(publicReadLimiter, `rera-lookup-read:${clientIp}`)
+  if (readRl.limited) {
+    return NextResponse.json(
+      { error: 'rate_limited', message: 'Too many requests. Please try again shortly.' },
+      {
+        status: 429,
+        headers: {
+          ...noStore(),
+          ...(readRl.retryAfter ? { 'Retry-After': String(readRl.retryAfter) } : {}),
+        },
+      },
+    )
+  }
+
   // Always check the stored index first so refreshes can reuse the cached mahareraViewId
   // and skip the directory HTML scrape.
   let storedMatches: ReraProjectDossier[] = []
@@ -299,22 +324,11 @@ export async function GET(request: Request) {
     }
   }
 
-  // Redis cache shortcut: fresh/SWR hits and brief cached errors never touch the rate limiter
-  // or upstream MahaRERA. Only genuine cache misses proceed to rate limiting + live fetch.
-  if (!refresh) {
-    const cached = await tryCachedLookup(q)
-    if (cached) {
-      if (cached.kind === 'hit') return await liveResponse(cached.result)
-      if (storedMatches.length > 0) return await capturedResponse(storedMatches)
-      return errorResponse(cached.error.code, cached.error.message)
-    }
-  }
-
   // Live MahaRERA fan-out is expensive: already-stored fresh dossiers and sample fixtures
   // never reach this limit; only live lookups/refreshes count against it.
   const { limited, retryAfter } = await checkRateLimit(
     reraLookupLimiter,
-    `rera-lookup:${getClientIp(request)}`,
+    `rera-lookup:${clientIp}`,
   )
   if (limited) {
     if (!refresh && storedMatches.length > 0) return await capturedResponse(storedMatches)
@@ -350,11 +364,12 @@ export async function GET(request: Request) {
       if (err.code === 'upstream_error') Sentry.captureException(err)
       return errorResponse(err.code, err.message)
     }
+    console.error('[api/lookup] unexpected upstream error:', err)
     Sentry.captureException(err)
     return NextResponse.json(
       {
         error: 'upstream_error',
-        message: err instanceof Error ? err.message : 'Failed to query MahaRERA public directory.',
+        message: 'Failed to query MahaRERA public directory.',
       },
       { status: 502, headers: noStore() },
     )

@@ -202,7 +202,7 @@ export async function DELETE(request: NextRequest) {
     if (message.startsWith('Cannot delete')) {
       return NextResponse.json({ error: message }, { status: 409 })
     }
-    return NextResponse.json({ error: message }, { status: 500 })
+    return NextResponse.json({ error: 'Delete failed' }, { status: 500 })
   }
   await invalidateProject(slug ?? undefined)
   await logAdminAction(request, {
@@ -253,9 +253,8 @@ export async function PATCH(request: NextRequest) {
   try {
     await adminTogglePublished(idParsed.data.id, parsed.data.isPublished)
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Toggle failed'
     console.error('[PATCH /api/admin/projects]', err)
-    return NextResponse.json({ error: message }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to update publish status' }, { status: 500 })
   }
   await invalidateProject(slug ?? undefined)
   await logAdminAction(request, {

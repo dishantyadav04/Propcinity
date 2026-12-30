@@ -39,8 +39,7 @@ export async function GET(request: NextRequest) {
   if (!DEBUG_ROUTES_ENABLED) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
-  const isDevBypass = process.env.NODE_ENV !== 'production' && request.nextUrl.searchParams.get('bypass') === 'true'
-  if (!isDevBypass && !await isAdminAuthenticated(request)) {
+  if (!await isAdminAuthenticated(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
