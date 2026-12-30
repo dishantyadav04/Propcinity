@@ -14,6 +14,7 @@ import { loanApplicationCreateSchema } from '@/lib/loan-application-schema'
 import { toIndianMobile } from '@/lib/phone'
 import { checkRateLimit, getClientIp, loanApplyLimiter } from '@/lib/rate-limit'
 import { noStore } from '@/lib/cache-control'
+import { withIdempotency } from '@/lib/idempotency'
 
 /**
  * GET /api/loans/applications
@@ -82,6 +83,7 @@ export async function POST(request: NextRequest) {
 
   const input = parsed.data
 
+  return withIdempotency(request, { scope: 'loans:apply', payload: input }, async () => {
   const phoneRate = await checkRateLimit(loanApplyLimiter, `loans:apply:phone:${input.phone}`)
   if (phoneRate.limited) {
     return NextResponse.json(
@@ -203,4 +205,5 @@ export async function POST(request: NextRequest) {
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to submit application' }, { status: 500, headers: noStore() })
   }
+  })
 }

@@ -8,6 +8,7 @@ import { getProjectsByIds } from '@/services/projects'
 import { calculateIntentScore } from '@/services/leads'
 import { leadsLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
 import { financeSnapshotSchema } from '@/lib/finance-snapshot-schema'
+import { withIdempotency } from '@/lib/idempotency'
 
 // Singleton — reused across warm function invocations
 let _phClient: PostHog | null = null
@@ -64,6 +65,12 @@ export async function POST(request: NextRequest) {
   }
 
   const leadData = parsed.data
+  return withIdempotency(request, { scope: 'leads:qualify', payload: leadData }, async () =>
+    processQualifiedLead(leadData)
+  )
+}
+
+async function processQualifiedLead(leadData: z.infer<typeof schema>): Promise<NextResponse> {
   const financeFields =
     leadData.financeConsent === true && leadData.financeSnapshot
       ? {

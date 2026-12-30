@@ -16,7 +16,9 @@ async function loadGoogleFontSubsets(
   const url = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(
     family
   )}:wght@${weight}&text=${encodeURIComponent(text)}`
-  const css = await (await fetch(url)).text()
+  const cssRes = await fetch(url, { signal: AbortSignal.timeout(5000) })
+  if (!cssRes.ok) return []
+  const css = await cssRes.text()
   const matches = Array.from(
     css.matchAll(/src: url\(([^)]+)\) format\('(?:opentype|truetype)'\)/g),
   )
@@ -24,11 +26,8 @@ async function loadGoogleFontSubsets(
   const buffers: ArrayBuffer[] = []
   for (const match of matches) {
     if (!match[1]) continue
-    const res = await fetch(match[1])
+    const res = await fetch(match[1], { signal: AbortSignal.timeout(5000) })
     if (res.ok) buffers.push(await res.arrayBuffer())
-  }
-  if (buffers.length === 0) {
-    throw new Error(`Failed to load font: ${family}`)
   }
   return buffers
 }
@@ -42,15 +41,42 @@ export default async function Image() {
   const logoDataUri = `data:image/png;base64,${logoBase64}`
 
   const [bricolageBold, hankenMedium, hankenSemibold, rupeeFallback] = await Promise.all([
-    loadGoogleFontSubsets('Bricolage Grotesque', 700, displayText),
-    loadGoogleFontSubsets('Hanken Grotesk', 500, bodyText),
+    loadGoogleFontSubsets('Bricolage Grotesque', 700, displayText).catch(() => [] as ArrayBuffer[]),
+    loadGoogleFontSubsets('Hanken Grotesk', 500, bodyText).catch(() => [] as ArrayBuffer[]),
     loadGoogleFontSubsets(
       'Hanken Grotesk',
       600,
       'Buyers Pay Zero MahaRERA Checked One Dedicated Advisor',
-    ),
+    ).catch(() => [] as ArrayBuffer[]),
     loadGoogleFontSubsets('Noto Sans', 500, '₹').catch(() => [] as ArrayBuffer[]),
   ])
+
+  const fonts = [
+    ...bricolageBold.map((data) => ({
+      name: 'Bricolage Grotesque',
+      data,
+      weight: 700 as const,
+      style: 'normal' as const,
+    })),
+    ...hankenMedium.map((data) => ({
+      name: 'Hanken Grotesk',
+      data,
+      weight: 500 as const,
+      style: 'normal' as const,
+    })),
+    ...hankenSemibold.map((data) => ({
+      name: 'Hanken Grotesk',
+      data,
+      weight: 600 as const,
+      style: 'normal' as const,
+    })),
+    ...rupeeFallback.map((data) => ({
+      name: 'Noto Sans',
+      data,
+      weight: 500 as const,
+      style: 'normal' as const,
+    })),
+  ]
 
   return new ImageResponse(
     (
@@ -130,32 +156,7 @@ export default async function Image() {
     ),
     {
       ...size,
-      fonts: [
-        ...bricolageBold.map((data) => ({
-          name: 'Bricolage Grotesque',
-          data,
-          weight: 700 as const,
-          style: 'normal' as const,
-        })),
-        ...hankenMedium.map((data) => ({
-          name: 'Hanken Grotesk',
-          data,
-          weight: 500 as const,
-          style: 'normal' as const,
-        })),
-        ...hankenSemibold.map((data) => ({
-          name: 'Hanken Grotesk',
-          data,
-          weight: 600 as const,
-          style: 'normal' as const,
-        })),
-        ...rupeeFallback.map((data) => ({
-          name: 'Noto Sans',
-          data,
-          weight: 500 as const,
-          style: 'normal' as const,
-        })),
-      ],
+      ...(fonts.length > 0 ? { fonts } : {}),
     }
   )
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { invalidateProject } from '@/lib/cache-invalidation'
 import { refreshDueReraDossiers } from '@/lib/rera/cron-refresh'
+import { verifyCronAuthorization } from '@/lib/cron-auth'
 
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'
@@ -13,9 +14,7 @@ export const dynamic = 'force-dynamic'
  * daily batch of due MahaRERA dossiers to keep lookups fast.
  */
 export async function GET(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!verifyCronAuthorization(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

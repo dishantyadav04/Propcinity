@@ -16,6 +16,7 @@ import { fetchMahaReraProject } from '@/lib/rera/maharera-any'
 import { lookupDirectoryCached } from '@/lib/rera/maharera-live'
 import { setCachedViewId } from '@/lib/rera/rera-cache'
 import { adminSaveReraDossier } from '@/services/rera-dossiers'
+import { parseSafeOutboundUrl } from '@/lib/ssrf'
 import type { ReraProjectDossier } from '@/lib/rera/types'
 
 export const maxDuration = 60
@@ -61,10 +62,15 @@ export async function POST(request: NextRequest) {
     // 1. Optional licensed vendor feed first (returns full MahaCRITI structure when configured).
     const vendorUrl = process.env.RERA_VENDOR_API_URL?.trim()
     const vendorKey = process.env.RERA_VENDOR_API_KEY?.trim()
-    if (vendorUrl && vendorKey) {
+    const safeVendorBase = vendorUrl ? parseSafeOutboundUrl(vendorUrl) : null
+    if (vendorUrl && !safeVendorBase) {
+      console.warn('[admin/rera/fetch] Blocked unsafe RERA_VENDOR_API_URL (must be public HTTPS)')
+    }
+    if (safeVendorBase && vendorKey) {
       try {
+        const targetUrl = `${safeVendorBase.toString().replace(/\/$/, '')}/${encodeURIComponent(reraId)}`
         const vRes = await fetch(
-          `${vendorUrl.replace(/\/$/, '')}/${encodeURIComponent(reraId)}`,
+          targetUrl,
           {
             headers: { Authorization: `Bearer ${vendorKey}`, Accept: 'application/json' },
             signal: AbortSignal.timeout(15000),

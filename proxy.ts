@@ -6,6 +6,15 @@ import { isAdminAuthenticatedEdge } from '@/lib/admin-auth-edge'
 import { isAdminHost } from '@/lib/admin-host'
 import { getAgentSessionEdge } from '@/lib/agent-auth-edge'
 import { isAgentHost } from '@/lib/agent-host'
+import { isSameOriginRequest } from '@/lib/csrf'
+
+const REQUEST_ID_RE = /^[A-Za-z0-9_\-:.]{8,128}$/
+
+function resolveRequestId(request: NextRequest): string {
+  const incoming = request.headers.get('x-request-id')?.trim()
+  if (incoming && REQUEST_ID_RE.test(incoming)) return incoming
+  return crypto.randomUUID()
+}
 
 // ── Dynamic-page slug guard ────────────────────────────────────────────────
 // `notFound()`/`permanentRedirect()` thrown while rendering a streamed page
@@ -165,6 +174,15 @@ function adminRobotsResponse(): NextResponse {
 }
 
 export async function proxy(request: NextRequest) {
+  const requestId = resolveRequestId(request)
+  const response = await handleProxy(request)
+  if (!response.headers.has('x-request-id')) {
+    response.headers.set('x-request-id', requestId)
+  }
+  return response
+}
+
+async function handleProxy(request: NextRequest): Promise<NextResponse> {
   const host = request.headers.get('host') ?? request.nextUrl.host
   const { pathname } = request.nextUrl
 
@@ -193,6 +211,12 @@ export async function proxy(request: NextRequest) {
 
     // API routes live at /api/* on the same origin; pass through without rewriting.
     if (pathname.startsWith('/api/')) {
+      if (!isSameOriginRequest(request)) {
+        return NextResponse.json(
+          { error: 'Forbidden' },
+          { status: 403, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } }
+        )
+      }
       const res = NextResponse.next({ request })
       res.headers.set('X-Robots-Tag', 'noindex, nofollow')
       return res
@@ -258,6 +282,12 @@ export async function proxy(request: NextRequest) {
 
     // Agent API routes pass through on the same origin without rewriting.
     if (pathname.startsWith('/api/agent/')) {
+      if (!isSameOriginRequest(request)) {
+        return NextResponse.json(
+          { error: 'Forbidden' },
+          { status: 403, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } }
+        )
+      }
       const res = NextResponse.next({ request })
       res.headers.set('X-Robots-Tag', 'noindex, nofollow')
       return res

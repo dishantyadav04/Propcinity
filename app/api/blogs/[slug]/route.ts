@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getBlogBySlug, getRelatedBlogs } from '@/services/blogs'
 import { cached } from '@/lib/server-cache'
 import { CACHE_PRESETS, noStore } from '@/lib/cache-control'
+import { jsonWithEtag } from '@/lib/http-etag'
 
 export async function GET(
   request: NextRequest,
@@ -25,5 +26,5 @@ export async function GET(
     return NextResponse.json({ error: 'Not found' }, { status: 404, headers: noStore() })
   }
 
-  return NextResponse.json(result, { headers: CACHE_PRESETS.DETAIL })
+  return jsonWithEtag(request, result, { headers: CACHE_PRESETS.DETAIL })
 }

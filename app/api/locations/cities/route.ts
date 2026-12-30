@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getCities } from '@/services/locations';
 import { cached } from '@/lib/server-cache';
 import { CACHE_PRESETS } from '@/lib/cache-control';
+import { jsonWithEtag } from '@/lib/http-etag';
 
 /**
  * GET /api/locations/cities
@@ -9,9 +10,9 @@ import { CACHE_PRESETS } from '@/lib/cache-control';
  * such as onboarding and search filters. Cities change rarely, so this
  * uses the long-TTL REFERENCE preset.
  */
-export async function GET() {
+export async function GET(request?: NextRequest) {
   const cities = await cached('locations:cities', 60 * 60 * 1000, getCities, {
     staleWhileRevalidateMs: 24 * 60 * 60 * 1000,
   });
-  return NextResponse.json({ cities }, { headers: CACHE_PRESETS.REFERENCE });
+  return jsonWithEtag(request, { cities }, { headers: CACHE_PRESETS.REFERENCE });
 }

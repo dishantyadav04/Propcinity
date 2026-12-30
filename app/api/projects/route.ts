@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPublishedProjects } from '@/services/projects'
 import { cached } from '@/lib/server-cache'
 import { CACHE_PRESETS } from '@/lib/cache-control'
+import { jsonWithEtag } from '@/lib/http-etag'
 import { publicReadLimiter, checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -40,5 +41,5 @@ export async function GET(request: NextRequest) {
     { staleWhileRevalidateMs: 5 * 60 * 1000 } // serve stale up to 5 more minutes while refreshing
   )
 
-  return NextResponse.json(projects, { headers: CACHE_PRESETS.LISTING })
+  return jsonWithEtag(request, projects, { headers: CACHE_PRESETS.LISTING })
 }

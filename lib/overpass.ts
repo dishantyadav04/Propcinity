@@ -1,3 +1,5 @@
+import { CircuitBreaker, CircuitOpenError } from '@/lib/resilience'
+
 export interface NearbyPlace {
   id: number
   name: string
@@ -7,6 +9,11 @@ export interface NearbyPlace {
   distance?: number
   tags?: Record<string, string>
 }
+
+const overpassBreaker = new CircuitBreaker('overpass', {
+  failureThreshold: 3,
+  resetTimeoutMs: 60_000,
+})
 
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
@@ -91,23 +98,29 @@ export async function fetchNearbyPlaces(
   let lastError: Error | null = null
 
   try {
-    data = await Promise.any(
-      OVERPASS_ENDPOINTS.map(endpoint =>
-        fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': 'Propcinity/1.0',
-          },
-          body: `data=${encodeURIComponent(query)}`,
-          signal: AbortSignal.timeout(8000),
-        }).then(res => {
-          if (!res.ok) throw new Error(`Overpass ${res.status}`)
-          return res.json() as Promise<{ elements?: unknown[] }>
-        })
+    data = await overpassBreaker.execute(() =>
+      Promise.any(
+        OVERPASS_ENDPOINTS.map(endpoint =>
+          fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded',
+              'User-Agent': 'Propcinity/1.0',
+            },
+            body: `data=${encodeURIComponent(query)}`,
+            signal: AbortSignal.timeout(8000),
+          }).then(res => {
+            if (!res.ok) throw new Error(`Overpass ${res.status}`)
+            return res.json() as Promise<{ elements?: unknown[] }>
+          })
+        )
       )
     )
   } catch (error) {
+    if (error instanceof CircuitOpenError) {
+      console.warn('[overpass] Circuit breaker open — failing fast to fallback data.')
+      return getFallbackPlaces(lat, lng)
+    }
     lastError = error instanceof Error ? error : new Error('All Overpass endpoints failed')
   }
 
