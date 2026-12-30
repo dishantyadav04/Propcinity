@@ -17,6 +17,8 @@ import { fetchMahaReraProject } from '@/lib/rera/maharera-any'
 import { adminSaveReraDossier } from '@/services/rera-dossiers'
 import type { ReraProjectDossier } from '@/lib/rera/types'
 
+export const maxDuration = 60
+
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
 const FetchRequestSchema = z.object({
@@ -106,7 +108,7 @@ export async function POST(request: NextRequest) {
           {
             error: 'captcha_required',
             message:
-              'MahaRERA returned a CAPTCHA gate, so automated fetch stopped. Click "Capture in Browser" (on localhost) to complete the CAPTCHA yourself and auto-save to Supabase, or upload a capture JSON.',
+              "MahaRERA's directory is showing a CAPTCHA gate right now, so the automated lookup was paused. Try again shortly.",
           },
           { status: 503, headers: noStore() },
         )

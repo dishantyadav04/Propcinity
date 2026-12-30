@@ -73,6 +73,10 @@ async function getApiBase() {
 }
 
 function friendlyNetworkError(error, apiBase) {
+  if (error && error.status) {
+    // An HTTP error from Propcinity's API already carries its own actionable message.
+    return error.message || `Propcinity lookup failed (HTTP ${error.status}).`;
+  }
   if (error && error.name === "AbortError") {
     return `Propcinity at ${apiBase} took too long to respond. Check that the app is running and try again.`;
   }

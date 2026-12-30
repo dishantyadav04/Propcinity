@@ -261,18 +261,32 @@ async function runLookupFullProject(
       }
     }
 
-    const full = await fetchAndStoreFullProject({
-      viewId: primary.viewId,
-      reraIdHint: reraNumber ?? primary.reraId,
-    })
+    try {
+      const full = await fetchAndStoreFullProject({
+        viewId: primary.viewId,
+        reraIdHint: reraNumber ?? primary.reraId,
+      })
 
-    return {
-      source: 'maharera_public_api',
-      project: full.project,
-      matches: orderMatches(search.matches, primary),
-      endpointCount: full.endpointCount,
-      plannedCount: full.plannedCount,
-      failedCount: full.failedCount,
+      return {
+        source: 'maharera_public_api',
+        project: full.project,
+        matches: orderMatches(search.matches, primary),
+        endpointCount: full.endpointCount,
+        plannedCount: full.plannedCount,
+        failedCount: full.failedCount,
+      }
+    } catch (error) {
+      // The public directory already resolved the project; serve its partial dossier instead of
+      // failing the whole lookup when the deeper public API is temporarily unavailable.
+      console.warn(
+        `[maharera-live] full API fetch failed for ${primary.reraId}, serving public directory summary:`,
+        error instanceof Error ? error.message : error,
+      )
+      return {
+        source: 'maharera_public_directory',
+        project: await partialFallback(primary),
+        matches: orderMatches(search.matches, primary),
+      }
     }
   } catch (error) {
     if (storedFallback) return storedResult(storedFallback)

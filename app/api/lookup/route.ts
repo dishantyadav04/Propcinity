@@ -15,6 +15,7 @@ const QuerySchema = z.object({
 })
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 const ERROR_STATUS: Record<MahaReraLookupError['code'], number> = {
   invalid_query: 400,
