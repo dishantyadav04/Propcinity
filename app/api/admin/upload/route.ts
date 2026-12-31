@@ -27,10 +27,29 @@ export async function POST(request: NextRequest) {
   }
 
   const buffer = Buffer.from(await file.arrayBuffer())
+  if (buffer.length === 0 || buffer.length > MAX_SIZE) {
+    return NextResponse.json({ error: 'Max 5MB per image' }, { status: 400 })
+  }
 
-  const isJPEG = buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF
-  const isPNG  = buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4E && buffer[3] === 0x47
-  const isWebP = buffer.length > 12 && buffer.slice(8, 12).toString('ascii') === 'WEBP'
+  const isJPEG =
+    buffer.length >= 3 &&
+    buffer[0] === 0xff &&
+    buffer[1] === 0xd8 &&
+    buffer[2] === 0xff
+  const isPNG =
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  const isWebP =
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
 
   if (!isJPEG && !isPNG && !isWebP) {
     return NextResponse.json({ error: 'Only JPG, PNG, WebP images allowed' }, { status: 400 })
@@ -42,8 +61,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unsupported file type' }, { status: 400 })
   }
 
-  const key = generateFileKey(file.name, safeExt)
-  const url = await uploadToR2(buffer, key, contentType)
-
-  return NextResponse.json({ url })
+  try {
+    const key = generateFileKey(file.name, safeExt)
+    const url = await uploadToR2(buffer, key, contentType)
+    return NextResponse.json({ url })
+  } catch (err) {
+    console.error('[admin/upload] R2 upload failed:', err)
+    return NextResponse.json({ error: 'Upload failed' }, { status: 500 })
+  }
 }

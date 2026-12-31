@@ -19,8 +19,8 @@ export const SANITIZE_CONFIG: sanitizeHtml.IOptions = {
     if (frame.tag !== 'iframe') return false
     const src = frame.attribs.src || ''
     try {
-      const host = new URL(src).hostname
-      return !ALLOWED_IFRAME_HOSTS.includes(host)
+      const parsed = new URL(src)
+      return parsed.protocol !== 'https:' || !ALLOWED_IFRAME_HOSTS.includes(parsed.hostname)
     } catch {
       return true // malformed/relative src on an iframe — drop it
     }

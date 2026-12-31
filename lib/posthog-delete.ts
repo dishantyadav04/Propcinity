@@ -46,7 +46,7 @@ export async function deletePostHogPerson(
   if (distinctIds.length === 0) return { ok: true }
 
   try {
-    const res = await fetchImpl(`${host}/api/projects/${projectId}/persons/bulk_delete/`, {
+    const res = await fetchImpl(`${host}/api/projects/${encodeURIComponent(projectId)}/persons/bulk_delete/`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,

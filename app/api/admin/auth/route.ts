@@ -167,6 +167,11 @@ export async function POST(request: NextRequest) {
   }
 
   // ── Legacy break-glass password + TOTP login ───────────────────
+  if (!process.env.ADMIN_PASSWORD) {
+    logger.error('ADMIN_PASSWORD is not configured', { route: '/api/admin/auth' })
+    return NextResponse.json({ error: 'Admin login is not configured' }, { status: 503 })
+  }
+
   if (!checkAdminPassword(password)) {
     logger.warn('Failed break-glass admin password attempt', { route: '/api/admin/auth', ip })
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

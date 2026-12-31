@@ -3,12 +3,18 @@ import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { generateEmbedding } from '@/services/recommendations'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { logger } from '@/lib/logger'
+import { aiEmbedLimiter, checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 // POST /api/ai/embed-projects — Generate embeddings for all published projects
 // Should be called once after deployment, or when new projects are added
 export async function POST(request: NextRequest) {
   if (!await isAdminAuthenticated(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const rl = await checkRateLimit(aiEmbedLimiter, `ai-embed:${getClientIp(request)}`)
+  if (rl.limited) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   }
 
   const supabase = await createServerSupabaseClient()
@@ -21,7 +27,10 @@ export async function POST(request: NextRequest) {
     .eq('is_published', true)
     .is('embedding', null)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    logger.error('[embed-projects] DB query failed:', { detail: error })
+    return NextResponse.json({ error: 'Failed to load projects' }, { status: 500 })
+  }
   if (!projects?.length) return NextResponse.json({ message: 'All projects already have embeddings', count: 0 })
 
   let embedded = 0

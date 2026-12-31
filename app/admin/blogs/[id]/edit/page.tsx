@@ -1,5 +1,8 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import BlogFormWrapper from "@/components/admin/BlogFormWrapper";
 import BreadcrumbLabel from "@/components/admin/BreadcrumbLabel";
+import { ADMIN_COOKIE_NAME, verifySessionToken } from "@/lib/admin-auth";
 import { adminGetBlogById } from "@/services/blogs";
 
 export default async function EditBlogPage({
@@ -7,6 +10,12 @@ export default async function EditBlogPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
+  if (!token || !(await verifySessionToken(token))) {
+    redirect("/login");
+  }
+
   const { id } = await params;
   const blog = await adminGetBlogById(id).catch(() => null);
 

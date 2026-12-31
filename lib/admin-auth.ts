@@ -449,14 +449,14 @@ export async function verifySessionToken(token: string): Promise<boolean> {
 }
 
 export async function deleteSessionToken(token: string): Promise<void> {
+  const parsed = parseAdminSessionSignature(token)
+  if (!parsed) return
   const redis = getRedis()
   if (!redis) return
-  const parsed = parseAdminSessionSignature(token)
-  const tokenId = parsed?.tokenId ?? extractTokenId(token)
   try {
-    const ops: Promise<unknown>[] = [redis.del(`admin_session:${tokenId}`)]
-    if (parsed?.version === 'v2') {
-      ops.push(redis.srem(`admin_sessions:${parsed.adminId}`, tokenId))
+    const ops: Promise<unknown>[] = [redis.del(`admin_session:${parsed.tokenId}`)]
+    if (parsed.version === 'v2') {
+      ops.push(redis.srem(`admin_sessions:${parsed.adminId}`, parsed.tokenId))
     }
     await Promise.all(ops)
   } catch (err) {

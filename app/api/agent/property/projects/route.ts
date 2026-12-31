@@ -4,6 +4,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { agentApiReadLimiter, checkRateLimit } from '@/lib/rate-limit'
 import { noStore } from '@/lib/cache-control'
 import { logger } from '@/lib/logger'
+import { sanitizePostgrestSearch } from '@/lib/postgrest-sanitize'
 
 /**
  * GET /api/agent/property/projects
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429, headers: noStore() })
   }
 
-  const q = (request.nextUrl.searchParams.get('q') ?? '').replace(/[,()/]/g, '').trim()
+  const q = sanitizePostgrestSearch(request.nextUrl.searchParams.get('q'))
 
   const supabase = createAdminSupabaseClient()
   if (!supabase) {

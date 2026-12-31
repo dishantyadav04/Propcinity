@@ -196,7 +196,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error: 'upstream_error',
-        message: err instanceof Error ? err.message : 'Failed to fetch from MahaRERA.',
+        message: 'Failed to fetch from MahaRERA.',
       },
       { status: 502, headers: noStore() },
     )

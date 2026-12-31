@@ -8,6 +8,8 @@ describe('buildApiHeaderRules()', () => {
       '/api/admin/(.*)',
       '/api/agent/(.*)',
       '/api/leads/(.*)',
+      '/api/loans/(.*)',
+      '/api/contact',
       '/api/contact/(.*)',
       '/api/onboarding/(.*)',
       '/api/ai/(.*)',

@@ -34,7 +34,10 @@ export async function GET(request: NextRequest) {
     .lte('publish_at', now)
     .select('id, slug')
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    logger.error('[cron/publish-projects] DB error:', { detail: error })
+    return NextResponse.json({ error: 'Failed to publish scheduled projects' }, { status: 500 })
+  }
 
   for (const project of data ?? []) {
     await invalidateProject(project.slug)
@@ -45,7 +48,7 @@ export async function GET(request: NextRequest) {
     reraRefresh = await refreshDueReraDossiers()
   } catch (error) {
     logger.error('[cron/publish-projects] RERA pre-warm failed:', { detail: error })
-    reraRefresh = { error: error instanceof Error ? error.message : 'RERA pre-warm failed' }
+    reraRefresh = { error: 'RERA pre-warm failed' }
   }
 
   let jobDrain: Awaited<ReturnType<typeof processPendingJobs>> | { error: string }
@@ -54,7 +57,7 @@ export async function GET(request: NextRequest) {
     jobDrain = await processPendingJobs({ limit: 20 })
   } catch (error) {
     logger.error('[cron/publish-projects] background job drain failed:', { detail: error })
-    jobDrain = { error: error instanceof Error ? error.message : 'Background job drain failed' }
+    jobDrain = { error: 'Background job drain failed' }
   }
 
   return NextResponse.json({ published: data?.length ?? 0, items: data, reraRefresh, jobDrain })

@@ -6,6 +6,7 @@ import { isAdminAuthenticatedEdge } from '@/lib/admin-auth-edge'
 import { isAdminHost } from '@/lib/admin-host'
 import { getAgentSessionEdge } from '@/lib/agent-auth-edge'
 import { isAgentHost } from '@/lib/agent-host'
+import { safeInternalPath } from '@/lib/safe-redirect'
 import { isSameOriginRequest } from '@/lib/csrf'
 
 const REQUEST_ID_RE = /^[A-Za-z0-9_\-:.]{8,128}$/
@@ -225,7 +226,8 @@ async function handleProxy(request: NextRequest): Promise<NextResponse> {
     // Redirect legacy /admin or /admin/* paths on the subdomain to clean root URLs.
     if (pathname === '/admin' || pathname.startsWith('/admin/')) {
       const cleanPath = pathname === '/admin' ? '/' : pathname.slice('/admin'.length)
-      const cleanUrl = new URL(`${cleanPath}${request.nextUrl.search}`, request.url)
+      const cleanUrl = request.nextUrl.clone()
+      cleanUrl.pathname = safeInternalPath(cleanPath, '/')
       const res = NextResponse.redirect(cleanUrl, 308)
       res.headers.set('X-Robots-Tag', 'noindex, nofollow')
       return res
@@ -304,7 +306,8 @@ async function handleProxy(request: NextRequest): Promise<NextResponse> {
     // Redirect legacy /agent or /agent/* paths on the subdomain to clean root URLs.
     if (pathname === '/agent' || pathname.startsWith('/agent/')) {
       const cleanPath = pathname === '/agent' ? '/' : pathname.slice('/agent'.length)
-      const cleanUrl = new URL(`${cleanPath}${request.nextUrl.search}`, request.url)
+      const cleanUrl = request.nextUrl.clone()
+      cleanUrl.pathname = safeInternalPath(cleanPath, '/')
       const res = NextResponse.redirect(cleanUrl, 308)
       res.headers.set('X-Robots-Tag', 'noindex, nofollow')
       return res

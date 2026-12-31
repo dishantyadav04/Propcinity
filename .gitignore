@@ -6,6 +6,7 @@ debug.log
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+debug.log
 # Added by code-review-graph
 .code-review-graph/
 # IDE / local tool config (contains local machine paths)

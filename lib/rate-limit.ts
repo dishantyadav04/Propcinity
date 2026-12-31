@@ -37,8 +37,10 @@ export const agentSetupLimiter = createLimiter(10, '15 m') // 10 agent onboardin
 export const agentApiReadLimiter = createLimiter(120, '1 m') // 120 agent API reads/min/advisor
 
 export function getClientIp(request: Request): string {
-  const vercelForwarded = request.headers.get('x-vercel-forwarded-for')
-  if (vercelForwarded) return vercelForwarded.split(',')[0]?.trim() ?? 'unknown'
+  if (process.env.VERCEL === '1') {
+    const vercelForwarded = request.headers.get('x-vercel-forwarded-for')
+    if (vercelForwarded) return vercelForwarded.split(',')[0]?.trim() ?? 'unknown'
+  }
 
   // x-real-ip is set by Vercel/proxies and cannot be spoofed by clients
   const realIp = request.headers.get('x-real-ip')

@@ -9,11 +9,12 @@ import { signUpWithEmail, signInWithGoogle } from '@/lib/supabase-auth'
 import { AUTH_SIGNIN_HREF } from '@/lib/auth-links'
 import { sanitizePhoneInput } from '@/lib/phone'
 import { BrandLogo } from '@/components/brand/BrandLogo'
+import { safeInternalPath } from '@/lib/safe-redirect'
 
 function SignUpContent() {
   const router = useRouter()
   const params = useSearchParams()
-  const next = params.get('next') ?? '/onboarding'
+  const next = safeInternalPath(params.get('next'), '/onboarding')
 
   const [form, setForm] = useState({ name: '', phone: '', email: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
@@ -44,7 +45,8 @@ function SignUpContent() {
       if (typeof window !== 'undefined') {
         sessionStorage.setItem('signup_email', form.email)
         if (next !== '/onboarding') {
-          document.cookie = `signup_next=${encodeURIComponent(next)}; path=/auth/confirm; max-age=3600; SameSite=Lax`
+          const secureFlag = window.location.protocol === 'https:' ? '; Secure' : ''
+          document.cookie = `signup_next=${encodeURIComponent(next)}; path=/auth/confirm; max-age=3600; SameSite=Lax${secureFlag}`
         }
       }
       router.push('/auth/verify-email')

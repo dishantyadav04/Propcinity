@@ -57,6 +57,7 @@ vi.mock('@/services/rera-dossiers', () => ({
 }))
 vi.mock('@/services/projects', () => ({ findPublishedProjectByReraId }))
 vi.mock('@/lib/rate-limit', () => ({
+  publicReadLimiter: {},
   reraLookupLimiter: {},
   checkRateLimit,
   getClientIp: () => '127.0.0.1',

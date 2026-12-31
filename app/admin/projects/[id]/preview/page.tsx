@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { cookies } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
 import { ArrowLeft, Eye } from 'lucide-react'
 import ProjectDetailClient from '@/components/property/ProjectDetailClient'
 import { adminGetProjectById, getPublishedProjectsCached } from '@/services/projects'
 import { computeBenchmark } from '@/lib/price-benchmark'
+import { ADMIN_COOKIE_NAME, verifySessionToken } from '@/lib/admin-auth'
 
 export const metadata: Metadata = {
   title: 'Project preview | Admin',
@@ -16,6 +18,12 @@ export default async function AdminProjectPreviewPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  const cookieStore = await cookies()
+  const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value
+  if (!token || !(await verifySessionToken(token))) {
+    redirect('/login')
+  }
+
   const { id } = await params
   const project = await adminGetProjectById(id)
   if (!project) notFound()

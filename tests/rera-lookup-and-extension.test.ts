@@ -27,6 +27,7 @@ vi.mock('@/lib/rera/maharera-live', async (importOriginal) => {
   }
 })
 vi.mock('@/lib/rate-limit', () => ({
+  publicReadLimiter: {},
   reraLookupLimiter: {},
   checkRateLimit,
   getClientIp: () => '127.0.0.1',
