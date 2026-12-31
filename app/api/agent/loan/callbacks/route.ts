@@ -4,6 +4,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { agentApiReadLimiter, checkRateLimit } from '@/lib/rate-limit'
 import { noStore } from '@/lib/cache-control'
 import { applyLeadFilters, applyLeadSort } from '@/lib/lead-filters'
+import { logger } from '@/lib/logger'
 
 const LOAN_CALLBACK_SELECT =
   '*, projects(name, location, city), advisors(id, name), loan_products(id, product_type, banks(name))'
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
   ).range(offset, offset + pageSize - 1)
 
   if (error) {
-    console.error('[agent/loan/callbacks] query error:', error)
+    logger.error('[agent/loan/callbacks] query error:', { detail: error })
     return NextResponse.json(
       { error: 'Failed to load loan callbacks' },
       { status: 500, headers: noStore() },

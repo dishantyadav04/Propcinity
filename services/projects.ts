@@ -18,6 +18,7 @@ import {
 import { extractReraIdsFromString } from '@/lib/rera/capture-format'
 import sanitizeHtml from 'sanitize-html'
 import * as Sentry from '@sentry/nextjs'
+import { logger } from '@/lib/logger'
 
 function sanitizeDates(obj: Record<string, unknown>): Record<string, unknown> {
   const DATE_FIELDS = ['possession_date', 'rera_expiry', 'rera_possession_date', 'rera_link', 'brochure_url']
@@ -230,7 +231,7 @@ async function attachReraSummaries(projects: Project[]): Promise<Project[]> {
       return { ...project, reraSummary: aggregateReraSummaries(summaries) }
     })
   } catch (err) {
-    console.warn('[attachReraSummaries] failed to load MahaRERA summaries:', err)
+    logger.warn('[attachReraSummaries] failed to load MahaRERA summaries:', { detail: err })
     return projects
   }
 }
@@ -247,7 +248,7 @@ export async function getPublishedProjects(filters?: {
   const supabase = createStaticSupabaseClient()
   if (!supabase) {
     if (process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true') return MOCK_PROJECTS
-    console.warn('[getPublishedProjects] Supabase client unavailable — missing env vars. Returning empty list.')
+    logger.warn('[getPublishedProjects] Supabase client unavailable — missing env vars. Returning empty list.')
     return []
   }
 
@@ -262,7 +263,7 @@ export async function getPublishedProjects(filters?: {
 
   const { data: projects, error } = await query
   if (error) {
-    console.error('[getPublishedProjects] Supabase error:', error.message, error.code)
+    logger.error('[getPublishedProjects] Supabase error:', { details: [error.message, error.code] })
     return []
   }
   if (!projects) return []
@@ -313,7 +314,7 @@ export async function getPublishedProjectSlugs(): Promise<string[]> {
     .select('slug')
 
   if (error) {
-    console.error('[getPublishedProjectSlugs] Supabase error:', error.message, error.code)
+    logger.error('[getPublishedProjectSlugs] Supabase error:', { details: [error.message, error.code] })
     return []
   }
 
@@ -334,7 +335,7 @@ export async function getPublishedProjectsForSitemap(): Promise<{ slug: string; 
     .select('slug, updated_at')
 
   if (error) {
-    console.error('[getPublishedProjectsForSitemap] Supabase error:', error.message, error.code)
+    logger.error('[getPublishedProjectsForSitemap] Supabase error:', { details: [error.message, error.code] })
     return []
   }
 
@@ -374,7 +375,7 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
     if (error.code === 'PGRST116') return null
     // Any other error is a transient/infra failure. Throw so the page returns a 5xx
     // (Google retries) instead of rendering a noindex "not found" page.
-    console.error('[getProjectBySlug] Supabase error:', error.message, error.code)
+    logger.error('[getProjectBySlug] Supabase error:', { details: [error.message, error.code] })
     throw error
   }
   if (!project) return null
@@ -584,7 +585,7 @@ export async function adminCreateProject(projectData: Record<string, unknown>): 
       unitConfigs.map((unit) => ({ ...unit, project_id: data.id }))
     )
     if (unitError) {
-      console.error('[adminCreateProject] unit_configs insert failed:', unitError.message)
+      logger.error('[adminCreateProject] unit_configs insert failed:', { detail: unitError.message })
       throw new Error(`unit_configs insert failed: ${unitError.message}`)
     }
   }
@@ -710,7 +711,7 @@ export async function adminImportProjects(rows: ProjectImportInput[]): Promise<P
         break
       }
       if (error?.code !== '23505') {
-        console.error('[adminImportProjects] insert failed:', error?.message)
+        logger.error('[adminImportProjects] insert failed:', { detail: error?.message })
         break
       }
       failure = 'Could not find a free slug for this row.'
@@ -783,7 +784,7 @@ export async function adminUpdateProject(
     .eq('id', id)
 
   if (updateError) {
-    console.error('[adminUpdateProject] project update failed:', updateError.message)
+    logger.error('[adminUpdateProject] project update failed:', { detail: updateError.message })
     throw new Error(`Project update failed: ${updateError.message}`)
   }
 
@@ -806,7 +807,7 @@ export async function adminUpdateProject(
         .delete()
         .in('id', idsToDelete)
       if (delError) {
-        console.error('[adminUpdateProject] unit_configs delete failed:', delError.message)
+        logger.error('[adminUpdateProject] unit_configs delete failed:', { detail: delError.message })
         throw new Error(`unit_configs delete failed: ${delError.message}`)
       }
     }
@@ -818,7 +819,7 @@ export async function adminUpdateProject(
         .update(patch)
         .eq('id', unitId as string)
       if (updError) {
-        console.error('[adminUpdateProject] unit_configs update failed:', updError.message)
+        logger.error('[adminUpdateProject] unit_configs update failed:', { detail: updError.message })
         throw new Error(`unit_configs update failed: ${updError.message}`)
       }
     }
@@ -831,7 +832,7 @@ export async function adminUpdateProject(
         })
       )
       if (insError) {
-        console.error('[adminUpdateProject] unit_configs insert failed:', insError.message)
+        logger.error('[adminUpdateProject] unit_configs insert failed:', { detail: insError.message })
         throw new Error(`unit_configs insert failed: ${insError.message}`)
       }
     }
@@ -883,7 +884,7 @@ async function deleteR2UrlsAndLog(r2Urls: string[], context: string, projectId: 
   results.forEach((result, idx) => {
     const url = r2Urls[idx]
     if (result.status === 'rejected') {
-      console.error(`[${context}] Rejected promise deleting URL: ${url}`, result.reason)
+      logger.error(`[${context}] Rejected promise deleting URL: ${url}`, { detail: result.reason })
       Sentry.captureException(new Error(`Failed to delete R2 URL: ${url}. Promise rejected.`), {
         extra: { url, reason: result.reason, context, projectId }
       })
@@ -892,7 +893,7 @@ async function deleteR2UrlsAndLog(r2Urls: string[], context: string, projectId: 
       if (delRes.success) {
         successCount++
       } else {
-        console.error(`[${context}] Failed to delete R2 URL: ${url}. Error:`, delRes.error)
+        logger.error(`[${context}] Failed to delete R2 URL: ${url}. Error:`, { detail: delRes.error })
         Sentry.captureException(new Error(`Failed to delete R2 URL: ${url}. R2 error.`), {
           extra: { url, error: delRes.error, context, projectId }
         })
@@ -900,7 +901,7 @@ async function deleteR2UrlsAndLog(r2Urls: string[], context: string, projectId: 
     }
   })
 
-  console.info(`[${context}] R2 cleanup: ${successCount}/${r2Urls.length} deleted for project ${projectId}`)
+  logger.info(`[${context}] R2 cleanup: ${successCount}/${r2Urls.length} deleted for project ${projectId}`)
 }
 
 export async function adminDeleteProject(id: string): Promise<void> {
@@ -939,7 +940,7 @@ export async function adminDeleteProject(id: string): Promise<void> {
     try {
       await deleteR2UrlsAndLog(r2Urls, 'adminDeleteProject', id)
     } catch (err) {
-      console.error('[adminDeleteProject] R2 cleanup failed:', err)
+      logger.error('[adminDeleteProject] R2 cleanup failed:', { detail: err })
       Sentry.captureException(err)
     }
   })

@@ -3,6 +3,9 @@ import { extractReraIdsFromString, normalizeReraId } from '@/lib/rera/capture-fo
 import { lookupFullProject } from '@/lib/rera/maharera-live'
 import { getReraDossier } from '@/services/rera-dossiers'
 import { isWebsiteProjectReraFresh } from '@/lib/rera/snapshot-freshness'
+import { enqueueJob, processPendingJobs } from '@/lib/job-queue'
+import { ensureJobHandlersRegistered, JOB_TYPES } from '@/lib/jobs/handlers'
+import { logger } from '@/lib/logger'
 
 /**
  * Extracts all valid normalized MahaRERA IDs from a project payload (`rera_id`
@@ -36,10 +39,10 @@ export function extractProjectReraIds(input: {
 }
 
 /**
- * Schedules a non-blocking background MahaRERA pre-warm / 1-day refresh via Next.js `after()`.
- * Skips RERA IDs that already have a fresh website snapshot (<24h full, <30m partial).
- * Safe to call from API routes — never delays the HTTP response and never throws outside
- * a request scope (e.g. unit tests).
+ * Schedules durable, failure-isolated background MahaRERA pre-warming.
+ * Enqueues each RERA ID into `background_jobs` (deduplicated per ID) and triggers an
+ * immediate best-effort drain in Next.js `after()`. If MahaRERA fails or times out,
+ * the durable queue retries with exponential backoff and moves persistent failures to DLQ.
  */
 export function scheduleReraPrewarm(
   rawIds: string[],
@@ -54,8 +57,20 @@ export function scheduleReraPrewarm(
   if (uniqueIds.length === 0) return
 
   const run = async () => {
+    let anyQueued = false
     for (const reraId of uniqueIds) {
       try {
+        const res = await enqueueJob({
+          jobType: JOB_TYPES.RERA_REFRESH_DOSSIER,
+          payload: { reraId, refreshStale: Boolean(options.refreshStale) },
+          dedupeKey: `rera-refresh:${reraId}`,
+          maxAttempts: 4,
+        })
+        if (res.queued) {
+          anyQueued = true
+          continue
+        }
+        // Fallback when background_jobs table is not yet provisioned
         const stored = await getReraDossier(reraId)
         if (
           stored &&
@@ -69,11 +84,19 @@ export function scheduleReraPrewarm(
           storedFallback: stored,
         })
       } catch (error) {
-        console.warn(
-          `[rera-prewarm] background sync skipped for ${reraId}:`,
-          error instanceof Error ? error.message : error,
-        )
+        logger.warn('[rera-prewarm] background sync skipped', {
+          reraId,
+          error: error instanceof Error ? error.message : String(error),
+        })
       }
+    }
+
+    if (anyQueued) {
+      ensureJobHandlersRegistered()
+      await processPendingJobs({
+        limit: uniqueIds.length,
+        jobTypes: [JOB_TYPES.RERA_REFRESH_DOSSIER],
+      })
     }
   }
 

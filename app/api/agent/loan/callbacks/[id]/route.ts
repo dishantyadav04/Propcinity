@@ -11,6 +11,7 @@ import {
   mutateLead,
 } from '@/lib/lead-crm'
 import { uuidParamSchema } from '@/lib/bank-schema'
+import { logger } from '@/lib/logger'
 
 const callbackPatchSchema = z.object({
   claim: z.boolean().optional(),
@@ -99,7 +100,7 @@ export async function PATCH(
     if (err instanceof LeadTransitionError) {
       return NextResponse.json({ error: err.message }, { status: 400, headers: noStore() })
     }
-    console.error('[agent/loan/callbacks/:id] error:', err)
+    logger.error('[agent/loan/callbacks/:id] error:', { detail: err })
     return NextResponse.json({ error: 'Update failed' }, { status: 500, headers: noStore() })
   }
 }

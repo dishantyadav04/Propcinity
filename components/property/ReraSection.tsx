@@ -45,46 +45,17 @@ import {
 import { deriveRiskFlags } from '@/lib/finance-engine'
 import { centerItemInScrollStrip } from '@/lib/scroll-strip'
 import RiskFlags from '@/components/property/RiskFlags'
-
-interface ReraRegistrationEntry {
-  id: string
-  reraId: string
-  normalizedId: string | null
-  reraLink?: string
-  description?: string
-}
-
-interface ReraTabDef {
-  id: ReraTabId
-  label: string
-  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
-  badge?: number
-}
-
-function statusPillClass(status: string): string {
-  const s = status.toLowerCase()
-  if (s.includes('active') || s.includes('completed') || s.includes('registered')) {
-    return 'border-[var(--success)]/30 bg-[var(--success-light)] text-[var(--success)]'
-  }
-  if (s.includes('lapsed') || s.includes('revoked') || s.includes('abeyance')) {
-    return 'border-[var(--danger)]/30 bg-[var(--danger-light)] text-[var(--danger)]'
-  }
-  return 'border-[var(--warning)]/30 bg-[var(--warning-light)] text-[var(--warning)]'
-}
-
-function severityPillClass(severity: 'info' | 'warning' | 'critical'): string {
-  if (severity === 'critical') return 'border-[var(--danger)]/30 bg-[var(--danger-light)] text-[var(--danger)]'
-  if (severity === 'warning') return 'border-[var(--warning)]/30 bg-[var(--warning-light)] text-[var(--warning)]'
-  return 'border-[var(--border-strong)] bg-[var(--background)] text-[var(--text-secondary)]'
-}
-
-function EmptyNote({ message }: { message: string }) {
-  return (
-    <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--border-strong)] bg-[var(--background)] p-6 text-center text-xs text-[var(--text-muted)]">
-      {message}
-    </div>
-  )
-}
+import {
+  EmptyNote,
+  statusPillClass,
+  type ReraRegistrationEntry,
+  type ReraTabDef,
+} from '@/components/property/rera-section/rera-section-ui'
+import {
+  ReraChangelogTab,
+  ReraComplaintsTab,
+  ReraProfessionalsTab,
+} from '@/components/property/rera-section/ReraSecondaryTabs'
 
 export default function ReraSection({
   project,
@@ -1368,144 +1339,11 @@ export default function ReraSection({
           </div>
         )}
 
-        {/* Professionals Tab */}
-        {dossier && resolvedTab === 'professionals' && (
-          <div className="space-y-4">
-            {dossier.professionals.length === 0 ? (
-              <EmptyNote message="Project professionals (Architect, Engineer, CA, Agents) were not disclosed in this snapshot." />
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {dossier.professionals.map((prof, idx) => (
-                  <div
-                    key={`${prof.role}-${prof.name}-${idx}`}
-                    className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3.5 text-xs"
-                  >
-                    <span className="inline-flex rounded-[var(--radius-xs)] border border-[var(--primary-strong)]/20 bg-[var(--primary-light)] px-2 py-0.5 text-[11px] font-semibold text-[var(--primary-strong)]">
-                      {prof.role}
-                    </span>
-                    <p className="mt-2 text-sm font-bold text-[var(--text-primary)]">{prof.name}</p>
-                    {prof.entityName && (
-                      <p className="mt-0.5 text-[var(--text-secondary)]">{prof.entityName}</p>
-                    )}
-                    {prof.registrationNo && (
-                      <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
-                        Reg: {prof.registrationNo}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+        {dossier && resolvedTab === 'professionals' && <ReraProfessionalsTab dossier={dossier} />}
 
-            {dossier.sroMemberships.length > 0 && (
-              <div>
-                <h3 className="mb-2 text-xs font-semibold text-[var(--text-muted)]">
-                  Self-Regulatory Organization (SRO) memberships
-                </h3>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {dossier.sroMemberships.map((sro, idx) => (
-                    <div
-                      key={`${sro.sroBody}-${idx}`}
-                      className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-3 text-xs"
-                    >
-                      <p className="font-bold text-[var(--text-primary)]">{sro.sroBody}</p>
-                      <p className="mt-0.5 text-[var(--text-muted)]">
-                        Membership: <span className="font-mono">{sro.membershipNo || 'Not reported'}</span>
-                        {sro.lifetime ? ' (Lifetime)' : ''}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        {dossier && resolvedTab === 'complaints' && <ReraComplaintsTab dossier={dossier} />}
 
-        {/* Complaints Tab */}
-        {dossier && resolvedTab === 'complaints' && (
-          <div>
-            {dossier.complaints.length === 0 ? (
-              <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--success)]/30 bg-[var(--success-light)] p-4 text-xs font-semibold text-[var(--success)]">
-                <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Zero MahaRERA complaints recorded in the latest weekly snapshot.
-              </div>
-            ) : (
-              <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)]">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[var(--border)] bg-[var(--background)] text-xs font-semibold text-[var(--text-muted)]">
-                      <th className="px-3.5 py-2.5">Complaint No.</th>
-                      <th className="px-3.5 py-2.5">Type</th>
-                      <th className="px-3.5 py-2.5">Filed by</th>
-                      <th className="px-3.5 py-2.5">Filed date</th>
-                      <th className="px-3.5 py-2.5">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border)]">
-                    {dossier.complaints.map((c) => (
-                      <tr key={c.id}>
-                        <td className="px-3.5 py-2.5 font-mono font-semibold text-[var(--text-primary)]">
-                          {c.complaintNo}
-                          {c.isEscalated && (
-                            <span className="ml-2 inline-flex items-center gap-0.5 rounded-[var(--radius-xs)] border border-[var(--danger)]/30 bg-[var(--danger-light)] px-1.5 py-0.5 font-sans text-[10px] font-semibold text-[var(--danger)]">
-                              <ShieldAlert className="h-3 w-3" aria-hidden="true" /> Escalated
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3.5 py-2.5">{c.complaintType}</td>
-                        <td className="px-3.5 py-2.5">{c.complainantRole}</td>
-                        <td className="px-3.5 py-2.5 whitespace-nowrap font-mono">
-                          {formatReraDate(c.filingDate)}
-                        </td>
-                        <td className="px-3.5 py-2.5 font-semibold text-[var(--text-secondary)]">
-                          {c.status}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Weekly Changelog Tab */}
-        {dossier && resolvedTab === 'changelog' && (
-          <div>
-            {dossier.changelog.length === 0 ? (
-              <EmptyNote message="No changes detected across weekly MahaRERA snapshots yet. Future weekly diffs (possession extensions, construction progress, new filings or complaints) will appear here." />
-            ) : (
-              <ol className="space-y-3">
-                {dossier.changelog.map((evt) => (
-                  <li
-                    key={evt.id}
-                    className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3.5 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`inline-flex rounded-[var(--radius-xs)] border px-2 py-0.5 text-[11px] font-semibold ${severityPillClass(evt.severity)}`}
-                        >
-                          {evt.category}
-                        </span>
-                        <span className="font-bold text-[var(--text-primary)]">{evt.summary}</span>
-                      </div>
-                      <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                        {formatReraDate(evt.date || evt.detectedAt)}
-                      </span>
-                    </div>
-                    {(evt.previousValue || evt.newValue) && (
-                      <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
-                        {evt.previousValue ? `${evt.previousValue} to ` : ''}
-                        <strong className="font-semibold text-[var(--text-primary)]">{evt.newValue}</strong>
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
-        )}
+        {dossier && resolvedTab === 'changelog' && <ReraChangelogTab dossier={dossier} />}
       </div>
 
       {/* Horizontal Prev / Next bar when multi-tab dossier is active */}

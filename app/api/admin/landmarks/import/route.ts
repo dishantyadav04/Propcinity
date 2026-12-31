@@ -6,6 +6,7 @@ import { logAdminAction } from '@/lib/admin-audit-server'
 import { landmarkBulkImportSchema } from '@/lib/landmark-schema'
 import { parseLandmarksCsv } from '@/lib/landmarks'
 import { adminBulkImportLandmarks } from '@/services/landmarks'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
       { status: 201, headers: noStore() },
     )
   } catch (err) {
-    console.error('[admin/landmarks/import] error:', err)
+    logger.error('[admin/landmarks/import] error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Bulk import failed' }, { status: 500, headers: noStore() })
   }

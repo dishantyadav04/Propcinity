@@ -77,164 +77,17 @@ import FinanceProfileForm from "@/components/finance/FinanceProfileForm";
 import MatchBreakdown from "@/components/property/MatchBreakdown";
 import { useDashboardMembership } from "@/hooks/useDashboardMembership";
 import TimelineSection from "@/components/property/TimelineSection";
-
-// ── Tab definitions ────────────────────────────────────────
-interface ProjectTabDef {
-  id: ProjectTabId;
-  label: string;
-  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
-}
-
-const ALL_TABS: ProjectTabDef[] = [
-  { id: 'overview', label: 'Overview & Fit', icon: LayoutGrid },
-  { id: 'pricing', label: 'Pricing', icon: IndianRupee },
-  { id: 'floor-plans', label: 'Plans & Amenities', icon: Layers },
-  { id: 'location', label: 'Location', icon: MapPin },
-  { id: 'builder', label: 'Legal & Builder', icon: Building2 },
-];
-
-const TAB_ACTIVE_CLASS =
-  'border-[var(--primary-strong)] bg-[var(--primary-light)] text-[var(--primary-strong)]';
-const TAB_INACTIVE_CLASS =
-  'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]';
-
-// ── PlanImageGallery component ────────────────────────────
-function PlanImageGallery({
-  images,
-  labels,
-  label,
-}: {
-  images: string[];
-  labels?: string[];
-  label: string;
-}) {
-  const [lightboxIndex, setLightboxIndex] = React.useState<number | null>(null);
-
-  return (
-    <>
-      <AnimatePresence>
-        {lightboxIndex !== null && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setLightboxIndex(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.92 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.92 }}
-              className="relative max-w-3xl w-full bg-white rounded-[var(--radius-lg)] overflow-hidden"
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--border)]">
-                <p className="text-sm font-bold text-[var(--text-primary)]">
-                  {labels?.[lightboxIndex] ?? label}
-                  <span className="ml-2 text-[var(--text-muted)] font-normal text-xs">
-                    {lightboxIndex + 1} / {images.length}
-                  </span>
-                </p>
-                <div className="flex items-center gap-2">
-                  {images.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setLightboxIndex(i => i! > 0 ? i! - 1 : images.length - 1)}
-                        className="p-2 hover:bg-[var(--surface-raised)] rounded-full text-[var(--text-secondary)]"
-                        aria-label="Previous plan"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setLightboxIndex(i => i! < images.length - 1 ? i! + 1 : 0)}
-                        className="p-2 hover:bg-[var(--surface-raised)] rounded-full text-[var(--text-secondary)]"
-                        aria-label="Next plan"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setLightboxIndex(null)}
-                    className="p-2 hover:bg-[var(--surface-raised)] rounded-full"
-                    aria-label="Close lightbox"
-                  >
-                    <X className="w-4 h-4 text-[var(--text-secondary)]" />
-                  </button>
-                </div>
-              </div>
-              <div className="p-4 bg-[var(--surface-raised)]">
-                <div className="relative w-full h-[70vh]">
-                  <Image
-                    src={images[lightboxIndex]}
-                    alt={labels?.[lightboxIndex] ?? label}
-                    fill
-                    sizes="(max-width: 768px) 92vw, 896px"
-                    className="object-contain rounded-[var(--radius-xs)]"
-                  />
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2">
-        {images.map((img, idx) => (
-          <button
-            type="button"
-            key={idx}
-            aria-label={`Enlarge ${labels?.[idx] ?? `${label} ${idx + 1}`}`}
-            className="group relative h-40 w-52 flex-shrink-0 cursor-pointer overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] text-left"
-            onClick={() => setLightboxIndex(idx)}
-          >
-            <Image
-              src={img}
-              alt={labels?.[idx] ?? `${label} ${idx + 1}`}
-              fill
-              sizes="208px"
-              className="object-contain p-2 transition-opacity duration-150 group-hover:opacity-90"
-            />
-            <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/20">
-              <div className="flex items-center gap-1.5 rounded-[var(--radius-xs)] bg-white/95 px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] opacity-0 shadow transition-opacity group-hover:opacity-100">
-                <ZoomIn className="h-3 w-3" aria-hidden="true" /> Enlarge
-              </div>
-            </div>
-            {labels?.[idx] && (
-              <div className="absolute bottom-0 left-0 right-0 truncate bg-[#161513]/75 px-2 py-1 text-xs font-semibold text-white">
-                {labels[idx]}
-              </div>
-            )}
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
-
-// ── Construction status display ────────────────────────────
-function constructionLabel(status: string, percent: number | null): string {
-  if (status === 'ready_to_move') return 'Ready to Move'
-  if (status === 'pre_launch') return 'Pre Launch'
-  if (status === 'new_launch') return 'New Launch (3+ yrs)'
-  return typeof percent === 'number' ? `Under Construction (${percent}%)` : 'Under Construction'
-}
-
-function possessionLabel(possessionDate: string | null | undefined): string {
-  if (!possessionDate) return 'Not provided'
-  const now = new Date()
-  const d = new Date(possessionDate)
-  if (Number.isNaN(d.getTime())) return 'Not provided'
-  const months = Math.round((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24 * 30))
-  if (months <= 0) return 'Ready to Move'
-  if (months <= 12) return 'Within 1 Year'
-  if (months <= 24) return '1-2 Years'
-  if (months <= 60) return '3-5 Years'
-  return '5+ Years'
-}
+import { PlanImageGallery } from "@/components/property/detail/PlanImageGallery";
+import {
+  ALL_TABS,
+  TAB_ACTIVE_CLASS,
+  TAB_INACTIVE_CLASS,
+  constructionLabel,
+  possessionLabel,
+} from "@/components/property/detail/project-detail-utils";
+import { DesktopStickySidebar } from "@/components/property/detail/DesktopStickySidebar";
+import { MobileStickyActionBar } from "@/components/property/detail/MobileStickyActionBar";
+import { UnitPlanLightbox } from "@/components/property/detail/UnitPlanLightbox";
 
 export default function ProjectDetailClient({
   project,
@@ -1550,124 +1403,19 @@ export default function ProjectDetailClient({
             })()}
           </div>
 
-          {/* ── RIGHT: sticky CTA panel — desktop only ── */}
-          <div className="hidden lg:block lg:col-span-1">
-            <div className="lg:sticky lg:top-32 space-y-4">
-
-              {/* Price + CTA */}
-              <div className="rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">
-                <div className="mb-4">
-                  <p className="mb-1 text-xs font-medium text-[var(--text-muted)]">
-                    Starting price
-                  </p>
-                  <p
-                    className="text-2xl font-bold text-[var(--text-primary)]"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    {formatINR(minPrice)}
-                  </p>
-                  {maxPrice > minPrice && (
-                    <p className="text-xs text-[var(--text-muted)]">up to {formatINR(maxPrice)}</p>
-                  )}
-                </div>
-
-                <div className="mb-4 flex items-center gap-2 rounded-[var(--radius-xs)] border border-[var(--success)]/25 bg-[var(--success-light)] p-3">
-                  <ShieldCheck className="h-4 w-4 flex-shrink-0 text-[var(--success)]" aria-hidden="true" />
-                  <p className="text-xs font-semibold text-[var(--success)]">
-                    Zero brokerage, direct builder pricing
-                  </p>
-                </div>
-
-                <ConsultationCTA project={project} variant="primary" triggerSource="project_detail_sidebar" />
-
-                {/* Ask AI button */}
-                <button
-                  type="button"
-                  onClick={handleOpenAI}
-                  className="mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
-                >
-                  <MessageSquareText className="h-4 w-4" aria-hidden="true" />
-                  Ask AI about this project
-                  {isGuest && GUEST_LIMITS.project.aiLocked && <Lock className="ml-1 h-3.5 w-3.5" aria-hidden="true" />}
-                </button>
-              </div>
-
-              {/* Quick facts */}
-              <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-                <p className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">
-                  Quick facts
-                </p>
-                <div className="space-y-2">
-                  {[
-                    { label: 'Config', value: configSummary },
-                    { label: 'Possession', value: possessionLabel(project.possessionDate) },
-                    {
-                      label: 'RERA Status',
-                      value: formatReraStatus(project.reraStatus)
-                    },
-                    {
-                      label: 'Litigation',
-                      value: project.litigation ? (
-                        <span className="inline-flex items-center gap-1">
-                          <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" /> Yes
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1">
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" /> No
-                        </span>
-                      )
-                    },
-                  ].map(f => (
-                    <div key={f.label} className="flex items-center justify-between">
-                      <span className="text-xs text-[var(--text-muted)]">{f.label}</span>
-                      <span className="text-xs font-bold text-[var(--text-primary)]">{f.value}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Share + Shortlist + Compare */}
-              <div className="space-y-2">
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.currentTarget.blur();
-                      handleAddToDashboard();
-                    }}
-                    aria-pressed={addedToDashboard}
-                    className={`flex-1 min-h-11 flex items-center justify-center gap-2 py-2.5 border rounded-[var(--radius-xs)] text-sm font-semibold transition-colors ${addedToDashboard
-                      ? 'bg-[var(--primary-light)] border-[var(--primary-strong)]/40 text-[var(--primary-strong)]'
-                      : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] [@media(hover:hover)]:hover:border-[var(--primary-strong)] [@media(hover:hover)]:hover:text-[var(--primary-strong)]'
-                    }`}
-                  >
-                    <Bookmark className={`w-4 h-4 ${addedToDashboard ? 'fill-current' : ''}`} aria-hidden="true" />
-                    <span>{addedToDashboard ? 'Shortlisted' : 'Shortlist'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleToggleCompare}
-                    aria-pressed={isComparing}
-                    className={`flex-1 min-h-11 flex items-center justify-center gap-2 py-2.5 border rounded-[var(--radius-xs)] text-sm font-semibold transition-colors ${isComparing
-                      ? 'bg-[var(--primary-light)] border-[var(--primary-strong)]/40 text-[var(--primary-strong)]'
-                      : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]'
-                    }`}
-                  >
-                    <Scale className="w-4 h-4" aria-hidden="true" />
-                    <span>{isComparing ? 'In compare' : 'Compare'}</span>
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleShare}
-                  className="w-full min-h-10 flex items-center justify-center gap-2 py-2 border border-[var(--border)] rounded-[var(--radius-xs)] text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--text-primary)] transition-colors"
-                >
-                  <Share2 className="w-3.5 h-3.5" aria-hidden="true" /> Share project link
-                </button>
-              </div>
-
-            </div>
-          </div>
+          <DesktopStickySidebar
+            project={project}
+            minPrice={minPrice}
+            maxPrice={maxPrice}
+            configSummary={configSummary}
+            isGuest={isGuest}
+            addedToDashboard={addedToDashboard}
+            isComparing={isComparing}
+            onOpenAI={handleOpenAI}
+            onAddToDashboard={handleAddToDashboard}
+            onToggleCompare={handleToggleCompare}
+            onShare={handleShare}
+          />
 
         </div>
       </div>
@@ -1786,93 +1534,18 @@ export default function ProjectDetailClient({
         </div>
       </section>
 
-      {/* ── Unified Mobile Sticky Action Bar (zero overlap with BottomNav/CompareBar; Talk to Advisor stays primary) ── */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[var(--shadow-lg)]">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsQualificationOpen(true)}
-            className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--radius-xs)] bg-[var(--primary-strong)] px-4 text-sm font-semibold text-white shadow-[var(--shadow-primary)] transition-colors hover:bg-[var(--primary-hover)]"
-          >
-            <span>Talk to Advisor</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleOpenAI}
-            className="flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary-strong)]"
-          >
-            <MessageSquareText className="h-4 w-4 text-[var(--primary-strong)]" aria-hidden="true" />
-            <span>Ask AI</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleToggleCompare}
-            aria-pressed={isComparing}
-            aria-label={isComparing ? `Remove ${project.name} from compare` : `Add ${project.name} to compare`}
-            className={`flex min-h-11 items-center justify-center gap-1 rounded-[var(--radius-xs)] border px-3 text-xs font-semibold transition-colors ${
-              isComparing
-                ? 'border-[var(--primary-strong)] bg-[var(--primary-light)] text-[var(--primary-strong)]'
-                : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)]'
-            }`}
-          >
-            <Scale className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden xs:inline">{isComparing ? 'Added' : 'Compare'}</span>
-          </button>
-        </div>
-      </div>
+      <MobileStickyActionBar
+        projectName={project.name}
+        isComparing={isComparing}
+        onOpenQualification={() => setIsQualificationOpen(true)}
+        onOpenAI={handleOpenAI}
+        onToggleCompare={handleToggleCompare}
+      />
 
-      {/* Unit plan lightbox — mounted instantly (no fade/scale) and composited
-          on its own layer. Animating a fixed fullscreen layer while the body
-          scroll lock changes is what caused the flicker on mobile. */}
-      {expandedFloorPlan && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${expandedFloorPlan.label} unit plan`}
-          className="fixed inset-0 z-[200] flex items-center justify-center p-4"
-          style={{
-            transform: 'translateZ(0)',
-            WebkitTransform: 'translateZ(0)',
-            backfaceVisibility: 'hidden',
-            WebkitBackfaceVisibility: 'hidden',
-            willChange: 'transform',
-            overscrollBehavior: 'contain',
-            touchAction: 'none',
-          }}
-        >
-          <button
-            type="button"
-            aria-label="Close unit plan overlay"
-            onClick={() => setExpandedFloorPlan(null)}
-            className="fixed inset-0 cursor-default bg-black/90"
-          />
-          <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-[var(--radius)] bg-[var(--surface)]">
-            <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
-              <p className="text-sm font-bold text-[var(--text-primary)]">{expandedFloorPlan.label}</p>
-              <button
-                type="button"
-                onClick={() => setExpandedFloorPlan(null)}
-                className="cursor-pointer rounded-[var(--radius-xs)] p-2 transition-colors hover:bg-[var(--surface-raised)]"
-                aria-label="Close unit plan"
-              >
-                <X className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="p-4 bg-[var(--surface-raised)]">
-              <div className="relative w-full h-[70vh]">
-                <Image
-                  src={expandedFloorPlan.src}
-                  alt={`${expandedFloorPlan.label} unit plan`}
-                  fill
-                  sizes="(max-width: 768px) 92vw, 896px"
-                  loading="eager"
-                  className="object-contain rounded-[var(--radius-xs)]"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <UnitPlanLightbox
+        plan={expandedFloorPlan}
+        onClose={() => setExpandedFloorPlan(null)}
+      />
 
       {/* ── Modals ───────────────────────────────────── */}
       <LeadQualificationSheet

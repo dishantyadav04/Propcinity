@@ -3,6 +3,7 @@ import { requireAgentSession } from '@/lib/agent-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { agentApiReadLimiter, checkRateLimit } from '@/lib/rate-limit'
 import { noStore } from '@/lib/cache-control'
+import { logger } from '@/lib/logger'
 
 /**
  * GET /api/agent/loan/products
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
     .order('interest_rate_min', { ascending: true })
 
   if (error) {
-    console.error('[agent/loan/products] error:', error)
+    logger.error('[agent/loan/products] error:', { detail: error })
     return NextResponse.json({ error: 'Failed to load lender rates' }, { status: 500, headers: noStore() })
   }
 

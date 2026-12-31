@@ -6,6 +6,7 @@ import { noStore } from '@/lib/cache-control'
 import { getActor, leadPatchSchema, mutateLead, LeadConflictError, LeadTransitionError } from '@/lib/lead-crm'
 import { auditLeadName, logAdminAction } from '@/lib/admin-audit-server'
 import { shallowDiff } from '@/lib/audit'
+import { logger } from '@/lib/logger'
 
 const LEAD_SELECT = '*, projects(name, location, city), advisors(id, name), loan_products(id, product_type, banks(name))'
 const UUID = z.string().uuid()
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest, context: RouteContext) {
     .maybeSingle()
 
   if (error) {
-    console.error('[admin/leads/:id] lead query error:', error)
+    logger.error('[admin/leads/:id] lead query error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
   if (!lead) return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -56,10 +57,10 @@ export async function GET(req: NextRequest, context: RouteContext) {
   ])
 
   if (activityError) {
-    console.error('[admin/leads/:id] activity query error:', activityError)
+    logger.error('[admin/leads/:id] activity query error:', { detail: activityError })
   }
   if (relatedResult.error) {
-    console.error('[admin/leads/:id] related query error:', relatedResult.error)
+    logger.error('[admin/leads/:id] related query error:', { detail: relatedResult.error })
   }
 
   return NextResponse.json(
@@ -128,7 +129,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     if (error instanceof LeadTransitionError) {
       return NextResponse.json({ error: error.message }, { status: 400 })
     }
-    console.error('[admin/leads/:id] update error:', error)
+    logger.error('[admin/leads/:id] update error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 }

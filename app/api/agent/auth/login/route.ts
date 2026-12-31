@@ -17,6 +17,7 @@ import {
 } from '@/lib/rate-limit'
 import { noStore } from '@/lib/cache-control'
 import { sendAgentSecurityAlert } from '@/lib/resend'
+import { logger } from '@/lib/logger'
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(200),
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
     !advisor.password_hash ||
     !verifyAgentPassword(parsed.data.password, String(advisor.password_hash))
   ) {
-    console.warn(`[agent-auth] Failed password login for ${emailNormalized} from ${ip}`)
+    logger.warn(`[agent-auth] Failed password login for ${emailNormalized} from ${ip}`)
     return NextResponse.json(
       { error: 'Invalid email or password.' },
       { status: 401, headers: noStore() },
@@ -129,7 +130,7 @@ export async function POST(request: NextRequest) {
     )
     return response
   } catch (err) {
-    console.error('[agent-auth] Pre-auth token creation failed:', err)
+    logger.error('[agent-auth] Pre-auth token creation failed:', { detail: err })
     return NextResponse.json(
       { error: 'Session store unavailable. Try again in a moment.' },
       { status: 503, headers: noStore() },

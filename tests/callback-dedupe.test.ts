@@ -26,7 +26,7 @@ vi.mock('@/lib/supabase-server', () => ({
     auth: { getUser: async () => ({ data: { user: null } }) },
   })),
   createAdminSupabaseClient: vi.fn(() => ({
-    from: () => ({
+    from: (table: string) => ({
       select: () => ({
         eq: () => ({
           is: () => ({
@@ -47,10 +47,12 @@ vi.mock('@/lib/supabase-server', () => ({
         }),
       }),
       insert: (row: Record<string, unknown>) => {
-        insertedRows.push(row)
+        if (table === 'leads') {
+          insertedRows.push(row)
+        }
         return {
           select: () => ({
-            single: async () => ({ data: { id: 'lead-1' }, error: null }),
+            single: async () => ({ data: { id: table === 'leads' ? 'lead-1' : 'job-1' }, error: null }),
           }),
         }
       },

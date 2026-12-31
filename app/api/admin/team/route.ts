@@ -4,6 +4,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { ACTIVE_STATUSES } from '@/lib/lead-crm'
 import { OPEN_LOAN_APPLICATION_STATUSES } from '@/lib/loan-application-schema'
+import { logger } from '@/lib/logger'
 
 const SAFE_ADVISOR_SELECT =
   'id, name, phone, email, is_active, can_access_loan, can_access_property, visibility_scope, portal_status, totp_enabled, totp_enabled_at, last_login_at, created_at'
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
     .order('name', { ascending: true })
 
   if (error) {
-    console.error('[admin/team] advisors error:', error)
+    logger.error('[admin/team] advisors error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ team }, { headers: noStore() })
   } catch (err) {
-    console.error('[GET /api/admin/team]', err)
+    logger.error('[GET /api/admin/team]', { detail: err })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 }

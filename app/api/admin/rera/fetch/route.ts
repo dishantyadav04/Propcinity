@@ -16,8 +16,9 @@ import { fetchMahaReraProject } from '@/lib/rera/maharera-any'
 import { lookupDirectoryCached } from '@/lib/rera/maharera-live'
 import { setCachedViewId } from '@/lib/rera/rera-cache'
 import { adminSaveReraDossier } from '@/services/rera-dossiers'
-import { parseSafeOutboundUrl } from '@/lib/ssrf'
+import { parseSafeOutboundUrl, safeOutboundFetch } from '@/lib/ssrf'
 import type { ReraProjectDossier } from '@/lib/rera/types'
+import { logger } from '@/lib/logger'
 
 export const maxDuration = 60
 
@@ -64,12 +65,12 @@ export async function POST(request: NextRequest) {
     const vendorKey = process.env.RERA_VENDOR_API_KEY?.trim()
     const safeVendorBase = vendorUrl ? parseSafeOutboundUrl(vendorUrl) : null
     if (vendorUrl && !safeVendorBase) {
-      console.warn('[admin/rera/fetch] Blocked unsafe RERA_VENDOR_API_URL (must be public HTTPS)')
+      logger.warn('[admin/rera/fetch] Blocked unsafe RERA_VENDOR_API_URL (must be public HTTPS)')
     }
     if (safeVendorBase && vendorKey) {
       try {
         const targetUrl = `${safeVendorBase.toString().replace(/\/$/, '')}/${encodeURIComponent(reraId)}`
-        const vRes = await fetch(
+        const vRes = await safeOutboundFetch(
           targetUrl,
           {
             headers: { Authorization: `Bearer ${vendorKey}`, Accept: 'application/json' },
@@ -149,10 +150,7 @@ export async function POST(request: NextRequest) {
             capturedAt = full.envelope.capturedAt
           }
         } catch (liveErr) {
-          console.warn(
-            `[admin/rera/fetch] full public API fetch failed for ${reraId}, falling back to directory summary:`,
-            liveErr instanceof Error ? liveErr.message : liveErr,
-          )
+          logger.warn(`[admin/rera/fetch] full public API fetch failed for ${reraId}, falling back to directory summary:`, { detail: liveErr instanceof Error ? liveErr.message : liveErr })
         }
       }
 
@@ -193,7 +191,7 @@ export async function POST(request: NextRequest) {
       { status: 200, headers: noStore() },
     )
   } catch (err) {
-    console.error('[admin/rera/fetch] error:', err)
+    logger.error('[admin/rera/fetch] error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json(
       {

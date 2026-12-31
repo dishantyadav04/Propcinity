@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
+import { logger } from '@/lib/logger'
 
 export async function GET(req: NextRequest) {
   if (!await isAdminAuthenticated(req)) {
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
 
   const { data, count, error } = await query
   if (error) {
-    console.error('[admin/contact] DB error:', error)
+    logger.error('[admin/contact] DB error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 
@@ -54,7 +55,7 @@ export async function PATCH(req: NextRequest) {
   const { error } = await update
 
   if (error) {
-    console.error('[admin/contact] DB error:', error)
+    logger.error('[admin/contact] DB error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
   return NextResponse.json({ success: true })

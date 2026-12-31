@@ -6,6 +6,7 @@ import { noStore } from '@/lib/cache-control'
 import { getActor, mutateConsultation, LeadConflictError } from '@/lib/lead-crm'
 import { consultationActionSchema } from '@/lib/lead-consultation'
 import { auditLeadName, logAdminAction } from '@/lib/admin-audit-server'
+import { logger } from '@/lib/logger'
 
 const UUID = z.string().uuid()
 
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
     )) {
       return NextResponse.json({ error: error.message }, { status: 400 })
     }
-    console.error('[admin/leads/:id/consultation] error:', error)
+    logger.error('[admin/leads/:id/consultation] error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 }

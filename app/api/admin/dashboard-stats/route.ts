@@ -4,6 +4,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { ACTIVE_STATUSES } from '@/lib/lead-crm'
 import type { LeadAggregates } from '@/types/dashboard'
+import { logger } from '@/lib/logger'
 
 type Supabase = NonNullable<ReturnType<typeof createAdminSupabaseClient>>
 
@@ -110,13 +111,13 @@ export async function GET(req: NextRequest) {
     }
   } else {
     if (rpcResult.error) {
-      console.warn('[dashboard-stats] RPC unavailable, using count queries:', rpcResult.error.message)
+      logger.warn('[dashboard-stats] RPC unavailable, using count queries:', { detail: rpcResult.error.message })
     }
     leads = await countQueries(supabase)
   }
 
   if (recentResult.error) {
-    console.error('[dashboard-stats] recent leads error:', recentResult.error)
+    logger.error('[dashboard-stats] recent leads error:', { detail: recentResult.error })
   }
 
   return NextResponse.json({

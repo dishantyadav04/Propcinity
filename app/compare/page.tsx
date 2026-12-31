@@ -30,129 +30,27 @@ import ShareComparisonButton from "@/components/property/ShareComparisonButton";
 import AskAIModal from "@/components/ai/AskAIModal";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import { clampScrollLeft } from "@/lib/scroll-strip";
-
-type Row = {
-  label: string;
-  render: (p: Project) => React.ReactNode;
-  /** Optional single full-width cell rendered across all project columns (e.g. profile prompt). */
-  fullRow?: React.ReactNode;
-  /** Comparable value used to flag rows where projects differ. Return null when there is no data. */
-  key?: (p: Project) => string | number | null;
-  /** Section this row belongs to. A header row is drawn when the section changes. */
-  section?: string;
-  /** Hide the row entirely when `key` is null for every compared project. */
-  optional?: boolean;
-  /** Mark the lowest ('min') or highest ('max') numeric `key` as "Best". */
-  best?: 'min' | 'max';
-  /** Set false to use `key` only for the empty check (never show "Differs"). */
-  diff?: boolean;
-  /** Default text color of the value, so the "best" highlight can override it. */
-  tone?: 'primary' | 'muted';
-};
-
-const section = (title: string, list: Row[]): Row[] => list.map(r => ({ ...r, section: title }));
-
-function ProjectAvatar({ project, size }: { project: Project; size: number }) {
-  const src = project.images?.[0];
-  return (
-    <span
-      className="relative block shrink-0 overflow-hidden rounded-[var(--radius-xs)] bg-[var(--primary-light)]"
-      style={{ width: size, height: size }}
-    >
-      {src ? (
-        <Image src={src} alt="" fill sizes={`${size}px`} draggable={false} className="object-cover" />
-      ) : (
-        <span className="flex h-full w-full items-center justify-center text-base font-bold text-[var(--primary-strong)]">
-          {project.name.charAt(0)}
-        </span>
-      )}
-    </span>
-  );
-}
-
-// ── Small cell helpers ───────────────────────────────────────
-const muted = (text: string) => <span className="text-xs text-[var(--text-muted)]">{text}</span>;
-
-const yes = (text = 'Yes') => (
-  <span className="inline-flex items-center gap-1 text-xs text-[var(--success)]">
-    <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {text}
-  </span>
-);
-
-const no = (text = 'No') => (
-  <span className="inline-flex items-center gap-1 text-xs text-[var(--danger)]">
-    <XCircle className="w-4 h-4" aria-hidden="true" /> {text}
-  </span>
-);
-
-// ── Data helpers (pure) ──────────────────────────────────────
-const unitsOf = (p: Project): UnitConfig[] => p.unitConfigs ?? [];
-
-function minMax(nums: number[]): [number, number] | null {
-  const clean = nums.filter(n => Number.isFinite(n) && n > 0);
-  return clean.length ? [Math.min(...clean), Math.max(...clean)] : null;
-}
-
-function monthYear(value?: string | null): string | null {
-  if (!value) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
-}
-
-const avgPricePerSqft = (p: Project): number | null => {
-  const vals = unitsOf(p)
-    .map(u => (u.pricePerSqFt > 0 ? u.pricePerSqFt : u.area > 0 ? u.price / u.area : 0))
-    .filter(v => v > 0);
-  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
-};
-
-// Same defaults as the cost panel on the project page: RBI LTV tiers, 8.5%, 20 years.
-const EMI_RATE = 8.5;
-const EMI_MONTHS = 240;
-
-const CONSTRUCTION_STATUS_LABELS: Record<string, string> = {
-  pre_launch: 'Pre-launch',
-  new_launch: 'New launch',
-  under_construction: 'Under construction',
-  ready_to_move: 'Ready to move',
-};
-
-/** "700m" / "1.2 km" -> metres, or null when unparseable. */
-function nearest(p: Project, category: ManualNearbyLocation['category']) {
-  let best: { name: string; distance: string; meters: number } | null = null;
-  for (const loc of p.nearbyLocations ?? []) {
-    if (loc.category !== category) continue;
-    const meters = parseDistanceM(loc.distance);
-    if (meters === null) continue;
-    if (!best || meters < best.meters) best = { name: loc.name, distance: loc.distance, meters };
-  }
-  return best;
-}
-
-const NEARBY_ROWS: { category: ManualNearbyLocation['category']; label: string }[] = [
-  { category: 'metro', label: 'Nearest Metro' },
-  { category: 'school', label: 'Nearest School' },
-  { category: 'hospital', label: 'Nearest Hospital' },
-  { category: 'mall', label: 'Nearest Mall' },
-  { category: 'it_park', label: 'Nearest IT Park' },
-  { category: 'supermarket', label: 'Nearest Supermarket' },
-];
-
-const VERDICT_BADGE_TONE: Record<FundingVerdict, string> = {
-  ready: 'border-green-200 bg-green-50 text-green-800',
-  tight: 'border-amber-200 bg-amber-50 text-amber-800',
-  short: 'border-red-200 bg-red-50 text-red-800',
-  not_eligible: 'border-red-200 bg-red-50 text-red-800',
-};
-
-const RISK_BADGE_TONE: Record<RiskLevel, string> = {
-  clear: 'border-green-200 bg-green-50 text-green-800',
-  caution: 'border-amber-200 bg-amber-50 text-amber-800',
-  blocked: 'border-red-200 bg-red-50 text-red-800',
-  unknown: 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)]',
-};
-
-const triState = (value: boolean | undefined) => (value === undefined ? null : Number(value));
+import {
+  CONSTRUCTION_STATUS_LABELS,
+  EMI_MONTHS,
+  EMI_RATE,
+  NEARBY_ROWS,
+  ProjectAvatar,
+  RISK_BADGE_TONE,
+  VERDICT_BADGE_TONE,
+  avgPricePerSqft,
+  minMax,
+  monthYear,
+  muted,
+  nearest,
+  no,
+  section,
+  triState,
+  unitsOf,
+  yes,
+  type Row,
+} from "@/components/compare/compare-helpers";
+import { MobileCompareView } from "@/components/compare/MobileCompareView";
 
 function CompareContent() {
   const router = useRouter();
@@ -1194,144 +1092,17 @@ function CompareContent() {
           </p>
         )}
 
-        {/* ── Mobile: row-first stacked sections (no horizontal scroll) ── */}
-        <div className="md:hidden space-y-3">
-          <section className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-[var(--text-secondary)]">Projects</h3>
-              <span className="text-xs font-bold text-[var(--text-muted)]">{projects.length} selected</span>
-            </div>
-            <ul className="mt-3 space-y-2.5">
-              {projects.map(p => {
-                const price = priceFrom(p);
-                const reraLabel =
-                  p.reraStatus === 'registered'
-                    ? 'RERA registered'
-                    : p.reraStatus === 'expired'
-                      ? 'RERA expired'
-                      : p.reraStatus === 'not_registered'
-                        ? 'RERA not registered'
-                        : null;
-                return (
-                  <li
-                    key={p.id}
-                    className="grid grid-cols-[56px_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-3"
-                  >
-                    {/* thumbnail spans all three rows */}
-                    <div className="row-span-3 flex items-center self-center">
-                      <ProjectAvatar project={p} size={56} />
-                    </div>
-
-                    {/* row 1: name (left) + Remove (top-right corner) */}
-                    <p
-                      className="col-start-2 row-start-1 line-clamp-2 min-w-0 pr-1 text-sm font-bold leading-snug text-[var(--text-primary)]"
-                      style={{ fontFamily: 'var(--font-display)' }}
-                    >
-                      {p.name}
-                    </p>
-                    <div className="col-start-3 row-start-1 self-start justify-self-end">
-                      {removeButton(p, 'corner')}
-                    </div>
-
-                    {/* row 2: location */}
-                    <p className="col-span-2 col-start-2 row-start-2 flex min-w-0 items-center gap-1 text-xs text-[var(--text-muted)]">
-                      <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{p.location}</span>
-                    </p>
-
-                    {/* row 3: price (bottom-left) + RERA status (bottom-right) */}
-                    <div className="col-span-2 col-start-2 row-start-3 flex items-center justify-between gap-2">
-                      {price !== null ? (
-                        <span className="whitespace-nowrap rounded-full bg-[var(--primary-light)] px-2 py-0.5 text-[11px] font-bold text-[var(--primary-strong)]">
-                          From {formatINR(price)}
-                        </span>
-                      ) : <span />}
-                      {reraLabel && (
-                        <span
-                          className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                            p.reraStatus === 'registered'
-                              ? 'bg-[var(--success-light)] text-[var(--success)]'
-                              : 'bg-[var(--danger-light)] text-[var(--danger)]'
-                          }`}
-                        >
-                          {reraLabel}
-                        </span>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-
-          {freeRows.map((row, i) => {
-            const isDifferent = differs(row);
-            return (
-              <Fragment key={`${row.label}-${i}`}>
-                {showSection(freeRows, i) && (
-                  <h2 className="px-1 pt-3 text-xs font-bold text-[var(--text-primary)]">
-                    {row.section}
-                  </h2>
-                )}
-                <section
-                  aria-labelledby={`compare-row-${i}`}
-                  className={`rounded-[var(--radius)] border border-[var(--border)] p-4 ${isDifferent ? 'bg-[var(--primary-glow)]' : 'bg-[var(--surface)]'
-                    }`}
-                >
-                  <h3 id={`compare-row-${i}`} className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
-                    {rowHeading(row, isDifferent)}
-                  </h3>
-                  {row.fullRow ? (
-                    <div className="mt-3">{row.fullRow}</div>
-                  ) : (
-                    <ul className="mt-3 divide-y divide-[var(--border)]">
-                      {projects.map(p => renderMobileRowItem(row, p))}
-                    </ul>
-                  )}
-                </section>
-              </Fragment>
-            );
-          })}
-
-          {lockedRows.length > 0 && (
-            <GuestGate
-              isGuest={true}
-              label={`${lockedRows.length} more comparison rows, sign up to unlock`}
-              blur={true}
-            >
-              <div className="space-y-3">
-                {lockedRows.map((row, i) => {
-                  const isDifferent = differs(row);
-                  return (
-                    <Fragment key={`${row.label}-${i}`}>
-                      {showSection(lockedRows, i, freeRows[freeRows.length - 1]) && (
-                        <h2 className="px-1 pt-3 text-xs font-bold text-[var(--text-primary)]">
-                          {row.section}
-                        </h2>
-                      )}
-                      <section
-                        aria-labelledby={`compare-locked-row-${i}`}
-                        className={`rounded-[var(--radius)] border border-[var(--border)] p-4 ${isDifferent ? 'bg-[var(--primary-glow)]' : 'bg-[var(--surface)]'
-                          }`}
-                      >
-                        <h3 id={`compare-locked-row-${i}`} className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
-                          {rowHeading(row, isDifferent)}
-                        </h3>
-                        {row.fullRow ? (
-                          <div className="mt-3">{row.fullRow}</div>
-                        ) : (
-                          <ul className="mt-3 divide-y divide-[var(--border)]">
-                            {projects.map(p => renderMobileRowItem(row, p))}
-                          </ul>
-                        )}
-                      </section>
-                    </Fragment>
-                  );
-                })}
-              </div>
-            </GuestGate>
-          )}
-        </div>
+        <MobileCompareView
+          projects={projects}
+          freeRows={freeRows}
+          lockedRows={lockedRows}
+          priceFrom={priceFrom}
+          removeButton={removeButton}
+          differs={differs}
+          showSection={showSection}
+          rowHeading={rowHeading}
+          renderMobileRowItem={renderMobileRowItem}
+        />
 
         {/* ── md+: comparison table ── */}
         <div className="hidden md:block">

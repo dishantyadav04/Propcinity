@@ -4,6 +4,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { csvRow } from '@/lib/csv'
 import { applyLeadFilters, applyLeadSort } from '@/lib/lead-filters'
+import { logger } from '@/lib/logger'
 
 const LEAD_SELECT = '*, projects(name, location, city), advisors(id, name), loan_products(id, product_type, banks(name))'
 const CSV_MAX = 10_000
@@ -89,7 +90,7 @@ export async function GET(req: NextRequest) {
       const { data, error } = await applyLeadSort(buildQuery(), searchParams.get('sort') ?? 'priority')
         .range(from, from + CHUNK - 1)
       if (error) {
-        console.error('[admin/leads] CSV query error:', error.code, error.message, error.details)
+        logger.error('[admin/leads] CSV query error:', { details: [error.code, error.message, error.details] })
         return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
       }
       rows.push(...((data ?? []) as Record<string, unknown>[]))
@@ -109,7 +110,7 @@ export async function GET(req: NextRequest) {
     .range(offset, offset + pageSize - 1)
 
   if (error) {
-    console.error('[admin/leads] DB error:', error.code, error.message, error.details)
+    logger.error('[admin/leads] DB error:', { details: [error.code, error.message, error.details] })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 

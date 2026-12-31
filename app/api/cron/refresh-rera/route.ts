@@ -4,6 +4,7 @@ import {
   refreshDueReraDossiers,
 } from '@/lib/rera/cron-refresh'
 import { verifyCronAuthorization } from '@/lib/cron-auth'
+import { logger } from '@/lib/logger'
 
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     const summary = await refreshDueReraDossiers({ batchSize })
     return NextResponse.json(summary)
   } catch (error) {
-    console.error('[cron/refresh-rera] failed:', error)
+    logger.error('[cron/refresh-rera] failed:', { detail: error })
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'RERA refresh failed' },
       { status: 500 },

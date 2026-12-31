@@ -3,9 +3,12 @@ import { z } from 'zod'
 import { generateBookingRef } from '@/lib/booking-ref'
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase-server'
 import { sendBuyerConfirmation, sendOpsAlert } from '@/lib/resend'
+import { enqueueJob, processPendingJobs } from '@/lib/job-queue'
+import { ensureJobHandlersRegistered, JOB_TYPES, type LeadNotificationJobPayload } from '@/lib/jobs/handlers'
 import { calculateIntentScore } from '@/services/leads'
 import { leadsLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
 import { financeSnapshotSchema } from '@/lib/finance-snapshot-schema'
+import { logger } from '@/lib/logger'
 
 const schema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -37,7 +40,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null)
   const parsed = schema.safeParse(body)
   if (!parsed.success) {
-    console.warn('[leads/callback] Validation failed:', JSON.stringify(parsed.error.flatten()))
+    logger.warn('[leads/callback] Validation failed:', { detail: JSON.stringify(parsed.error.flatten()) })
     return NextResponse.json({ error: 'Invalid form data' }, { status: 400 })
   }
 
@@ -163,38 +166,54 @@ export async function POST(request: NextRequest) {
     .single()
 
   if (insertError || !newLead) {
-    console.error('[leads/callback] Insert error:', insertError)
+    logger.error('[leads/callback] Insert error:', { detail: insertError })
     return NextResponse.json({ error: 'Failed to save callback request' }, { status: 500 })
   }
 
+  const notificationPayload: LeadNotificationJobPayload = {
+    buyer: {
+      name: leadData.name,
+      email: leadData.email,
+      phone: leadData.phone,
+      projectName: 'General Property Consultation',
+      preferredDate: 'To be confirmed',
+      preferredTime: leadData.preferredTime || 'To be confirmed',
+      bookingRef,
+    },
+    ops: {
+      name: leadData.name,
+      phone: leadData.phone,
+      projectName: 'General Property Consultation',
+      intentLabel: leadWithScore.intentLabel,
+      intentScore: leadWithScore.intentScore,
+      timeline: leadData.timeline,
+      budgetReady: leadData.budgetReady,
+      financeType: leadData.financeType,
+      decisionMaker: 'myself',
+      preferredTime: leadData.preferredTime,
+      bookingRef,
+    },
+  }
+
+  const enqueued = await enqueueJob({
+    jobType: JOB_TYPES.LEAD_NOTIFY_CALLBACK,
+    payload: notificationPayload as unknown as Record<string, unknown>,
+    dedupeKey: `lead-callback:${bookingRef}`,
+  })
+
   after(async () => {
     try {
-      await Promise.all([
-        sendBuyerConfirmation({
-          name: leadData.name,
-          email: leadData.email,
-          phone: leadData.phone,
-          projectName: 'General Property Consultation',
-          preferredDate: 'To be confirmed',
-          preferredTime: leadData.preferredTime || 'To be confirmed',
-          bookingRef,
-        }),
-        sendOpsAlert({
-          name: leadData.name,
-          phone: leadData.phone,
-          projectName: 'General Property Consultation',
-          intentLabel: leadWithScore.intentLabel,
-          intentScore: leadWithScore.intentScore,
-          timeline: leadData.timeline,
-          budgetReady: leadData.budgetReady,
-          financeType: leadData.financeType,
-          decisionMaker: 'myself',
-          preferredTime: leadData.preferredTime,
-          bookingRef,
-        }),
-      ])
+      if (enqueued.queued) {
+        ensureJobHandlersRegistered()
+        await processPendingJobs({ limit: 5, jobTypes: [JOB_TYPES.LEAD_NOTIFY_CALLBACK] })
+      } else {
+        await Promise.all([
+          sendBuyerConfirmation(notificationPayload.buyer),
+          sendOpsAlert(notificationPayload.ops),
+        ])
+      }
     } catch (error) {
-      console.error('Email error:', error)
+      logger.error('Lead notification dispatch error', { detail: error })
     }
   })
 

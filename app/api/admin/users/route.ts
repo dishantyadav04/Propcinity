@@ -3,6 +3,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { deleteAccount } from '@/lib/account-deletion'
+import { logger } from '@/lib/logger'
 
 export async function GET(req: NextRequest) {
   if (!await isAdminAuthenticated(req)) {
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
     .order('created_at', { ascending: false })
 
   if (profileError) {
-    console.error('[admin/users] profiles error:', profileError)
+    logger.error('[admin/users] profiles error:', { detail: profileError })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 
@@ -68,10 +69,10 @@ export async function DELETE(req: NextRequest) {
       const result = await deleteAccount(supabase, id)
       anonymized[id] = result.leadsAnonymized
       if (!result.posthog.ok && !result.posthog.skipped) {
-        console.warn('[admin/users] posthog delete failed', id, result.posthog.error)
+        logger.warn('[admin/users] posthog delete failed', { details: [id, result.posthog.error] })
       }
     } catch (error) {
-      console.error('[admin/users] delete failed', id, error instanceof Error ? error.message : error)
+      logger.error('[admin/users] delete failed', { details: [id, error instanceof Error ? error.message : error] })
       failed.push(id)
     }
   }

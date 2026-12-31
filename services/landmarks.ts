@@ -10,6 +10,7 @@ import {
 } from '@/lib/landmarks'
 import { invalidateProject } from '@/lib/cache-invalidation'
 import { sameCity } from '@/lib/cities'
+import { logger } from '@/lib/logger'
 
 export class DuplicateLandmarkError extends Error {
   constructor(message = 'A landmark with this name and category already exists in this city.') {
@@ -318,7 +319,7 @@ export async function recalculateProjectsNearby(options?: {
           .eq('id', proj.id)
 
         if (updateErr) {
-          console.error(`[landmarks/recalculate] Failed updating project ${proj.id}:`, updateErr.message)
+          logger.error(`[landmarks/recalculate] Failed updating project ${proj.id}:`, { detail: updateErr.message })
           return
         }
 

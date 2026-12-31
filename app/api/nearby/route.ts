@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { fetchNearbyPlaces } from '@/lib/overpass'
 import { nearbyLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
 import { getRedis } from '@/lib/redis'
+import { logger } from '@/lib/logger'
 
 const querySchema = z.object({
   lat: z.coerce.number().min(-90).max(90),
@@ -26,7 +27,7 @@ async function getNearbyCache(key: string): Promise<NearbyCacheEntry | null> {
     const entry = await redis.get<NearbyCacheEntry>(`nearby:${key}`)
     if (entry && typeof entry === 'object') return entry
   } catch (error) {
-    console.warn('[nearby] Redis get failed:', error)
+    logger.warn('[nearby] Redis get failed:', { detail: error })
   }
   return null
 }
@@ -37,7 +38,7 @@ async function setNearbyCache(key: string, value: NearbyCacheEntry): Promise<voi
   try {
     await redis.set(`nearby:${key}`, value, { px: value.expiresAt - Date.now() })
   } catch (error) {
-    console.warn('[nearby] Redis set failed:', error)
+    logger.warn('[nearby] Redis set failed:', { detail: error })
   }
 }
 
@@ -79,7 +80,7 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error) {
-    console.error('Overpass error:', error)
+    logger.error('Overpass error:', { detail: error })
     const data = { places: [], fallback: true, error: 'Could not fetch nearby places' }
     await setNearbyCache(cacheKey, { data, expiresAt: Date.now() + ERROR_CACHE_TTL })
 

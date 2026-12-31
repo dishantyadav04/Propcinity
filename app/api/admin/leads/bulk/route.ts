@@ -5,6 +5,7 @@ import { noStore } from '@/lib/cache-control'
 import { getActor, assertTransition, derivedFieldsForStatus, impliesContact, leadBulkSchema, type Actor } from '@/lib/lead-crm'
 import type { LeadStatus } from '@/types/admin-lead'
 import { logAdminAction } from '@/lib/admin-audit-server'
+import { logger } from '@/lib/logger'
 
 type BulkLead = {
   id: string
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
     .in('id', ids)
 
   if (error) {
-    console.error('[admin/leads/bulk] load error:', error)
+    logger.error('[admin/leads/bulk] load error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest) {
           .update({ first_contacted_at: now })
           .in('id', touched)
           .is('first_contacted_at', null)
-        if (contactError) console.error('[admin/leads/bulk] first contact update error:', contactError)
+        if (contactError) logger.error('[admin/leads/bulk] first contact update error:', { detail: contactError })
       }
     }
   }
@@ -121,14 +122,14 @@ export async function POST(req: NextRequest) {
     .in('id', targetIds)
 
   if (updateError) {
-    console.error('[admin/leads/bulk] update error:', updateError)
+    logger.error('[admin/leads/bulk] update error:', { detail: updateError })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 
   if (activityRows.length > 0) {
     const { error: activityError } = await supabase.from('lead_activities').insert(activityRows)
     if (activityError) {
-      console.error('[admin/leads/bulk] activity insert error:', activityError)
+      logger.error('[admin/leads/bulk] activity insert error:', { detail: activityError })
     }
   }
 

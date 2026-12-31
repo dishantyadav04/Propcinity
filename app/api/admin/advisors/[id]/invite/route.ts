@@ -7,6 +7,7 @@ import { noStore } from '@/lib/cache-control'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { sendAgentInviteEmail } from '@/lib/resend'
 import { uuidParamSchema } from '@/lib/bank-schema'
+import { logger } from '@/lib/logger'
 
 /**
  * POST /api/admin/advisors/[id]/invite
@@ -79,7 +80,7 @@ export async function POST(
     .eq('id', advisor.id)
 
   if (updateError) {
-    console.error('[admin/advisors/invite] update error:', updateError)
+    logger.error('[admin/advisors/invite] update error:', { detail: updateError })
     return NextResponse.json({ error: 'Failed to create invite' }, { status: 500, headers: noStore() })
   }
 
@@ -98,7 +99,7 @@ export async function POST(
       roles,
     })
   } catch (err) {
-    console.error('[admin/advisors/invite] email failed:', err)
+    logger.error('[admin/advisors/invite] email failed:', { detail: err })
   }
 
   await logAdminAction(request, {

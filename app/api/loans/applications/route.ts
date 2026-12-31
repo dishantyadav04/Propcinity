@@ -15,6 +15,7 @@ import { toIndianMobile } from '@/lib/phone'
 import { checkRateLimit, getClientIp, loanApplyLimiter } from '@/lib/rate-limit'
 import { noStore } from '@/lib/cache-control'
 import { withIdempotency } from '@/lib/idempotency'
+import { logger } from '@/lib/logger'
 
 /**
  * GET /api/loans/applications
@@ -42,7 +43,7 @@ export async function GET() {
     const applications = await listUserLoanApplications(user.id)
     return NextResponse.json({ applications }, { headers: noStore() })
   } catch (err) {
-    console.error('[api/loans/applications] list error')
+    logger.error('[api/loans/applications] list error')
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to load applications' }, { status: 500, headers: noStore() })
   }
@@ -201,7 +202,7 @@ export async function POST(request: NextRequest) {
     if (err instanceof DuplicateOpenApplicationError) {
       return NextResponse.json({ error: err.message }, { status: 409, headers: noStore() })
     }
-    console.error('[api/loans/applications] create error')
+    logger.error('[api/loans/applications] create error')
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to submit application' }, { status: 500, headers: noStore() })
   }

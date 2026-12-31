@@ -1,4 +1,5 @@
 import { Redis } from '@upstash/redis'
+import { logger } from '@/lib/logger'
 
 let _redis: Redis | null = null
 let _warnedMissingConfig = false
@@ -42,9 +43,7 @@ export function getRedis(): Redis | null {
     // cache-aside read otherwise and would flood the logs.
     if (!_warnedMissingConfig) {
       _warnedMissingConfig = true
-      console.warn(
-        '[redis] UPSTASH_REDIS_REST_URL/TOKEN not set or placeholder — server-cache, nearby-place cache, and admin session revocation are all running without Redis. This fails open (slower, not insecure) but silently, so verify this is intentional for this environment.'
-      )
+      logger.warn('[redis] UPSTASH_REDIS_REST_URL/TOKEN not set or placeholder — server-cache, nearby-place cache, and admin session revocation are all running without Redis. This fails open (slower, not insecure) but silently, so verify this is intentional for this environment.')
     }
     return null
   }

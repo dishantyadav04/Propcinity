@@ -16,6 +16,7 @@ import {
 } from '@/lib/ai-history'
 import type { Project } from '@/types/project'
 import type { ReferencedProjectCard } from '@/lib/ai-types'
+import { logger } from '@/lib/logger'
 
 const schema = z.object({
   question: z.string().trim().min(1).max(500),
@@ -135,7 +136,7 @@ async function getUserChatCount(userId: string): Promise<number> {
     const count = await redis.get<number>(quotaKey(userId))
     return count ?? 0
   } catch (err) {
-    console.error('[ai/ask] Redis get count failed:', err)
+    logger.error('[ai/ask] Redis get count failed:', { detail: err })
     throw err
   }
 }
@@ -162,7 +163,7 @@ async function releaseChat(userId: string): Promise<void> {
     const redis = getRedis()
     if (redis) await redis.decr(quotaKey(userId))
   } catch (err) {
-    console.error('[ai/ask] quota release failed:', err)
+    logger.error('[ai/ask] quota release failed:', { detail: err })
   }
 }
 
@@ -171,7 +172,7 @@ export async function POST(request: NextRequest) {
   let committed = false
   try {
     if (process.env.NODE_ENV === 'production' && !process.env.UPSTASH_REDIS_REST_URL) {
-      console.error('[SECURITY] UPSTASH_REDIS_REST_URL is not set in production. Rate limiting is DISABLED.')
+      logger.error('[SECURITY] UPSTASH_REDIS_REST_URL is not set in production. Rate limiting is DISABLED.')
     }
 
     const ip = getClientIp(request)
@@ -179,7 +180,7 @@ export async function POST(request: NextRequest) {
     try {
       rateResult = await checkRateLimit(aiAskLimiter, ip)
     } catch (err) {
-      console.error('[api/ai/ask] Rate limit check failed:', err)
+      logger.error('[api/ai/ask] Rate limit check failed:', { detail: err })
       rateResult = { limited: false }
     }
     if (rateResult.limited) {
@@ -215,7 +216,7 @@ export async function POST(request: NextRequest) {
       const { data: { user: authUser } } = await supabase.auth.getUser()
       user = authUser
     } catch (err) {
-      console.error('[api/ai/ask] Auth check failed:', err)
+      logger.error('[api/ai/ask] Auth check failed:', { detail: err })
       return NextResponse.json({ error: 'Authentication check failed' }, { status: 401 })
     }
     if (!user) {
@@ -256,7 +257,7 @@ export async function POST(request: NextRequest) {
           { user_id: user.id, role: 'assistant', content: cached.answer },
         ])
         if (historyError) {
-          console.error('[ai_chat_messages] cached insert failed:', historyError)
+          logger.error('[ai_chat_messages] cached insert failed:', { detail: historyError })
         }
         return NextResponse.json({
           answer: cached.answer,
@@ -335,7 +336,7 @@ export async function POST(request: NextRequest) {
             if (!matches?.length) return []
             return getProjectsByIds(matches.map((m: { id: string }) => m.id))
           } catch (err) {
-            console.warn('[ai/ask] Vector search failed:', err)
+            logger.warn('[ai/ask] Vector search failed:', { detail: err })
             return []
           }
         })()
@@ -408,7 +409,7 @@ export async function POST(request: NextRequest) {
                   { user_id: userId, role: 'assistant', content: fullAnswer },
                 ])
                 if (historyError) {
-                  console.error('[ai_chat_messages] cached stream insert failed:', historyError)
+                  logger.error('[ai_chat_messages] cached stream insert failed:', { detail: historyError })
                 }
 
                 const referenced = selectReferencedProjects(candidateProjects, fullAnswer)
@@ -447,7 +448,7 @@ export async function POST(request: NextRequest) {
               { user_id: userId, role: 'assistant', content: fullAnswer },
             ])
             if (historyError) {
-              console.error('[ai_chat_messages] insert failed:', historyError)
+              logger.error('[ai_chat_messages] insert failed:', { detail: historyError })
             }
 
             const referenced = selectReferencedProjects(candidateProjects, fullAnswer)
@@ -461,7 +462,7 @@ export async function POST(request: NextRequest) {
             })
             controller.close()
           } catch (err) {
-            console.error('[api/ai/ask] stream failed:', err)
+            logger.error('[api/ai/ask] stream failed:', { detail: err })
             if (!fullAnswer.trim()) {
               await releaseChat(userId)
               emit({ type: 'error', error: 'The AI assistant is temporarily unavailable. Please try again shortly.' })
@@ -509,7 +510,7 @@ export async function POST(request: NextRequest) {
       { user_id: user.id, role: 'assistant', content: answer },
     ])
     if (historyError) {
-      console.error('[ai_chat_messages] insert failed:', historyError)
+      logger.error('[ai_chat_messages] insert failed:', { detail: historyError })
     }
 
     const referencedProjects = selectReferencedProjects(candidateProjects, answer)
@@ -524,7 +525,7 @@ export async function POST(request: NextRequest) {
       followUps,
     })
   } catch (err) {
-    console.error('[api/ai/ask] POST failed:', err)
+    logger.error('[api/ai/ask] POST failed:', { detail: err })
     return NextResponse.json({ error: 'AI chat temporarily unavailable' }, { status: 500 })
   } finally {
     if (reservedUserId && !committed) await releaseChat(reservedUserId)

@@ -5,6 +5,7 @@ import { slugify } from '@/lib/utils'
 import { minUnitPrice, medianPricePerSqft } from '@/lib/project-metrics'
 import { isLocalityIndexable, normalizePlace, placeMentions } from '@/lib/locality'
 import type { Project } from '@/types/project'
+import { logger } from '@/lib/logger'
 
 export interface LocalityPage {
   city: { id: string; name: string }
@@ -55,7 +56,7 @@ export async function getLocalityStaticParams(): Promise<{ city: string; localit
     }
   } catch (err) {
     // If Supabase is unreachable during build, pages still render on demand (dynamicParams=true).
-    console.error('[locality-pages] could not precompute paths:', err)
+    logger.error('[locality-pages] could not precompute paths:', { detail: err })
   }
   return out
 }

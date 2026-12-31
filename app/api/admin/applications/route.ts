@@ -4,6 +4,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { noStore } from '@/lib/cache-control'
 import { LOAN_APPLICATION_STATUSES, type LoanApplicationStatusValue } from '@/lib/loan-application-schema'
 import { adminListLoanApplications } from '@/services/loan-applications'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
     const applications = await adminListLoanApplications({ status, search })
     return NextResponse.json({ applications }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/applications] list error')
+    logger.error('[admin/applications] list error')
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to load loan applications' }, { status: 500, headers: noStore() })
   }

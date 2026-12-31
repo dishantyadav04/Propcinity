@@ -5,6 +5,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { invalidateProject } from '@/lib/cache-invalidation'
 import { adminCloneProject } from '@/services/projects'
+import { logger } from '@/lib/logger'
 
 const idSchema = z.string().uuid()
 
@@ -33,7 +34,7 @@ export async function POST(
     })
     return NextResponse.json({ success: true, id: clone.id, slug: clone.slug })
   } catch (err) {
-    console.error('[POST /api/admin/projects/[id]/clone]', err)
+    logger.error('[POST /api/admin/projects/[id]/clone]', { detail: err })
     if (err instanceof Error && err.message === 'Project not found') {
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }

@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { createAdminSupabaseClient, createStaticSupabaseClient } from '@/lib/supabase-server';
 import { City, Locality } from '@/types/location';
+import { logger } from '@/lib/logger'
 
 type LocationFallbackStore = {
   cities: City[];
@@ -67,7 +68,7 @@ export async function getCities(): Promise<City[]> {
     .eq('is_active', true)
     .order('name');
   if (error) {
-    console.error('[locations] getCities error:', error);
+    logger.error('[locations] getCities error:', { detail: error });
     return [];
   }
   return (data ?? []) as City[];
@@ -91,7 +92,7 @@ export async function getLocalitiesByCity(cityId: string): Promise<Locality[]> {
     .eq('is_active', true)
     .order('name');
   if (error) {
-    console.error('[locations] getLocalitiesByCity error:', error);
+    logger.error('[locations] getLocalitiesByCity error:', { detail: error });
     return [];
   }
   return (data ?? []) as Locality[];

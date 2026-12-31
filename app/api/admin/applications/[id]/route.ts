@@ -9,6 +9,7 @@ import { adminApplicationPatchSchema } from '@/lib/loan-application-schema'
 import { getActor } from '@/lib/lead-crm'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { adminUpdateLoanApplication } from '@/services/loan-applications'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
@@ -71,7 +72,7 @@ export async function PATCH(
 
     return NextResponse.json({ application: result.application }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/applications] update error')
+    logger.error('[admin/applications] update error')
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to update loan application' }, { status: 500, headers: noStore() })
   }

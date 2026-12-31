@@ -16,6 +16,7 @@ import {
   adminListLandmarks,
   adminUpdateLandmark,
 } from '@/services/landmarks'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
     const landmarks = await adminListLandmarks({ city, category })
     return NextResponse.json({ landmarks }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/landmarks] list error:', err)
+    logger.error('[admin/landmarks] list error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to load landmarks' }, { status: 500, headers: noStore() })
   }
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
     if (err instanceof DuplicateLandmarkError) {
       return NextResponse.json({ error: err.message }, { status: 409, headers: noStore() })
     }
-    console.error('[admin/landmarks] create error:', err)
+    logger.error('[admin/landmarks] create error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to create landmark' }, { status: 500, headers: noStore() })
   }
@@ -112,7 +113,7 @@ export async function PATCH(request: NextRequest) {
     if (err instanceof DuplicateLandmarkError) {
       return NextResponse.json({ error: err.message }, { status: 409, headers: noStore() })
     }
-    console.error('[admin/landmarks] update error:', err)
+    logger.error('[admin/landmarks] update error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to update landmark' }, { status: 500, headers: noStore() })
   }
@@ -139,7 +140,7 @@ export async function DELETE(request: NextRequest) {
     })
     return NextResponse.json({ success: true }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/landmarks] delete error:', err)
+    logger.error('[admin/landmarks] delete error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to delete landmark' }, { status: 500, headers: noStore() })
   }

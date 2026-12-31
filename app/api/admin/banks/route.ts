@@ -14,6 +14,7 @@ import {
   adminListBanksWithProducts,
   adminUpdateBank,
 } from '@/services/loan-products'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
     const banks = await adminListBanksWithProducts()
     return NextResponse.json({ banks }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/banks] list error:', err)
+    logger.error('[admin/banks] list error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to load banks' }, { status: 500, headers: noStore() })
   }
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
     if (err instanceof DuplicateRecordError) {
       return NextResponse.json({ error: err.message }, { status: 409, headers: noStore() })
     }
-    console.error('[admin/banks] create error:', err)
+    logger.error('[admin/banks] create error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to create bank' }, { status: 500, headers: noStore() })
   }
@@ -102,7 +103,7 @@ export async function PATCH(request: NextRequest) {
     if (err instanceof DuplicateRecordError) {
       return NextResponse.json({ error: err.message }, { status: 409, headers: noStore() })
     }
-    console.error('[admin/banks] update error:', err)
+    logger.error('[admin/banks] update error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to update bank' }, { status: 500, headers: noStore() })
   }
@@ -128,7 +129,7 @@ export async function DELETE(request: NextRequest) {
     })
     return NextResponse.json({ success: true }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/banks] delete error:', err)
+    logger.error('[admin/banks] delete error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to delete bank' }, { status: 500, headers: noStore() })
   }

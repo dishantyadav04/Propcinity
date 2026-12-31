@@ -8,6 +8,7 @@ import { logAdminAction } from '@/lib/admin-audit-server'
 import { normalizeReraId } from '@/lib/rera/capture-format'
 import { getReraCacheStats } from '@/lib/rera/rera-cache'
 import { adminDeleteReraDossier, adminListReraStatus } from '@/services/rera-dossiers'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
     ])
     return NextResponse.json({ ...data, cacheStats }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/rera] list error:', err)
+    logger.error('[admin/rera] list error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to load RERA status' }, { status: 500, headers: noStore() })
   }
@@ -47,7 +48,7 @@ export async function DELETE(request: NextRequest) {
     })
     return NextResponse.json({ success: true, reraId }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/rera] delete error:', err)
+    logger.error('[admin/rera] delete error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to delete RERA dossier' }, { status: 500, headers: noStore() })
   }

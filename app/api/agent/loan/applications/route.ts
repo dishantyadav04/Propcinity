@@ -7,6 +7,7 @@ import {
   type LoanApplicationStatusValue,
 } from '@/lib/loan-application-schema'
 import { adminListLoanApplications } from '@/services/loan-applications'
+import { logger } from '@/lib/logger'
 
 /**
  * GET /api/agent/loan/applications
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
       { headers: noStore() },
     )
   } catch (err) {
-    console.error('[agent/loan/applications] list error:', err)
+    logger.error('[agent/loan/applications] list error:', { detail: err })
     return NextResponse.json(
       { error: 'Failed to load loan applications' },
       { status: 500, headers: noStore() },

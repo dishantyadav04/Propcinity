@@ -6,6 +6,7 @@ import { noStore } from '@/lib/cache-control'
 import { generateBookingRef } from '@/lib/booking-ref'
 import { uuidParamSchema } from '@/lib/bank-schema'
 import { logAdminAction } from '@/lib/admin-audit-server'
+import { logger } from '@/lib/logger'
 
 const referLoanSchema = z.object({
   requestedLoanAmount: z.number().int().positive().max(200_000_000).optional(),
@@ -94,7 +95,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     .single()
 
   if (insertError || !loanLead) {
-    console.error('[agent/property/refer-loan] insert error:', insertError)
+    logger.error('[agent/property/refer-loan] insert error:', { detail: insertError })
     return NextResponse.json({ error: 'Could not create loan referral' }, { status: 500, headers: noStore() })
   }
 

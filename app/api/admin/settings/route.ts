@@ -5,6 +5,7 @@ import { noStore } from '@/lib/cache-control'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { siteSettingsPatchSchema } from '@/lib/site-settings-schema'
 import { adminUpdateSiteSettings, getSiteSettings } from '@/services/site-settings'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
     const settings = await getSiteSettings()
     return NextResponse.json({ settings }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/settings] get error:', err)
+    logger.error('[admin/settings] get error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to load settings' }, { status: 500, headers: noStore() })
   }
@@ -47,7 +48,7 @@ export async function PUT(request: NextRequest) {
     })
     return NextResponse.json({ settings }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/settings] update error:', err)
+    logger.error('[admin/settings] update error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to save settings' }, { status: 500, headers: noStore() })
   }

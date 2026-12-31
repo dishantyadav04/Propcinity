@@ -4,6 +4,7 @@
 
 import { getRedis } from '@/lib/redis'
 import { createHash } from 'crypto'
+import { logger } from '@/lib/logger'
 
 interface CacheEntry {
   answer: string;
@@ -21,7 +22,7 @@ export async function getChatCache(key: string): Promise<CacheEntry | null> {
     if (!entry) return null
     return entry
   } catch (err) {
-    console.warn('[chat-cache] Redis get failed:', err)
+    logger.warn('[chat-cache] Redis get failed:', { detail: err })
     return null
   }
 }
@@ -32,7 +33,7 @@ export async function setChatCache(key: string, answer: string, provider: string
     if (!redis) return
     await redis.set(key, { answer, provider, ts: Date.now() }, { px: CACHE_TTL })
   } catch (err) {
-    console.warn('[chat-cache] Redis set failed:', err)
+    logger.warn('[chat-cache] Redis set failed:', { detail: err })
   }
 }
 

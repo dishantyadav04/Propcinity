@@ -5,6 +5,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { getActor, leadActivitySchema, mutateLead } from '@/lib/lead-crm'
 import { auditLeadName, logAdminAction } from '@/lib/admin-audit-server'
+import { logger } from '@/lib/logger'
 
 const UUID = z.string().uuid()
 
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json(result, { headers: noStore() })
   } catch (error) {
-    console.error('[admin/leads/:id/activities] error:', error)
+    logger.error('[admin/leads/:id/activities] error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 }

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { noStore } from '@/lib/cache-control'
 import { adminGetProjectAnalytics } from '@/services/projects'
+import { logger } from '@/lib/logger'
 
 const querySchema = z.object({
   id: z.string().uuid(),
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const analytics = await adminGetProjectAnalytics(parsed.data.id, parsed.data.days)
     return NextResponse.json(analytics, { headers: noStore() })
   } catch (error) {
-    console.error('[admin/projects/:id/analytics] error:', error)
+    logger.error('[admin/projects/:id/analytics] error:', { detail: error })
     return NextResponse.json(
       { error: 'Database operation failed' },
       { status: 500, headers: noStore() },

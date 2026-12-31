@@ -8,6 +8,7 @@ import {
   loanOtpSendPhoneLimiter,
 } from '@/lib/rate-limit'
 import { noStore } from '@/lib/cache-control'
+import { logger } from '@/lib/logger'
 
 /**
  * POST /api/loans/otp/send
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
   })
 
   if (error) {
-    console.error('[api/loans/otp/send] Supabase OTP send failed:', error.code ?? error.status ?? 'unknown')
+    logger.error('[api/loans/otp/send] Supabase OTP send failed:', { detail: error.code ?? error.status ?? 'unknown' })
     const status = error.status === 429 ? 429 : 502
     return NextResponse.json(
       {

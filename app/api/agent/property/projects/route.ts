@@ -3,6 +3,7 @@ import { requireAgentSession } from '@/lib/agent-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { agentApiReadLimiter, checkRateLimit } from '@/lib/rate-limit'
 import { noStore } from '@/lib/cache-control'
+import { logger } from '@/lib/logger'
 
 /**
  * GET /api/agent/property/projects
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await query
   if (error) {
-    console.error('[agent/property/projects] query error:', error)
+    logger.error('[agent/property/projects] query error:', { detail: error })
     return NextResponse.json({ error: 'Failed to load projects' }, { status: 500, headers: noStore() })
   }
 

@@ -4,6 +4,7 @@ import { resetGuestModeCache } from '@/hooks/useGuestMode'
 import { createClient } from '@/lib/supabase'
 import { isValidIndianMobile, toIndianMobile } from '@/lib/phone'
 import { clearAllResourceCaches } from '@/lib/client-cache'
+import { logger } from '@/lib/logger'
 
 // ─── OAuth 2.0 (Google) ───────────────────────────────────────────────────────
 
@@ -53,7 +54,7 @@ export async function updateUserPhone(phone: string) {
       .from('user_profiles')
       .update({ phone: formattedPhone, updated_at: new Date().toISOString() })
       .eq('id', user.id)
-    if (profileError) console.error('[updateUserPhone] profile update failed:', profileError)
+    if (profileError) logger.error('[updateUserPhone] profile update failed:', { detail: profileError })
   }
 }
 
@@ -153,7 +154,7 @@ export async function signOut() {
   clearAllResourceCaches()
   const supabase = createClient()
   const { error } = await supabase.auth.signOut()
-  if (error) console.error('Sign out error:', error)
+  if (error) logger.error('Sign out error:', { detail: error })
   if (typeof window !== 'undefined') {
     const keysToRemove = [
       'onboarding_complete',

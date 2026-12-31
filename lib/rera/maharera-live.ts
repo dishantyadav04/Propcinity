@@ -1,4 +1,6 @@
 import { after } from 'next/server'
+import { CircuitBreaker, CircuitOpenError } from '@/lib/resilience'
+import { logger } from '@/lib/logger'
 import type { ReraProjectDossier } from '@/lib/rera/types'
 import {
   buildDossierFromPublicMatch,
@@ -122,10 +124,7 @@ function storedResultFor(project: ReraProjectDossier): FullLookupResult {
 function scheduleAfter(task: () => Promise<void>): void {
   const run = () => {
     void task().catch((error) => {
-      console.warn(
-        '[maharera-live] background task failed:',
-        error instanceof Error ? error.message : error,
-      )
+      logger.warn('[maharera-live] background task failed:', { detail: error instanceof Error ? error.message : error })
     })
   }
   try {
@@ -135,6 +134,11 @@ function scheduleAfter(task: () => Promise<void>): void {
     run()
   }
 }
+
+const mahareraBreaker = new CircuitBreaker('maharera-upstream', {
+  failureThreshold: 5,
+  resetTimeoutMs: 60_000,
+})
 
 async function fetchAndStoreFullProject(input: {
   viewId: number
@@ -147,7 +151,7 @@ async function fetchAndStoreFullProject(input: {
   failedCount: number
 }> {
   try {
-    const result = await fetchMahaReraProject(input)
+    const result = await mahareraBreaker.execute(() => fetchMahaReraProject(input))
     await setCachedViewId(result.reraId, input.viewId)
     try {
       const saved = await adminIngestReraCapture(result.envelope)
@@ -159,7 +163,7 @@ async function fetchAndStoreFullProject(input: {
           .map((key) => invalidateCache(key)),
       )
     } catch (error) {
-      console.warn(`[maharera-live] could not persist ${result.reraId}:`, error)
+      logger.warn(`[maharera-live] could not persist ${result.reraId}:`, { detail: error })
     }
     return {
       project: result.dossier,
@@ -169,6 +173,9 @@ async function fetchAndStoreFullProject(input: {
       failedCount: result.failed.length,
     }
   } catch (error) {
+    if (error instanceof CircuitOpenError) {
+      logger.warn('MahaRERA upstream circuit breaker open — failing fast', { viewId: input.viewId })
+    }
     throw new MahaReraLookupError(
       'upstream_error',
       error instanceof Error
@@ -200,7 +207,7 @@ async function persistPartialDossier(dossier: ReraProjectDossier): Promise<void>
         .map((key) => invalidateCache(key)),
     )
   } catch (error) {
-    console.warn(`[maharera-live] could not persist partial dossier for ${dossier.reraId}:`, error)
+    logger.warn(`[maharera-live] could not persist partial dossier for ${dossier.reraId}:`, { detail: error })
   }
 }
 
@@ -257,10 +264,7 @@ async function scheduleBackgroundLookupRefresh(
       })
       await recordReraCacheEvent('background_refresh_ok')
     } catch (error) {
-      console.warn(
-        `[maharera-live] background refresh failed for ${query}:`,
-        error instanceof Error ? error.message : error,
-      )
+      logger.warn(`[maharera-live] background refresh failed for ${query}:`, { detail: error instanceof Error ? error.message : error })
       await recordReraCacheEvent('background_refresh_error')
     } finally {
       await releaseRefreshLock(cacheKey, lockToken)
@@ -312,7 +316,7 @@ async function scheduleDirectoryBackgroundRefresh(
   if (lockToken === null) return
   scheduleAfter(async () => {
     try {
-      const fresh = await lookupMahaReraPublic(query)
+      const fresh = await mahareraBreaker.execute(() => lookupMahaReraPublic(query))
       if (!fresh.blockedByCaptcha && fresh.matches.length > 0) {
         await setDirectoryCacheEntry(cacheKey, fresh)
         await recordReraCacheEvent('dir_background_refresh_ok')
@@ -320,10 +324,7 @@ async function scheduleDirectoryBackgroundRefresh(
         await recordReraCacheEvent('dir_background_refresh_error')
       }
     } catch (error) {
-      console.warn(
-        '[maharera-live] directory background refresh failed:',
-        error instanceof Error ? error.message : error,
-      )
+      logger.warn('[maharera-live] directory background refresh failed:', { detail: error instanceof Error ? error.message : error })
       await recordReraCacheEvent('dir_background_refresh_error')
     } finally {
       await releaseRefreshLock(`dir:${cacheKey}`, lockToken)
@@ -352,7 +353,7 @@ export async function lookupDirectoryCached(rawQuery: string): Promise<Directory
     }
   }
 
-  const fresh = await lookupMahaReraPublic(query)
+  const fresh = await mahareraBreaker.execute(() => lookupMahaReraPublic(query))
   if (!fresh.blockedByCaptcha && fresh.matches.length > 0) {
     await setDirectoryCacheEntry(cacheKey, fresh)
   }
@@ -481,10 +482,7 @@ async function performLiveLookup(
   } catch (error) {
     // The public directory already resolved the project; serve its partial dossier instead of
     // failing the whole lookup when the deeper public API is temporarily unavailable.
-    console.warn(
-      `[maharera-live] full API fetch failed for ${primary.reraId}, serving public directory summary:`,
-      error instanceof Error ? error.message : error,
-    )
+    logger.warn(`[maharera-live] full API fetch failed for ${primary.reraId}, serving public directory summary:`, { detail: error instanceof Error ? error.message : error })
     const project = await partialFallback(primary)
     await persistPartialDossier(project)
     return {

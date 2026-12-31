@@ -7,6 +7,7 @@ import { cleanupRemovedR2Files, deleteFromR2 } from '@/lib/r2'
 import sanitizeHtml from 'sanitize-html'
 import { SANITIZE_CONFIG } from '@/lib/sanitize'
 import { resolveBlogDates } from '@/lib/blog-dates'
+import { logger } from '@/lib/logger'
 
 type SupabaseBlogRow = {
   id: string
@@ -158,7 +159,7 @@ export async function getPublishedBlogs(
     .range(from, to)
 
   if (error) {
-    console.error('[blogs] getPublishedBlogs error:', error)
+    logger.error('[blogs] getPublishedBlogs error:', { detail: error })
     return { blogs: [], total: 0 }
   }
 
@@ -184,7 +185,7 @@ export async function getPublishedBlogsForSitemap(): Promise<{ slug: string; upd
     .or(`and(status.eq.published,published_at.lte.${now}),and(status.eq.scheduled,scheduled_at.lte.${now})`)
 
   if (error) {
-    console.error('[getPublishedBlogsForSitemap] Supabase error:', error.message)
+    logger.error('[getPublishedBlogsForSitemap] Supabase error:', { detail: error.message })
     return []
   }
 
@@ -244,7 +245,7 @@ export async function getRelatedBlogs(
 
   const { data, error } = await query
   if (error) {
-    console.error('[blogs] getRelatedBlogs error:', error.message)
+    logger.error('[blogs] getRelatedBlogs error:', { detail: error.message })
     return []
   }
   return ((data as SupabaseBlogRow[]) || []).map(mapBlogRow)
@@ -269,7 +270,7 @@ export async function adminGetAllBlogs(
     .range(from, to)
 
   if (error) {
-    console.error('[blogs] adminGetAllBlogs error:', error)
+    logger.error('[blogs] adminGetAllBlogs error:', { detail: error })
     return { blogs: [], total: 0 }
   }
 

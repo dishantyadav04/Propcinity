@@ -21,6 +21,7 @@ import {
   type SiteSettingsPatchInput,
 } from '@/lib/site-settings-schema'
 import { z } from 'zod'
+import { logger } from '@/lib/logger'
 
 const SETTINGS_CACHE_KEY = 'site:settings'
 const SETTINGS_TTL_MS = 5 * 60 * 1000
@@ -85,7 +86,7 @@ async function fetchSiteSettings(): Promise<SiteSettings> {
       },
     }
   } catch (err) {
-    console.error('[site-settings] failed to load settings, using defaults:', err)
+    logger.error('[site-settings] failed to load settings, using defaults:', { detail: err })
     return DEFAULT_SITE_SETTINGS
   }
 }

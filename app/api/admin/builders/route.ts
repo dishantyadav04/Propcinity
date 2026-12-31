@@ -8,6 +8,7 @@ import { invalidateCache } from '@/lib/server-cache'
 import { builderCacheKeys } from '@/lib/cache-keys'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { shallowDiff } from '@/lib/audit'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
     .select('*')
     .order('created_at', { ascending: false })
   if (error) {
-    console.error('[admin/builders] DB error:', error)
+    logger.error('[admin/builders] DB error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
   return NextResponse.json({ builders: data }, { headers: noStore() })
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
     const includeDetails = process.env.NODE_ENV !== 'production' || process.env.ADMIN_DEBUG === 'true'
     const payload: Record<string, unknown> = { error: 'Invalid builder payload' }
     if (includeDetails) payload.details = parsedBody.error.flatten()
-    console.warn('[admin/builders] Validation failed:', includeDetails ? JSON.stringify(payload.details) : '(suppressed)')
+    logger.warn('[admin/builders] Validation failed:', { detail: includeDetails ? JSON.stringify(payload.details) : '(suppressed)' })
     return NextResponse.json(payload, { status: 400 })
   }
 
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
     .single()
 
   if (error) {
-    console.error('[admin/builders] DB error:', error)
+    logger.error('[admin/builders] DB error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
   await invalidateBuilder(data.id)
@@ -85,7 +86,7 @@ export async function PUT(req: NextRequest) {
     const includeDetails = process.env.NODE_ENV !== 'production' || process.env.ADMIN_DEBUG === 'true'
     const payload: Record<string, unknown> = { error: 'Invalid builder payload' }
     if (includeDetails) payload.details = parsedBody.error.flatten()
-    console.warn('[admin/builders] Validation failed (PUT):', includeDetails ? JSON.stringify(payload.details) : '(suppressed)')
+    logger.warn('[admin/builders] Validation failed (PUT):', { detail: includeDetails ? JSON.stringify(payload.details) : '(suppressed)' })
     return NextResponse.json(payload, { status: 400 })
   }
 
@@ -111,7 +112,7 @@ export async function PUT(req: NextRequest) {
     .single()
 
   if (error) {
-    console.error('[admin/builders] DB error:', error)
+    logger.error('[admin/builders] DB error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 
@@ -158,7 +159,7 @@ export async function DELETE(req: NextRequest) {
 
   const { error } = await supabase.from('builders').delete().eq('id', id)
   if (error) {
-    console.error('[admin/builders] DB error:', error)
+    logger.error('[admin/builders] DB error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
   await invalidateBuilder(id)

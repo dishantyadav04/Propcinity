@@ -254,16 +254,6 @@
       "count": 1
     }
   },
-  "lib/r2.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "lib/supabase-server.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
   "lib/utils.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 4

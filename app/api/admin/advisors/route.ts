@@ -6,6 +6,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { shallowDiff } from '@/lib/audit'
+import { logger } from '@/lib/logger'
 
 const SAFE_ADVISOR_SELECT =
   'id, name, phone, email, is_active, can_access_loan, can_access_property, visibility_scope, portal_status, totp_enabled, totp_enabled_at, last_login_at, created_at'
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
     .order('name', { ascending: true })
 
   if (error) {
-    console.error('[admin/advisors] query error:', error)
+    logger.error('[admin/advisors] query error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
         { status: 409 },
       )
     }
-    console.error('[admin/advisors] insert error:', error)
+    logger.error('[admin/advisors] insert error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 
@@ -190,7 +191,7 @@ export async function PATCH(req: NextRequest) {
         { status: 409 },
       )
     }
-    console.error('[admin/advisors] update error:', error)
+    logger.error('[admin/advisors] update error:', { detail: error })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 

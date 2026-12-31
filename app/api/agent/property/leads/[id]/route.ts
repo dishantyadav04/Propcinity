@@ -12,6 +12,7 @@ import {
 import { uuidParamSchema } from '@/lib/bank-schema'
 import { auditLeadName, logAdminAction } from '@/lib/admin-audit-server'
 import { shallowDiff } from '@/lib/audit'
+import { logger } from '@/lib/logger'
 
 const LEAD_SELECT = '*, projects(name, location, city, slug), advisors(id, name)'
 
@@ -167,7 +168,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (err instanceof LeadTransitionError) {
       return NextResponse.json({ error: err.message }, { status: 400, headers: noStore() })
     }
-    console.error('[agent/property/leads/:id] update error:', err)
+    logger.error('[agent/property/leads/:id] update error:', { detail: err })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500, headers: noStore() })
   }
 }

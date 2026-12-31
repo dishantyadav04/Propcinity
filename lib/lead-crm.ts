@@ -4,6 +4,7 @@ import type { LeadActivityOutcome, LeadActivityType, LeadStatus } from '@/types/
 import { planConsultationAction, type ConsultationAction } from '@/lib/lead-consultation'
 import { toIndianMobile } from '@/lib/phone'
 import { ACTIVE_STATUSES, CLOSED_STATUSES, isClosedStatus } from '@/lib/lead-status'
+import { logger } from '@/lib/logger'
 
 export { ACTIVE_STATUSES, CLOSED_STATUSES, isClosedStatus }
 
@@ -334,7 +335,7 @@ export async function mutateLead({
       .insert(activityRows)
       .select()
     if (activityError) {
-      console.error('[lead-crm] activity insert failed:', activityError)
+      logger.error('[lead-crm] activity insert failed:', { detail: activityError })
     } else {
       inserted = (rows ?? []) as Record<string, unknown>[]
     }
@@ -391,7 +392,7 @@ export async function mutateConsultation({
     .select()
 
   if (activityError) {
-    console.error('[lead-crm] consultation activity insert failed:', activityError)
+    logger.error('[lead-crm] consultation activity insert failed:', { detail: activityError })
   }
 
   return {

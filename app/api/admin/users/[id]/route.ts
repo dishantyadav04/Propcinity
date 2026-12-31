@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
+import { logger } from '@/lib/logger'
 
 const idSchema = z.string().uuid()
 
@@ -57,7 +58,7 @@ export async function GET(
     ])
 
     if (profile.error) {
-      console.error('[admin/users/[id]] profile error:', profile.error.message)
+      logger.error('[admin/users/[id]] profile error:', { detail: profile.error.message })
       return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
     }
     if (!profile.data) {
@@ -88,7 +89,7 @@ export async function GET(
       { headers: noStore() }
     )
   } catch (err) {
-    console.error('[GET /api/admin/users/[id]]', err)
+    logger.error('[GET /api/admin/users/[id]]', { detail: err })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 }

@@ -12,6 +12,7 @@
     "generate-pwa-icons": "node scripts/generate-pwa-icons.js",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:rls": "node scripts/test-rls-live.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
   },

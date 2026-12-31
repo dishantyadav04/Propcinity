@@ -4,6 +4,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { Resend } from 'resend'
 import { logAdminAction } from '@/lib/admin-audit-server'
+import { logger } from '@/lib/logger'
 
 export async function POST(request: NextRequest) {
   if (!await isAdminAuthenticated(request))
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
       text: replyBody,
     })
   } catch (err) {
-    console.error('[contact/reply] Resend failed:', err)
+    logger.error('[contact/reply] Resend failed:', { detail: err })
     return NextResponse.json({ error: 'Failed to send reply email' }, { status: 500 })
   }
 
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
     .from('contact_messages')
     .update({ status: 'replied' })
     .eq('id', messageId)
-  if (statusError) console.error('[contact/reply] status update failed after email sent:', statusError)
+  if (statusError) logger.error('[contact/reply] status update failed after email sent:', { detail: statusError })
 
   await logAdminAction(request, {
     action: 'contact.replied',

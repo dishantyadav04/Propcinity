@@ -137,3 +137,59 @@ export function parseSafeOutboundUrl(rawUrl: string, options: SafeUrlOptions = {
 export function isSafeOutboundUrl(rawUrl: string, options: SafeUrlOptions = {}): boolean {
   return parseSafeOutboundUrl(rawUrl, options) !== null
 }
+
+/**
+ * Checks whether a resolved IP address (IPv4 or IPv6) falls into a private,
+ * loopback, link-local, metadata, or reserved range.
+ */
+export function isPrivateOrReservedIp(ip: string): boolean {
+  if (isPrivateOrReservedIpv6(ip)) return true
+  const ipv4 = parseIpv4(ip)
+  if (ipv4) return isPrivateOrReservedIpv4(ipv4)
+  return false
+}
+
+/**
+ * Node-only SSRF-safe fetch wrapper:
+ * 1. Validates the URL syntactically (`parseSafeOutboundUrl`)
+ * 2. Resolves DNS (`dns.lookup(..., { all: true })`) and rejects any private/loopback/metadata IP
+ *    to defend against DNS rebinding.
+ * 3. Follows up to `maxRedirects` manually, re-validating every redirect target.
+ */
+export async function safeOutboundFetch(
+  rawUrl: string,
+  init: RequestInit = {},
+  options: SafeUrlOptions & { maxRedirects?: number } = {},
+): Promise<Response> {
+  const { lookup } = await import('node:dns/promises')
+  const maxRedirects = options.maxRedirects ?? 3
+  let currentUrl = rawUrl
+
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const parsed = parseSafeOutboundUrl(currentUrl, options)
+    if (!parsed) {
+      throw new Error(`Blocked unsafe outbound URL: ${currentUrl}`)
+    }
+
+    const hostname = parsed.hostname.replace(/^\[|\]$/g, '')
+    if (!parseIpv4(hostname) && !hostname.includes(':')) {
+      const addresses = await lookup(hostname, { all: true })
+      if (!addresses.length || addresses.some((a) => isPrivateOrReservedIp(a.address))) {
+        throw new Error(`Blocked outbound URL resolving to private/reserved IP: ${hostname}`)
+      }
+    }
+
+    const res = await fetch(parsed.toString(), { ...init, redirect: 'manual' })
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get('location')
+      if (!location) return res
+      await res.body?.cancel().catch(() => undefined)
+      currentUrl = new URL(location, parsed).toString()
+      continue
+    }
+
+    return res
+  }
+
+  throw new Error('Exceeded maximum outbound redirects')
+}

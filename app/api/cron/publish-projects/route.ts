@@ -3,6 +3,9 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { invalidateProject } from '@/lib/cache-invalidation'
 import { refreshDueReraDossiers } from '@/lib/rera/cron-refresh'
 import { verifyCronAuthorization } from '@/lib/cron-auth'
+import { processPendingJobs } from '@/lib/job-queue'
+import { ensureJobHandlersRegistered } from '@/lib/jobs/handlers'
+import { logger } from '@/lib/logger'
 
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'
@@ -41,9 +44,18 @@ export async function GET(request: NextRequest) {
   try {
     reraRefresh = await refreshDueReraDossiers()
   } catch (error) {
-    console.error('[cron/publish-projects] RERA pre-warm failed:', error)
+    logger.error('[cron/publish-projects] RERA pre-warm failed:', { detail: error })
     reraRefresh = { error: error instanceof Error ? error.message : 'RERA pre-warm failed' }
   }
 
-  return NextResponse.json({ published: data?.length ?? 0, items: data, reraRefresh })
+  let jobDrain: Awaited<ReturnType<typeof processPendingJobs>> | { error: string }
+  try {
+    ensureJobHandlersRegistered()
+    jobDrain = await processPendingJobs({ limit: 20 })
+  } catch (error) {
+    logger.error('[cron/publish-projects] background job drain failed:', { detail: error })
+    jobDrain = { error: error instanceof Error ? error.message : 'Background job drain failed' }
+  }
+
+  return NextResponse.json({ published: data?.length ?? 0, items: data, reraRefresh, jobDrain })
 }

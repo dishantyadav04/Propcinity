@@ -6,6 +6,7 @@ import { logAdminAction } from '@/lib/admin-audit-server'
 import { landmarkRecalculateSchema } from '@/lib/landmark-schema'
 import { computeProjectNearbyFromCatalog, recalculateProjectsNearby } from '@/services/landmarks'
 import type { ManualNearbyLocation } from '@/types/project'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ summary }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/landmarks/recalculate] error:', err)
+    logger.error('[admin/landmarks/recalculate] error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to recalculate nearby landmarks' }, { status: 500, headers: noStore() })
   }

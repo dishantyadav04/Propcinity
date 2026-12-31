@@ -5,6 +5,7 @@ import { generateBookingRef } from '@/lib/booking-ref'
 import { leadsColdLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
 import { toIndianMobile } from '@/lib/phone'
 import { financeSnapshotSchema } from '@/lib/finance-snapshot-schema'
+import { logger } from '@/lib/logger'
 
 const TIMELINE_MAP: Record<string, string> = {
   under_1_year: 'within_3_months',
@@ -85,7 +86,7 @@ export async function POST(request: NextRequest) {
 
   // Validate the cleaned phone
   if (!/^[6-9]\d{9}$/.test(phone)) {
-    console.warn('[leads/cold] Invalid phone after normalise:', parsed.data.phone)
+    logger.warn('[leads/cold] Invalid phone after normalise:', { detail: parsed.data.phone })
     return NextResponse.json({ error: 'Invalid phone number' }, { status: 400 })
   }
 
@@ -175,7 +176,7 @@ export async function POST(request: NextRequest) {
         .limit(1)
       return NextResponse.json({ success: true, leadId: winner?.[0]?.id ?? null })
     }
-    console.error('[leads/cold] Insert error:', error)
+    logger.error('[leads/cold] Insert error:', { detail: error })
     return NextResponse.json({ error: 'Failed' }, { status: 500 })
   }
 

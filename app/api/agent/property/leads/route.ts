@@ -4,6 +4,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { agentApiReadLimiter, checkRateLimit } from '@/lib/rate-limit'
 import { noStore } from '@/lib/cache-control'
 import { applyLeadFilters, applyLeadSort } from '@/lib/lead-filters'
+import { logger } from '@/lib/logger'
 
 const LEAD_SELECT =
   '*, projects(name, location, city, slug), advisors(id, name)'
@@ -58,7 +59,7 @@ export async function GET(request: NextRequest) {
   ).range(offset, offset + pageSize - 1)
 
   if (error) {
-    console.error('[agent/property/leads] query error:', error)
+    logger.error('[agent/property/leads] query error:', { detail: error })
     return NextResponse.json(
       { error: 'Failed to load property leads' },
       { status: 500, headers: noStore() },

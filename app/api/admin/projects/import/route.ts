@@ -6,6 +6,7 @@ import { logAdminAction } from '@/lib/admin-audit-server'
 import { invalidateProject } from '@/lib/cache-invalidation'
 import { parseProjectImportRows } from '@/lib/project-import'
 import { adminImportProjects } from '@/services/projects'
+import { logger } from '@/lib/logger'
 
 const MAX_ROWS = 200
 
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest) {
       failures: result.failed,
     })
   } catch (err) {
-    console.error('[POST /api/admin/projects/import]', err)
+    logger.error('[POST /api/admin/projects/import]', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Import failed' }, { status: 500 })
   }

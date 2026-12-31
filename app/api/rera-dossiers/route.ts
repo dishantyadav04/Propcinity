@@ -6,6 +6,7 @@ import { scheduleReraPrewarm } from '@/lib/rera/auto-prewarm'
 import { normalizeReraId } from '@/lib/rera/capture-format'
 import { noStore, publicCache } from '@/lib/cache-control'
 import { checkRateLimit, getClientIp, publicReadLimiter } from '@/lib/rate-limit'
+import { logger } from '@/lib/logger'
 
 /**
  * GET /api/rera-dossiers?ids=P52100000001,P52100000002
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
         : noStore()
     return NextResponse.json({ dossiers }, { headers: cacheHeaders })
   } catch (err) {
-    console.error('[api/rera-dossiers] read error:', err)
+    logger.error('[api/rera-dossiers] read error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to load RERA dossiers' }, { status: 500 })
   }

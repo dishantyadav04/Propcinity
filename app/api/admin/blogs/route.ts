@@ -6,6 +6,7 @@ import { blogSchema } from '@/lib/blog-schema'
 import { adminGetAllBlogs, adminCreateBlog, adminGetBlogBySlug } from '@/services/blogs'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { shallowDiff } from '@/lib/audit'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null)
   const parsed = blogSchema.safeParse(body)
   if (!parsed.success) {
-    console.warn('[admin/blogs] Validation failed:', JSON.stringify(parsed.error.flatten()))
+    logger.warn('[admin/blogs] Validation failed:', { detail: JSON.stringify(parsed.error.flatten()) })
     return NextResponse.json({ error: 'Invalid blog payload' }, { status: 400 })
   }
 
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
     })
     return NextResponse.json({ success: true, id })
   } catch (err) {
-    console.error('[admin/blogs] Create error:', err)
+    logger.error('[admin/blogs] Create error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }

@@ -8,6 +8,7 @@ import { LOAN_APPLICATION_STATUSES } from '@/lib/loan-application-schema'
 import { adminUpdateLoanApplication } from '@/services/loan-applications'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { shallowDiff } from '@/lib/audit'
+import { logger } from '@/lib/logger'
 
 const agentAppPatchSchema = z
   .object({
@@ -132,7 +133,7 @@ export async function PATCH(
 
     return NextResponse.json({ application: result.application }, { headers: noStore() })
   } catch (err) {
-    console.error('[agent/loan/applications/:id] update error:', err)
+    logger.error('[agent/loan/applications/:id] update error:', { detail: err })
     return NextResponse.json(
       { error: 'Failed to update loan application' },
       { status: 500, headers: noStore() },

@@ -3,6 +3,7 @@ import { isAdminAuthenticated } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { noStore } from '@/lib/cache-control'
 import { auditQuerySchema, auditSearchTerm } from '@/lib/admin-audit'
+import { logger } from '@/lib/logger'
 
 export async function GET(request: NextRequest) {
   if (!await isAdminAuthenticated(request)) {
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
     .range(from, from + limit - 1)
 
   if (error) {
-    console.error('[admin/activity] query error:', error)
+    logger.error('[admin/activity] query error:', { detail: error })
     if (error.code === '42P01' || error.code === 'PGRST205') {
       return NextResponse.json(
         { error: 'Activity log is not set up yet. Apply the admin audit migration.' },

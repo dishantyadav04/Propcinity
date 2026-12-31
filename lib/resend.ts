@@ -1,5 +1,6 @@
 import { Resend } from 'resend'
 import { withRetry } from '@/lib/resilience'
+import { logger } from '@/lib/logger'
 
 function getResendClient() {
   const apiKey = process.env.RESEND_API_KEY
@@ -213,6 +214,6 @@ export async function sendAgentSecurityAlert(data: {
       `,
     })
   } catch (err) {
-    console.error('[resend] Failed to send agent security alert:', err)
+    logger.error('[resend] Failed to send agent security alert:', { detail: err })
   }
 }

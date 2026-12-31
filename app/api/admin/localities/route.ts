@@ -7,6 +7,7 @@ import { invalidateCache } from '@/lib/server-cache';
 import { locationCacheKeys } from '@/lib/cache-keys';
 import { logAdminAction } from '@/lib/admin-audit-server';
 import { shallowDiff } from '@/lib/audit';
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ locality }, { status: 201 });
   } catch (err) {
-    console.error('[admin/localities] create error:', err);
+    logger.error('[admin/localities] create error:', { detail: err });
     Sentry.captureException(err);
     return NextResponse.json({ error: 'Failed to create locality' }, { status: 500 });
   }
@@ -66,7 +67,7 @@ export async function PATCH(request: NextRequest) {
     });
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error('[admin/localities] update error:', err);
+    logger.error('[admin/localities] update error:', { detail: err });
     Sentry.captureException(err);
     return NextResponse.json({ error: 'Failed to update locality' }, { status: 500 });
   }
@@ -88,7 +89,7 @@ export async function DELETE(request: NextRequest) {
     });
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error('[admin/localities] delete error:', err);
+    logger.error('[admin/localities] delete error:', { detail: err });
     Sentry.captureException(err);
     return NextResponse.json({ error: 'Failed to delete locality' }, { status: 500 });
   }

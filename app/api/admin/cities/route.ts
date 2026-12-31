@@ -7,6 +7,7 @@ import { invalidateCache } from '@/lib/server-cache';
 import { locationCacheKeys } from '@/lib/cache-keys';
 import { logAdminAction } from '@/lib/admin-audit-server';
 import { shallowDiff } from '@/lib/audit';
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ city }, { status: 201 });
   } catch (err) {
-    console.error('[admin/cities] create error:', err);
+    logger.error('[admin/cities] create error:', { detail: err });
     Sentry.captureException(err);
     return NextResponse.json({ error: 'Failed to create city' }, { status: 500 });
   }
@@ -63,7 +64,7 @@ export async function PATCH(request: NextRequest) {
     });
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error('[admin/cities] update error:', err);
+    logger.error('[admin/cities] update error:', { detail: err });
     Sentry.captureException(err);
     return NextResponse.json({ error: 'Failed to update city' }, { status: 500 });
   }
@@ -86,7 +87,7 @@ export async function DELETE(request: NextRequest) {
     });
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error('[admin/cities] delete error:', err);
+    logger.error('[admin/cities] delete error:', { detail: err });
     Sentry.captureException(err);
     return NextResponse.json({ error: 'Failed to delete city' }, { status: 500 });
   }

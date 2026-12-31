@@ -21,6 +21,7 @@ import type { NextRequest } from 'next/server'
 import * as OTPAuth from 'otpauth'
 import { getRedis } from '@/lib/redis'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
+import { logger } from '@/lib/logger'
 
 export const AGENT_COOKIE_NAME = 'agent_session'
 export const AGENT_PRE_AUTH_COOKIE = 'agent_pre_auth'
@@ -260,7 +261,7 @@ export async function verifyAgentTotpCodeOnce(
     })
     return ok === 'OK'
   } catch (err) {
-    console.error('[agent-auth] Redis TOTP replay check failed:', err)
+    logger.error('[agent-auth] Redis TOTP replay check failed:', { detail: err })
     return process.env.NODE_ENV !== 'production'
   }
 }
@@ -492,7 +493,7 @@ export async function storeAgentSession(params: {
     ])
     return true
   } catch (err) {
-    console.error('[agent-auth] Redis storeAgentSession failed:', err)
+    logger.error('[agent-auth] Redis storeAgentSession failed:', { detail: err })
     return false
   }
 }
@@ -507,7 +508,7 @@ export async function deleteAgentSession(token: string): Promise<void> {
       redis.srem(`agent_sessions:${parsed.advisorId}`, parsed.tokenId),
     ])
   } catch (err) {
-    console.error('[agent-auth] Redis deleteAgentSession failed:', err)
+    logger.error('[agent-auth] Redis deleteAgentSession failed:', { detail: err })
   }
 }
 
@@ -525,7 +526,7 @@ export async function revokeAllAgentSessions(advisorId: string): Promise<void> {
     }
     await redis.del(`agent_sessions:${advisorId}`)
   } catch (err) {
-    console.error('[agent-auth] Redis revokeAllAgentSessions failed:', err)
+    logger.error('[agent-auth] Redis revokeAllAgentSessions failed:', { detail: err })
   }
 }
 
@@ -552,11 +553,11 @@ export async function requireAgentSession(
       const exists = await redis.get(`agent_session:${parsed.tokenId}`)
       if (exists === null) return null
     } catch (err) {
-      console.error('[agent-auth] Redis verify failed:', err)
+      logger.error('[agent-auth] Redis verify failed:', { detail: err })
       if (process.env.NODE_ENV === 'production') return null
     }
   } else if (process.env.NODE_ENV === 'production') {
-    console.error('[agent-auth] CRITICAL: Redis missing in production — blocking agent access')
+    logger.error('[agent-auth] CRITICAL: Redis missing in production — blocking agent access')
     return null
   }
 

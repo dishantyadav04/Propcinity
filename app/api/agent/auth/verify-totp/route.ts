@@ -18,6 +18,7 @@ import { noStore } from '@/lib/cache-control'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { sendAgentSecurityAlert } from '@/lib/resend'
 import { isRedisConfigured } from '@/lib/redis'
+import { logger } from '@/lib/logger'
 
 const verifySchema = z
   .object({
@@ -107,7 +108,7 @@ export async function POST(request: NextRequest) {
       const plainSecret = decryptTotpSecret(String(advisor.totp_secret_encrypted))
       verified = await verifyAgentTotpCodeOnce(advisorId, plainSecret, parsed.data.totpCode)
     } catch (err) {
-      console.error('[agent-auth] TOTP decryption failed:', err)
+      logger.error('[agent-auth] TOTP decryption failed:', { detail: err })
       return NextResponse.json(
         { error: 'Authenticator verification failed. Contact an admin to reset 2FA.' },
         { status: 500, headers: noStore() },
@@ -137,7 +138,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!verified) {
-    console.warn(`[agent-auth] Failed TOTP/recovery verification for ${advisor.email} from ${ip}`)
+    logger.warn(`[agent-auth] Failed TOTP/recovery verification for ${advisor.email} from ${ip}`)
     return NextResponse.json(
       {
         error: parsed.data.recoveryCode

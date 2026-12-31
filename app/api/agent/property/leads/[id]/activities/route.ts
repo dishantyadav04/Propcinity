@@ -8,6 +8,7 @@ import {
   mutateLead,
 } from '@/lib/lead-crm'
 import { uuidParamSchema } from '@/lib/bank-schema'
+import { logger } from '@/lib/logger'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (err instanceof LeadConflictError) {
       return NextResponse.json({ error: err.message }, { status: 409, headers: noStore() })
     }
-    console.error('[agent/property/leads/:id/activities] error:', err)
+    logger.error('[agent/property/leads/:id/activities] error:', { detail: err })
     return NextResponse.json({ error: 'Failed to log activity' }, { status: 500, headers: noStore() })
   }
 }

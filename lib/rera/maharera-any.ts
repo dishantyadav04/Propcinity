@@ -9,6 +9,7 @@ import {
   normalizeReraId,
 } from "@/lib/rera/capture-format";
 import type { ProjectDossier } from "@/lib/rera/types";
+import { logger } from '@/lib/logger'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyRecord = Record<string, any>;
@@ -1163,10 +1164,7 @@ export async function fetchMahaReraProject(options: MahaReraFetchOptions): Promi
   }
 
   if (failed.length > 0) {
-    console.warn(
-      `[maharera-any] ${reraId} (view ${viewId}): ${failed.length} call(s) returned no data:`,
-      failed
-    );
+    logger.warn(`[maharera-any] ${reraId} (view ${viewId}): ${failed.length} call(s) returned no data:`, { detail: failed });
   }
 
   for (const [key, entry] of grouped) {

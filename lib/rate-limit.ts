@@ -1,5 +1,6 @@
 import { Ratelimit } from '@upstash/ratelimit'
 import { getRedis } from '@/lib/redis'
+import { logger } from '@/lib/logger'
 
 function createLimiter(requests: number, windowStr: `${number} ${'s' | 'm' | 'h' | 'd'}`) {
   const redis = getRedis()
@@ -61,10 +62,10 @@ export async function checkRateLimit(
 ): Promise<{ limited: boolean; retryAfter?: number }> {
   if (!limiter) {
     if (process.env.NODE_ENV === 'production') {
-      console.error('[SECURITY] Rate limiter unavailable in production — blocking request')
+      logger.error('[SECURITY] Rate limiter unavailable in production — blocking request')
       return { limited: true }
     }
-    console.warn('[rate-limit] Rate limiting disabled in development — allowing request')
+    logger.warn('[rate-limit] Rate limiting disabled in development — allowing request')
     return { limited: false }
   }
   const { success, reset } = await limiter.limit(identifier)

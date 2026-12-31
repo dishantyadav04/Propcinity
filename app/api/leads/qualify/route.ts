@@ -4,11 +4,14 @@ import { z } from 'zod'
 import { generateBookingRef } from '@/lib/booking-ref'
 import { createAdminSupabaseClient, createServerSupabaseClient } from '@/lib/supabase-server'
 import { sendBuyerConfirmation, sendOpsAlert } from '@/lib/resend'
+import { enqueueJob, processPendingJobs } from '@/lib/job-queue'
+import { ensureJobHandlersRegistered, JOB_TYPES, type LeadNotificationJobPayload } from '@/lib/jobs/handlers'
 import { getProjectsByIds } from '@/services/projects'
 import { calculateIntentScore } from '@/services/leads'
 import { leadsLimiter, getClientIp, checkRateLimit } from '@/lib/rate-limit'
 import { financeSnapshotSchema } from '@/lib/finance-snapshot-schema'
 import { withIdempotency } from '@/lib/idempotency'
+import { logger } from '@/lib/logger'
 
 // Singleton — reused across warm function invocations
 let _phClient: PostHog | null = null
@@ -60,7 +63,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null)
   const parsed = schema.safeParse(body)
   if (!parsed.success) {
-    console.warn('[leads/qualify] Validation failed:', JSON.stringify(parsed.error.flatten()))
+    logger.warn('[leads/qualify] Validation failed:', { detail: JSON.stringify(parsed.error.flatten()) })
     return NextResponse.json({ error: 'Invalid form data' }, { status: 400 })
   }
 
@@ -167,7 +170,7 @@ async function processQualifiedLead(leadData: z.infer<typeof schema>): Promise<N
             { status: 409 }
           )
         }
-        console.error('[leads/qualify] Upgrade error:', updateError)
+        logger.error('[leads/qualify] Upgrade error:', { detail: updateError })
         return NextResponse.json({ error: 'Failed to save consultation' }, { status: 500 })
       }
       await supabase.from('lead_activities').insert({
@@ -219,7 +222,7 @@ async function processQualifiedLead(leadData: z.infer<typeof schema>): Promise<N
             { status: 409 }
           )
         }
-        console.error('[leads/qualify] Insert error:', insertError)
+        logger.error('[leads/qualify] Insert error:', { detail: insertError })
         return NextResponse.json({ error: 'Failed to save consultation' }, { status: 500 })
       }
 
@@ -270,7 +273,7 @@ async function processQualifiedLead(leadData: z.infer<typeof schema>): Promise<N
           { status: 409 }
         )
       }
-      console.error('[leads/qualify] Guest insert error:', guestError)
+      logger.error('[leads/qualify] Guest insert error:', { detail: guestError })
       return NextResponse.json({ error: 'Failed to save consultation' }, { status: 500 })
     }
 
@@ -297,42 +300,58 @@ async function processQualifiedLead(leadData: z.infer<typeof schema>): Promise<N
     // PostHog failure must never break lead saving
   }
 
+  const notificationPayload: LeadNotificationJobPayload = {
+    buyer: {
+      name: leadData.name,
+      email: leadData.email,
+      phone: leadData.phone,
+      projectName,
+      preferredDate: leadData.preferredDate || 'To be confirmed',
+      preferredTime: leadData.preferredTime || 'To be confirmed',
+      bookingRef,
+    },
+    ops: {
+      name: leadData.name,
+      phone: leadData.phone,
+      projectName,
+      intentLabel: leadWithScore.intentLabel,
+      intentScore: leadWithScore.intentScore,
+      timeline: leadData.timeline,
+      budgetReady: leadData.budgetReady,
+      financeType: leadData.financeType,
+      decisionMaker: leadData.decisionMaker,
+      preferredDate: leadData.preferredDate,
+      preferredTime: leadData.preferredTime,
+      familyJoining: leadData.familyJoining,
+      bookingRef,
+    },
+  }
+
+  const enqueued = await enqueueJob({
+    jobType: JOB_TYPES.LEAD_NOTIFY_QUALIFIED,
+    payload: notificationPayload as unknown as Record<string, unknown>,
+    dedupeKey: `lead-notify:${bookingRef}`,
+  })
+
   after(async () => {
     try {
-      await Promise.all([
-        sendBuyerConfirmation({
-          name: leadData.name,
-          email: leadData.email,
-          phone: leadData.phone,
-          projectName,
-          preferredDate: leadData.preferredDate || 'To be confirmed',
-          preferredTime: leadData.preferredTime || 'To be confirmed',
-          bookingRef,
-        }),
-        sendOpsAlert({
-          name: leadData.name,
-          phone: leadData.phone,
-          projectName,
-          intentLabel: leadWithScore.intentLabel,
-          intentScore: leadWithScore.intentScore,
-          timeline: leadData.timeline,
-          budgetReady: leadData.budgetReady,
-          financeType: leadData.financeType,
-          decisionMaker: leadData.decisionMaker,
-          preferredDate: leadData.preferredDate,
-          preferredTime: leadData.preferredTime,
-          familyJoining: leadData.familyJoining,
-          bookingRef,
-        }),
-      ])
+      if (enqueued.queued) {
+        ensureJobHandlersRegistered()
+        await processPendingJobs({ limit: 5, jobTypes: [JOB_TYPES.LEAD_NOTIFY_QUALIFIED] })
+      } else {
+        await Promise.all([
+          sendBuyerConfirmation(notificationPayload.buyer),
+          sendOpsAlert(notificationPayload.ops),
+        ])
+      }
     } catch (error) {
-      console.error('Email error:', error)
+      logger.error('Lead notification dispatch error', { detail: error })
     }
-
     try {
-      await getPhClient().shutdown()
+      // Flush events without shutting down the module-level singleton across warm invocations.
+      await getPhClient().flush()
     } catch (error) {
-      console.error('PostHog shutdown error:', error)
+      logger.error('PostHog flush error', { detail: error })
     }
   })
 

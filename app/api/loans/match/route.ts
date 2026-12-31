@@ -8,6 +8,7 @@ import { loanMatchRequestSchema } from '@/lib/loan-application-schema'
 import { classifyBankCategory } from '@/lib/loans-helpers'
 import { checkRateLimit, getClientIp, loanMatchLimiter } from '@/lib/rate-limit'
 import { noStore } from '@/lib/cache-control'
+import { logger } from '@/lib/logger'
 
 /**
  * POST /api/loans/match
@@ -100,7 +101,7 @@ export async function POST(request: NextRequest) {
       { headers: noStore() },
     )
   } catch (err) {
-    console.error('[api/loans/match] match error')
+    logger.error('[api/loans/match] match error')
     Sentry.captureException(err)
     return NextResponse.json(
       { error: 'Unable to match lenders right now. Please try again shortly.' },

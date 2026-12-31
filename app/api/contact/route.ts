@@ -4,6 +4,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { contactLimiter, checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import { sendContactMessageAlert } from '@/lib/resend'
 import { withIdempotency } from '@/lib/idempotency'
+import { logger } from '@/lib/logger'
 
 const contactSchema = z.object({
   name:    z.string().trim().min(2).max(100),
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   const parsed = contactSchema.safeParse(body)
   if (!parsed.success) {
-    console.warn('[contact] Validation failed:', JSON.stringify(parsed.error.flatten()))
+    logger.warn('[contact] Validation failed:', { detail: JSON.stringify(parsed.error.flatten()) })
     return NextResponse.json({ error: 'Invalid form data' }, { status: 400 })
   }
 
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
     })
 
     if (error) {
-      console.error('Contact insert error:', error)
+      logger.error('Contact insert error:', { detail: error })
       return NextResponse.json({ error: 'Failed to submit message' }, { status: 500 })
     }
 
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
       try {
         await sendContactMessageAlert({ name, email, phone, subject, message })
       } catch (err) {
-        console.error('Contact alert email error:', err)
+        logger.error('Contact alert email error:', { detail: err })
       }
     })
 

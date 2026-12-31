@@ -6,6 +6,7 @@ import type { ProductType } from '@/lib/bank-schema'
 import { publicCache } from '@/lib/cache-control'
 import { jsonWithEtag } from '@/lib/http-etag'
 import { checkRateLimit, getClientIp, publicReadLimiter } from '@/lib/rate-limit'
+import { logger } from '@/lib/logger'
 
 /**
  * GET /api/loan-products
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
       ? await getActiveBankProducts()
       : await getActiveBankProducts(productType)
     if (products.length === 0) {
-      console.warn('[api/loan-products] No active loan products loaded')
+      logger.warn('[api/loan-products] No active loan products loaded')
     }
     return jsonWithEtag(
       request,
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
       { headers: publicCache({ sMaxAge: 300, staleWhileRevalidate: 3600 }) },
     )
   } catch (err) {
-    console.error('[api/loan-products] read error:', err)
+    logger.error('[api/loan-products] read error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to load loan products' }, { status: 500 })
   }

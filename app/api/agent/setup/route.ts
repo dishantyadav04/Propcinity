@@ -25,6 +25,7 @@ import { agentSetupLimiter, checkRateLimit, getClientIp } from '@/lib/rate-limit
 import { noStore } from '@/lib/cache-control'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { isRedisConfigured } from '@/lib/redis'
+import { logger } from '@/lib/logger'
 
 const setupPostSchema = z.object({
   token: z.string().trim().min(16).max(256),
@@ -231,7 +232,7 @@ export async function POST(request: NextRequest) {
     .eq('id', advisorId)
 
   if (updateError) {
-    console.error('[agent/setup] update failed:', updateError)
+    logger.error('[agent/setup] update failed:', { detail: updateError })
     return NextResponse.json({ error: 'Could not activate account.' }, { status: 500, headers: noStore() })
   }
 
@@ -245,7 +246,7 @@ export async function POST(request: NextRequest) {
     })),
   )
   if (recoveryErr) {
-    console.error('[agent/setup] recovery code insert failed:', recoveryErr)
+    logger.error('[agent/setup] recovery code insert failed:', { detail: recoveryErr })
   }
 
   await clearPendingTotpEnrollment(advisorId)

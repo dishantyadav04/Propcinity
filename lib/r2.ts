@@ -1,4 +1,7 @@
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import * as Sentry from '@sentry/nextjs'
+import { CircuitBreaker, withRetry } from '@/lib/resilience'
+import { logger } from '@/lib/logger'
 
 export const r2Client = new S3Client({
   region: 'auto',
@@ -11,6 +14,11 @@ export const r2Client = new S3Client({
 
 export const R2_BUCKET = process.env.R2_BUCKET_NAME!
 export const R2_PUBLIC_URL = process.env.NEXT_PUBLIC_R2_PUBLIC_URL!
+
+const r2Breaker = new CircuitBreaker('cloudflare-r2', {
+  failureThreshold: 5,
+  resetTimeoutMs: 30_000,
+})
 
 export function getPublicUrl(key: string): string {
   if (!R2_PUBLIC_URL) {
@@ -36,25 +44,29 @@ export async function uploadToR2(
   key: string,
   contentType: string
 ): Promise<string> {
-  await r2Client.send(
-    new PutObjectCommand({
-      Bucket: R2_BUCKET,
-      Key: key,
-      Body: buffer,
-      ContentType: contentType,
-      CacheControl: 'public, max-age=31536000, immutable',
-    })
+  await r2Breaker.execute(() =>
+    withRetry(
+      () =>
+        r2Client.send(
+          new PutObjectCommand({
+            Bucket: R2_BUCKET,
+            Key: key,
+            Body: buffer,
+            ContentType: contentType,
+            CacheControl: 'public, max-age=31536000, immutable',
+          }),
+        ),
+      { maxAttempts: 3, baseDelayMs: 250, maxDelayMs: 2000 },
+    ),
   )
 
   return getPublicUrl(key)
 }
 
-import * as Sentry from '@sentry/nextjs'
-
 export interface DeleteResult {
   success: boolean
   key: string
-  error?: any
+  error?: unknown
 }
 
 export async function deleteFromR2(key: string): Promise<DeleteResult> {
@@ -66,7 +78,7 @@ export async function deleteFromR2(key: string): Promise<DeleteResult> {
         ? urlObj.pathname.substring(1)
         : urlObj.pathname
       fileKey = decodeURIComponent(pathname)
-    } catch (e) {
+    } catch {
       if (R2_PUBLIC_URL) {
         fileKey = key.replace(`${R2_PUBLIC_URL}/`, '')
       }
@@ -74,11 +86,17 @@ export async function deleteFromR2(key: string): Promise<DeleteResult> {
   }
 
   try {
-    await r2Client.send(
-      new DeleteObjectCommand({
-        Bucket: R2_BUCKET,
-        Key: fileKey,
-      })
+    await r2Breaker.execute(() =>
+      withRetry(
+        () =>
+          r2Client.send(
+            new DeleteObjectCommand({
+              Bucket: R2_BUCKET,
+              Key: fileKey,
+            }),
+          ),
+        { maxAttempts: 3, baseDelayMs: 250, maxDelayMs: 2000 },
+      ),
     )
     return { success: true, key }
   } catch (error) {
@@ -110,22 +128,22 @@ export async function cleanupRemovedR2Files(
   results.forEach((result, idx) => {
     const url = toDelete[idx]
     if (result.status === 'rejected') {
-      console.error(`[cleanupRemovedR2Files] Failed to delete ${url}:`, result.reason)
+      logger.error('Failed to delete R2 URL (promise rejected)', { url, reason: result.reason })
       Sentry.captureException(new Error(`Failed to delete R2 URL: ${url}. Promise rejected.`), {
-        extra: { url, reason: result.reason, context: 'cleanupRemovedR2Files' }
+        extra: { url, reason: result.reason, context: 'cleanupRemovedR2Files' },
       })
     } else {
       const deleteResult = result.value
       if (deleteResult.success) {
         successCount++
       } else {
-        console.error(`[cleanupRemovedR2Files] Failed to delete ${url} (R2 error):`, deleteResult.error)
+        logger.error('Failed to delete R2 URL (R2 error)', { url, error: deleteResult.error })
         Sentry.captureException(new Error(`Failed to delete R2 URL: ${url}. R2 error.`), {
-          extra: { url, error: deleteResult.error, context: 'cleanupRemovedR2Files' }
+          extra: { url, error: deleteResult.error, context: 'cleanupRemovedR2Files' },
         })
       }
     }
   })
 
-  console.info(`[cleanupRemovedR2Files] R2 cleanup: ${successCount}/${toDelete.length} deleted`)
+  logger.info('R2 orphan cleanup completed', { deleted: successCount, total: toDelete.length })
 }

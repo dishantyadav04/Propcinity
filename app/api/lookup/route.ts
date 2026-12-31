@@ -15,6 +15,7 @@ import { isSnapshotFresh } from '@/lib/rera/snapshot-freshness'
 import { invalidateCache } from '@/lib/server-cache'
 import { noStore } from '@/lib/cache-control'
 import { checkRateLimit, getClientIp, reraLookupLimiter } from '@/lib/rate-limit'
+import { logger } from '@/lib/logger'
 
 const QuerySchema = z.object({
   q: z.string().trim().min(3, 'Enter at least 3 characters (RERA ID or project name)').max(200),
@@ -260,7 +261,7 @@ export async function GET(request: Request) {
   try {
     storedMatches = await searchReraDossiers(q)
   } catch (err) {
-    console.error('[api/lookup] stored search failed:', err)
+    logger.error('[api/lookup] stored search failed:', { detail: err })
     Sentry.captureException(err)
   }
 

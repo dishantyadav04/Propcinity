@@ -15,6 +15,7 @@ import { blogCacheKeys } from '@/lib/cache-keys'
 import { Blog } from '@/types/blog'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { shallowDiff } from '@/lib/audit'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -60,7 +61,7 @@ export async function PUT(
   const body = await request.json().catch(() => null)
   const parsed = blogSchema.safeParse(body)
   if (!parsed.success) {
-    console.warn('[admin/blogs] Validation failed:', JSON.stringify(parsed.error.flatten()))
+    logger.warn('[admin/blogs] Validation failed:', { detail: JSON.stringify(parsed.error.flatten()) })
     return NextResponse.json({ error: 'Invalid blog payload' }, { status: 400 })
   }
 
@@ -88,7 +89,7 @@ export async function PUT(
     })
     return NextResponse.json({ success: true })
   } catch (err) {
-    console.error('[admin/blogs] Update error:', err)
+    logger.error('[admin/blogs] Update error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
@@ -163,7 +164,7 @@ export async function PATCH(
     if (err instanceof Error && err.message.startsWith('Set a future schedule')) {
       return NextResponse.json({ error: err.message }, { status: 400 })
     }
-    console.error('[admin/blogs] Toggle status error:', err)
+    logger.error('[admin/blogs] Toggle status error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }

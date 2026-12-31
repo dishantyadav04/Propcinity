@@ -1,4 +1,5 @@
 import { createStaticSupabaseClient } from '@/lib/supabase-server'
+import { logger } from '@/lib/logger'
 
 /** Returns the current slug if `oldSlug` was renamed, else null. Cookie-free, safe in layouts/pages. */
 export async function resolveSlugRedirect(
@@ -14,7 +15,7 @@ export async function resolveSlugRedirect(
     .eq('old_slug', oldSlug)
     .maybeSingle()
   if (error) {
-    console.error('[resolveSlugRedirect]', error.message, error.code)
+    logger.error('[resolveSlugRedirect]', { details: [error.message, error.code] })
     return null
   }
   return data?.new_slug ?? null

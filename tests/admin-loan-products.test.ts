@@ -133,7 +133,7 @@ describe('GET /api/loan-products', () => {
     const res = await GET(new NextRequest('http://localhost/api/loan-products'))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ products: [] })
-    expect(warnSpy).toHaveBeenCalledWith('[api/loan-products] No active loan products loaded')
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[api/loan-products] No active loan products loaded'))
     warnSpy.mockRestore()
   })
 

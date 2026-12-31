@@ -8,6 +8,7 @@ import {
   projectViewLimiter,
 } from '@/lib/rate-limit'
 import { isBotUserAgent } from '@/lib/project-view'
+import { logger } from '@/lib/logger'
 
 const slugSchema = z
   .string()
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ tracked: true }, { headers: noStore() })
   } catch (error) {
-    console.error('[projects/:slug/view] error:', error)
+    logger.error('[projects/:slug/view] error:', { detail: error })
     return NextResponse.json({ error: 'Could not record view' }, { status: 500, headers: noStore() })
   }
 }

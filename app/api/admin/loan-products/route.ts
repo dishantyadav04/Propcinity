@@ -15,6 +15,7 @@ import {
   adminListLoanProducts,
   adminUpdateLoanProduct,
 } from '@/services/loan-products'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noStore() })
 
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
     const products = await adminListLoanProducts(bankIdParam ?? undefined)
     return NextResponse.json({ products }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/loan-products] list error:', err)
+    logger.error('[admin/loan-products] list error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to load loan products' }, { status: 500, headers: noStore() })
   }
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
     if (err instanceof DuplicateRecordError) {
       return NextResponse.json({ error: err.message }, { status: 409, headers: noStore() })
     }
-    console.error('[admin/loan-products] create error:', err)
+    logger.error('[admin/loan-products] create error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to create loan product' }, { status: 500, headers: noStore() })
   }
@@ -112,7 +113,7 @@ export async function PATCH(request: NextRequest) {
     if (err instanceof DuplicateRecordError) {
       return NextResponse.json({ error: err.message }, { status: 409, headers: noStore() })
     }
-    console.error('[admin/loan-products] update error:', err)
+    logger.error('[admin/loan-products] update error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to update loan product' }, { status: 500, headers: noStore() })
   }
@@ -138,7 +139,7 @@ export async function DELETE(request: NextRequest) {
     })
     return NextResponse.json({ success: true }, { headers: noStore() })
   } catch (err) {
-    console.error('[admin/loan-products] delete error:', err)
+    logger.error('[admin/loan-products] delete error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Failed to delete loan product' }, { status: 500, headers: noStore() })
   }

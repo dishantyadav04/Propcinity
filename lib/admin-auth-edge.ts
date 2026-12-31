@@ -7,13 +7,16 @@ import { getRedis } from '@/lib/redis'
 
 export const ADMIN_COOKIE_NAME = 'admin_session'
 
+const VALID_ROLES = new Set(['super_admin', 'editor', 'viewer'])
+const ADMIN_COOKIE_MAX_AGE_MS = 60 * 60 * 24 * 7 * 1000
+
 // ── Web Crypto helpers ─────────────────────────────────────────
 
 async function sha256Hex(value: string): Promise<string> {
   const encoded = new TextEncoder().encode(value)
   const digest = await globalThis.crypto.subtle.digest('SHA-256', encoded)
   return Array.from(new Uint8Array(digest))
-    .map(b => b.toString(16).padStart(2, '0'))
+    .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
 }
 
@@ -21,28 +24,27 @@ async function hmacSha256Hex(key: CryptoKey, data: string): Promise<string> {
   const encoded = new TextEncoder().encode(data)
   const sig = await globalThis.crypto.subtle.sign('HMAC', key, encoded)
   return Array.from(new Uint8Array(sig))
-    .map(b => b.toString(16).padStart(2, '0'))
+    .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
 }
 
 async function importHmacKey(rawHex: string): Promise<CryptoKey> {
-  const bytes = new Uint8Array(rawHex.match(/.{2}/g)!.map(h => parseInt(h, 16)))
+  const bytes = new Uint8Array(rawHex.match(/.{2}/g)!.map((h) => parseInt(h, 16)))
   return globalThis.crypto.subtle.importKey(
     'raw',
     bytes,
     { name: 'HMAC', hash: 'SHA-256' },
     false,
-    ['sign']
+    ['sign'],
   )
 }
 
 function hexToBytes(hex: string): Uint8Array {
   const pairs = hex.match(/.{2}/g)
   if (!pairs) return new Uint8Array(0)
-  return new Uint8Array(pairs.map(h => parseInt(h, 16)))
+  return new Uint8Array(pairs.map((h) => parseInt(h, 16)))
 }
 
-// Constant-time comparison using XOR — Web Crypto doesn't expose timingSafeEqual
 function timingSafeEqualHex(a: string, b: string): boolean {
   if (a.length !== b.length) return false
   const bytesA = hexToBytes(a)
@@ -54,34 +56,50 @@ function timingSafeEqualHex(a: string, b: string): boolean {
   return diff === 0
 }
 
-// ── Token verification ─────────────────────────────────────────
-// Must match the token format in lib/admin-auth.ts:
-// format: tokenId.timestamp.signature
-// signature = HMAC-SHA256(tokenId.timestamp, sha256(ADMIN_PASSWORD))
+// ── Token verification (v1 legacy + v2 per-admin) ──────────────
+// Must match lib/admin-auth.ts:
+// signing secret = ADMIN_SESSION_SECRET || ADMIN_PASSWORD
+// v1: tokenId.timestamp.signature
+// v2: v2.tokenId.adminId.sessionVersion.role.timestamp.signature
 
-async function verifyTokenSignature(token: string): Promise<boolean> {
-  const adminPassword = process.env.ADMIN_PASSWORD
-  if (!adminPassword) return false
+async function verifyTokenAndExtractId(token: string): Promise<string | null> {
+  const secret = process.env.ADMIN_SESSION_SECRET?.trim() || process.env.ADMIN_PASSWORD
+  if (!secret) return null
 
   const parts = token.split('.')
-  if (parts.length !== 3) return false
+  let tokenId = ''
+  let timestamp = ''
+  let providedSig = ''
+  let payload = ''
 
-  const [tokenId, timestamp, providedSig] = parts
+  if (parts.length === 3) {
+    ;[tokenId, timestamp, providedSig] = parts
+    payload = `${tokenId}.${timestamp}`
+  } else if (parts.length === 7 && parts[0] === 'v2') {
+    const [, id, adminId, versionStr, roleStr, ts, sig] = parts
+    if (!id || !adminId || isNaN(parseInt(versionStr, 10)) || !VALID_ROLES.has(roleStr)) {
+      return null
+    }
+    tokenId = id
+    timestamp = ts
+    providedSig = sig
+    payload = `v2.${id}.${adminId}.${versionStr}.${roleStr}.${ts}`
+  } else {
+    return null
+  }
 
-  // Decode base-36 timestamp and check age (7 days, hardcoded for edge-compatibility — no Node imports)
-  const ADMIN_COOKIE_MAX_AGE_MS = 60 * 60 * 24 * 7 * 1000
   const createdAt = parseInt(timestamp, 36)
-  if (isNaN(createdAt) || Date.now() - createdAt > ADMIN_COOKIE_MAX_AGE_MS) return false
-
-  const payload = `${tokenId}.${timestamp}`
+  if (!tokenId || isNaN(createdAt) || Date.now() - createdAt > ADMIN_COOKIE_MAX_AGE_MS) {
+    return null
+  }
 
   try {
-    const keyHex = await sha256Hex(adminPassword)
+    const keyHex = await sha256Hex(secret)
     const hmacKey = await importHmacKey(keyHex)
     const expectedSig = await hmacSha256Hex(hmacKey, payload)
-    return timingSafeEqualHex(providedSig, expectedSig)
+    return timingSafeEqualHex(providedSig, expectedSig) ? tokenId : null
   } catch {
-    return false
+    return null
   }
 }
 
@@ -90,13 +108,12 @@ async function verifyTokenSignature(token: string): Promise<boolean> {
 export async function isAdminAuthenticatedEdge(request: NextRequest): Promise<boolean> {
   const cookie = request.cookies.get(ADMIN_COOKIE_NAME)
   if (!cookie?.value) return false
-  const validSignature = await verifyTokenSignature(cookie.value)
-  if (!validSignature) return false
+  const tokenId = await verifyTokenAndExtractId(cookie.value)
+  if (!tokenId) return false
 
   const redis = getRedis()
   if (!redis) return process.env.NODE_ENV !== 'production'
 
-  const tokenId = cookie.value.split('.')[0]
   try {
     const exists = await redis.get(`admin_session:${tokenId}`)
     return exists !== null

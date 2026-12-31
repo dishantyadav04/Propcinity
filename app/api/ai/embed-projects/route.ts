@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { generateEmbedding } from '@/services/recommendations'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
+import { logger } from '@/lib/logger'
 
 // POST /api/ai/embed-projects — Generate embeddings for all published projects
 // Should be called once after deployment, or when new projects are added
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
       .eq('id', project.id)
 
     if (updateError) {
-      console.error(`[embed-projects] Failed for ${project.name}:`, updateError.message)
+      logger.error(`[embed-projects] Failed for ${project.name}:`, { detail: updateError.message })
       failed++
     } else {
       embedded++

@@ -1,4 +1,5 @@
 import { CircuitBreaker, CircuitOpenError } from '@/lib/resilience'
+import { logger } from '@/lib/logger'
 
 export interface NearbyPlace {
   id: number
@@ -118,14 +119,14 @@ export async function fetchNearbyPlaces(
     )
   } catch (error) {
     if (error instanceof CircuitOpenError) {
-      console.warn('[overpass] Circuit breaker open — failing fast to fallback data.')
+      logger.warn('[overpass] Circuit breaker open — failing fast to fallback data.')
       return getFallbackPlaces(lat, lng)
     }
     lastError = error instanceof Error ? error : new Error('All Overpass endpoints failed')
   }
 
   if (!data) {
-    console.warn('All Overpass endpoints failed or timed out. Returning fallback data.');
+    logger.warn('All Overpass endpoints failed or timed out. Returning fallback data.');
     return getFallbackPlaces(lat, lng);
   }
 

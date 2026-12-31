@@ -155,3 +155,11 @@ export const logger = {
     }
   },
 }
+
+/**
+ * Convenience helper for API routes — binds `x-request-id` and `route` to every log line.
+ */
+export function createRequestLogger(request: Request, route: string) {
+  const requestId = request.headers.get('x-request-id') ?? undefined
+  return logger.child({ requestId, route })
+}

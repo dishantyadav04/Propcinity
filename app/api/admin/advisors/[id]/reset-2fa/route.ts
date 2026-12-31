@@ -12,6 +12,7 @@ import { noStore } from '@/lib/cache-control'
 import { logAdminAction } from '@/lib/admin-audit-server'
 import { sendAgentInviteEmail, sendAgentSecurityAlert } from '@/lib/resend'
 import { uuidParamSchema } from '@/lib/bank-schema'
+import { logger } from '@/lib/logger'
 
 /**
  * POST /api/admin/advisors/[id]/reset-2fa
@@ -77,7 +78,7 @@ export async function POST(
     .eq('id', advisor.id)
 
   if (updateError) {
-    console.error('[admin/advisors/reset-2fa] update error:', updateError)
+    logger.error('[admin/advisors/reset-2fa] update error:', { detail: updateError })
     return NextResponse.json({ error: 'Failed to reset 2FA' }, { status: 500, headers: noStore() })
   }
 
@@ -103,7 +104,7 @@ export async function POST(
       isReset: true,
     })
   } catch (err) {
-    console.error('[admin/advisors/reset-2fa] email failed:', err)
+    logger.error('[admin/advisors/reset-2fa] email failed:', { detail: err })
   }
 
   await Promise.all([

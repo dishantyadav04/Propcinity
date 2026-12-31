@@ -20,6 +20,7 @@ import { computeProjectNearbyFromCatalog } from '@/services/landmarks'
 import { isValidCoordinate } from '@/lib/landmarks'
 import { extractProjectReraIds, scheduleReraPrewarm } from '@/lib/rera/auto-prewarm'
 import type { ManualNearbyLocation } from '@/types/project'
+import { logger } from '@/lib/logger'
 
 const unauth = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
   const parsed = projectSchema.safeParse(body)
   if (!parsed.success) {
     const { fieldErrors, formErrors } = flattenZodError(parsed.error)
-    console.warn('[admin/projects] Validation failed:', JSON.stringify(parsed.error.flatten()))
+    logger.warn('[admin/projects] Validation failed:', { detail: JSON.stringify(parsed.error.flatten()) })
     return NextResponse.json(
       {
         error: 'Invalid project payload',
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
         })
         payload.nearby_locations = computed.nearbyLocations
       } catch (calcErr) {
-        console.warn('[admin/projects] Auto-calculate nearby landmarks skipped:', calcErr)
+        logger.warn('[admin/projects] Auto-calculate nearby landmarks skipped:', { detail: calcErr })
       }
     }
 
@@ -92,7 +93,7 @@ export async function POST(request: NextRequest) {
     })
     return NextResponse.json({ success: true, id })
   } catch (err) {
-    console.error('[admin/projects] Create error:', err)
+    logger.error('[admin/projects] Create error:', { detail: err })
     Sentry.captureException(err)
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
@@ -112,7 +113,7 @@ export async function PUT(request: NextRequest) {
   const parsed = projectSchema.safeParse(body)
   if (!parsed.success) {
     const { fieldErrors, formErrors } = flattenZodError(parsed.error)
-    console.warn('[admin/projects] Validation failed:', JSON.stringify(parsed.error.flatten()))
+    logger.warn('[admin/projects] Validation failed:', { detail: JSON.stringify(parsed.error.flatten()) })
     return NextResponse.json(
       {
         error: 'Invalid project payload',
@@ -151,7 +152,7 @@ export async function PUT(request: NextRequest) {
         })
         payload.nearby_locations = computed.nearbyLocations
       } catch (calcErr) {
-        console.warn('[PUT /api/admin/projects] Auto-recalculate nearby landmarks skipped:', calcErr)
+        logger.warn('[PUT /api/admin/projects] Auto-recalculate nearby landmarks skipped:', { detail: calcErr })
       }
     }
 
@@ -177,7 +178,7 @@ export async function PUT(request: NextRequest) {
     })
     return NextResponse.json({ success: true })
   } catch (err) {
-    console.error('[PUT /api/admin/projects]', err)
+    logger.error('[PUT /api/admin/projects]', { detail: err })
     return NextResponse.json({ error: 'Database operation failed' }, { status: 500 })
   }
 }
@@ -198,7 +199,7 @@ export async function DELETE(request: NextRequest) {
     await adminDeleteProject(parsed.data.id)
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Delete failed'
-    console.error('[DELETE /api/admin/projects]', err)
+    logger.error('[DELETE /api/admin/projects]', { detail: err })
     if (message.startsWith('Cannot delete')) {
       return NextResponse.json({ error: message }, { status: 409 })
     }
@@ -254,7 +255,7 @@ export async function PATCH(request: NextRequest) {
     await adminTogglePublished(idParsed.data.id, parsed.data.isPublished)
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Toggle failed'
-    console.error('[PATCH /api/admin/projects]', err)
+    logger.error('[PATCH /api/admin/projects]', { detail: err })
     return NextResponse.json({ error: message }, { status: 500 })
   }
   await invalidateProject(slug ?? undefined)

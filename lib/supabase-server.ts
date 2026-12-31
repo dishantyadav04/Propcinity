@@ -1,6 +1,7 @@
-import { createServerClient } from '@supabase/ssr'
+import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
+import type { Database } from '@/types/database'
 
 // NOTE: Do not call this from generateStaticParams or any function that
 // Next.js may execute at build time — it reads cookies() and will throw.
@@ -18,15 +19,19 @@ export async function createServerSupabaseClient() {
       get(name: string) {
         return cookieStore.get(name)?.value
       },
-      set(name: string, value: string, options: any) {
+      set(name: string, value: string, options: CookieOptions) {
         try {
           cookieStore.set({ name, value, ...options })
-        } catch (error) {}
+        } catch {
+          // Server Component cookie mutations are ignored when headers are already sent.
+        }
       },
-      remove(name: string, options: any) {
+      remove(name: string, options: CookieOptions) {
         try {
           cookieStore.delete({ name, ...options })
-        } catch (error) {}
+        } catch {
+          // Server Component cookie mutations are ignored when headers are already sent.
+        }
       },
     },
   })
@@ -57,4 +62,16 @@ export function createStaticSupabaseClient() {
   if (!url || !key) return null
 
   return createClient(url, key)
+}
+
+/**
+ * Strictly typed static Supabase client bound to generated `Database` schema types.
+ */
+export function createTypedStaticSupabaseClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+  if (!url || !key) return null
+
+  return createClient<Database>(url, key)
 }
