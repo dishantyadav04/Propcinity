@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState, useCallback, useRef, useMemo, useId } from 'react';
 import Image from 'next/image';
 import { Project } from '@/types/project';
+import type { UserIntent } from '@/types/user';
 import { formatINR } from '@/lib/finance-calculations';
 import Skeleton from '@/components/ui/Skeleton';
 import Button from '@/components/ui/Button';
@@ -57,7 +58,6 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const isGuest = !isChecking && isGuestRaw;
   const [projects, setProjects] = useState<Project[]>(initialProjects);
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(initialProjects.length > 0 ? initialProjects[0] : null);
 
   // UI state
   const [searchQuery, setSearchQuery] = useState('');
@@ -79,27 +79,34 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   // (Read from window.location instead of useSearchParams: useSearchParams forces the whole
   // page to client-render, so the pre-rendered HTML would contain no projects.)
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const q = params.get('q');
-    if (q) setSearchQuery(q);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('q');
+      if (q) setSearchQuery(q);
 
-    const type = params.get('type');
-    if (type && (type === 'all' || TYPE_LABELS[type])) setTypeFilter(type);
+      const type = params.get('type');
+      if (type && (type === 'all' || TYPE_LABELS[type])) setTypeFilter(type);
 
-    const budget = params.get('budget');
-    if (budget && (budget === 'all' || BUDGET_LABELS[budget])) setBudgetFilter(budget);
+      const budget = params.get('budget');
+      if (budget && (budget === 'all' || BUDGET_LABELS[budget])) setBudgetFilter(budget);
 
-    const status = params.get('status');
-    if (status && STATUS_LABELS[status]) setStatusFilter(status);
+      const status = params.get('status');
+      if (status && STATUS_LABELS[status]) setStatusFilter(status);
 
-    const bhk = params.get('bhk');
-    if (bhk && ['1', '2', '3', '4'].includes(bhk)) setBhkFilter(bhk);
+      const bhk = params.get('bhk');
+      if (bhk && ['1', '2', '3', '4'].includes(bhk)) setBhkFilter(bhk);
 
-    const sort = params.get('sort');
-    if (sort && SORT_OPTIONS.some(o => o.value === sort)) setSortBy(sort as SortOption);
+      const sort = params.get('sort');
+      if (sort && SORT_OPTIONS.some(o => o.value === sort)) setSortBy(sort as SortOption);
 
-    const city = params.get('city');
-    if (city) setCityFilter(city);
+      const city = params.get('city');
+      if (city) setCityFilter(city);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // City list comes from the locations table (never hardcoded here).
@@ -157,7 +164,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   const { finance, ready: financeReady } = useFinanceProfile();
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  const [userIntent, setUserIntent] = useState<any>(null);
+  const [userIntent, setUserIntent] = useState<UserIntent | null>(null);
   const [hasPreferences, setHasPreferences] = useState(false);
   const [prefsReady, setPrefsReady] = useState(false);
   const [showAllProjects, setShowAllProjects] = useState(false);
@@ -251,21 +258,28 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
 
   // Load localStorage once on client
   useEffect(() => {
-    const intent = storage.get<any>(STORAGE_KEYS.USER_INTENT, null);
-    const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
-    const compareItems = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const intent = storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null);
+      const saved = storage.get<string[]>(STORAGE_KEYS.SAVED_IDS, []);
+      const compareItems = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
 
-    setUserIntent(intent);
-    setSavedIds(saved);
-    setCompareIds(compareItems.map(p => p.id));
-    setHasPreferences(!!intent);
-    setPrefsReady(true);
+      setUserIntent(intent);
+      setSavedIds(saved);
+      setCompareIds(compareItems.map(p => p.id));
+      setHasPreferences(!!intent);
+      setPrefsReady(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Preferences changed on another device (CloudSync) → re-score with the new ones
   useEffect(() => {
     const onIntent = () => {
-      const next = storage.get<any>(STORAGE_KEYS.USER_INTENT, null);
+      const next = storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null);
       setUserIntent(next);
       setHasPreferences(!!next);
     };
@@ -366,7 +380,7 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
     // Preference-based filtering (if user has intent and hasn't chosen "show all").
     // Browsing a city other than the one in the intent skips the score floor, because
     // every project there is legitimately "Different city" rather than a bad match.
-    const browsingAnotherCity = Boolean(cityFilter) && Boolean(userIntent) && !sameCity(cityFilter, userIntent.city);
+    const browsingAnotherCity = Boolean(cityFilter && userIntent && !sameCity(cityFilter, userIntent.city));
 
     // Score floor: hide poor matches unless the user chose "show all"
     if (!showAllProjects && userIntent && !browsingAnotherCity) {
@@ -400,15 +414,21 @@ function ExplorePageContent({ initialProjects }: { initialProjects: Project[] })
   }, [projects, debouncedSearchQuery, sortBy, typeFilter, budgetFilter, statusFilter, bhkFilter, cityFilter,
     userIntent, showAllProjects, scoreMap, breakdownMap]);
 
-  useEffect(() => {
-    if (filtered.length > 0 && !filtered.some(p => p.id === selectedProject?.id)) {
-      setSelectedProject(filtered[0]);
-    }
-  }, [filtered, selectedProject?.id]);
-
-  useEffect(() => {
+  const filterResetKey = [
+    debouncedSearchQuery,
+    sortBy,
+    typeFilter,
+    budgetFilter,
+    statusFilter,
+    bhkFilter,
+    cityFilter,
+    showAllProjects ? 'all' : 'prefs',
+  ].join('|');
+  const [prevFilterResetKey, setPrevFilterResetKey] = useState(filterResetKey);
+  if (filterResetKey !== prevFilterResetKey) {
+    setPrevFilterResetKey(filterResetKey);
     setVisibleCount(PROJECT_PAGE_SIZE);
-  }, [debouncedSearchQuery, sortBy, typeFilter, budgetFilter, statusFilter, bhkFilter, cityFilter, showAllProjects]);
+  }
 
   const toggleCurated = (id: string, e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault(); e.stopPropagation();

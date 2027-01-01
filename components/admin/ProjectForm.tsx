@@ -139,14 +139,32 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
   const [latInput, setLatInput] = useState(project.lat != null ? String(project.lat) : '');
   const [lngInput, setLngInput] = useState(project.lng != null ? String(project.lng) : '');
 
-  useEffect(() => {
+  const [prevInitialCoords, setPrevInitialCoords] = useState({
+    lat: initialData?.lat,
+    lng: initialData?.lng,
+    landParcelAcres: initialData?.landParcelAcres,
+  });
+  if (
+    prevInitialCoords.lat !== initialData?.lat ||
+    prevInitialCoords.lng !== initialData?.lng ||
+    prevInitialCoords.landParcelAcres !== initialData?.landParcelAcres
+  ) {
+    setPrevInitialCoords({
+      lat: initialData?.lat,
+      lng: initialData?.lng,
+      landParcelAcres: initialData?.landParcelAcres,
+    });
     if (initialData?.lat != null) setLatInput(String(initialData.lat));
     if (initialData?.lng != null) setLngInput(String(initialData.lng));
     if (initialData?.landParcelAcres != null) setLandParcelInput(String(initialData.landParcelAcres));
-  }, [initialData?.lat, initialData?.lng, initialData?.landParcelAcres]);
+  }
 
   useEffect(() => {
-    setStoredDraft(readLocalDraft(draftKey));
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setStoredDraft(readLocalDraft(draftKey));
+    });
+    return () => { active = false; };
   }, [draftKey]);
 
   // Autosave edits locally so a refresh, crash, or accidental tab close does
@@ -205,7 +223,6 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
 
   // Fetch cities on mount
   useEffect(() => {
-    setCitiesLoading(true);
     adminFetch('/api/admin/cities')
       .then(r => r.json())
       .then(d => {
@@ -229,12 +246,15 @@ export default function ProjectForm({ initialData }: ProjectFormProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [prevSelectedCityId, setPrevSelectedCityId] = useState(selectedCityId);
+  if (prevSelectedCityId !== selectedCityId) {
+    setPrevSelectedCityId(selectedCityId);
+    if (!selectedCityId) setLocalities([]);
+  }
+
   // Fetch localities whenever selectedCityId changes
   useEffect(() => {
-    if (!selectedCityId) {
-      setLocalities([]);
-      return;
-    }
+    if (!selectedCityId) return;
     adminFetch(`/api/admin/localities?city_id=${selectedCityId}`)
       .then(r => r.json())
       .then(d => setLocalities(d.localities || []))

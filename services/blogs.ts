@@ -214,7 +214,7 @@ export async function getBlogBySlug(slug: string): Promise<Blog | null> {
     try {
       await supabaseAdmin
         .from('blogs')
-        .update({ view_count: ((data as SupabaseBlogRow).view_count ?? 0) + 1 } as any)
+        .update({ view_count: ((data as SupabaseBlogRow).view_count ?? 0) + 1 })
         .eq('id', (data as SupabaseBlogRow).id)
     } catch { /* fire-and-forget */ }
   }

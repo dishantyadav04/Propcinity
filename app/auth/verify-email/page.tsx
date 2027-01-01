@@ -13,7 +13,15 @@ export default function VerifyEmailPage() {
   const [sending, setSending] = useState(false)
 
   useEffect(() => {
-    setEmail(sessionStorage.getItem('signup_email') ?? '')
+    let active = true
+    queueMicrotask(() => {
+      if (active) {
+        setEmail(sessionStorage.getItem('signup_email') ?? '')
+      }
+    })
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {

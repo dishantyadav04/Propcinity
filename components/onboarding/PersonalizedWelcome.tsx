@@ -11,8 +11,15 @@ export default function PersonalizedWelcome() {
   const [intent, setIntent] = useState<UserIntent | null>(null);
 
   useEffect(() => {
-    const saved = storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null);
-    if (saved) setIntent(saved);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const saved = storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null);
+      if (saved) setIntent(saved);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (!intent) return null;

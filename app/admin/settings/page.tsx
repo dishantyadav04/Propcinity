@@ -11,7 +11,7 @@ export default function AdminSettingsPage() {
           Site Settings &amp; Editorial Content
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Manage contact details, social links, loan FOIR rules, FAQs, loan document checklists, and legal/about pages.
+          Manage contact details, social links, loan FOIR rules, FAQs, legal pages, admin accounts (2FA/RBAC), and background job queues.
         </p>
       </div>
       <SiteSettingsManager />

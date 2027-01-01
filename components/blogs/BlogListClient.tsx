@@ -21,23 +21,50 @@ export default function BlogListClient({
   const limit = 12;
 
   useEffect(() => {
-    if (page === 1 && !activeCategory && blogs.length > 0 && total > 0) {
+    if (page === 1 && !activeCategory && initialBlogs.length > 0 && initialTotal > 0) {
       // Bypassing initial fetch, already have data
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (!active) return;
+        setBlogs(initialBlogs);
+        setTotal(initialTotal);
+      });
+      return () => {
+        active = false;
+      };
     }
-    setIsLoading(true);
-    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
-    if (activeCategory) params.set('category', activeCategory);
 
-    fetch(`/api/blogs?${params}`)
-      .then((r) => r.json())
-      .then((data) => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    const loadBlogs = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setIsLoading(true);
+      const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+      if (activeCategory) params.set('category', activeCategory);
+
+      try {
+        const res = await fetch(`/api/blogs?${params}`, { signal: controller.signal });
+        const data = await res.json();
+        if (cancelled) return;
         setBlogs(data.blogs || []);
         setTotal(data.total || 0);
-      })
-      .catch(console.error)
-      .finally(() => setIsLoading(false));
-  }, [page, activeCategory]);
+      } catch (err) {
+        if ((err as Error)?.name !== 'AbortError') {
+          console.error(err);
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    void loadBlogs();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [page, activeCategory, initialBlogs, initialTotal]);
 
   const filteredBlogs = blogs.filter(
     (b) => !searchQuery || b.title.toLowerCase().includes(searchQuery.toLowerCase())

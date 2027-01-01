@@ -27,8 +27,9 @@ async function fileExistsInR2(key: string): Promise<boolean> {
       })
     )
     return true
-  } catch (err: any) {
-    if (err.name === 'NotFound' || err.$metadata?.httpStatusCode === 404) {
+  } catch (err: unknown) {
+    const s3Err = err as { name?: string; $metadata?: { httpStatusCode?: number } }
+    if (s3Err?.name === 'NotFound' || s3Err?.$metadata?.httpStatusCode === 404) {
       return false
     }
     throw err
@@ -138,11 +139,12 @@ export async function GET(request: NextRequest) {
       results,
       log,
     })
-  } catch (err: any) {
-    log.push(`Test failed with error: ${err.message}`)
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err)
+    log.push(`Test failed with error: ${message}`)
     return NextResponse.json({
       success: false,
-      error: err.message,
+      error: message,
       log,
     }, { status: 500 })
   }

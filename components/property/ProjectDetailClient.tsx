@@ -255,7 +255,6 @@ export default function ProjectDetailClient({
   };
 
   useEffect(() => {
-    setActivePricingType('');
     const openSheet = (e: Event) => {
       const detail = (e as CustomEvent<{ unitConfig?: UnitConfig }>).detail;
       setSelectedUnit(detail?.unitConfig);
@@ -288,12 +287,6 @@ export default function ProjectDetailClient({
     return () => window.removeEventListener('compareUpdated', checkCompare);
   }, [project.id]);
 
-  useEffect(() => {
-    if (project && pricingTypeGroups.length > 0) {
-      setActivePricingType(pricingTypeGroups[0][0]);
-    }
-  }, [project]);
-
   // Buyer preferences live in localStorage and can change on another device.
   useEffect(() => {
     const load = () => {
@@ -305,17 +298,22 @@ export default function ProjectDetailClient({
   }, []);
 
   // Reset per-project UI state when navigating between two projects
-  useEffect(() => {
-    if (!project) return;
+  const [prevProjectId, setPrevProjectId] = useState(project.id);
+  if (project.id !== prevProjectId) {
+    setPrevProjectId(project.id);
     setActiveTab('overview');
     setActiveJumpSection(null);
     setVisitedTabs(['overview']);
     setExpandedFloorPlan(null);
+    setActivePricingType('');
     setSelectedUnit(undefined);
     setSelectedFinanceUnitId('');
     setAffordFormOpen(false);
     setIsQualificationOpen(false);
     setIsAIModalOpen(false);
+  }
+
+  useEffect(() => {
     window.scrollTo(0, 0);
   }, [project.id]);
 
@@ -520,18 +518,23 @@ export default function ProjectDetailClient({
     }
   };
 
-  const pricingTypeGroups = React.useMemo(() => {
-    if (!project?.unitConfigs?.length) return [] as [string, any[]][];
+  const pricingTypeGroups = useMemo(() => {
+    const unitConfigs = project.unitConfigs;
+    if (!unitConfigs?.length) return [] as [string, UnitConfig[]][];
     return Array.from(
-      project!.unitConfigs.reduce((map, unit) => {
+      unitConfigs.reduce((map, unit) => {
         const typeStr = unit.type || 'Unit';
         const base = typeStr.match(/^(\d+(?:\.\d+)?(?:\s*BHK|RK)?)/i)?.[0]?.trim() || typeStr.split(/[-–(]/)[0].trim();
         if (!map.has(base)) map.set(base, []);
         map.get(base)!.push(unit);
         return map;
-      }, new Map<string, any[]>())
+      }, new Map<string, UnitConfig[]>())
     );
-  }, [project?.unitConfigs]);
+  }, [project.unitConfigs]);
+
+  const resolvedPricingType = pricingTypeGroups.some(([key]) => key === activePricingType)
+    ? activePricingType
+    : (pricingTypeGroups[0]?.[0] ?? '');
 
   const targetFinanceUnit = useMemo(() => {
     if (!project) return null;
@@ -1124,7 +1127,7 @@ export default function ProjectDetailClient({
                         >
                           {(() => {
                             const typeGroups = pricingTypeGroups;
-                            const activeUnits = typeGroups.find(([key]) => key === activePricingType)?.[1]
+                            const activeUnits = typeGroups.find(([key]) => key === resolvedPricingType)?.[1]
                               || typeGroups[0]?.[1] || [];
 
                             return (
@@ -1137,7 +1140,7 @@ export default function ProjectDetailClient({
                                         key={base}
                                         type="button"
                                         onClick={() => setActivePricingType(base)}
-                                        className={`min-h-9 flex-shrink-0 cursor-pointer rounded-[var(--radius-xs)] border px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors duration-150 ${activePricingType === base
+                                        className={`min-h-9 flex-shrink-0 cursor-pointer rounded-[var(--radius-xs)] border px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors duration-150 ${resolvedPricingType === base
                                           ? 'border-[var(--surface-dark)] bg-[var(--surface-dark)] text-white'
                                           : 'border-[var(--border)] bg-[var(--background)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                                         }`}

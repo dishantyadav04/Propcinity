@@ -236,12 +236,28 @@ async function attachReraSummaries(projects: Project[]): Promise<Project[]> {
   }
 }
 
-export async function getPublishedProjects(filters?: {
+export const PROJECT_CARD_COLUMNS =
+  'id, slug, name, builder_id, builder_name, builder_logo, location, city, lat, lng, tagline, rera_id, rera_status, rera_expiry, rera_registrations, possession_date, rera_possession_date, updated_at, pros, cons, amenities, images, construction_status, construction_percent, is_published, litigation, land_parcel_acres, total_towers, floors_per_tower, bank_approvals, maintenance_per_sqft, parking_charge'
+
+export interface PublishedProjectsFilter {
   budgetMin?: number
   budgetMax?: number
   propertyTypes?: string[]
   excludeIds?: string[]
-}): Promise<Project[]> {
+  city?: string
+  slim?: boolean
+}
+
+export interface PaginatedProjectsResult {
+  items: Project[]
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+  hasMore: boolean
+}
+
+export async function getPublishedProjects(filters?: PublishedProjectsFilter): Promise<Project[]> {
   // Public listing → cookie-free client. createServerSupabaseClient() reads cookies(), which
   // forced /explore to render on the server for every click (slow navigation) and broke
   // cached() background refresh. projects_public + published unit_configs are anon-readable.
@@ -254,8 +270,12 @@ export async function getPublishedProjects(filters?: {
 
   let query = supabase
     .from('projects_public')
-    .select('*')
+    .select(filters?.slim ? PROJECT_CARD_COLUMNS : '*')
     .order('construction_percent', { ascending: false })
+
+  if (filters?.city) {
+    query = query.ilike('city', filters.city)
+  }
 
   if (filters?.excludeIds?.length) {
     query = query.not('id', 'in', `(${filters.excludeIds.join(',')})`)
@@ -269,12 +289,12 @@ export async function getPublishedProjects(filters?: {
   if (!projects) return []
 
   const unitConfigMap = await fetchUnitConfigsByProjectIds(
-    (projects as SupabaseProjectRow[]).map((project) => project.id)
+    (projects as unknown as SupabaseProjectRow[]).map((project) => project.id)
   )
 
   const results: Project[] = []
 
-  for (const project of projects as SupabaseProjectRow[]) {
+  for (const project of projects as unknown as SupabaseProjectRow[]) {
     const unitConfigs = unitConfigMap.get(project.id) || []
     const matchingUnits = filters?.propertyTypes?.length
       ? unitConfigs.filter((unit) => filters.propertyTypes!.includes(unit.type))
@@ -295,6 +315,76 @@ export async function getPublishedProjects(filters?: {
   }
 
   return attachReraSummaries(results)
+}
+
+/**
+ * Server-side paginated catalog read using a slim card-only DB projection by default.
+ * When no unit-level filters (budget/propertyTypes) are active, uses DB-level `.range()` +
+ * `count: 'exact'` so only the requested page is fetched from Postgres.
+ */
+export async function getPublishedProjectsPaginated(
+  filters: PublishedProjectsFilter & { page?: number; limit?: number } = {},
+): Promise<PaginatedProjectsResult> {
+  const page = Math.max(1, Math.floor(filters.page ?? 1))
+  const limit = Math.min(60, Math.max(1, Math.floor(filters.limit ?? 24)))
+  const hasUnitFilters = Boolean(
+    filters.budgetMin || filters.budgetMax || filters.propertyTypes?.length,
+  )
+
+  const supabase = createStaticSupabaseClient()
+  if (!supabase) {
+    const fallback = process.env.NEXT_PUBLIC_USE_MOCK_DATA === 'true' ? MOCK_PROJECTS : []
+    const start = (page - 1) * limit
+    const items = fallback.slice(start, start + limit)
+    const total = fallback.length
+    const totalPages = Math.max(1, Math.ceil(total / limit))
+    return { items, page, limit, total, totalPages, hasMore: page < totalPages }
+  }
+
+  if (hasUnitFilters) {
+    const all = await getPublishedProjects({ ...filters, slim: filters.slim ?? true })
+    const total = all.length
+    const totalPages = Math.max(1, Math.ceil(total / limit))
+    const start = (page - 1) * limit
+    const items = all.slice(start, start + limit)
+    return { items, page, limit, total, totalPages, hasMore: page < totalPages }
+  }
+
+  const from = (page - 1) * limit
+  const to = from + limit - 1
+  const columns = (filters.slim ?? true) ? PROJECT_CARD_COLUMNS : '*'
+
+  let query = supabase
+    .from('projects_public')
+    .select(columns, { count: 'exact' })
+    .order('construction_percent', { ascending: false })
+    .range(from, to)
+
+  if (filters.city) {
+    query = query.ilike('city', filters.city)
+  }
+  if (filters.excludeIds?.length) {
+    query = query.not('id', 'in', `(${filters.excludeIds.join(',')})`)
+  }
+
+  const { data: rows, count, error } = await query
+  if (error || !rows) {
+    if (error) {
+      logger.error('[getPublishedProjectsPaginated] Supabase error:', {
+        details: [error.message, error.code],
+      })
+    }
+    return { items: [], page, limit, total: 0, totalPages: 1, hasMore: false }
+  }
+
+  const typedRows = rows as unknown as SupabaseProjectRow[]
+  const unitConfigMap = await fetchUnitConfigsByProjectIds(typedRows.map((p) => p.id))
+  const mapped = typedRows.map((p) => mapProject(p, unitConfigMap.get(p.id) || []))
+  const items = await attachReraSummaries(mapped)
+
+  const total = count ?? items.length
+  const totalPages = Math.max(1, Math.ceil(total / limit))
+  return { items, page, limit, total, totalPages, hasMore: page < totalPages }
 }
 
 // Build-time-safe variant for generateStaticParams. Fetches only slugs,
@@ -540,7 +630,11 @@ export async function adminGetAllProjects(page = 1, limit = 50, location?: strin
 
   const { data, error, count } = await query.range(from, to)
 
-  const mapped = (data || []).map((row: any) => ({
+  type AdminProjectRow = SupabaseProjectRow & Record<string, unknown> & {
+    unit_configs?: SupabaseUnitConfigRow[] | null
+  }
+
+  const mapped = ((data || []) as AdminProjectRow[]).map((row) => ({
     ...row,
     // Explicit camelCase mappings — list page reads Project type (camelCase),
     // but the DB row spread only gives snake_case. Without these, values are undefined.
@@ -548,7 +642,7 @@ export async function adminGetAllProjects(page = 1, limit = 50, location?: strin
     publishAt: row.publish_at ?? null,
     constructionStatus: row.construction_status,
     constructionPercent: row.construction_percent ?? null,
-    unitConfigs: (row.unit_configs || []).map((u: any) => ({
+    unitConfigs: (row.unit_configs || []).map((u) => ({
       id: u.id,
       type: u.type,
       area: Number(u.area),
@@ -730,6 +824,54 @@ export async function adminUpdateProject(
   const supabase = createAdminSupabaseClient()
   if (!supabase) throw new Error('Database not configured')
 
+  interface AdminUpdateProjectPayload extends Record<string, unknown> {
+    unitConfigs?: Array<Record<string, unknown>>
+    builderName?: unknown
+    builderLogo?: unknown
+    builderYearsExperience?: unknown
+    builderCompletedProjects?: unknown
+    builderCities?: unknown
+    builderTopProjects?: unknown
+    builderDescription?: unknown
+    reraId?: unknown
+    reraExpiry?: unknown
+    reraLink?: unknown
+    reraStatus?: unknown
+    possessionDate?: unknown
+    reraPossessionDate?: unknown
+    landParcelAcres?: unknown
+    totalTowers?: unknown
+    floorsPerTower?: unknown
+    constructionStatus?: unknown
+    constructionPercent?: unknown
+    litigationDetails?: unknown
+    commencementCertificate?: unknown
+    occupancyCertificate?: unknown
+    legalNotes?: unknown
+    brochureUrl?: string | null
+    paymentPlans?: unknown
+    bankApprovals?: unknown
+    nearbyLocations?: unknown
+    internalAmenities?: unknown
+    externalAmenities?: unknown
+    reraRegistrations?: unknown
+    masterPlanImages?: string[]
+    floorPlanImages?: string[]
+    publishAt?: unknown
+  }
+
+  type ExistingUnitFiles = {
+    id: string
+    floor_plan?: string | null
+    images?: string[] | null
+  }
+
+  type IncomingUnitFiles = Record<string, unknown> & {
+    floorPlan?: string | null
+    floor_plan?: string | null
+    images?: string[] | null
+  }
+
   const {
     unitConfigs,
     // Strip camelCase fields — mapped to snake_case below
@@ -743,7 +885,7 @@ export async function adminUpdateProject(
     nearbyLocations, internalAmenities, externalAmenities, reraRegistrations, masterPlanImages, floorPlanImages,
     publishAt,
     ...project
-  } = projectData as any
+  } = projectData as AdminUpdateProjectPayload
 
   // ── 1. Fetch existing image URLs from DB before overwriting ──────────────
   const { data: existing } = await supabase
@@ -792,7 +934,8 @@ export async function adminUpdateProject(
   //      so existing IDs (and any leads.unit_config_id referencing them)
   //      stay stable across edits. ────────────────────────────────────────
   if (unitConfigs !== undefined) {
-    const existingUnits: { id: string }[] = ((existing as any)?.unit_configs ?? [])
+    const existingUnits: ExistingUnitFiles[] =
+      (existing as { unit_configs?: ExistingUnitFiles[] | null } | null)?.unit_configs ?? []
     const existingIds = new Set(existingUnits.map((u) => u.id))
     const incoming = unitConfigs as Array<Record<string, unknown>>
     const incomingIds = new Set(incoming.filter((u) => u.id).map((u) => u.id as string))
@@ -859,14 +1002,15 @@ export async function adminUpdateProject(
 
     // Unit config R2 files — diff old vs new floor_plan + images per unit
     if (unitConfigs !== undefined) {
-      const oldUnits: any[] = (existing as any).unit_configs ?? []
-      const oldFloorPlans = oldUnits.map((u: any) => u.floor_plan).filter(Boolean)
-      const oldUnitImages = oldUnits.flatMap((u: any) => (u.images ?? []))
-      const newFloorPlans = (unitConfigs as any[])
+      const oldUnits: ExistingUnitFiles[] =
+        (existing as { unit_configs?: ExistingUnitFiles[] | null }).unit_configs ?? []
+      const oldFloorPlans = oldUnits.map((u) => u.floor_plan).filter((v): v is string => Boolean(v))
+      const oldUnitImages = oldUnits.flatMap((u) => u.images ?? [])
+      const newFloorPlans = (unitConfigs as IncomingUnitFiles[])
         .map((u) => u.floorPlan || u.floor_plan)
-        .filter(Boolean)
-      const newUnitImages = (unitConfigs as any[])
-        .flatMap((u: any) => (u.images ?? []))
+        .filter((v): v is string => Boolean(v))
+      const newUnitImages = (unitConfigs as IncomingUnitFiles[])
+        .flatMap((u) => u.images ?? [])
       cleanupRemovedR2Files(
         [...oldFloorPlans, ...oldUnitImages],
         [...newFloorPlans, ...newUnitImages]
@@ -926,15 +1070,22 @@ export async function adminDeleteProject(id: string): Promise<void> {
   }
 
   // 3. Only now clean up storage, after the response, so serverless doesn't freeze it
+  const projectWithFiles = project as {
+    images?: string[] | null
+    master_plan_images?: string[] | null
+    floor_plan_images?: string[] | null
+    brochure_url?: string | null
+    unit_configs?: Array<{ floor_plan?: string | null; images?: string[] | null }> | null
+  }
   const r2Urls: string[] = [
-    ...(project.images ?? []),
-    ...(project.master_plan_images ?? []),
-    ...((project as any).floor_plan_images ?? []),
-    ...(project.brochure_url ? [project.brochure_url] : []),
-    ...((project as any).unit_configs ?? [])
-      .flatMap((u: any) => [u.floor_plan, ...(u.images ?? [])])
-      .filter(Boolean),
-  ].filter((url: string) => url && url.startsWith('http'))
+    ...(projectWithFiles.images ?? []),
+    ...(projectWithFiles.master_plan_images ?? []),
+    ...(projectWithFiles.floor_plan_images ?? []),
+    ...(projectWithFiles.brochure_url ? [projectWithFiles.brochure_url] : []),
+    ...(projectWithFiles.unit_configs ?? [])
+      .flatMap((u) => [u.floor_plan, ...(u.images ?? [])])
+      .filter((v): v is string => Boolean(v)),
+  ].filter((url) => url.startsWith('http'))
 
   after(async () => {
     try {

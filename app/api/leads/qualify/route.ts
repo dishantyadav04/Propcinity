@@ -216,7 +216,7 @@ async function processQualifiedLead(leadData: z.infer<typeof schema>): Promise<N
         .single()
 
       if (insertError || !newLead) {
-        if ((insertError as any)?.code === '23505') {
+        if ((insertError as { code?: string })?.code === '23505') {
           return NextResponse.json(
             { error: "You've already submitted a consultation request for this project." },
             { status: 409 }
@@ -267,7 +267,7 @@ async function processQualifiedLead(leadData: z.infer<typeof schema>): Promise<N
       .single()
 
     if (guestError || !guestLead) {
-      if ((guestError as any)?.code === '23505') {
+      if ((guestError as { code?: string })?.code === '23505') {
         return NextResponse.json(
           { error: "You've already submitted a consultation request for this project." },
           { status: 409 }

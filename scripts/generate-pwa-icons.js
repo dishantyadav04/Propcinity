@@ -1,8 +1,3 @@
-const sharp = require('sharp');
-const path = require('path');
-
-const PUBLIC = path.join(__dirname, '..', 'public');
-
 function pcIconSVG(size, { bg = '#FFFFFF', fg = 'PC', textColor = '#FFFFFF', border = true, borderRadius, fontSize, letterSpacing, borderSize } = {}) {
   const br = borderRadius ?? Math.round(size * 0.1875);
   const fs = fontSize ?? Math.round(size * 0.48);
@@ -30,6 +25,10 @@ function pcIconSVG(size, { bg = '#FFFFFF', fg = 'PC', textColor = '#FFFFFF', bor
 }
 
 async function main() {
+  const { default: sharp } = await import('sharp');
+  const { default: path } = await import('path');
+  const PUBLIC = path.join(__dirname, '..', 'public');
+
   const tasks = [
     {
       file: 'icon-192.png',

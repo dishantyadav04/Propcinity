@@ -35,11 +35,11 @@ export function getPriceLabel(project: {
   return `${formatIndianPrice(min, 0)}-${formatIndianPrice(max, 0)}`
 }
 
-export function addToCompare(project: any): boolean {
-  const current = storage.get<any[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
-  const exists = current.find((p: any) => p.id === project.id);
+export function addToCompare<T extends { id: string }>(project: T): boolean {
+  const current = storage.get<T[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+  const exists = current.find((p) => p.id === project.id);
   if (exists) {
-    const updated = current.filter((p: any) => p.id !== project.id);
+    const updated = current.filter((p) => p.id !== project.id);
     storage.set(STORAGE_KEYS.COMPARE_ITEMS, updated);
     window.dispatchEvent(new Event('compareUpdated'));
     return false; // removed

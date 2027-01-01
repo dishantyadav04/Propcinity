@@ -89,49 +89,62 @@ function CompareContent() {
   const [missingConfigChoice, setMissingConfigChoice] = useState<Record<string, 'keep' | 'pending'>>({});
 
   useEffect(() => {
-    const stored = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+    let cancelled = false;
 
-    // A shared link is public input: keep only valid UUIDs, at most 4.
-    const ids = (idsParam ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s))
-      .slice(0, 4);
+    const loadProjects = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
 
-    if (ids.length > 0) {
-      const fromStore = stored.filter(p => ids.includes(p.id));
+      const stored = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
 
-      if (fromStore.length === ids.length) {
-        setProjects(fromStore);
-        setIsLoading(false);
-        return;
-      }
+      // A shared link is public input: keep only valid UUIDs, at most 4.
+      const ids = (idsParam ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s))
+        .slice(0, 4);
 
-      const cachedAll = projectsCache.get();
-      if (cachedAll) {
-        setProjects(cachedAll.filter(p => ids.includes(p.id)));
-        setIsLoading(false);
-        return;
-      }
+      if (ids.length > 0) {
+        const fromStore = stored.filter(p => ids.includes(p.id));
 
-      fetch('/api/projects')
-        .then(r => r.json())
-        .then((all: Project[]) => {
+        if (fromStore.length === ids.length) {
+          setProjects(fromStore);
+          setIsLoading(false);
+          return;
+        }
+
+        const cachedAll = projectsCache.get();
+        if (cachedAll) {
+          setProjects(cachedAll.filter(p => ids.includes(p.id)));
+          setIsLoading(false);
+          return;
+        }
+
+        try {
+          const response = await fetch('/api/projects');
+          const all: Project[] = await response.json();
+          if (cancelled) return;
           projectsCache.set(all);
           setProjects(all.filter(p => ids.includes(p.id)));
-        })
-        .catch(console.error)
-        .finally(() => setIsLoading(false));
-      return;
-    }
+        } catch (err) {
+          console.error(err);
+        } finally {
+          if (!cancelled) setIsLoading(false);
+        }
+        return;
+      }
 
-    if (stored.length > 0) {
-      setProjects(stored);
+      if (stored.length > 0) {
+        setProjects(stored);
+      }
+
       setIsLoading(false);
-      return;
-    }
+    };
 
-    setIsLoading(false);
+    void loadProjects();
+    return () => {
+      cancelled = true;
+    };
   }, [idsParam]);
 
   // ── Horizontal scroll: refs, drag-to-scroll, and arrow-button state ──

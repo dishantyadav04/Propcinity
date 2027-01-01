@@ -60,5 +60,28 @@ export async function GET(request: NextRequest) {
     jobDrain = { error: 'Background job drain failed' }
   }
 
-  return NextResponse.json({ published: data?.length ?? 0, items: data, reraRefresh, jobDrain })
+  let reraPrune: unknown = null
+  try {
+    const { data: pruneData, error: pruneError } = await supabase.rpc('prune_old_rera_snapshots', {
+      p_keep_per_rera: 12,
+      p_envelope_days: 14,
+    })
+    if (pruneError) {
+      logger.warn('[cron/publish-projects] RERA snapshot prune error:', { detail: pruneError })
+      reraPrune = { error: 'RERA snapshot prune failed' }
+    } else {
+      reraPrune = pruneData
+    }
+  } catch (error) {
+    logger.warn('[cron/publish-projects] RERA snapshot prune threw:', { detail: error })
+    reraPrune = { error: 'RERA snapshot prune failed' }
+  }
+
+  return NextResponse.json({
+    published: data?.length ?? 0,
+    items: data,
+    reraRefresh,
+    jobDrain,
+    reraPrune,
+  })
 }

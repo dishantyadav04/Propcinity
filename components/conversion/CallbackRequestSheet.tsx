@@ -58,53 +58,64 @@ export default function CallbackRequestSheet({
   const [shareFinanceSummary, setShareFinanceSummary] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; phone?: string; form?: string }>({});
 
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (isOpen) {
       setIsSuccess(false);
       setFieldErrors({});
       setShowDetails(false);
       setShareFinanceSummary(false);
     }
-  }, [isOpen]);
+  }
 
   useEffect(() => {
     if (!isOpen) return;
+    let cancelled = false;
 
-    const intent = storage.get<Record<string, unknown> | null>(STORAGE_KEYS.USER_INTENT, null);
-    if (typeof intent?.name === 'string' && intent.name) setName(intent.name);
-    if (typeof intent?.phone === 'string' && intent.phone) setPhone(toIndianMobile(intent.phone));
-    if (typeof intent?.purpose === 'string' && intent.purpose) {
-      setPurpose(intent.purpose === 'self-use' ? 'self_use' : intent.purpose);
-    }
-    if (typeof intent?.timeline === 'string' && intent.timeline) {
-      setTimeline(TIMELINE_MAP[intent.timeline] ?? 'exploring');
-    }
+    const prefill = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
 
-    if (financeReady) {
-      const snap = buildGeneralFinanceSnapshot(finance);
-      const suggested = suggestLeadFinanceFields({
-        verdict: snap.verdict,
-        eligibleLoan: snap.eligibleLoan,
-        surplus: snap.verdict === 'short' ? -1 : 0,
-      });
-      setBudgetReady(prev => (prev === 'no_still_planning' ? suggested.budgetReady : prev));
-      setFinanceType(prev => (prev === 'unsure' ? suggested.financeType : prev));
-    }
+      const intent = storage.get<Record<string, unknown> | null>(STORAGE_KEYS.USER_INTENT, null);
+      if (typeof intent?.name === 'string' && intent.name) setName(intent.name);
+      if (typeof intent?.phone === 'string' && intent.phone) setPhone(toIndianMobile(intent.phone));
+      if (typeof intent?.purpose === 'string' && intent.purpose) {
+        setPurpose(intent.purpose === 'self-use' ? 'self_use' : intent.purpose);
+      }
+      if (typeof intent?.timeline === 'string' && intent.timeline) {
+        setTimeline(TIMELINE_MAP[intent.timeline] ?? 'exploring');
+      }
 
-    import('@/lib/supabase').then(({ createClient }) => {
+      if (financeReady) {
+        const snap = buildGeneralFinanceSnapshot(finance);
+        const suggested = suggestLeadFinanceFields({
+          verdict: snap.verdict,
+          eligibleLoan: snap.eligibleLoan,
+          surplus: snap.verdict === 'short' ? -1 : 0,
+        });
+        setBudgetReady(prev => (prev === 'no_still_planning' ? suggested.budgetReady : prev));
+        setFinanceType(prev => (prev === 'unsure' ? suggested.financeType : prev));
+      }
+
+      const { createClient } = await import('@/lib/supabase');
+      if (cancelled) return;
       const supabase = createClient();
-      supabase.auth.getUser().then(({ data: { user } }) => {
-        if (!user) return;
-        supabase.from('user_profiles')
-          .select('display_name, phone')
-          .eq('id', user.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            if (data?.display_name) setName(prev => prev || data.display_name);
-            if (data?.phone) setPhone(prev => prev || toIndianMobile(data.phone));
-          });
-      });
-    });
+      const { data: { user } } = await supabase.auth.getUser();
+      if (cancelled || !user) return;
+      const { data } = await supabase.from('user_profiles')
+        .select('display_name, phone')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (cancelled) return;
+      if (data?.display_name) setName(prev => prev || data.display_name);
+      if (data?.phone) setPhone(prev => prev || toIndianMobile(data.phone));
+    };
+
+    void prefill();
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, financeReady, finance]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {

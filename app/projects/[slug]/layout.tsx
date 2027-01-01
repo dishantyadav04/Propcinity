@@ -14,7 +14,7 @@ export async function generateMetadata({
 
   if (!project) return {}
 
-  const ogImage = (project as any).ogImage || project.images?.[0] || null
+  const ogImage = (project as typeof project & { ogImage?: string | null }).ogImage || project.images?.[0] || null
   const canonical = canonicalUrl(`/projects/${project.slug}`)
 
   const description = project.description?.slice(0, 160)

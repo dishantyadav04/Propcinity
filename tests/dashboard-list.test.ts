@@ -6,7 +6,7 @@ const mk = (n: number): Project[] =>
   Array.from({ length: n }, (_, i) => ({ id: `p${i + 1}`, constructionPercent: 100 - i, unitConfigs: [] }) as unknown as Project)
 
 const rankedFrom = (projects: Project[]): RankedProject[] =>
-  projects.map((p, i) => ({ id: p.id, percent: 90 - i, breakdown: {} as any, project: p }))
+  projects.map((p, i) => ({ id: p.id, percent: 90 - i, breakdown: {} as unknown as RankedProject['breakdown'], project: p }))
 
 describe('dashboard list', () => {
   const projects = mk(14)

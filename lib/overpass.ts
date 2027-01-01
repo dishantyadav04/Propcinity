@@ -130,7 +130,14 @@ export async function fetchNearbyPlaces(
     return getFallbackPlaces(lat, lng);
   }
 
-  const elements = Array.isArray(data.elements) ? (data.elements as any[]) : []
+  interface OverpassElement {
+    id: number
+    lat?: number
+    lon?: number
+    center?: { lat?: number; lon?: number }
+    tags?: Record<string, string>
+  }
+  const elements = Array.isArray(data.elements) ? (data.elements as OverpassElement[]) : []
   const places: NearbyPlace[] = []
   const seenNames = new Set<string>()
 

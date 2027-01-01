@@ -27,11 +27,18 @@ export default function CookieConsentProvider({ children }: { children: React.Re
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
-    setMounted(true)
-    const existing = getConsent()
-    setConsentState(existing)
-    if (!existing) {
-      setShowBanner(true)
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      setMounted(true)
+      const existing = getConsent()
+      setConsentState(existing)
+      if (!existing) {
+        setShowBanner(true)
+      }
+    })
+    return () => {
+      active = false
     }
   }, [])
 

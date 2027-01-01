@@ -28,16 +28,28 @@ export async function GET(req: NextRequest) {
     .from('user_intents')
     .select('*')
 
-  const intentsMap = new Map((intents || []).map((i: any) => [i.user_id, i]))
+  type AdminUserIntentRow = {
+    user_id: string
+    city?: string | null
+    purpose?: string | null
+    timeline?: string | null
+    budget_min?: number | null
+    budget_max?: number | null
+    bhk_types?: string[] | null
+    [key: string]: unknown
+  }
+  const intentsMap = new Map<string, AdminUserIntentRow>(
+    ((intents as AdminUserIntentRow[] | null) || []).map((i) => [i.user_id, i])
+  )
 
-  const merged = (profiles || []).map((p: any) => ({
+  const merged = ((profiles as Array<{ id: string; [key: string]: unknown }> | null) || []).map((p) => ({
     ...p,
     intent: intentsMap.get(p.id) || null,
     location: intentsMap.get(p.id)?.city || null,
     purpose: intentsMap.get(p.id)?.purpose || null,
     timeline: intentsMap.get(p.id)?.timeline || null,
     budget: intentsMap.get(p.id)
-      ? { min: intentsMap.get(p.id).budget_min, max: intentsMap.get(p.id).budget_max }
+      ? { min: intentsMap.get(p.id)?.budget_min, max: intentsMap.get(p.id)?.budget_max }
       : null,
     property_types: intentsMap.get(p.id)?.bhk_types || [],
   }))

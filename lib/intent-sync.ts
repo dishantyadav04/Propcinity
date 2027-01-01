@@ -1,20 +1,29 @@
 import { createClient } from '@/lib/supabase';
-import { pushIntent, rebuildIntentFromRow, stampIntent } from '@/lib/cloud-sync';
+import {
+  pushIntent,
+  rebuildIntentFromRow,
+  stampIntent,
+  type IntentInput,
+  type RebuiltIntent,
+} from '@/lib/cloud-sync';
 
 /**
  * Kept for existing callers. Real cross-device logic lives in lib/cloud-sync.ts
  * (newest change wins). Do NOT call this on every page visit: it would overwrite a newer
  * intent saved on another device with this device's older copy.
  */
-export async function syncIntentToSupabase(intent: Record<string, any>): Promise<void> {
-  await pushIntent(intent.updatedAt ? intent : stampIntent(intent));
+export async function syncIntentToSupabase(
+  intent: IntentInput | Record<string, unknown>
+): Promise<void> {
+  const hasUpdatedAt = Boolean((intent as IntentInput).updatedAt);
+  await pushIntent(hasUpdatedAt ? intent : stampIntent(intent));
 }
 
 /**
  * Fetches the user's COMPLETE intent from Supabase (columns + intent_data merged).
  * Returns null if not found or on error.
  */
-export async function fetchIntentFromSupabase(): Promise<Record<string, any> | null> {
+export async function fetchIntentFromSupabase(): Promise<RebuiltIntent | null> {
   try {
     const supabase = createClient();
     const { data: { session } } = await supabase.auth.getSession();

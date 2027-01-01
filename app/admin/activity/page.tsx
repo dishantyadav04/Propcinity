@@ -102,18 +102,19 @@ function ActivityContent() {
   const [state, setState] = useUrlState<ActivityUrlState>(ACTIVITY_URL_DEFAULTS)
   const advisors = useAdvisors()
   const [searchDraft, setSearchDraft] = useState(state.q)
+  const [prevQueryQ, setPrevQueryQ] = useState(state.q)
+  if (prevQueryQ !== state.q) {
+    setPrevQueryQ(state.q)
+    setSearchDraft(state.q)
+  }
   const [entries, setEntries] = useState<AdminAuditEntry[]>([])
   const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
+  const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null)
 
   const page = Math.max(1, Number(state.page) || 1)
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-
-  useEffect(() => {
-    setSearchDraft(state.q)
-  }, [state.q])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -133,29 +134,39 @@ function ActivityContent() {
     return params.toString()
   })()
 
+  const requestKey = `${query}|${refreshKey}`
+  const loading = loadedKey !== requestKey
+  const error = errorState?.key === requestKey ? errorState.message : ''
+
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true)
-    setError('')
+    let active = true
     adminFetch(`/api/admin/activity?${query}`, { signal: controller.signal })
       .then(async (res) => {
         const data = await res.json().catch(() => null) as (AdminAuditResponse & { error?: string }) | null
+        if (!active) return
         if (!res.ok || !data) {
-          setError(data?.error ?? 'Could not load the activity log')
+          setErrorState({ key: requestKey, message: data?.error ?? 'Could not load the activity log' })
           setEntries([])
           setTotal(0)
           return
         }
+        setErrorState(null)
         setEntries(data.entries ?? [])
         setTotal(data.total ?? 0)
       })
       .catch((err) => {
-        if ((err as Error).name === 'AbortError') return
-        setError('Could not load the activity log')
+        if (!active || (err as Error).name === 'AbortError') return
+        setErrorState({ key: requestKey, message: 'Could not load the activity log' })
       })
-      .finally(() => setLoading(false))
-    return () => controller.abort()
-  }, [query, refreshKey])
+      .finally(() => {
+        if (active) setLoadedKey(requestKey)
+      })
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [query, requestKey])
 
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), [])
 

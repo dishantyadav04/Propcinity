@@ -102,8 +102,9 @@ export async function GET(request: NextRequest) {
   let r2Keys: string[] = []
   try {
     r2Keys = await listR2Objects('projects/')
-  } catch (err: any) {
-    return NextResponse.json({ error: `Failed to list R2 objects: ${err.message}` }, { status: 500 })
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err)
+    return NextResponse.json({ error: `Failed to list R2 objects: ${message}` }, { status: 500 })
   }
 
   const orphans = r2Keys.filter(key => !dbKeys.has(key))

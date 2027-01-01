@@ -8,6 +8,7 @@
 
 import { createClient } from '@/lib/supabase'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
+import type { UserIntent } from '@/types/user'
 import {
   FINANCE_EVENT,
   isFinanceReady,
@@ -48,8 +49,40 @@ function adoptRemote(local: Record<string, unknown>, remote: Record<string, unkn
   return { ...keep, ...remote }
 }
 
+export type IntentInput = Partial<Omit<UserIntent, 'budget' | 'purpose' | 'timeline'>> & {
+  budget?: { min?: number | null; max?: number | null; isOpenMax?: boolean } | null
+  purpose?: string | null
+  timeline?: string | null
+  updatedAt?: string | null
+}
+
+export interface RebuiltIntent extends Partial<UserIntent> {
+  budget: UserIntent['budget']
+  updatedAt?: string
+  [key: string]: unknown
+}
+
+export interface UserIntentRow {
+  intent_data?: unknown
+  budget_min?: number | null
+  budget_max?: number | null
+  city?: string | null
+  bhk_types?: string[] | null
+  purpose?: string | null
+  timeline?: string | null
+  work_location?: string | null
+  updated_at?: string | null
+  [key: string]: unknown
+}
+
+interface DashboardPicksRow {
+  curated_ids?: string[] | null
+  rejected_ids?: string[] | null
+  updated_at?: string | null
+}
+
 /** Stamp an intent with "last edited now". Call this every time the user changes preferences. */
-export function stampIntent<T extends Record<string, any>>(intent: T): T & { updatedAt: string } {
+export function stampIntent<T extends object>(intent: T): T & { updatedAt: string } {
   return { ...intent, updatedAt: new Date().toISOString() }
 }
 
@@ -59,9 +92,12 @@ export function stampIntent<T extends Record<string, any>>(intent: T): T & { upd
  * a few fields in intent_data, so a device that pulled intent_data alone got an incomplete
  * intent (→ different Match %). Columns fill the gaps; a complete intent_data wins.
  */
-export function rebuildIntentFromRow(row: Record<string, any>): Record<string, any> {
-  const data = row.intent_data && typeof row.intent_data === 'object' ? row.intent_data : {}
-  const fromColumns: Record<string, any> = {}
+export function rebuildIntentFromRow(row: UserIntentRow): RebuiltIntent {
+  const data =
+    row.intent_data && typeof row.intent_data === 'object'
+      ? (row.intent_data as Record<string, unknown>)
+      : {}
+  const fromColumns: Record<string, unknown> = {}
   if (row.city) { fromColumns.city = row.city; fromColumns.location = String(row.city).toLowerCase() }
   if (Array.isArray(row.bhk_types) && row.bhk_types.length) fromColumns.bhkType = row.bhk_types
   if (row.purpose) fromColumns.purpose = row.purpose
@@ -74,27 +110,28 @@ export function rebuildIntentFromRow(row: Record<string, any>): Record<string, a
       isOpenMax: row.budget_max == null,
     }
   }
-  const merged: Record<string, any> = { ...fromColumns, ...data }
+  const merged: Record<string, unknown> = { ...fromColumns, ...data }
   merged.updatedAt = data.updatedAt ?? row.updated_at ?? undefined
-  return merged
+  return merged as RebuiltIntent
 }
 
-export async function pushIntent(intent: Record<string, any>): Promise<boolean> {
+export async function pushIntent(intent: IntentInput | Record<string, unknown>): Promise<boolean> {
   const userId = await getUserId()
   if (!userId) return false
+  const data = intent as IntentInput
   try {
     const { error } = await createClient().from('user_intents').upsert(
       {
         user_id: userId,
         intent_data: intent, // the FULL intent, same shape as localStorage
-        budget_min: intent.budget?.min ?? null,
-        budget_max: intent.budget?.isOpenMax ? null : (intent.budget?.max ?? null),
-        city: intent.city ?? null,
-        bhk_types: intent.bhkType ?? [],
-        purpose: intent.purpose ?? null,
-        timeline: intent.timeline ?? null,
-        work_location: intent.workLocation ?? null,
-        updated_at: intent.updatedAt ?? new Date().toISOString(),
+        budget_min: data.budget?.min ?? null,
+        budget_max: data.budget?.isOpenMax ? null : (data.budget?.max ?? null),
+        city: data.city ?? null,
+        bhk_types: data.bhkType ?? [],
+        purpose: data.purpose ?? null,
+        timeline: data.timeline ?? null,
+        work_location: data.workLocation ?? null,
+        updated_at: data.updatedAt ?? new Date().toISOString(),
       },
       { onConflict: 'user_id' }
     )
@@ -111,8 +148,8 @@ export async function reconcileIntent(): Promise<SyncResult> {
   const userId = await getUserId()
   if (!userId) return 'none'
 
-  const local = storage.get<Record<string, any> | null>(STORAGE_KEYS.USER_INTENT, null)
-  let row: Record<string, any> | null = null
+  const local = storage.get<Record<string, unknown> | null>(STORAGE_KEYS.USER_INTENT, null)
+  let row: UserIntentRow | null = null
   try {
     const { data, error } = await createClient()
       .from('user_intents')
@@ -120,7 +157,7 @@ export async function reconcileIntent(): Promise<SyncResult> {
       .eq('user_id', userId)
       .maybeSingle()
     if (error) return 'none'
-    row = data ?? null
+    row = (data as UserIntentRow | null) ?? null
   } catch {
     return 'none'
   }
@@ -206,7 +243,7 @@ export async function reconcilePicks(): Promise<SyncResult> {
   const localRejected = storage.get<string[]>(STORAGE_KEYS.REJECTED_IDS, [])
   const localStamp = storage.get<string | null>(STORAGE_KEYS.PICKS_UPDATED_AT, null)
 
-  let row: Record<string, any> | null = null
+  let row: DashboardPicksRow | null = null
   try {
     const { data, error } = await createClient()
       .from('user_dashboard_picks')
@@ -214,7 +251,7 @@ export async function reconcilePicks(): Promise<SyncResult> {
       .eq('user_id', userId)
       .maybeSingle()
     if (error) return 'none' // table not created yet, offline, etc. — local keeps working
-    row = data ?? null
+    row = (data as DashboardPicksRow | null) ?? null
   } catch {
     return 'none' // table not created yet, offline, etc. — local keeps working
   }
@@ -247,7 +284,7 @@ export async function reconcilePicks(): Promise<SyncResult> {
     return 'adopted'
   }
   if (remoteTs > localTs) {
-    adopt(remoteCurated, remoteRejected, row.updated_at)
+    adopt(remoteCurated, remoteRejected, row.updated_at ?? new Date().toISOString())
     return 'adopted'
   }
   if (localTs > remoteTs) {

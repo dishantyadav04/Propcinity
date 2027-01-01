@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
     .single()
 
   if (error) {
-    if ((error as any)?.code === '23505') {
+    if ((error as { code?: string })?.code === '23505') {
       const { data: winner } = await supabase
         .from('leads')
         .select('id')

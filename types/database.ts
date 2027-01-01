@@ -1,6 +1,3 @@
-// Auto-generated from Supabase project cdkuhqdpmawbqplhzrob.
-// Regenerate via Supabase CLI (supabase gen types typescript --linked) or Supabase MCP.
-
 export type Json =
   | string
   | number
@@ -494,78 +491,17 @@ export type Database = {
         }
         Relationships: []
       }
-      builder_project_updates: {
-        Row: {
-          body: string
-          builder_id: string
-          created_at: string
-          id: string
-          image_url: string | null
-          project_id: string
-          title: string
-        }
-        ComputedFields: never
-        Insert: {
-          body?: string
-          builder_id: string
-          created_at?: string
-          id?: string
-          image_url?: string | null
-          project_id: string
-          title?: string
-        }
-        Update: {
-          body?: string
-          builder_id?: string
-          created_at?: string
-          id?: string
-          image_url?: string | null
-          project_id?: string
-          title?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "builder_project_updates_builder_id_fkey"
-            columns: ["builder_id"]
-            isOneToOne: false
-            referencedRelation: "builders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "builder_project_updates_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "builder_project_updates_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects_public"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       builders: {
         Row: {
-          avg_delay_months: number | null
-          builder_score: number | null
           cities: string[] | null
           completed_projects: number | null
           created_at: string
-          customer_complaints: number | null
           description: string | null
-          established_year: number | null
           headquartered: string | null
           id: string
           is_active: boolean
-          legal_cases: number | null
           logo_url: string | null
           name: string
-          on_time_delivery_percent: number | null
-          refund_disputes: number | null
-          score_breakdown: Json | null
           top_projects: Json | null
           total_projects_delivered: number | null
           updated_at: string
@@ -575,23 +511,15 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          avg_delay_months?: number | null
-          builder_score?: number | null
           cities?: string[] | null
           completed_projects?: number | null
           created_at?: string
-          customer_complaints?: number | null
           description?: string | null
-          established_year?: number | null
           headquartered?: string | null
           id?: string
           is_active?: boolean
-          legal_cases?: number | null
           logo_url?: string | null
           name: string
-          on_time_delivery_percent?: number | null
-          refund_disputes?: number | null
-          score_breakdown?: Json | null
           top_projects?: Json | null
           total_projects_delivered?: number | null
           updated_at?: string
@@ -600,23 +528,15 @@ export type Database = {
           years_in_business?: number | null
         }
         Update: {
-          avg_delay_months?: number | null
-          builder_score?: number | null
           cities?: string[] | null
           completed_projects?: number | null
           created_at?: string
-          customer_complaints?: number | null
           description?: string | null
-          established_year?: number | null
           headquartered?: string | null
           id?: string
           is_active?: boolean
-          legal_cases?: number | null
           logo_url?: string | null
           name?: string
-          on_time_delivery_percent?: number | null
-          refund_disputes?: number | null
-          score_breakdown?: Json | null
           top_projects?: Json | null
           total_projects_delivered?: number | null
           updated_at?: string
@@ -1043,6 +963,7 @@ export type Database = {
           tenure_years: number
           updated_at: string
           user_id: string | null
+          version: number
         }
         ComputedFields: never
         Insert: {
@@ -1065,6 +986,7 @@ export type Database = {
           tenure_years: number
           updated_at?: string
           user_id?: string | null
+          version?: number
         }
         Update: {
           amount?: number
@@ -1086,6 +1008,7 @@ export type Database = {
           tenure_years?: number
           updated_at?: string
           user_id?: string | null
+          version?: number
         }
         Relationships: [
           {
@@ -1307,7 +1230,7 @@ export type Database = {
           tagline: string
           total_towers: number | null
           updated_at: string
-          videos: Json | null
+          version: number
         }
         ComputedFields: never
         Insert: {
@@ -1363,7 +1286,7 @@ export type Database = {
           tagline?: string
           total_towers?: number | null
           updated_at?: string
-          videos?: Json | null
+          version?: number
         }
         Update: {
           amenities?: string[] | null
@@ -1418,7 +1341,7 @@ export type Database = {
           tagline?: string
           total_towers?: number | null
           updated_at?: string
-          videos?: Json | null
+          version?: number
         }
         Relationships: [
           {
@@ -2084,6 +2007,10 @@ export type Database = {
           similarity: number
         }[]
       }
+      prune_old_rera_snapshots: {
+        Args: { p_envelope_days?: number; p_keep_per_rera?: number }
+        Returns: Json
+      }
       publish_due_projects: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2220,7 +2147,6 @@ export const Constants = {
     Enums: {},
   },
 } as const
-
 
 export type TableName = keyof Database['public']['Tables']
 export type TableRow<T extends TableName> = Database['public']['Tables'][T]['Row']

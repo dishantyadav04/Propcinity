@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ProjectImage from "./ProjectImage";
 import { motion, PanInfo } from "framer-motion";
 import {
@@ -36,16 +36,14 @@ export default function GallerySlider({
   /*
    * Keep the index valid if the images prop changes.
    */
-  useEffect(() => {
-    if (images.length === 0) {
-      setIndex(0);
-      return;
+  const [prevImagesLength, setPrevImagesLength] = useState(images.length);
+  if (images.length !== prevImagesLength) {
+    setPrevImagesLength(images.length);
+    const nextIndex = images.length === 0 ? 0 : Math.min(index, images.length - 1);
+    if (nextIndex !== index) {
+      setIndex(nextIndex);
     }
-
-    setIndex((current) =>
-      Math.min(current, images.length - 1)
-    );
-  }, [images.length]);
+  }
 
   /*
    * Lazy-preload only the current slide and its immediate neighbors instead of
@@ -91,6 +89,43 @@ export default function GallerySlider({
   }, [previewOpen]);
 
   /*
+   * Main gallery navigation.
+   *
+   * Uses functional state updates so rapid interactions don't
+   * accidentally use a stale index.
+   */
+  const goToNext = useCallback(() => {
+    if (images.length <= 1) return;
+
+    if (galleryAnimating.current) return;
+
+    galleryAnimating.current = true;
+
+    setIndex((current) => (current + 1) % images.length);
+
+    window.setTimeout(() => {
+      galleryAnimating.current = false;
+    }, SLIDE_TRANSITION.duration * 1000);
+  }, [images.length]);
+
+  const goToPrevious = useCallback(() => {
+    if (images.length <= 1) return;
+
+    if (galleryAnimating.current) return;
+
+    galleryAnimating.current = true;
+
+    setIndex(
+      (current) =>
+        (current - 1 + images.length) % images.length
+    );
+
+    window.setTimeout(() => {
+      galleryAnimating.current = false;
+    }, SLIDE_TRANSITION.duration * 1000);
+  }, [images.length]);
+
+  /*
    * Close fullscreen preview with Escape.
    */
   useEffect(() => {
@@ -115,44 +150,7 @@ export default function GallerySlider({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [previewOpen, images.length]);
-
-  /*
-   * Main gallery navigation.
-   *
-   * Uses functional state updates so rapid interactions don't
-   * accidentally use a stale index.
-   */
-  const goToNext = () => {
-    if (images.length <= 1) return;
-
-    if (galleryAnimating.current) return;
-
-    galleryAnimating.current = true;
-
-    setIndex((current) => (current + 1) % images.length);
-
-    window.setTimeout(() => {
-      galleryAnimating.current = false;
-    }, SLIDE_TRANSITION.duration * 1000);
-  };
-
-  const goToPrevious = () => {
-    if (images.length <= 1) return;
-
-    if (galleryAnimating.current) return;
-
-    galleryAnimating.current = true;
-
-    setIndex(
-      (current) =>
-        (current - 1 + images.length) % images.length
-    );
-
-    window.setTimeout(() => {
-      galleryAnimating.current = false;
-    }, SLIDE_TRANSITION.duration * 1000);
-  };
+  }, [previewOpen, images.length, goToNext, goToPrevious]);
 
   /*
    * Direct navigation.

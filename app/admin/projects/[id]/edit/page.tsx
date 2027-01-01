@@ -17,6 +17,21 @@ const ProjectForm = dynamic(() => import("@/components/admin/ProjectForm"), {
   ),
 });
 
+interface RawUnitConfig {
+  id: string;
+  type: string;
+  area: number | string;
+  price: number | string;
+  price_is_plus?: boolean | null;
+  price_per_sqft?: number | string | null;
+  facing?: string[] | null;
+  floor_plan?: string | null;
+  images?: string[] | null;
+  highlights?: string[] | null;
+  min_downpayment?: number | null;
+  parking?: number;
+}
+
 export default function EditProjectPage() {
   const { id } = useParams();
   const [project, setProject] = useState<Project | null>(null);
@@ -43,7 +58,7 @@ export default function EditProjectPage() {
           lng: Number(raw.lng) || 73.8567,
           tagline: raw.tagline || '',
           description: raw.description || '',
-          reraStatus: (raw.rera_status || 'not_registered') as any,
+          reraStatus: (raw.rera_status || 'not_registered') as Project['reraStatus'],
           reraId: raw.rera_id || '',
           reraExpiry: raw.rera_expiry || '',
           reraLink: raw.rera_link || '',
@@ -52,7 +67,7 @@ export default function EditProjectPage() {
           landParcelAcres: raw.land_parcel_acres,
           totalTowers: raw.total_towers,
           floorsPerTower: raw.floors_per_tower || '',
-          unitConfigs: (raw.unit_configs || []).map((u: any) => ({
+          unitConfigs: (raw.unit_configs || []).map((u: RawUnitConfig) => ({
             id: u.id,
             type: u.type,
             area: Number(u.area),

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import SectionContainer from '@/components/layout/SectionContainer';
 import ProjectCard from '@/components/property/ProjectCard';
 import { Project } from '@/types/project';
@@ -81,19 +81,7 @@ export default function DashboardPage() {
     };
   }, [projects, userIntent, finance, financeReady]);
 
-  const loadProjects = useCallback((force = false) => {
-    const cached = projectsCache.getStale();
-    if (cached && !force) {
-      setProjects(cached.data);
-      setIsLoading(false);
-      setFetchError(false);
-      if (!cached.isStale) return;
-    }
-
-    if (force) setIsLoading(true);
-    setFetchError(false);
-
-    const controller = new AbortController();
+  const fetchProjectsFromApi = useCallback((controller: AbortController) => {
     const timeout = setTimeout(() => controller.abort(), 10000);
 
     fetch('/api/projects', { signal: controller.signal })
@@ -126,6 +114,22 @@ export default function DashboardPage() {
       controller.abort();
     };
   }, []);
+
+  const loadProjects = useCallback((force = false) => {
+    const cached = projectsCache.getStale();
+    if (cached && !force) {
+      setProjects(cached.data);
+      setIsLoading(false);
+      setFetchError(false);
+      if (!cached.isStale) return;
+    }
+
+    if (force) setIsLoading(true);
+    setFetchError(false);
+
+    const controller = new AbortController();
+    return fetchProjectsFromApi(controller);
+  }, [fetchProjectsFromApi]);
 
   useEffect(() => {
     const loadFromStorage = () => {
@@ -212,8 +216,29 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    return loadProjects(false);
-  }, [loadProjects]);
+    let active = true;
+    const cached = projectsCache.getStale();
+    if (cached) {
+      queueMicrotask(() => {
+        if (!active) return;
+        setProjects(cached.data);
+        setIsLoading(false);
+        setFetchError(false);
+      });
+      if (!cached.isStale) {
+        return () => {
+          active = false;
+        };
+      }
+    }
+
+    const controller = new AbortController();
+    const abortFetch = fetchProjectsFromApi(controller);
+    return () => {
+      active = false;
+      abortFetch();
+    };
+  }, [fetchProjectsFromApi]);
 
   const dashboard = useMemo(
     () => getDashboardIds(projects, rankedList, curatedIds, rejectedIds),
@@ -264,11 +289,15 @@ export default function DashboardPage() {
     !selectionReady ||
     (curatedIds.length > 0 && projects.length === 0 && !fetchError);
 
-  const hasRenderedOnce = useRef(false);
+  const [hasRenderedOnce, setHasRenderedOnce] = useState(false);
   const reduceMotion = useReducedMotion();
   useEffect(() => {
-    if (!showSkeleton) hasRenderedOnce.current = true;
-  }, [showSkeleton]);
+    if (showSkeleton || hasRenderedOnce) return;
+    const frame = window.requestAnimationFrame(() => {
+      setHasRenderedOnce(true);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [showSkeleton, hasRenderedOnce]);
 
   if (showSkeleton) {
     return (
@@ -454,11 +483,11 @@ export default function DashboardPage() {
                   {displayResults.map((project, index) => (
                     <motion.div
                       key={project.id}
-                      initial={reduceMotion ? false : hasRenderedOnce.current ? { opacity: 0 } : false}
+                      initial={reduceMotion ? false : hasRenderedOnce ? { opacity: 0 } : false}
                       animate={{ opacity: 1 }}
                       transition={reduceMotion ? { duration: 0 } : {
                         ...fadeIn,
-                        delay: hasRenderedOnce.current ? Math.min(index, 8) * 0.04 : 0,
+                        delay: hasRenderedOnce ? Math.min(index, 8) * 0.04 : 0,
                       }}
                       className="group relative"
                     >

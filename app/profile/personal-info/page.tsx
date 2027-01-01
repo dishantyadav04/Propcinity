@@ -10,6 +10,7 @@ import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { stampIntent, pushIntent } from '@/lib/cloud-sync';
 import { useGuestMode } from "@/hooks/useGuestMode";
 import { sanitizePhoneInput } from '@/lib/phone';
+import type { UserIntent } from "@/types/user";
 
 // PLACEHOLDER: Photo upload feature (camera button, R2 upload, avatar URL persistence)
 if (process.env.NODE_ENV === 'development') {
@@ -33,15 +34,22 @@ export default function PersonalInfoPage() {
   }, [isGuest, isChecking, router]);
 
   useEffect(() => {
-    const saved = storage.get<any>(STORAGE_KEYS.USER_INTENT, null);
-    if (saved) {
-      setForm({
-        name: saved.name || '',
-        phone: saved.phone || '',
-        email: saved.email || '',
-        city: saved.city || '',
-      });
-    }
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const saved = storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null);
+      if (saved) {
+        setForm({
+          name: saved.name || '',
+          phone: saved.phone || '',
+          email: saved.email || '',
+          city: saved.city || '',
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (isGuest) {
@@ -55,7 +63,7 @@ export default function PersonalInfoPage() {
   const handleSave = async () => {
     setIsEditing(false);
     // Write to localStorage
-    const saved = storage.get<any>(STORAGE_KEYS.USER_INTENT, null);
+    const saved = storage.get<Record<string, unknown> | null>(STORAGE_KEYS.USER_INTENT, null);
     if (saved) {
       const updated = stampIntent({ ...saved, ...form });
       storage.set(STORAGE_KEYS.USER_INTENT, updated);

@@ -66,24 +66,27 @@ export default function ProfilePage() {
     : 0;
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const tab = new URLSearchParams(window.location.search).get('tab');
-      if (tab === 'brief' || tab === 'personal' || tab === 'privacy') {
-        setActiveTab(tab);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (typeof window !== 'undefined') {
+        const tab = new URLSearchParams(window.location.search).get('tab');
+        if (tab === 'brief' || tab === 'personal' || tab === 'privacy') {
+          setActiveTab(tab);
+        }
       }
-    }
-    const saved = storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null);
-    if (saved) {
-      setIntent(saved);
-      setPersonalForm({
-        name: saved.name || '',
-        phone: saved.phone || '',
-        email: saved.email || '',
-        city: saved.city || '',
-      });
-    } else {
-      fetchIntentFromSupabase().then(remote => {
-        if (remote) {
+      const saved = storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null);
+      if (saved) {
+        setIntent(saved);
+        setPersonalForm({
+          name: saved.name || '',
+          phone: saved.phone || '',
+          email: saved.email || '',
+          city: saved.city || '',
+        });
+      } else {
+        fetchIntentFromSupabase().then(remote => {
+          if (cancelled || !remote) return;
           storage.set(STORAGE_KEYS.USER_INTENT, remote);
           const typed = remote as UserIntent;
           setIntent(typed);
@@ -93,11 +96,14 @@ export default function ProfilePage() {
             email: typed.email || '',
             city: typed.city || '',
           });
-        }
-      });
-    }
-    const ids = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
-    setCuratedCount(ids.length);
+        });
+      }
+      const ids = storage.get<string[]>(STORAGE_KEYS.CURATED_IDS, []);
+      setCuratedCount(ids.length);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {

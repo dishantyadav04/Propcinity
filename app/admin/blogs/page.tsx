@@ -14,27 +14,31 @@ export default function AdminBlogsPage() {
   const [blogs, setBlogs] = useState<Blog[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [isLoading, setIsLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const limit = 20;
 
-  const loadBlogs = async (pageNum: number) => {
-    setIsLoading(true);
-    try {
-      const res = await adminFetch(`/api/admin/blogs?page=${pageNum}&limit=${limit}`);
-      if (!res.ok) throw new Error('Unauthorized');
-      const json = await res.json();
-      setBlogs(json.blogs || []);
-      setTotal(json.total || 0);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const requestKey = `${page}|${refreshKey}`;
+  const isLoading = loadedKey !== requestKey;
 
   useEffect(() => {
-    loadBlogs(page);
-  }, [page]);
+    let cancelled = false;
+    adminFetch(`/api/admin/blogs?page=${page}&limit=${limit}`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Unauthorized');
+        const json = await res.json();
+        if (cancelled) return;
+        setBlogs(json.blogs || []);
+        setTotal(json.total || 0);
+      })
+      .catch((err) => {
+        if (!cancelled) console.error(err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey);
+      });
+    return () => { cancelled = true; };
+  }, [page, requestKey]);
 
   const handleDelete = async (id: string, title: string) => {
     const ok = await confirm({
@@ -50,7 +54,7 @@ export default function AdminBlogsPage() {
       });
       if (!res.ok) throw new Error('Failed');
       toast.success('Blog deleted');
-      loadBlogs(page);
+      setRefreshKey((k) => k + 1);
     } catch {
       toast.error('Failed to delete');
     }
@@ -66,7 +70,7 @@ export default function AdminBlogsPage() {
       });
       if (!res.ok) throw new Error('Failed');
       toast.success(`Blog ${newStatus === 'published' ? 'published' : 'unpublished'}`);
-      loadBlogs(page);
+      setRefreshKey((k) => k + 1);
     } catch {
       toast.error('Failed to update status');
     }

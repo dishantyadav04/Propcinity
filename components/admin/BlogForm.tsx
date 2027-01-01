@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { BlogInput } from '@/lib/blog-schema';
@@ -162,8 +162,10 @@ export default function BlogForm({ blogId }: BlogFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [contentHtml, setContentHtml] = useState('');
   const [isLoading, setIsLoading] = useState(isEditing);
-  const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null);
-  const [slugChecking, setSlugChecking] = useState(false);
+  const [slugCheckState, setSlugCheckState] = useState<{ slug: string; available: boolean | null }>({
+    slug: '',
+    available: null,
+  });
 
   // Load existing blog data
   useEffect(() => {
@@ -195,33 +197,22 @@ export default function BlogForm({ blogId }: BlogFormProps) {
       .finally(() => setIsLoading(false));
   }, [blogId]);
 
-  const autoSlug = useCallback(() => {
-    if (!isEditing && title && !slug) {
-      setSlug(slugify(title));
-    }
-  }, [title, slug, isEditing]);
-
-  const checkSlug = useCallback(async (s: string) => {
-    if (!s || (isEditing)) { setSlugAvailable(null); return; }
-    setSlugChecking(true);
-    try {
-      const res = await adminFetch(`/api/admin/blogs?slug=${encodeURIComponent(s)}`);
-      const json = await res.json();
-      setSlugAvailable(json.available);
-    } catch {
-      setSlugAvailable(null);
-    } finally {
-      setSlugChecking(false);
-    }
-  }, [isEditing]);
-
   useEffect(() => {
-    autoSlug();
-  }, [title]);
+    if (!slug || isEditing) return;
+    let cancelled = false;
+    adminFetch(`/api/admin/blogs?slug=${encodeURIComponent(slug)}`)
+      .then(res => res.json())
+      .then(json => {
+        if (!cancelled) setSlugCheckState({ slug, available: json.available });
+      })
+      .catch(() => {
+        if (!cancelled) setSlugCheckState({ slug, available: null });
+      });
+    return () => { cancelled = true; };
+  }, [slug, isEditing]);
 
-  useEffect(() => {
-    if (slug) checkSlug(slug);
-  }, [slug]);
+  const slugChecking = !isEditing && !!slug && slugCheckState.slug !== slug;
+  const slugAvailable = !isEditing && !!slug && slugCheckState.slug === slug ? slugCheckState.available : null;
 
   // Image upload handler (auto-converts to WebP in browser)
   const handleImageUpload = async (file: File): Promise<string | null> => {
@@ -319,8 +310,8 @@ export default function BlogForm({ blogId }: BlogFormProps) {
       }
       toast.success(isEditing ? 'Blog updated' : 'Blog created');
       router.push('/blogs');
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to save');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save');
     } finally {
       setIsSubmitting(false);
     }
@@ -351,7 +342,13 @@ export default function BlogForm({ blogId }: BlogFormProps) {
         <input
           id="blog-title"
           value={title}
-          onChange={e => setTitle(e.target.value)}
+          onChange={e => {
+            const nextTitle = e.target.value;
+            setTitle(nextTitle);
+            if (!isEditing && nextTitle && !slug) {
+              setSlug(slugify(nextTitle));
+            }
+          }}
           placeholder="Enter blog title..."
           className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-lg font-bold text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
           style={{ fontFamily: 'var(--font-display)' }}
@@ -481,7 +478,7 @@ export default function BlogForm({ blogId }: BlogFormProps) {
         <select
           id="blog-status"
           value={status}
-          onChange={e => setStatus(e.target.value as any)}
+          onChange={e => setStatus(e.target.value as 'draft' | 'published' | 'scheduled')}
           className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
         >
           <option value="draft">Draft</option>

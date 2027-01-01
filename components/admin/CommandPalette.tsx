@@ -102,10 +102,7 @@ export default function CommandPalette() {
 
   useEffect(() => {
     const term = query.trim()
-    if (term.length < 2) {
-      setResults(null)
-      return
-    }
+    if (term.length < 2) return
     const controller = new AbortController()
     const timer = setTimeout(() => {
       adminFetch(`/api/admin/search?q=${encodeURIComponent(term)}`, { signal: controller.signal })
@@ -152,9 +149,12 @@ export default function CommandPalette() {
     ]
   }, [query, results])
 
-  useEffect(() => {
+  const resetKey = `${items.length}|${query}`
+  const [prevResetKey, setPrevResetKey] = useState(resetKey)
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey)
     setActiveIndex(0)
-  }, [items.length, query])
+  }
 
   const selectItem = (item: PaletteItem) => {
     close()
@@ -216,7 +216,11 @@ export default function CommandPalette() {
           <input
             ref={inputRef}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value
+              setQuery(next)
+              if (next.trim().length < 2) setResults(null)
+            }}
             onKeyDown={onInputKeyDown}
             placeholder="Search leads, projects, builders or jump to a page..."
             aria-label="Search commands and records"

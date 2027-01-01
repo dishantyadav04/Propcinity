@@ -1,35 +1,57 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
-import { Mail, Search, Clock, CheckCircle2, MessageSquare, Send, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Mail, Search, Clock, MessageSquare, Send } from 'lucide-react';
 import { adminFetch } from '@/lib/admin-fetch';
 import StatusBadge from '@/components/admin/ui/StatusBadge';
 
+interface ContactMessage {
+  id: string;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  subject?: string | null;
+  message: string;
+  status: string;
+  created_at: string;
+}
+
 export default function AdminContactPage() {
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [total, setTotal] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [replyOpen, setReplyOpen] = useState<string | null>(null);
   const [replyBody, setReplyBody] = useState('');
   const [replySending, setReplySending] = useState(false);
 
-  const load = useCallback(() => {
-    setIsLoading(true);
+  const requestKey = `${search}|${statusFilter}|${refreshKey}`;
+  const isLoading = loadedKey !== requestKey;
+
+  useEffect(() => {
+    let cancelled = false;
     const params = new URLSearchParams({
       ...(search && { search }),
       ...(statusFilter && { status: statusFilter }),
     });
     adminFetch(`/api/admin/contact?${params}`)
       .then(r => r.json())
-      .then(d => { setMessages(d.messages || []); setTotal(d.total || 0); })
-      .catch(console.error)
-      .finally(() => setIsLoading(false));
-  }, [search, statusFilter]);
-
-  useEffect(() => { load(); }, [load]);
+      .then((d: { messages?: ContactMessage[]; total?: number }) => {
+        if (cancelled) return;
+        setMessages(d.messages || []);
+        setTotal(d.total || 0);
+      })
+      .catch(err => {
+        if (!cancelled) console.error(err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey);
+      });
+    return () => { cancelled = true; };
+  }, [search, statusFilter, requestKey]);
 
   const sendReply = async (msgId: string) => {
     if (!replyBody.trim()) return;
@@ -43,7 +65,7 @@ export default function AdminContactPage() {
       if (res.ok) {
         setReplyOpen(null);
         setReplyBody('');
-        load();
+        setRefreshKey((k) => k + 1);
       }
     } catch (err) {
       console.error(err);
@@ -58,7 +80,7 @@ export default function AdminContactPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
     });
-    load();
+    setRefreshKey((k) => k + 1);
   };
 
   return (

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/admin/ui/Modal'
 import { LEAD_STATUS_OPTIONS, fromLocalInput, toLocalInput } from '@/lib/lead-format'
@@ -48,15 +48,36 @@ export default function StatusDialog({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    if (!open) return
-    setStatus(currentStatus ?? '')
-    setLostReason(initialLostReason ?? '')
-    setSiteVisitAt(toLocalInput(initialSiteVisitAt))
-    setClosedValue(initialClosedValue != null ? String(initialClosedValue) : '')
-    setError('')
-    setBusy(false)
-  }, [open, currentStatus, initialLostReason, initialSiteVisitAt, initialClosedValue])
+  const [prevSyncProps, setPrevSyncProps] = useState({
+    open,
+    currentStatus,
+    initialLostReason,
+    initialSiteVisitAt,
+    initialClosedValue,
+  })
+  if (
+    prevSyncProps.open !== open ||
+    prevSyncProps.currentStatus !== currentStatus ||
+    prevSyncProps.initialLostReason !== initialLostReason ||
+    prevSyncProps.initialSiteVisitAt !== initialSiteVisitAt ||
+    prevSyncProps.initialClosedValue !== initialClosedValue
+  ) {
+    setPrevSyncProps({
+      open,
+      currentStatus,
+      initialLostReason,
+      initialSiteVisitAt,
+      initialClosedValue,
+    })
+    if (open) {
+      setStatus(currentStatus ?? '')
+      setLostReason(initialLostReason ?? '')
+      setSiteVisitAt(toLocalInput(initialSiteVisitAt))
+      setClosedValue(initialClosedValue != null ? String(initialClosedValue) : '')
+      setError('')
+      setBusy(false)
+    }
+  }
 
   const submit = async () => {
     setError('')

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Project } from '@/types/project'
+import type { UserIntent } from '@/types/user'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { projectsCache } from '@/lib/projects-client-cache'
 import { useDashboardSelection } from '@/hooks/useDashboardSelection'
@@ -23,24 +24,32 @@ export function useDashboardMembership() {
   const { curatedIds, shortlistedIds, rejectedIds, ready: selectionReady } = useDashboardSelection()
   const { finance, ready: financeReady } = useFinanceProfile()
   const [projects, setProjects] = useState<Project[]>([])
-  const [intent, setIntent] = useState<any>(null)
+  const [intent, setIntent] = useState<UserIntent | null>(null)
 
   useEffect(() => {
-    const readIntent = () => setIntent(storage.get<any>(STORAGE_KEYS.USER_INTENT, null))
-    readIntent()
+    let active = true
+    const readIntent = () => setIntent(storage.get<UserIntent | null>(STORAGE_KEYS.USER_INTENT, null))
+    queueMicrotask(() => {
+      if (active) readIntent()
+    })
     window.addEventListener('focus', readIntent)
     window.addEventListener(INTENT_EVENT, readIntent)
     return () => {
+      active = false
       window.removeEventListener('focus', readIntent)
       window.removeEventListener(INTENT_EVENT, readIntent)
     }
   }, [])
 
   useEffect(() => {
-    const stale = projectsCache.getStale()
-    if (stale) setProjects(stale.data)
-    if (stale && !stale.isStale) return
     const controller = new AbortController()
+    const stale = projectsCache.getStale()
+    if (stale) {
+      queueMicrotask(() => {
+        if (!controller.signal.aborted) setProjects(stale.data)
+      })
+    }
+    if (stale && !stale.isStale) return () => controller.abort()
     fetch('/api/projects', { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((data) => {

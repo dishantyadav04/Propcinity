@@ -6,6 +6,7 @@
 // Both /dashboard and /explore import from here, so they can never disagree.
 
 import { Project } from '@/types/project'
+import type { UserIntent } from '@/types/user'
 import { getWeightedMatchDetails, TIER_FAIR } from '@/lib/match-score'
 import type { WeightedMatchBreakdown } from '@/lib/weight-calculator'
 import {
@@ -28,7 +29,7 @@ export interface RankedProject {
 /** Rank every project by Match % (>= TIER_FAIR only). Ties: sooner possession, then lower price. */
 export function rankProjectsByIntent(
   projects: Project[],
-  intent: any,
+  intent: Partial<UserIntent> | null | undefined,
   precomputed?: Map<string, WeightedMatchBreakdown> // pass already-computed breakdowns to avoid scoring twice
 ): RankedProject[] {
   if (!intent) return []

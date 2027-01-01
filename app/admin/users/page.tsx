@@ -29,17 +29,12 @@ const usersCache = createResourceCache<AdminUser[]>('admin:users', 20 * 1000);
 
 export default function AdminUsersPage() {
   const confirm = useConfirm();
-  const [users, setUsers] = useState<AdminUser[]>(usersCache.get() ?? []);
-  const [isLoading, setIsLoading] = useState(usersCache.get() === null);
+  const [users, setUsers] = useState<AdminUser[]>(() => usersCache.get() ?? []);
+  const [isLoading, setIsLoading] = useState(() => usersCache.get() === null);
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    const cached = usersCache.get();
-    if (cached) {
-      setUsers(cached);
-      setIsLoading(false);
-      return;
-    }
+    if (usersCache.get()) return;
 
     adminFetch('/api/admin/users')
       .then(r => {

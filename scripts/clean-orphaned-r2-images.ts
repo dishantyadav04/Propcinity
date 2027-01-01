@@ -116,8 +116,8 @@ async function run() {
   let r2Keys: string[] = []
   try {
     r2Keys = await listR2Objects('projects/')
-  } catch (err: any) {
-    console.error("Failed to list R2 objects:", err.message)
+  } catch (err: unknown) {
+    console.error("Failed to list R2 objects:", err instanceof Error ? err.message : String(err))
     process.exit(1)
   }
 
@@ -141,8 +141,8 @@ async function run() {
         })
       )
       console.log(`Successfully deleted ${key}`)
-    } catch (error: any) {
-      console.error(`Failed to delete ${key}:`, error.message)
+    } catch (error: unknown) {
+      console.error(`Failed to delete ${key}:`, error instanceof Error ? error.message : String(error))
     }
   }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Plus, Search, Edit2, Trash2, HardHat } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -13,31 +13,26 @@ const buildersCache = createResourceCache<Builder[]>('admin:builders', 20 * 1000
 
 export default function BuildersPage() {
   const confirm = useConfirm();
-  const [builders, setBuilders] = useState<Builder[]>(buildersCache.get() ?? []);
-  const [isLoading, setIsLoading] = useState(buildersCache.get() === null);
+  const [builders, setBuilders] = useState<Builder[]>(() => buildersCache.get() ?? []);
+  const [isLoading, setIsLoading] = useState(() => buildersCache.get() === null);
   const [search, setSearch] = useState('');
 
-  const load = (opts?: { force?: boolean }) => {
-    if (!opts?.force) {
-      const cached = buildersCache.get();
-      if (cached) {
-        setBuilders(cached);
-        setIsLoading(false);
-        return;
-      }
-    }
+  const fetchBuilders = useCallback(() => {
     adminFetch('/api/admin/builders')
       .then(r => r.json())
       .then(d => {
-        const list = d.builders || [];
+        const list = (d.builders || []) as Builder[];
         setBuilders(list);
         buildersCache.set(list);
       })
       .catch(console.error)
       .finally(() => setIsLoading(false));
-  };
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (buildersCache.get()) return;
+    fetchBuilders();
+  }, [fetchBuilders]);
 
   const handleDelete = async (id: string, name: string) => {
     const ok = await confirm({
@@ -51,7 +46,7 @@ export default function BuildersPage() {
     if (res.ok) {
       toast.success('Builder deleted');
       buildersCache.invalidate();
-      load({ force: true });
+      fetchBuilders();
     } else {
       toast.error('Failed to delete');
     }

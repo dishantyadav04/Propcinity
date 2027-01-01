@@ -60,13 +60,23 @@ function LeadsPageContent() {
   const advisors = useAdvisors()
   const searchRef = useRef<HTMLInputElement>(null)
   const [searchDraft, setSearchDraft] = useState(state.search)
+  const [prevSearch, setPrevSearch] = useState(state.search)
+  if (prevSearch !== state.search) {
+    setPrevSearch(state.search)
+    setSearchDraft(state.search)
+  }
   const [leads, setLeads] = useState<AdminLead[]>([])
   const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
+  const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null)
   const [counts, setCounts] = useState<LeadCounts | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [openLeadId, setOpenLeadId] = useState<string | null>(state.lead || null)
+  const [prevLeadParam, setPrevLeadParam] = useState(state.lead)
+  if (prevLeadParam !== state.lead) {
+    setPrevLeadParam(state.lead)
+    if (state.lead) setOpenLeadId(state.lead)
+  }
   const [pendingMove, setPendingMove] = useState<AdminLead | null>(null)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -101,14 +111,20 @@ function LeadsPageContent() {
     return params.toString()
   }, [state, pageSize])
 
+  const [prevQuery, setPrevQuery] = useState(query)
+  if (prevQuery !== query) {
+    setPrevQuery(query)
+    setSelected(new Set())
+  }
+
+  const requestKey = `${query}|${refreshKey}`
+  const loading = loadedKey !== requestKey
+  const error = errorState?.key === requestKey ? errorState.message : ''
+
   const refresh = useCallback(() => {
     setRefreshKey((value) => value + 1)
     refreshAdminCounts()
   }, [])
-
-  useEffect(() => {
-    setSearchDraft(state.search)
-  }, [state.search])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -122,35 +138,33 @@ function LeadsPageContent() {
 
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true)
-    setError('')
+    let active = true
     adminFetch(`/api/admin/leads?${query}`, { signal: controller.signal })
       .then(async (res) => {
         const data = await res.json().catch(() => null) as (LeadListResponse & { error?: string }) | null
+        if (!active) return
         if (!res.ok || !data) {
-          setError(data?.error ?? 'Could not load leads')
+          setErrorState({ key: requestKey, message: data?.error ?? 'Could not load leads' })
           setLeads([])
           setTotal(0)
           return
         }
+        setErrorState(null)
         setLeads(data.leads ?? [])
         setTotal(data.total ?? 0)
       })
       .catch((err) => {
-        if ((err as Error).name === 'AbortError') return
-        setError('Could not load leads')
+        if (!active || (err as Error).name === 'AbortError') return
+        setErrorState({ key: requestKey, message: 'Could not load leads' })
       })
-      .finally(() => setLoading(false))
-    return () => controller.abort()
-  }, [query, refreshKey])
-
-  useEffect(() => {
-    setSelected(new Set())
-  }, [query])
-
-  useEffect(() => {
-    if (state.lead) setOpenLeadId(state.lead)
-  }, [state.lead])
+      .finally(() => {
+        if (active) setLoadedKey(requestKey)
+      })
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [query, requestKey])
 
   useEffect(() => {
     let alive = true

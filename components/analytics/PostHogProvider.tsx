@@ -61,8 +61,15 @@ export default function PostHogProvider({ children }: { children: React.ReactNod
   const { consent } = useCookieConsent()
 
   useEffect(() => {
-    if (!phClient) {
-      setPhClient(initPostHog())
+    if (phClient) return
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      const client = initPostHog()
+      if (client) setPhClient(client)
+    })
+    return () => {
+      active = false
     }
   }, [phClient])
 

@@ -238,7 +238,11 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
   const [collapsed, setCollapsed] = useState(false)
 
   useEffect(() => {
-    setCollapsed(readCollapsed())
+    let active = true
+    queueMicrotask(() => {
+      if (active) setCollapsed(readCollapsed())
+    })
+    return () => { active = false }
   }, [])
 
   useEffect(() => {

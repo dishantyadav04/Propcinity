@@ -126,6 +126,16 @@ export default function LeadDrawer({
   const [consultationMode, setConsultationMode] = useState<'reschedule' | 'cancel'>('reschedule')
   const [template, setTemplate] = useState<WhatsAppTemplateId>('first_contact')
 
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (prevOpen !== open) {
+    setPrevOpen(open)
+    if (!open) {
+      setDetail(null)
+      setStatusOpen(false)
+      setConsultationOpen(false)
+    }
+  }
+
   const load = useCallback(async () => {
     if (!open || !leadId) return
     setLoading(true)
@@ -145,15 +155,32 @@ export default function LeadDrawer({
     }
   }, [open, leadId])
 
-  useEffect(() => { void load() }, [load])
-
   useEffect(() => {
-    if (!open) {
-      setDetail(null)
-      setStatusOpen(false)
-      setConsultationOpen(false)
+    if (!open || !leadId) return
+    let active = true
+    const run = async () => {
+      await Promise.resolve()
+      if (!active) return
+      setLoading(true)
+      setError('')
+      try {
+        const res = await adminFetch(`/api/admin/leads/${leadId}`)
+        const data = await res.json().catch(() => null) as DetailResponse & { error?: string } | null
+        if (!active) return
+        if (!res.ok || !data?.lead) {
+          setError(data?.error ?? 'Could not load this lead')
+          return
+        }
+        setDetail({ ...data.lead, activities: data.activities ?? [], related: data.related ?? [] })
+      } catch {
+        if (active) setError('Could not load this lead')
+      } finally {
+        if (active) setLoading(false)
+      }
     }
-  }, [open])
+    void run()
+    return () => { active = false }
+  }, [open, leadId])
 
   useBreadcrumbLabel(open ? detail?.name ?? null : null)
 

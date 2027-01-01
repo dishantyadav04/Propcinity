@@ -126,7 +126,7 @@ export default function ProjectCard({
 
   useEffect(() => {
     const checkCompare = () => {
-      const current = storage.get<any[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+      const current = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
       setIsComparing(!!current.find(p => p.id === project.id));
     };
     const checkCurated = () => {
@@ -151,7 +151,7 @@ export default function ProjectCard({
       onCompare();
       return;
     }
-    const current = storage.get<any[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
+    const current = storage.get<Project[]>(STORAGE_KEYS.COMPARE_ITEMS, []);
     const exists = current.find(p => p.id === project.id);
     if (!exists && current.length >= MAX_COMPARE_PROJECTS) {
       toast.error(`You can compare up to ${MAX_COMPARE_PROJECTS} projects`);

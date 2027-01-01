@@ -36,7 +36,10 @@ export function useDashboardSelection(eager = false) {
   }, [])
 
   useEffect(() => {
-    refresh()
+    let active = true
+    queueMicrotask(() => {
+      if (active) refresh()
+    })
 
     const onStorage = (e: StorageEvent) => {
       if (
@@ -57,6 +60,7 @@ export function useDashboardSelection(eager = false) {
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
+      active = false
       window.removeEventListener(DASHBOARD_EVENT, refresh)
       window.removeEventListener('storage', onStorage)
       window.removeEventListener('focus', refresh)

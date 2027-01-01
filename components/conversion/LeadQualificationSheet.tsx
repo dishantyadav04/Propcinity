@@ -82,13 +82,22 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
 
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
+  const openKey = `${isOpen}:${project.id}`;
+  const [prevOpenKey, setPrevOpenKey] = useState(openKey);
+  if (openKey !== prevOpenKey) {
+    setPrevOpenKey(openKey);
     if (isOpen) {
-      if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
       setIsSuccess(false);
       setFieldErrors({});
       setShowDetails(false);
       setShareFinanceSummary(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isOpen && closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
     }
   }, [isOpen, project.id]);
 
@@ -97,49 +106,58 @@ export default function LeadQualificationSheet({ isOpen, onClose, project, unitC
   // Pre-fill from local brief + finance plan + Supabase profile
   useEffect(() => {
     if (!isOpen) return;
+    let cancelled = false;
 
-    const intent = storage.get<Record<string, unknown> | null>(STORAGE_KEYS.USER_INTENT, null);
-    if (typeof intent?.name === 'string' && intent.name) setName(intent.name);
-    if (typeof intent?.phone === 'string' && intent.phone) setPhone(toIndianMobile(intent.phone));
-    if (typeof intent?.purpose === 'string' && intent.purpose) {
-      setPurpose(intent.purpose === 'self-use' ? 'self_use' : intent.purpose);
-    }
-    if (typeof intent?.timeline === 'string' && intent.timeline) {
-      setTimeline(TIMELINE_MAP[intent.timeline] ?? 'exploring');
-    }
+    const prefill = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
 
-    if (financePlan) {
-      const suggested = suggestLeadFinanceFields(financePlan);
-      setBudgetReady(prev => (prev === 'no_still_planning' ? suggested.budgetReady : prev));
-      setFinanceType(prev => (prev === 'unsure' ? suggested.financeType : prev));
-    }
+      const intent = storage.get<Record<string, unknown> | null>(STORAGE_KEYS.USER_INTENT, null);
+      if (typeof intent?.name === 'string' && intent.name) setName(intent.name);
+      if (typeof intent?.phone === 'string' && intent.phone) setPhone(toIndianMobile(intent.phone));
+      if (typeof intent?.purpose === 'string' && intent.purpose) {
+        setPurpose(intent.purpose === 'self-use' ? 'self_use' : intent.purpose);
+      }
+      if (typeof intent?.timeline === 'string' && intent.timeline) {
+        setTimeline(TIMELINE_MAP[intent.timeline] ?? 'exploring');
+      }
 
-    import('@/lib/supabase').then(({ createClient }) => {
+      if (financePlan) {
+        const suggested = suggestLeadFinanceFields(financePlan);
+        setBudgetReady(prev => (prev === 'no_still_planning' ? suggested.budgetReady : prev));
+        setFinanceType(prev => (prev === 'unsure' ? suggested.financeType : prev));
+      }
+
+      const { createClient } = await import('@/lib/supabase');
+      if (cancelled) return;
       const supabase = createClient();
-      supabase.auth.getUser().then(({ data: { user } }) => {
-        if (!user) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (cancelled || !user) return;
+      const [{ data: profileData }, { data: intentData }] = await Promise.all([
         supabase.from('user_profiles')
           .select('display_name, phone')
           .eq('id', user.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            if (data?.display_name) setName(prev => prev || data.display_name);
-            if (data?.phone) setPhone(prev => prev || toIndianMobile(data.phone));
-          });
+          .maybeSingle(),
         supabase.from('user_intents')
           .select('purpose, timeline')
           .eq('user_id', user.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            if (data?.purpose && !intent?.purpose) {
-              setPurpose(data.purpose === 'self-use' ? 'self_use' : data.purpose);
-            }
-            if (data?.timeline && !intent?.timeline) {
-              setTimeline(TIMELINE_MAP[data.timeline] ?? 'exploring');
-            }
-          });
-      });
-    });
+          .maybeSingle(),
+      ]);
+      if (cancelled) return;
+      if (profileData?.display_name) setName(prev => prev || profileData.display_name);
+      if (profileData?.phone) setPhone(prev => prev || toIndianMobile(profileData.phone));
+      if (intentData?.purpose && !intent?.purpose) {
+        setPurpose(intentData.purpose === 'self-use' ? 'self_use' : intentData.purpose);
+      }
+      if (intentData?.timeline && !intent?.timeline) {
+        setTimeline(TIMELINE_MAP[intentData.timeline] ?? 'exploring');
+      }
+    };
+
+    void prefill();
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, financePlan]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {

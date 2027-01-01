@@ -41,8 +41,9 @@ export function scoreMatchedUnit(project: Project, unit: UnitConfig, intent: Use
 // ─── Weighted Decision Matrix Scoring ─────────────────────────────────────────
 
 type FactorResult = { score: number; reason: string; specified: boolean }
+type MatchIntent = Partial<UserIntent>
 
-function scoreLocation(project: Project, intent: any): FactorResult {
+function scoreLocation(project: Project, intent: MatchIntent): FactorResult {
   if (!intent.subLocations?.length) return { score: 50, reason: 'No location preference specified', specified: false }
   const pLoc = (project.location || '').toLowerCase().trim()
   const wants: string[] = intent.subLocations.map((s: string) => s.toLowerCase().trim()).filter(Boolean)
@@ -63,12 +64,12 @@ function scoreLocation(project: Project, intent: any): FactorResult {
     : { score: 0, reason: 'Different city', specified: true }
 }
 
-function scoreBudget(project: Project, intent: any): FactorResult {
+function scoreBudget(project: Project, intent: MatchIntent): FactorResult {
   const hasBudget = (intent.budget?.min || 0) > 0 || (intent.budget?.max || 0) > 0 || !!intent.budget?.isOpenMax
   const uMin = intent.budget?.min || 0
   const uMax = intent.budget?.isOpenMax ? Infinity : (intent.budget?.max || Infinity)
   if (!hasBudget) return { score: 50, reason: 'No budget specified', specified: false }
-  const prices = (project.unitConfigs || []).map((u: any) => u.price).filter(Boolean)
+  const prices = (project.unitConfigs || []).map((u) => u.price).filter(Boolean)
   if (!prices.length) return { score: 50, reason: 'Price data unavailable', specified: true }
   const pMin = Math.min(...prices)
   const pMax = Math.max(...prices)
@@ -115,7 +116,7 @@ function formatRate(rate: number): string {
  * different signal from absolute budget — a unit can fit the budget but buy less
  * area than the buyer should expect at that spend.
  */
-function scorePricePerSqft(project: Project, intent: UserIntent): FactorResult {
+function scorePricePerSqft(project: Project, intent: MatchIntent): FactorResult {
   const max = intent.budget?.isOpenMax ? Infinity : (intent.budget?.max || 0)
   if (!max || !Number.isFinite(max)) return { score: 50, reason: 'No budget specified', specified: false }
 
@@ -146,7 +147,7 @@ function scorePricePerSqft(project: Project, intent: UserIntent): FactorResult {
   }
 }
 
-function scoreBHK(project: Project, intent: any): FactorResult {
+function scoreBHK(project: Project, intent: MatchIntent): FactorResult {
   if (!intent.bhkType?.length) return { score: 50, reason: 'No BHK preference specified', specified: false }
   const types = (project.unitConfigs || []).map(u => u.type || '')
   const { level, matched } = bhkMatchLevel(types, intent.bhkType)
@@ -173,7 +174,7 @@ export function formatPossession(project: Pick<Project, 'possessionDate' | 'cons
   return CONSTRUCTION_LABELS[project.constructionStatus] ?? 'Not provided'
 }
 
-function scoreTimeline(project: Project, intent: any): FactorResult {
+function scoreTimeline(project: Project, intent: MatchIntent): FactorResult {
   if (!intent.timeline) return { score: 50, reason: 'No timeline specified', specified: false }
   let yearsOut = 2
   if (project.constructionStatus === 'ready_to_move') yearsOut = 0
@@ -201,7 +202,7 @@ function scoreTimeline(project: Project, intent: any): FactorResult {
   return { score: 15, reason: `Possession ~${Math.round(yearsOut)} years out — significantly late`, specified: true }
 }
 
-function scorePropertyType(project: Project, intent: any): FactorResult {
+function scorePropertyType(project: Project, intent: MatchIntent): FactorResult {
   if (!intent.propertyType?.length) return { score: 50, reason: 'No property type preference', specified: false }
   const types = (project.unitConfigs || []).map(u => (u.type || '').toLowerCase())
   const match = intent.propertyType.some((sel: string) => {
@@ -238,7 +239,7 @@ export function matchesPreference(project: Project, preference: string): boolean
   return haystack.includes(needle)
 }
 
-function scorePreferences(project: Project, intent: any): FactorResult {
+function scorePreferences(project: Project, intent: MatchIntent): FactorResult {
   if (!intent.preferences?.length) return { score: 50, reason: 'No amenity preferences', specified: false }
   const hits = intent.preferences.filter((p: string) => matchesPreference(project, p))
   const ratio = hits.length / intent.preferences.length
@@ -248,7 +249,7 @@ function scorePreferences(project: Project, intent: any): FactorResult {
   return { score: 10, reason: 'Few preferences matched', specified: true }
 }
 
-const SCORE_FUNCTIONS: Record<CriterionKey, (project: Project, intent: any) => FactorResult> = {
+const SCORE_FUNCTIONS: Record<CriterionKey, (project: Project, intent: MatchIntent) => FactorResult> = {
   location: scoreLocation,
   budget: scoreBudget,
   bhk: scoreBHK,
@@ -258,7 +259,7 @@ const SCORE_FUNCTIONS: Record<CriterionKey, (project: Project, intent: any) => F
   pricePerSqft: scorePricePerSqft,
 }
 
-export function getWeightedMatchDetails(project: Project, intent: any): WeightedMatchBreakdown {
+export function getWeightedMatchDetails(project: Project, intent: MatchIntent | null | undefined): WeightedMatchBreakdown {
   const { hasRatings, ...weights } = getEffectiveWeights(intent?.importanceRatings)
 
   if (!intent) {
@@ -332,7 +333,7 @@ export function getWeightedMatchDetails(project: Project, intent: any): Weighted
   return { totalScore, weights, criteria, hasRatings, qualityMultiplier: qm }
 }
 
-export function getWeightedMatchPercent(project: Project, intent: any): number {
+export function getWeightedMatchPercent(project: Project, intent: MatchIntent | null | undefined): number {
   return getWeightedMatchDetails(project, intent).totalScore
 }
 
@@ -350,7 +351,7 @@ export function getTopMismatch(breakdown?: WeightedMatchBreakdown | null): strin
   return worst?.reason ?? null
 }
 
-export function smartRankWeighted(projects: Project[], intent: any): Array<{ id: string; percent: number; breakdown: WeightedMatchBreakdown }> {
+export function smartRankWeighted(projects: Project[], intent: MatchIntent | null | undefined): Array<{ id: string; percent: number; breakdown: WeightedMatchBreakdown }> {
   return projects
     .map(p => {
       const breakdown = getWeightedMatchDetails(p, intent)

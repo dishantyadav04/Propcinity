@@ -18,7 +18,17 @@ const RichTextEditor = dynamic(() => import('@/components/admin/RichTextEditor')
   loading: () => <div className="shimmer h-56 rounded-[var(--radius-sm)] border border-[var(--border)]" />,
 })
 
-type SettingsTab = 'contact' | 'loan_rules' | 'faqs' | 'checklists' | 'pages'
+const AdminAccountsPanel = dynamic(() => import('@/components/admin/settings/AdminAccountsPanel'), {
+  ssr: false,
+  loading: () => <div className="shimmer h-56 rounded-[var(--radius-sm)] border border-[var(--border)]" />,
+})
+
+const BackgroundJobsPanel = dynamic(() => import('@/components/admin/settings/BackgroundJobsPanel'), {
+  ssr: false,
+  loading: () => <div className="shimmer h-56 rounded-[var(--radius-sm)] border border-[var(--border)]" />,
+})
+
+type SettingsTab = 'contact' | 'loan_rules' | 'faqs' | 'checklists' | 'pages' | 'admins' | 'jobs'
 type LegalPageKey = 'aboutHtml' | 'termsHtml' | 'privacyHtml' | 'cookiesHtml'
 type ChecklistBucketKey = keyof SiteLoanDocChecklist
 
@@ -28,6 +38,8 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'faqs', label: 'FAQs' },
   { id: 'checklists', label: 'Loan Checklists' },
   { id: 'pages', label: 'About & Legal Pages' },
+  { id: 'admins', label: 'Admin Accounts' },
+  { id: 'jobs', label: 'Background Jobs' },
 ]
 
 const LEGAL_TABS: { key: LegalPageKey; label: string }[] = [
@@ -520,6 +532,10 @@ export default function SiteSettingsManager() {
           </div>
         </section>
       )}
+
+      {activeTab === 'admins' && <AdminAccountsPanel />}
+
+      {activeTab === 'jobs' && <BackgroundJobsPanel />}
     </div>
   )
 }

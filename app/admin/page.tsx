@@ -49,29 +49,39 @@ function getTodayLabel() {
 
 export default function AdminOverviewPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [loadedKey, setLoadedKey] = useState(-1)
+  const [errorState, setErrorState] = useState<{ key: number; message: string } | null>(null)
   const todayLabel = useSyncExternalStore(noopSubscribe, getTodayLabel, () => '')
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const res = await adminFetch('/api/admin/dashboard-stats')
-      const data = await res.json().catch(() => null) as (DashboardStats & { error?: string }) | null
-      if (!res.ok || !data) {
-        setError(data?.error ?? 'Could not load the dashboard')
-        return
-      }
-      setStats(data)
-    } catch {
-      setError('Could not load the dashboard')
-    } finally {
-      setLoading(false)
-    }
+  const loading = loadedKey !== refreshKey
+  const error = errorState?.key === refreshKey ? errorState.message : ''
+
+  const load = useCallback(() => {
+    setRefreshKey((value) => value + 1)
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    let active = true
+    adminFetch('/api/admin/dashboard-stats')
+      .then(async (res) => {
+        const data = await res.json().catch(() => null) as (DashboardStats & { error?: string }) | null
+        if (!active) return
+        if (!res.ok || !data) {
+          setErrorState({ key: refreshKey, message: data?.error ?? 'Could not load the dashboard' })
+          return
+        }
+        setErrorState(null)
+        setStats(data)
+      })
+      .catch(() => {
+        if (active) setErrorState({ key: refreshKey, message: 'Could not load the dashboard' })
+      })
+      .finally(() => {
+        if (active) setLoadedKey(refreshKey)
+      })
+    return () => { active = false }
+  }, [refreshKey])
 
   const leads = stats?.leads
   const activeCount = leads

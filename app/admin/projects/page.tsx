@@ -18,7 +18,8 @@ export default function AdminProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [isLoading, setIsLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [cloningId, setCloningId] = useState<string | null>(null);
   const [locationFilter, setLocationFilter] = useState('');
@@ -26,26 +27,37 @@ export default function AdminProjectsPage() {
   const limit = 20;
 
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedLocation(locationFilter), 300);
+    if (locationFilter === debouncedLocation) return;
+    const t = setTimeout(() => {
+      setDebouncedLocation(locationFilter);
+      setPage(1);
+    }, 300);
     return () => clearTimeout(t);
-  }, [locationFilter]);
+  }, [locationFilter, debouncedLocation]);
 
-  const loadProjects = async (pageNum: number, location: string) => {
-    setIsLoading(true);
-    try {
-      const params = new URLSearchParams({ page: String(pageNum), limit: String(limit) });
-      if (location.trim()) params.set('location', location.trim());
-      const res = await adminFetch(`/api/admin/projects?${params.toString()}`);
-      if (!res.ok) throw new Error('Unauthorized');
-      const json = await res.json();
-      setProjects(json.projects || []);
-      setTotal(json.total || 0);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const requestKey = `${page}|${debouncedLocation}|${refreshKey}`;
+  const isLoading = loadedKey !== requestKey;
+
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (debouncedLocation.trim()) params.set('location', debouncedLocation.trim());
+    adminFetch(`/api/admin/projects?${params.toString()}`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Unauthorized');
+        const json = await res.json();
+        if (cancelled) return;
+        setProjects(json.projects || []);
+        setTotal(json.total || 0);
+      })
+      .catch((err) => {
+        if (!cancelled) console.error(err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey);
+      });
+    return () => { cancelled = true; };
+  }, [page, debouncedLocation, requestKey]);
 
   const handleDelete = async (id: string, name: string) => {
     const ok = await confirm({
@@ -103,14 +115,6 @@ export default function AdminProjectsPage() {
     }
   };
 
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedLocation]);
-
-  useEffect(() => {
-    loadProjects(page, debouncedLocation);
-  }, [page, debouncedLocation]);
-
   const totalPages = Math.ceil(total / limit);
 
   return (
@@ -123,7 +127,7 @@ export default function AdminProjectsPage() {
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <ProjectCsvImport onImported={() => loadProjects(1, debouncedLocation)} />
+          <ProjectCsvImport onImported={() => { setPage(1); setRefreshKey((k) => k + 1); }} />
           <Link
             href="/projects/new"
             className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--primary-strong)] px-4 text-sm font-semibold leading-none text-white transition-colors duration-150 hover:bg-[#AD2E00] sm:w-auto"
@@ -163,7 +167,7 @@ export default function AdminProjectsPage() {
               <tr><td colSpan={4} className="px-5 py-12 text-center text-sm text-[var(--text-muted)]">No projects found.</td></tr>
             ) : projects.map((project) => {
               const configs = project.unitConfigs ?? [];
-              const prices = configs.map((u: any) => Number(u.price)).filter(p => p > 0);
+              const prices = configs.map(u => Number(u.price)).filter(p => p > 0);
               const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
               const maxPrice = prices.length > 0 ? Math.max(...prices) : 0;
               return (
