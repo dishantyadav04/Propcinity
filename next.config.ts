@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
 
   // api-anything is a Node library that loads its own site specs from disk and must not be bundled.
-  serverExternalPackages: ['openai', 'posthog-node', 'api-anything'],
+  serverExternalPackages: ['openai', 'posthog-node', 'api-anything', 'sharp'],
 
   allowedDevOrigins: Array.from(new Set([...configuredDevOrigins, 'admin.localhost', 'agent.localhost'])),
 

@@ -32,7 +32,7 @@ function ImageUploadField({ value, onChange, label, id, placeholder = 'https://.
   const inputRef = useRef<HTMLInputElement>(null)
 
   const upload = async (file: File) => {
-    if (file.size > 5 * 1024 * 1024) { setError('Max 5MB'); return }
+    if (file.size > 25 * 1024 * 1024) { setError('Max 25MB source image'); return }
     setError(''); setUploading(true)
     const url = await onUpload(file)
     if (url) onChange(url)
@@ -68,6 +68,7 @@ function ImageUploadField({ value, onChange, label, id, placeholder = 'https://.
               <>
                 <Upload className="mb-1 h-5 w-5 text-[var(--text-muted)]" />
                 <span className="text-xs text-[var(--text-muted)]">Click or drag to upload</span>
+                <span className="mt-0.5 text-[10px] text-[var(--text-muted)]">Auto-converts to WebP</span>
               </>
             )}
           </button>

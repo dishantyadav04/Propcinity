@@ -293,6 +293,16 @@ export function ProjectReraAndLegalSection({
               aria-label="Add a project pro"
               value={newPro}
               onChange={(e) => setNewPro(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  const trimmed = newPro.trim()
+                  if (trimmed) {
+                    setProject({ ...project, pros: [...(project.pros || []), trimmed] })
+                    setNewPro('')
+                  }
+                }
+              }}
               className="flex-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
               placeholder="Add a pro..."
             />
@@ -300,8 +310,9 @@ export function ProjectReraAndLegalSection({
               type="button"
               aria-label="Add pro"
               onClick={() => {
-                if (newPro) {
-                  setProject({ ...project, pros: [...(project.pros || []), newPro] })
+                const trimmed = newPro.trim()
+                if (trimmed) {
+                  setProject({ ...project, pros: [...(project.pros || []), trimmed] })
                   setNewPro('')
                 }
               }}
@@ -344,6 +355,16 @@ export function ProjectReraAndLegalSection({
               aria-label="Add a project con"
               value={newCon}
               onChange={(e) => setNewCon(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  const trimmed = newCon.trim()
+                  if (trimmed) {
+                    setProject({ ...project, cons: [...(project.cons || []), trimmed] })
+                    setNewCon('')
+                  }
+                }
+              }}
               className="flex-1 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--primary-strong)] focus-visible:outline-none"
               placeholder="Add a con..."
             />
@@ -351,8 +372,9 @@ export function ProjectReraAndLegalSection({
               type="button"
               aria-label="Add con"
               onClick={() => {
-                if (newCon) {
-                  setProject({ ...project, cons: [...(project.cons || []), newCon] })
+                const trimmed = newCon.trim()
+                if (trimmed) {
+                  setProject({ ...project, cons: [...(project.cons || []), trimmed] })
                   setNewCon('')
                 }
               }}
