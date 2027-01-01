@@ -655,7 +655,7 @@ export default function UserIntentForm() {
                       </div>
                     </div>
                     <p className="text-sm text-[var(--text-secondary)]">
-                      Enter once to estimate what you can afford, check upfront cash on every project, and prefill loan calculators. Changes save automatically — skip now and return to this step anytime from your buyer brief.
+                      Enter once to estimate what you can afford, check upfront cash on every project, and prefill loan calculators. Changes save automatically — you can return to this step anytime from your buyer brief.
                     </p>
                   </div>
 
@@ -1063,15 +1063,6 @@ export default function UserIntentForm() {
               </button>
             ) : (
               <div className="flex flex-1 sm:flex-initial items-center gap-2.5">
-                {step === 2 && (
-                  <button
-                    type="button"
-                    onClick={next}
-                    className="min-h-12 flex-1 sm:flex-initial px-4 py-3 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors"
-                  >
-                    Skip for now
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={next}
