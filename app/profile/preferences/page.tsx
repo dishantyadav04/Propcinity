@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowLeft, Target, Wallet, Trash2, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import SectionContainer from "@/components/layout/SectionContainer";
-import FinanceProfileForm from "@/components/finance/FinanceProfileForm";
 import { UserIntent } from "@/types/user";
 import { toast } from "sonner";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
@@ -21,10 +20,8 @@ export default function PreferencesPage() {
   const { isGuest, isChecking } = useGuestMode();
   const {
     finance,
-    update: updateFinance,
     clear: clearFinanceProfile,
     saveToAccount,
-    setSaveToAccount,
     ready: financeReady,
   } = useFinanceProfile();
 
@@ -276,7 +273,7 @@ export default function PreferencesPage() {
             )}
           </div>
 
-          {financeReady && estimatedMaxPrice > 0 && (
+          {financeReady && estimatedMaxPrice > 0 ? (
             <div className="rounded-[var(--radius)] border border-[var(--primary-strong)]/25 bg-[var(--primary-light)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -296,18 +293,19 @@ export default function PreferencesPage() {
                 Full breakdown
               </Link>
             </div>
+          ) : (
+            <p className="text-sm text-[var(--text-secondary)]">
+              Not added yet. Add income, savings, and age to check affordability on every project.
+            </p>
           )}
 
-          <div className="rounded-[var(--radius)] border border-[var(--border-strong)] bg-[var(--surface)] p-5 sm:p-6">
-            <FinanceProfileForm
-              finance={finance}
-              onChange={updateFinance}
-              showRent={true}
-              showAccountSync={!isChecking && !isGuest}
-              saveToAccount={saveToAccount}
-              onSaveToAccountChange={setSaveToAccount}
-            />
-          </div>
+          <button
+            type="button"
+            onClick={() => router.push('/brief?step=2')}
+            className="w-full min-h-11 py-3 bg-[var(--primary-strong)] text-white text-sm font-semibold rounded-[var(--radius-sm)] hover:bg-[var(--primary-hover)] transition-colors duration-150"
+          >
+            {financeReady ? 'Edit finances in buyer brief' : 'Add finances to buyer brief'}
+          </button>
         </section>
       </SectionContainer>
 

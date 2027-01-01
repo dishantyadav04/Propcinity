@@ -148,7 +148,7 @@ export default function MatchBreakdown({
         <span>Checks compare project records against your saved brief{summary.hasFinance ? ' and finance details' : ''}.</span>
         <div className="flex items-center gap-3">
           {!summary.hasFinance && (
-            <Link href="/profile/preferences#finances" className="font-semibold text-[var(--primary-strong)] hover:underline">
+            <Link href="/brief?step=2" className="font-semibold text-[var(--primary-strong)] hover:underline">
               Add finances to check affordability
             </Link>
           )}

@@ -751,7 +751,7 @@ export default function ProjectDetailClient({
               {financeReady && (
                 <div className="flex flex-wrap items-center gap-3 text-xs">
                   <Link
-                    href="/profile/preferences#finances"
+                    href="/brief?step=2"
                     className="font-semibold text-[var(--text-secondary)] hover:text-[var(--primary-strong)] hover:underline"
                   >
                     Edit finances

@@ -182,7 +182,7 @@ export default function PropertyFitBadge({
           <span>Set your brief to check fit</span>
         </Link>
         <Link
-          href="/profile/preferences#finances"
+          href="/brief?step=2"
           onClick={(event) => event.stopPropagation()}
           className="inline-flex min-h-9 items-center text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--primary-strong)] hover:underline"
         >
@@ -330,7 +330,7 @@ export default function PropertyFitBadge({
         )}
         {!summary.hasFinance && (
           <Link
-            href="/profile/preferences#finances"
+            href="/brief?step=2"
             onClick={(event) => event.stopPropagation()}
             className="inline-flex min-h-8 items-center text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--primary-strong)] hover:underline"
           >

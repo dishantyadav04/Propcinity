@@ -5,7 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Loader2, Plus, X, Check, ChevronDown, ChevronUp,
   MapPin, IndianRupee, Home, Clock, Building2, Star,
-  Users, TrendingUp, Scale, House, LandPlot, AlertCircle
+  Users, TrendingUp, Scale, House, LandPlot, AlertCircle, Trash2
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -75,6 +75,7 @@ export default function UserIntentForm() {
   const {
     finance,
     update: updateFinance,
+    clear: clearFinanceProfile,
     saveToAccount,
     setSaveToAccount,
     ready: financeReady,
@@ -91,6 +92,14 @@ export default function UserIntentForm() {
   const estimatedMaxPrice = financeReady
     ? maxAffordablePrice(finance, { ratePct: finance.ratePct, tenureYears: finance.tenureYears })
     : 0;
+
+  const hasAnyFinanceInput =
+    finance.monthlyIncome > 0 ||
+    (finance.coApplicantIncome ?? 0) > 0 ||
+    finance.existingEmis > 0 ||
+    finance.savings > 0 ||
+    finance.age > 0 ||
+    (finance.monthlyRent ?? 0) > 0;
 
   const [form, setForm] = useState<FormData>({
     name: '', phone: '', email: '',
@@ -627,18 +636,33 @@ export default function UserIntentForm() {
                       <h2 className="text-2xl font-bold text-[var(--text-primary)]" style={{ fontFamily: 'var(--font-display)' }}>
                         Your finances
                       </h2>
-                      <span className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
-                        Optional
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {hasAnyFinanceInput && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void clearFinanceProfile().then(() => toast.success('Finance details cleared.'));
+                            }}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius-xs)] px-2 py-0.5 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--danger-light)] transition-colors"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Clear
+                          </button>
+                        )}
+                        <span className="rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface-raised)] px-2 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
+                          Optional
+                        </span>
+                      </div>
                     </div>
                     <p className="text-sm text-[var(--text-secondary)]">
-                      Enter once to estimate what you can afford, check upfront cash on every project, and prefill loan calculators. You can skip and edit this anytime in Preferences.
+                      Enter once to estimate what you can afford, check upfront cash on every project, and prefill loan calculators. Changes save automatically — skip now and return to this step anytime from your buyer brief.
                     </p>
                   </div>
 
                   <FinanceProfileForm
                     finance={finance}
                     onChange={updateFinance}
+                    showRent={true}
                     showAccountSync={isSignedIn}
                     saveToAccount={saveToAccount}
                     onSaveToAccountChange={setSaveToAccount}

@@ -375,7 +375,7 @@ export default function FinanceTab({
                   Your finances
                 </h3>
                 <Link
-                  href="/profile/preferences#finances"
+                  href="/brief?step=2"
                   className="text-xs font-semibold text-[var(--primary-strong)] hover:underline"
                 >
                   Manage in Preferences

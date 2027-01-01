@@ -342,7 +342,7 @@ export default function DashboardPage() {
 
             <div className="flex flex-wrap items-center gap-2">
               <Link
-                href="/profile/preferences#finances"
+                href="/brief?step=2"
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)]"
               >
                 <Wallet className="h-4 w-4" aria-hidden="true" />

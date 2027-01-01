@@ -330,7 +330,7 @@ function ScoreBreakdownBody({ breakdown }: { breakdown: PropertyScoreBreakdown }
             <p>
               Check EMI comfort &amp; cash readiness:{' '}
               <Link
-                href="/profile/preferences#finances"
+                href="/brief?step=2"
                 onClick={(e) => e.stopPropagation()}
                 className="font-semibold text-[var(--primary-strong)] underline"
               >
@@ -347,7 +347,7 @@ function ScoreBreakdownBody({ breakdown }: { breakdown: PropertyScoreBreakdown }
         <div className="flex items-center gap-3">
           {breakdown.dataCoverage.hasFinance && (
             <Link
-              href="/profile/preferences#finances"
+              href="/brief?step=2"
               onClick={(e) => e.stopPropagation()}
               className="font-semibold text-[var(--primary-strong)] hover:underline"
             >

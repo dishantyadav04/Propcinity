@@ -427,34 +427,37 @@ export default function ProfilePage() {
                   <p className="text-xs text-[var(--text-secondary)] mt-1">Purchase window &amp; recommendation priorities</p>
                 </div>
               </div>
-            </div>
 
-            {/* My finances summary card linking to /profile/preferences#finances */}
-            <div className="bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-                  <Landmark className="w-4 h-4 text-[var(--primary-strong)]" aria-hidden="true" />
-                  <p className="text-xs font-semibold">My finances</p>
+              {/* Finances -> exact /brief?step=2 (part of the buyer brief) */}
+              <div className="sm:col-span-2 bg-[var(--surface)] border border-[var(--border-strong)] rounded-[var(--radius)] p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+                    <Landmark className="w-4 h-4 text-[var(--primary-strong)]" aria-hidden="true" />
+                    <p className="text-xs font-semibold">Finances</p>
+                  </div>
+                  <Link
+                    href="/brief?step=2"
+                    aria-label={financeReady ? 'Edit finances' : 'Add finances'}
+                    className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-xs)] text-[var(--text-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--primary-strong)] transition-colors"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
                 </div>
-                <p className="font-semibold text-sm text-[var(--text-primary)]">
-                  {financeReady && estimatedMaxPrice > 0
-                    ? `Estimated affordable price: ${formatINR(estimatedMaxPrice)}`
-                    : 'Not added yet'}
-                </p>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  {financeReady
-                    ? saveToAccount
-                      ? 'Saved privately to your account · Drives affordability and loan tools.'
-                      : 'Saved on this device · Drives affordability and loan tools.'
-                    : 'Add income, savings, and age once to check affordability on every project.'}
-                </p>
+                <div>
+                  <p className="font-mono text-sm font-semibold text-[var(--text-primary)]">
+                    {financeReady && estimatedMaxPrice > 0
+                      ? `Affordable up to ${formatINR(estimatedMaxPrice)}`
+                      : 'Not added yet'}
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1">
+                    {financeReady
+                      ? saveToAccount
+                        ? 'Saved privately to your account · Drives affordability and loan tools'
+                        : 'Saved on this device · Drives affordability and loan tools'
+                      : 'Add income, savings, and age to check affordability on every project'}
+                  </p>
+                </div>
               </div>
-              <Link
-                href="/profile/preferences#finances"
-                className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-[var(--radius-xs)] border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--primary-strong)] hover:text-[var(--primary-strong)] transition-colors"
-              >
-                {financeReady ? 'Edit finances' : 'Add finances'}
-              </Link>
             </div>
           </section>
         )}
