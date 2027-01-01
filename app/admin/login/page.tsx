@@ -5,16 +5,14 @@ import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Loader2, ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '@/components/brand/BrandLogo'
-import { safeInternalPath } from '@/lib/safe-redirect'
 
 type Step = 'credentials' | 'totp'
-type LoginMode = 'account' | 'break_glass'
 
 function LoginForm() {
   const searchParams = useSearchParams()
-  const from = safeInternalPath(searchParams?.get('from'), '/')
+  const rawFrom = searchParams?.get('from') || '/'
+  const from = rawFrom.startsWith('/') && !rawFrom.startsWith('//') ? rawFrom : '/'
 
-  const [mode, setMode] = useState<LoginMode>('account')
   const [step, setStep] = useState<Step>('credentials')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -29,12 +27,12 @@ function LoginForm() {
     setLoading(true)
     setError('')
 
-    const payload: Record<string, string> = { password }
-    if (mode === 'account' && email.trim()) {
-      payload.email = email.trim().toLowerCase()
+    const payload: Record<string, string> = {
+      email: email.trim().toLowerCase(),
+      password,
     }
     if (step === 'totp') {
-      if (mode === 'account' && useRecovery) {
+      if (useRecovery) {
         payload.recoveryCode = recoveryCode.trim()
       } else {
         payload.totpCode = totpCode.replace(/\s/g, '')
@@ -73,8 +71,8 @@ function LoginForm() {
   const canSubmit =
     !loading &&
     (step === 'credentials'
-      ? Boolean(password) && (mode === 'break_glass' || Boolean(email.trim()))
-      : useRecovery && mode === 'account'
+      ? Boolean(email.trim()) && Boolean(password)
+      : useRecovery
         ? recoveryCode.trim().length >= 8
         : totpCode.replace(/\s/g, '').length === 6)
 
@@ -94,10 +92,8 @@ function LoginForm() {
             </h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
               {step === 'credentials'
-                ? mode === 'account'
-                  ? 'Sign in with your admin email and password.'
-                  : 'Enter the break-glass master password to continue.'
-                : useRecovery && mode === 'account'
+                ? 'Sign in with your admin email and password.'
+                : useRecovery
                   ? 'Enter one of your single-use recovery codes.'
                   : 'Enter the 6-digit code from your authenticator app.'}
             </p>
@@ -116,28 +112,26 @@ function LoginForm() {
         <form onSubmit={handleSubmit} className="space-y-4" suppressHydrationWarning>
           {step === 'credentials' ? (
             <>
-              {mode === 'account' && (
-                <div className="space-y-1.5">
-                  <label htmlFor="admin-email" className="block text-xs font-semibold text-[var(--text-secondary)]">
-                    Work email
-                  </label>
-                  <input
-                    id="admin-email"
-                    type="email"
-                    autoComplete="username"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@propcinity.in"
-                    autoFocus
-                    suppressHydrationWarning
-                    className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[var(--primary-strong)] focus-visible:outline-none"
-                  />
-                </div>
-              )}
+              <div className="space-y-1.5">
+                <label htmlFor="admin-email" className="block text-xs font-semibold text-[var(--text-secondary)]">
+                  Work email
+                </label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@propcinity.in"
+                  autoFocus
+                  suppressHydrationWarning
+                  className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[var(--primary-strong)] focus-visible:outline-none"
+                />
+              </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="admin-password" className="block text-xs font-semibold text-[var(--text-secondary)]">
-                  {mode === 'account' ? 'Password' : 'Master password'}
+                  Password
                 </label>
                 <input
                   id="admin-password"
@@ -146,13 +140,12 @@ function LoginForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  autoFocus={mode === 'break_glass'}
                   suppressHydrationWarning
                   className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[var(--primary-strong)] focus-visible:outline-none"
                 />
               </div>
             </>
-          ) : mode === 'account' && useRecovery ? (
+          ) : useRecovery ? (
             <div className="space-y-1.5">
               <label htmlFor="admin-recovery" className="block text-xs font-semibold text-[var(--text-secondary)]">
                 Recovery code
@@ -206,33 +199,18 @@ function LoginForm() {
                 : 'Verify and sign in'}
           </button>
 
-          {step === 'credentials' ? (
-            <button
-              type="button"
-              onClick={() => {
-                setMode(mode === 'account' ? 'break_glass' : 'account')
-                setError('')
-              }}
-              className="w-full text-center text-xs font-medium text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)]"
-            >
-              {mode === 'account'
-                ? 'Use break-glass master password'
-                : 'Sign in with individual admin account'}
-            </button>
-          ) : (
+          {step === 'totp' && (
             <div className="space-y-2">
-              {mode === 'account' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUseRecovery(!useRecovery)
-                    setError('')
-                  }}
-                  className="w-full text-center text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:text-[var(--text-primary)]"
-                >
-                  {useRecovery ? 'Use 6-digit authenticator code' : 'Use a recovery code instead'}
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setUseRecovery(!useRecovery)
+                  setError('')
+                }}
+                className="w-full text-center text-xs font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:text-[var(--text-primary)]"
+              >
+                {useRecovery ? 'Use 6-digit authenticator code' : 'Use a recovery code instead'}
+              </button>
               <button
                 type="button"
                 onClick={() => {
