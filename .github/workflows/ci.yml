@@ -26,8 +26,11 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Lint
-        # Errors are baselined in eslint-suppressions.json; new errors fail CI.
+        # Zero suppressions in eslint-suppressions.json; any ESLint error fails CI.
         run: npx eslint . --quiet
+
+      - name: Emoji hygiene check
+        run: npm run check:no-emoji
 
       - name: Unit tests
         run: npm test
@@ -41,8 +44,8 @@ jobs:
           OPENAI_API_KEY: placeholder
           UPSTASH_REDIS_REST_URL: https://placeholder.upstash.io
           UPSTASH_REDIS_REST_TOKEN: placeholder
-          ADMIN_PASSWORD: placeholder
-          ADMIN_SESSION_SECRET: placeholder
+          ADMIN_SESSION_SECRET: placeholder-session-secret-for-ci-build-only
+          ADMIN_TOTP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 
   e2e:
     name: Browser Smoke Tests
@@ -54,8 +57,8 @@ jobs:
       OPENAI_API_KEY: placeholder
       UPSTASH_REDIS_REST_URL: https://placeholder.upstash.io
       UPSTASH_REDIS_REST_TOKEN: placeholder
-      ADMIN_PASSWORD: placeholder
-      ADMIN_SESSION_SECRET: placeholder
+      ADMIN_SESSION_SECRET: placeholder-session-secret-for-ci-build-only
+      ADMIN_TOTP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     steps:
       - uses: actions/checkout@v7
 
@@ -94,6 +97,9 @@ jobs:
           node-version: '24'
           cache: 'npm'
 
-      - name: Audit production dependencies
+      - name: Fail on critical production vulnerabilities
+        run: npm audit --omit=dev --audit-level=critical
+
+      - name: Report high production vulnerabilities
         run: npm audit --omit=dev --audit-level=high
         continue-on-error: true

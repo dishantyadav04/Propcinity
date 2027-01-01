@@ -2,6 +2,7 @@ import type { NextConfig } from 'next'
 import { buildApiHeaderRules } from './lib/http-headers-config'
 import { getAdminHostname } from './lib/admin-host'
 import { getAgentHostname } from './lib/agent-host'
+import { getInlineThemeScriptCspHash } from './lib/inline-theme-script'
 import { withSentryConfig } from '@sentry/nextjs'
 import withSerwistInit from '@serwist/next'
 
@@ -54,18 +55,16 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
 
-      // ── Old project slugs (Google still has these) → current slugs ──────────
+      // ── Old project slugs (Google still has these) → current live slugs ────
       { source: '/projects/vtp-volare-hinjewadi',  destination: '/projects/vtp-volare', permanent: true },
       { source: '/projects/vtp-volare-hinjewadi-', destination: '/projects/vtp-volare', permanent: true },
       { source: '/projects/hiranandani-and-krisala-everlyn-hinjewadi',  destination: '/projects/hiranandani-and-krisala-everlyn', permanent: true },
-      // TODO(me): confirm "everland" is a duplicate of "everlyn" (see Manual step 1b) before keeping this line
-      { source: '/projects/hiranandani-and-krisala-everland-hinjewadi', destination: '/projects/hiranandani-and-krisala-everlyn', permanent: true },
-      // TODO(me): fill the 4 below with the CURRENT slugs from Manual step 1a, then uncomment
-      // { source: '/projects/vtp-monarque-hinjewadi',  destination: '/projects/<CURRENT_MONARQUE_SLUG>', permanent: true },
-      // { source: '/projects/vtp-monarque-hinjewadi-', destination: '/projects/<CURRENT_MONARQUE_SLUG>', permanent: true },
-      // { source: '/projects/godrej-aqua-retreat-hinjewadi', destination: '/projects/<CURRENT_GODREJ_SLUG>', permanent: true },
-      // { source: '/projects/shapoorji-joyville-vyomora-hinjewadi', destination: '/projects/<CURRENT_SHAPOORJI_SLUG>', permanent: true },
-      // { source: '/projects/lodha-sylvan-hinjewadi', destination: '/projects/<CURRENT_LODHA_SLUG>', permanent: true },
+      { source: '/projects/hiranandani-and-krisala-everland-hinjewadi', destination: '/projects/hiranandani-and-krisala-everland', permanent: true },
+      { source: '/projects/vtp-monarque-hinjewadi',  destination: '/projects/vtp-monarque', permanent: true },
+      { source: '/projects/vtp-monarque-hinjewadi-', destination: '/projects/vtp-monarque', permanent: true },
+      { source: '/projects/godrej-aqua-retreat-hinjewadi', destination: '/projects/godrej-aqua-retreat', permanent: true },
+      { source: '/projects/shapoorji-joyville-vyomora-hinjewadi', destination: '/projects/shapoorji-joyville-vyomora', permanent: true },
+      { source: '/projects/lodha-sylvan-hinjewadi', destination: '/projects/lodha-sylvan', permanent: true },
     ]
   },
 
@@ -84,22 +83,9 @@ const nextConfig: NextConfig = {
 
     const uniqueSources = (sources: string[]) => Array.from(new Set(sources.filter(Boolean))).join(' ')
 
-    const cspDirectives = [
+    const inlineThemeScriptHash = getInlineThemeScriptCspHash()
+    const sharedCspDirectives = [
       "default-src 'self'",
-      // TODO: Migrate to nonce-based or SRI hash-based CSP once static/ISR SEO pages
-      // and inline theme script are updated to support per-request nonces or SRI hashes.
-      // Note: 'unsafe-eval' is only needed by React dev error stacks, never in production.
-      // Worker blob: URLs are scoped to worker-src rather than script-src.
-      `script-src ${uniqueSources([
-        "'self'",
-        "'unsafe-inline'",
-        isDev ? "'unsafe-eval'" : '',
-        'https://www.googletagmanager.com',
-        'https://tagassistant.google.com',
-        'https://us-assets.i.posthog.com',
-        'https://us.i.posthog.com',
-        posthogHost,
-      ])}`,
       // Styles: self + inline (Tailwind / runtime styles)
       "style-src 'self' 'unsafe-inline'",
       // Images: explicit project origins only (no wildcard *.supabase.co / *.r2.dev)
@@ -143,17 +129,51 @@ const nextConfig: NextConfig = {
       "base-uri 'self'",
       "form-action 'self'",
       "object-src 'none'",
+    ]
+
+    const cspDirectives = [
+      // Enforcing CSP keeps 'unsafe-inline' for Next.js static/ISR hydration scripts until
+      // Content-Security-Policy-Report-Only telemetry confirms zero violations in production.
+      // Note: 'unsafe-eval' is only needed by React dev error stacks, never in production.
+      `script-src ${uniqueSources([
+        "'self'",
+        "'unsafe-inline'",
+        isDev ? "'unsafe-eval'" : '',
+        'https://www.googletagmanager.com',
+        'https://tagassistant.google.com',
+        'https://us-assets.i.posthog.com',
+        'https://us.i.posthog.com',
+        posthogHost,
+      ])}`,
+      ...sharedCspDirectives,
+    ].join('; ')
+
+    // Staged strict CSP rollout (Report-Only): removes 'unsafe-inline' and 'unsafe-eval'
+    // from script-src, authorizing only explicit script origins plus the SHA-256 hash of
+    // our single pre-hydration theme/splash inline script.
+    const strictCspReportOnly = [
+      `script-src ${uniqueSources([
+        "'self'",
+        inlineThemeScriptHash,
+        'https://www.googletagmanager.com',
+        'https://tagassistant.google.com',
+        'https://us-assets.i.posthog.com',
+        'https://us.i.posthog.com',
+        posthogHost,
+      ])}`,
+      ...sharedCspDirectives,
     ].join('; ')
 
     return [
       {
         source: '/(.*)',
         headers: [
-          { key: 'X-Frame-Options',                value: 'DENY' },
-          { key: 'X-Content-Type-Options',          value: 'nosniff' },
-          { key: 'Referrer-Policy',                 value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy',              value: 'camera=(), microphone=(), geolocation=(), payment=()' },
-          { key: 'Content-Security-Policy',         value: cspDirectives },
+          { key: 'X-Frame-Options',                     value: 'DENY' },
+          { key: 'X-Content-Type-Options',              value: 'nosniff' },
+          { key: 'Referrer-Policy',                     value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy',                  value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+          { key: 'Content-Security-Policy',             value: cspDirectives },
+          { key: 'Content-Security-Policy-Report-Only', value: strictCspReportOnly },
           ...(!isDev ? [
             { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }
           ] : []),
